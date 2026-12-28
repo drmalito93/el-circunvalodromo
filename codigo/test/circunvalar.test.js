@@ -439,9 +439,10 @@ test('the Leone keeps its rear axle in on wet ground at any speed, and only ther
   assert.equal(refuse(packLine(tape).points,Math.round(car.time*1000),limits.stages[track.recordsId||track.id]),undefined)
 })
 
-test('the main menu links to the author on X and Instagram',{skip:!own},()=>{
+test('the main menu links to the author on X and Instagram and to GameHunt',{skip:!own},()=>{
   const links=[...home(firstCar).matchAll(/<a href="([^"]+)" target="_blank"/g)].map(m=>m[1])
-  assert.deepEqual(links,['https://x.com/isjuanma','https://www.instagram.com/isjuanma/'])
+  assert.deepEqual(links,['https://x.com/isjuanma','https://www.instagram.com/isjuanma/',
+    'https://gamehunt.lol/g/el-circunvalo-dromo-by-dr-malito-36d8?utm_source=badge'])
 })
 
 test('the garage lists every car under its maker',{skip:!own},()=>{

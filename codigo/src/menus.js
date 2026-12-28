@@ -25,6 +25,8 @@ const events=[['trial','Time trial','time'],['rally','Full rally','rally'],
   ...(own?[['board','Leaderboards','board']]:[]),['settings','Settings','settings']]
 export const homeIndex=act=>events.findIndex(event=>event[0]===act)
 const socials=[['X','https://x.com/isjuanma'],['Instagram','https://www.instagram.com/isjuanma/']]
+// GameHunt's own badge and markup, so the site can find its link. It leaves the menu when the image cannot load.
+const gameHunt=`<div class="gameHunt"><a href="https://gamehunt.lol/g/el-circunvalo-dromo-by-dr-malito-36d8?utm_source=badge" target="_blank" rel="noopener"><img src="https://gamehunt.lol/badge.svg" alt="El Circunvalódromo by Dr Malito is featured on GameHunt" width="220" height="52" onerror="this.closest('.gameHunt').hidden=true"></a></div>`
 export function home(car,lightMode=false){
   const tag=car?.livery?.year||car?.number
   return `<section class="startLine">
@@ -34,6 +36,7 @@ export function home(car,lightMode=false){
       <p class="socials"><span>${current()==='es'?'Sígueme':'Follow me'}</span>${socials.map(([name,url])=>
         `<a href="${url}" target="_blank" rel="noopener noreferrer" aria-label="${name} @isjuanma" title="${name}">${brandIcon(name)}<b>@isjuanma</b></a>`).join('')}</p>
       <div class="support">${tipButton(current())}${modButton(current())}</div>
+      ${gameHunt}
     </div>`:
       `<h1 aria-label="1300Rally">${wordmark}</h1>`}
     ${car?`<button class="entrant" data-act="garage" aria-label="Inspect ${car.name} in the garage">

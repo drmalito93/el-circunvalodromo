@@ -118,6 +118,19 @@ body.phone #footer .tipButton{margin:0 1em 0 auto}
 .modButton{background:#d92f20;color:#fff}
 .modButton small{font-size:.8em;padding:.1em .55em;border-radius:99px;background:#0004}
 .support>:hover,.support>:focus-visible,#footer .tipButton:hover,#footer .tipButton:focus-visible{background:#fff6df;color:#13191c}
+.gameHunt{margin-top:.6em}
+.gameHunt a{display:block;width:fit-content;pointer-events:auto}
+.gameHunt img{display:block;width:auto;height:max(40px,4.8vh)}
+/* Wide screens have no free row on the left: the badge goes under the sound buttons, or beside them on a phone.
+   The transform makes the menu the reference for `fixed`, as its entrance does, with reduced motion too. */
+@media(min-aspect-ratio:1.05/1){
+  .startLine{--button:clamp(38px,3.25vw,62px);transform:translate(0)}
+  .gameHunt{position:fixed;right:0;top:calc(6.3vh + var(--button) + 1.6vh);margin:0}
+}
+@media(max-height:550px) and (min-aspect-ratio:1.05/1){
+  .gameHunt{right:calc(3*var(--button) + 36px);top:6.3vh}
+  .gameHunt img{height:36px}
+}
 @media(max-height:550px) and (min-aspect-ratio:1.05/1){
   .socials span,.socials b{display:none}
   .socials a{width:max(36px,4.4vh);padding:0;justify-content:center}
