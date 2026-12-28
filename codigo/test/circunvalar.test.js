@@ -12,6 +12,7 @@ import {build} from './stageWorld.js'
 import {remoteStands} from '../src/world/copse.js'
 import {crown} from '../src/surface.js'
 import {trackWalls} from '../src/circunvalar/scene.js'
+import {climb,inTheWay} from '../src/circunvalar/hills.js'
 
 // Run with VITE_STAGE=circunvalar to cover all seven stages and its garage.
 for(const track of stages.filter(s=>s.andes))test(track.name,async t=>{
@@ -275,6 +276,35 @@ test('the parked tow truck stands clear of the road, and a car can run into it',
   }
   assert.deepEqual(near.sort(),['circunvalar','javeriana-candelaria','norte-sur'])
 })
+test('the funicular climbs on open ground into its tunnel, and the cabins clear the hill and the woods',{skip:!own},()=>{
+  const world=build(stages.find(s=>s.id==='circunvalar')),{hills}=world.survey
+  // The slope as drawn: the highest triangle of the ground over a point.
+  const slopes=world.survey.meshes.filter(m=>m.tier==='ground'||m.sheet.startsWith('fondo'))
+  const top=(x,z)=>{
+    let best=-Infinity
+    for(const {position:p,index} of slopes)for(let f=0;f<index.length;f+=3){
+      const a=3*index[f],b=3*index[f+1],c=3*index[f+2],ax=p[a],az=p[a+2]
+      if(x<Math.min(ax,p[b],p[c])||x>Math.max(ax,p[b],p[c])||z<Math.min(az,p[b+2],p[c+2])||z>Math.max(az,p[b+2],p[c+2]))continue
+      const bx=p[b]-ax,bz=p[b+2]-az,cx=p[c]-ax,cz=p[c+2]-az,area=bx*cz-bz*cx
+      const u=((x-ax)*cz-(z-az)*cx)/area,v=(bx*(z-az)-bz*(x-ax))/area
+      if(u>=0&&v>=0&&u+v<=1)best=Math.max(best,p[a+1]+u*(p[b+1]-p[a+1])+v*(p[c+1]-p[a+1]))
+    }
+    return best
+  }
+  for(const path of hills.paths.wagon)for(let i=0;i<path.length;i+=4){
+    const [x,y,z]=path[i],over=y-top(x,z),up=i/(path.length-1)
+    if(up<.6)assert.ok(over>.4&&over<6,`wagon ${over} m over the ground at ${up}`)
+    if(up>.7&&up<.9)assert.ok(over<-12,`tunnel only ${-over} m deep at ${up}`)
+  }
+  for(const path of hills.paths.cabin)for(const [x,y,z] of path.slice(3,-5))assert.ok(y>world.ground(x,z)+2,`cabin at ${x}, ${z}`)
+  for(const tree of remoteStands(world).flat())assert.ok(!inTheWay(hills,tree.x,tree.z,tree.y+tree.h))
+  // Both cars leave one end, meet halfway and wait at the other.
+  assert.equal(climb(0),0)
+  assert.ok(Math.abs(climb(75)-.5)<1e-6)
+  assert.ok(Math.abs(climb(155)-1)<1e-6&&climb(170)<1&&climb(331)<1e-6)
+  for(let t=0;t<332;t++)assert.ok(Math.abs(climb(t+1)-climb(t))<.0075)
+})
+
 test('the pine and the dancer of the tow truck move on their own and with the road',async()=>{
   const {ornaments}=await import('../src/cars/bogota/adornos.js'),{fittings}=await import('../src/cars/bogota/fittings.js'),{Group,Vector3}=await import('three')
   const cab=new Group(),update=ornaments(cab,fittings.npr.trinkets),pine=cab.getObjectByName('pino'),dancer=cab.getObjectByName('bailarina')

@@ -5,6 +5,7 @@ import {bands,levels} from './pista.js'
 import {unpackMeshes} from './meshes.js'
 import {localWeather} from '../climate.js'
 import {passesTruck,unpackTruck} from './camabaja.js'
+import {unpackHills} from './hills.js'
 
 // The avenue itself comes from the Assetto Corsa track, cut into bands of
 // 1024 m from north to south. A 16 m model of the hills only answers height
@@ -17,7 +18,7 @@ const files={
   far:'/circunvalar/pista/lejos.bin',marks:'/circunvalar/pista/marcas.bin',
   glow:'/circunvalar/pista/luces.bin',
   walls:'/circunvalar/pista/choques.bin',trees:'/circunvalar/pista/arboles.bin',
-  truck:'/circunvalar/camabaja.bin',
+  truck:'/circunvalar/camabaja.bin',shrines:'/circunvalar/cerros.bin',
   hills:'/circunvalar/far.bin',land:'/circunvalar/land.bin'
 }
 const zipped=name=>!['hills','land'].includes(name)
@@ -57,7 +58,7 @@ export function avenueFiles(track){
   const near=bands.filter(b=>b*1024<to+1300&&(b+1)*1024>from-1300)
   // The lit windows are only fetched for a stage with the street lamps on.
   const lights=localWeather(track).street?['glow']:[]
-  return Object.fromEntries([...near,...lights,...passesTruck(route)?['truck']:[],'far','marks','walls','trees','hills','land'].map(k=>[k,files[k]]))
+  return Object.fromEntries([...near,...lights,...passesTruck(route)?['truck']:[],'far','shrines','marks','walls','trees','hills','land'].map(k=>[k,files[k]]))
 }
 const inflate=buffer=>new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 
@@ -80,7 +81,7 @@ const table=(buffer,columns)=>{
   return Array.from({length:columns},(_,i)=>list.subarray(i*count,(i+1)*count))
 }
 
-export function readAvenue({hills,land,far,marks,walls,trees,truck,...near},track){
+export function readAvenue({hills,land,far,marks,walls,trees,truck,shrines,...near},track){
   // The stage's own origin sits a few centimetres off the track's.
   const datum=track.datum+levels[track.id]
   const survey=wideRelief(hills,track.datum)
@@ -89,6 +90,7 @@ export function readAvenue({hills,land,far,marks,walls,trees,truck,...near},trac
   survey.meshes=[...Object.values(near),far].flatMap(b=>unpackMeshes(b,datum))
   survey.meshes.push(...unpackMeshes(marks,datum).filter(m=>m.stage===track.id))
   survey.truck=truck&&unpackTruck(truck,datum)
+  survey.hills=shrines&&unpackHills(shrines,datum)
   survey.walls=table(walls,8)
   survey.trees=table(trees,6)
   survey.route=routeReach(track)

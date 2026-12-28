@@ -3,6 +3,7 @@ import {random,noise,smooth,color} from './core.js'
 import {standAt} from './pasture.js'
 import {reflectionLayer} from './probe.js'
 import {treeCard} from './treeCards.js'
+import {inTheWay} from '../circunvalar/hills.js'
 
 // The mixed woodland on the far hills is fixed in the world. The player
 // never reaches these trees. Place their root on the same triangles that
@@ -38,8 +39,10 @@ export function remoteStands(w){
       const pigment=color(w.andes?(band>.55?0x5f7a3e:0x4b6538):band>.58?0x5c683c:0x56614c,.51+.57*r())
       const local=w.trees?.length>=14
       const kind=w.andes?(r()<.5?4:r()<.6?6:0):local&&r()<.72?(r()<.533?8:r()<.68?9:10):r()<.48?0:r()<.67?1:2
+      const y=w.ground(x,z)-.35
       const width=h*((local?1.03:1.17)+.54*r())
-      trees.push({x,y:w.ground(x,z)-.35,z,h,pigment,width,kind,a:r()})
+      if(w.survey.hills&&inTheWay(w.survey.hills,x,z,y+h))continue
+      trees.push({x,y,z,h,pigment,width,kind,a:r()})
     }
     if(trees.length)tiles.push(trees)
   }

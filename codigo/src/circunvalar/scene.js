@@ -6,6 +6,7 @@ import {trackBed} from './bed.js'
 import {trackMaterials} from './materials.js'
 import {streetLamps} from './streetLamps.js'
 import {parkTruck,truckWalls,underTruck} from './camabaja.js'
+import {drawHills,inTheWay} from './hills.js'
 
 const road=new Set(sheets.a.flatMap((n,i)=>n.startsWith('asfalto')?[i]:[]))
 const reach={ground:2600,near:2600,detail:330,far:9000,glow:9000}
@@ -100,6 +101,7 @@ function drawTrack(w){
     w.put(o,reach[mesh.tier],mesh.tier!=='detail',mesh.tier==='near'?500:Infinity,mesh.tier==='near')
   }
   parkTruck(w)
+  drawHills(w)
   // The arrays now live in the geometry alone.
   w.survey.meshes=null
 }
@@ -146,11 +148,12 @@ export function trackWalls(w){
 // Trees at the places the track has them. Acacia, urapán, eucalyptus and
 // roble stand among smaller groups of pine and cypress.
 export function trackTrees(w,plant,r,noise){
-  const {trees,route,datum}=w.survey
+  const {trees,route,datum,hills}=w.survey
   const [xs,zs,,hs,widths,kinds]=trees
   for(let i=0;i<xs.length;i++){
     const x=xs[i]*.1,z=zs[i]*.1,h=hs[i]*.05,type=kinds[i]
     if(route.distance(x,z)>(type>31?42:260))continue
+    if(hills&&inTheWay(hills,x,z,w.ground(x,z)+h))continue
     const row=type>31?-1:(type%16)>>2,column=type%4,pick=r()
     const pine=row===2
     const kind=type>31?(pick<.5?14:7):pine?(column<2?0:column<3?1:2):row===3?11:[4,6,12,4][(column+row)%4]
