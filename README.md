@@ -13,11 +13,11 @@ Versión web publicada en https://juego.almanejo.com
   - Dirección en celular: `src/tilt.js` (giroscopio) y `src/touch.js` (joystick, botones, pedales y la pregunta al abrir). `?phone=1` muestra el modo celular en el computador.
   - Carros por desbloquear: lista `fast` y tramos exigidos en `src/unlocks.js`. Las listas de carros se ordenan solas por nombre (`src/cars/index.js`); el carro inicial es `firstCar`.
   - Orden de las etapas (y del rally): lista `order` en `src/circunvalar/stage.js`. Si vuelve a cambiar, hay que subir `rallyOrder` y reacomodar los rallies guardados en `src/timing.js` (`arrangeRally`), y rehacer `server/limits.js`. La selección de etapas en un celular acostado está en `src/stageDeck.css`.
-  - Botón "Veci, gásteme un tinto": enlace a Patreon y textos en `src/circunvalar/tip.js`. Con `patreon` vacío, el botón no sale. Aportar no desbloquea nada en el juego.
+  - Botones "Veci, gásteme un tinto" y "Mod para Assetto Corsa": enlace a Patreon y textos en `src/circunvalar/tip.js`. Con `patreon` vacío, no salen. El aviso "Pronto" se quita ahí cuando el mod se pueda descargar. Aportar no desbloquea nada en el juego.
   - Pantalla completa: el botón usa la función del navegador. Safari en iPhone no la tiene, así que ahí explica cómo abrir el juego desde la pantalla de inicio y pasa el progreso en la dirección (`src/homeScreen.js`).
   - Camabaja escondida: `src/circunvalar/camabaja.js` la estaciona junto a la vía y `tools/circunvalar/camabaja.py` rehace el modelo para la web y para las pistas de Assetto Corsa (el sitio está en `SITIO`). `tools/circunvalar/camabaja.html` toma el camión tal como sale en el garaje.
 
-Este repositorio es una copia pública del código. La publicación del juego se hace desde otro repositorio, así que un cambio aquí no llega a la página.
+Este repositorio es una copia pública del código. Se actualiza sola desde el repositorio donde se trabaja y se publica el juego, así que un cambio hecho aquí no llega a la página y se pierde en la siguiente actualización.
 
 Licencias y créditos: el código es MIT (`codigo/LICENSE`) y los assets tienen licencias propias, en `codigo/ASSETS.md` y en los `credits.txt` de cada carpeta. La música de De Juepuchas es CC BY-NC-SA 4.0: no se puede usar con fines comerciales. El logotipo y las fotos de la dedicatoria no están cubiertos por esas licencias.
 

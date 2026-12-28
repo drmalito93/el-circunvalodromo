@@ -108,12 +108,23 @@ header:has(.ownMark) h2:last-child{grid-row:1/span 2;align-self:center}
 .socials a{display:flex;align-items:center;gap:.5em;min-height:max(36px,4.4vh);padding:0 .85em;border:1px solid #fff6df66;border-radius:99px;background:#0d141bb8;color:inherit;text-decoration:none;text-shadow:none;white-space:nowrap;pointer-events:auto;transition:background .17s,color .17s}
 .socials a:hover,.socials a:focus-visible{background:#ffc91f;border-color:#ffc91f;color:#13191c}
 .socials svg{width:1.2em;height:1.2em;flex:none}
-.tipButton{display:flex;align-items:center;gap:.5em;min-height:max(36px,4.4vh);margin-top:.6em;padding:0 1em;border-radius:99px;background:#ffc91f;color:#13191c;font:inherit;font-weight:700;text-shadow:none;white-space:nowrap;transition:background .17s}
-.tipButton:hover,.tipButton:focus-visible{background:#fff6df}
-.tipButton svg{width:1.35em;height:1.35em;flex:none;stroke-width:2.1}
+.socials b{font-weight:inherit}
+.support{display:flex;flex-wrap:wrap;gap:.55em;margin-top:.6em}
+.support>*{display:flex;align-items:center;gap:.5em;min-height:max(36px,4.4vh);padding:0 1em;border-radius:99px;font:inherit;font-weight:700;text-shadow:none;text-decoration:none;white-space:nowrap;pointer-events:auto;transition:background .17s}
+.support svg{width:1.35em;height:1.35em;flex:none;stroke-width:2.1}
+.tipButton{background:#ffc91f;color:#13191c}
+.modButton{background:#d92f20;color:#fff}
+.modButton small{font-size:.8em;padding:.1em .55em;border-radius:99px;background:#0004}
+.support>:hover,.support>:focus-visible{background:#fff6df;color:#13191c}
 @media(max-height:550px) and (min-aspect-ratio:1.05/1){
-  .socials span{display:none}
-  .tipButton{position:absolute;left:calc(100% + .6em);bottom:0;margin:0}
+  .socials span,.socials b{display:none}
+  .socials a{width:max(36px,4.4vh);padding:0;justify-content:center}
+  .support{position:absolute;left:calc(2*max(36px,4.4vh) + 1em);bottom:0;margin:0;flex-wrap:nowrap}
+  .support{gap:.4em}
+  .support>*{padding:0 .7em}
+  .modButton svg{display:none}
+  .modButton{position:relative}
+  .modButton small{position:absolute;right:.3em;top:-.85em;background:#13191c;color:#fff6df}
 }
 .tipPage{width:min(100%,46em)}
 .tipPage>p{color:#eef0ef;font-size:clamp(15px,2.3vh,21px);line-height:1.45;margin-top:.8em}

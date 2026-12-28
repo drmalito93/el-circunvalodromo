@@ -14,7 +14,7 @@ import {brandOf,modelOf,brandsOf,assembledInColombia} from './brands.js'
 import {current} from './i18n.js'
 import {tracks} from './circunvalar/tracks.js'
 import {credits} from './circunvalar/credits.js'
-import {tipButton} from './circunvalar/tip.js'
+import {tipButton,modButton} from './circunvalar/tip.js'
 import {recordKey,rallyKey,rallyTime,difference,time} from './timing.js'
 export {time}
 export const km=t=>distance(t.length)
@@ -32,8 +32,8 @@ export function home(car,lightMode=false){
     <div class="underMark" lang="${current()}">
       <p class="variant">${current()==='es'?'Prueba no oficial, basada en':'Unofficial test, based on'} 1300Rally</p>
       <p class="socials"><span>${current()==='es'?'Sígueme':'Follow me'}</span>${socials.map(([name,url])=>
-        `<a href="${url}" target="_blank" rel="noopener noreferrer" aria-label="${name} @isjuanma" title="${name}">${brandIcon(name)}@isjuanma</a>`).join('')}</p>
-      ${tipButton(current())}
+        `<a href="${url}" target="_blank" rel="noopener noreferrer" aria-label="${name} @isjuanma" title="${name}">${brandIcon(name)}<b>@isjuanma</b></a>`).join('')}</p>
+      <div class="support">${tipButton(current())}${modButton(current())}</div>
     </div>`:
       `<h1 aria-label="1300Rally">${wordmark}</h1>`}
     ${car?`<button class="entrant" data-act="garage" aria-label="Inspect ${car.name} in the garage">

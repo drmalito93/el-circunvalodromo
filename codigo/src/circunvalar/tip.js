@@ -16,6 +16,13 @@ const texts={
 }
 export const tipButton=(language,url=patreon)=>url?
   `<button class="tipButton" data-act="tip">${icon('coffee')}${texts[language][0]}</button>`:''
+// The mod is announced on Patreon but cannot be downloaded yet. Empty the
+// second text of each language when it can.
+const mod={es:['Mod para Assetto Corsa','Pronto'],en:['Assetto Corsa mod','Coming soon']}
+export const modButton=(language,url=patreon)=>{
+  const [name,soon]=mod[language]
+  return url?`<a class="modButton" href="${url}" target="_blank" rel="noopener noreferrer">${icon('road')}${name}${soon?`<small>${soon}</small>`:''}</a>`:''
+}
 export function tipScreen(language,url=patreon){
   const [name,note,lines,go]=texts[language]
   return `<section class="page tipPage" lang="${language}">

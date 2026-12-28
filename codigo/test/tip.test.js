@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {patreon,tipButton,tipScreen} from '../src/circunvalar/tip.js'
+import {patreon,tipButton,modButton,tipScreen} from '../src/circunvalar/tip.js'
 
 test('the tip button waits for a Patreon address',()=>{
   assert.equal(tipButton('es',''),'')
@@ -11,4 +11,9 @@ test('the tip button waits for a Patreon address',()=>{
 test('the tip page says that it is voluntary and how to give only once',()=>{
   assert.match(tipScreen('es','https://www.patreon.com/x'),/voluntario[^]*gratis[^]*no desbloquea nada[^]*cancele la suscripción[^]*href="https:\/\/www\.patreon\.com\/x"/)
   assert.match(tipScreen('en','https://www.patreon.com/x'),/Voluntary[^]*free[^]*unlocks nothing[^]*cancel the membership/)
+})
+test('the mod button goes to Patreon and does not promise a download',()=>{
+  assert.equal(modButton('es',''),'')
+  assert.match(modButton('es','https://www.patreon.com/x'),/href="https:\/\/www\.patreon\.com\/x"[^]*Mod para Assetto Corsa[^]*Pronto/)
+  assert.match(modButton('en','https://www.patreon.com/x'),/Assetto Corsa mod[^]*Coming soon/)
 })

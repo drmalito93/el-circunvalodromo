@@ -1496,7 +1496,7 @@ function key(code){
   }
   if(code==='Enter'||code==='Space'){
     const active=document.activeElement
-    if(active?.matches('.socials a:focus-visible,.tipPage a:focus-visible')){active.click();return}
+    if(active?.matches('.socials a:focus-visible,.support a:focus-visible,.tipPage a:focus-visible')){active.click();return}
     if(active?.tagName==='BUTTON' && active.matches(':focus-visible')&&!active.matches('.specialStage')){
       active.click();return
     }
