@@ -1,0 +1,284 @@
+import * as T from 'three'
+import {group,mesh,block,surface,canvasMap} from '../dacia1300/cabParts.js'
+import {walnut} from './dart.js'
+
+// Steering wheels drawn after photographs of each model. They lie flat, face
+// the driver along +Z and share the rim radius that the gloves close on.
+const {PI,sin,cos,abs,sign,min,max,hypot}=Math
+const turn=degrees=>degrees*PI/180
+const on=(degrees,r,z=0)=>[r*cos(turn(degrees)),r*sin(turn(degrees)),z]
+const plastic=(name,color,roughness,extra)=>new T.MeshStandardMaterial({name:'Car wheel '+name,color,roughness,side:T.DoubleSide,...extra})
+
+// The rim, with optional finger grips on the far side.
+function rim(part,material,reach,grip,{fingers=0,flat=1}={}){
+  const middle=reach-grip,around=fingers?fingers*6:80
+  surface(part,material,around,16,(u,v)=>{
+    const a=u*2*PI,b=v*2*PI
+    const far=fingers?max(0,-sin(b)*.75-cos(b)*.45)*grip*.42*(.5+.5*cos(a*fingers)):0
+    const r=middle+(grip-far)*cos(b)*flat
+    return [r*cos(a),r*sin(a),(grip-far)*sin(b)]
+  })
+}
+// A spoke with a rounded section that follows a curve. `wide` lists the width
+// at even steps from the hub to the rim, `thick` the depth.
+function arm(part,material,points,wide,thick,{square=3,along=18}={}){
+  const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
+  const width=new T.SplineCurve(wide.map((w,i)=>new T.Vector2(i,w))),p=new T.Vector3(),t=new T.Vector3(),q=new T.Vector2()
+  // The first and last rows close the ends.
+  surface(part,material,20,along+2,(u,_,i,j)=>{
+    const v=min(1,max(0,(j-1)/along)),end=j===0||j===along+2?0:1
+    path.getPoint(v,p);path.getTangent(v,t);width.getPoint(v,q)
+    const a=u*2*PI,c=cos(a),s=sin(a),e=2/square,l=hypot(t.x,t.y)||1
+    const x=end*sign(c)*abs(c)**e*q.y/2,z=end*sign(s)*abs(s)**e*thick/2
+    return [p.x+t.y/l*x,p.y-t.x/l*x,p.z+z]
+  })
+}
+// A closed outline with round corners, as even points.
+function outline(corners,r,count=112){
+  const s=new T.Shape(),n=corners.length,v=corners.map(p=>new T.Vector2(...p))
+  v.forEach((p,i)=>{
+    const from=v[(i+n-1)%n].clone().sub(p),to=v[(i+1)%n].clone().sub(p),k=min(r,from.length()*.48,to.length()*.48)
+    const a=p.clone().add(from.setLength(k)),b=p.clone().add(to.setLength(k))
+    s[i?'lineTo':'moveTo'](a.x,a.y)
+    s.quadraticCurveTo(p.x,p.y,b.x,b.y)
+  })
+  s.closePath()
+  return s.getSpacedPoints(count)
+}
+const mirrored=half=>[...half,...half.filter(([x])=>x).reverse().map(([x,y])=>[-x,y])]
+const circle=(r,x=0,y=0)=>Array.from({length:73},(_,i)=>new T.Vector2(x+r*cos(i*PI/36),y+r*sin(i*PI/36)))
+// A moulded pad: a crowned face, a soft edge of radius `soft` and flared sides.
+function cushion(part,material,edge,{front,back,crown=.004,soft=.008,flare=0}){
+  const middle=edge.slice(1).reduce((a,p)=>a.add(p),new T.Vector2()).divideScalar(edge.length-1),reach=max(...edge.map(p=>p.distanceTo(middle)))
+  const rows=[0,.2,.4,.6,.8,1]
+  const profile=[...rows.map(k=>[k,0,0]),...[.25,.5,.75,1].map(k=>[1,sin(k*PI/2),1-cos(k*PI/2)]),[1,1+flare/soft*.5,2],[1,1+flare/soft,3]]
+  surface(part,material,edge.length-1,profile.length-1,(u,v)=>{
+    const p=edge[Math.round(u*(edge.length-1))],[k,out,down]=profile[Math.round(v*(profile.length-1))]
+    const x=p.x-middle.x,y=p.y-middle.y,l=hypot(x,y),s=max(0,l-soft)*k+soft*out
+    const dome=crown*(1-min(1,s/reach)**2)
+    const z=down<=1?front-crown+dome-soft*down:down===2?(front-crown-soft+back)/2:back
+    return [middle.x+x/l*s,middle.y+y/l*s,z]
+  })
+}
+// A thin dark seam where one moulding meets the next.
+function seam(part,material,edge,z,size=.0008){
+  mesh(part,new T.TubeGeometry(new T.CatmullRomCurve3(edge.slice(1).map(p=>new T.Vector3(p.x,p.y,z)),true),edge.length-1,size,5,true),material)
+}
+const shrink=(edge,by)=>{
+  const middle=edge.slice(1).reduce((a,p)=>a.add(p),new T.Vector2()).divideScalar(edge.length-1)
+  return edge.map(p=>p.clone().sub(middle).multiplyScalar(1-by/p.distanceTo(middle)).add(middle))
+}
+function word(part,lines,width,height,x,y,z,{ink='#c9ccd0',font='bold 92px Arial, sans-serif',rough=.45}={}){
+  const map=typeof document==='undefined'?null:canvasMap(512,Math.round(512*height/width),(c,w,h)=>{
+    c.textAlign='center';c.textBaseline='middle';c.font=font;c.fillStyle=ink
+    const tall=h/lines.length
+    lines.forEach((text,i)=>{
+      const m=c.measureText(text)
+      c.save();c.translate(w/2,tall*(i+.5));c.scale((w-12)/m.width,tall*.92/92);c.fillText(text,0,6);c.restore()
+    })
+  })
+  const o=mesh(part,new T.PlaneGeometry(width,height),new T.MeshStandardMaterial({name:'Car wheel lettering',map,transparent:true,depthWrite:false,
+    polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,roughness:rough}),x,y,z)
+  if(!map)o.visible=false
+}
+// Joints of the leather, across the rim at the angles given.
+function joints(part,material,reach,grip,angles){
+  for(const a of angles){
+    const o=mesh(part,new T.TorusGeometry(grip+.0001,.0007,5,28),material,...on(a,reach-grip))
+    o.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(-sin(turn(a)),cos(turn(a)),0))
+  }
+}
+const column=(part,material,r=.032)=>mesh(part,new T.CylinderGeometry(r,r*1.2,.12,24),material,0,0,-.088,PI/2)
+
+const wheels={
+  // First Logan, as sold from 2005: one crowned cover that reaches out over the
+  // side arms, and a lower arm that spreads into the rim.
+  logan(part,reach){
+    const grip=.0158,skin=plastic('rim',0x222427,.52),cover=plastic('hub',0x2b2d31,.64),dark=plastic('dark',0x0d0d0f,.75)
+    rim(part,skin,reach,grip)
+    for(const s of [-1,1])arm(part,skin,[[s*.1,.007,-.014],[s*.14,.006,-.007],[s*.177,.004,0]],[.044,.044,.052,.098],.02,{along:14})
+    arm(part,skin,[[0,-.045,-.022],[0,-.1,-.014],[0,-.14,-.006],[0,-.176,0]],[.05,.044,.043,.048,.066,.118],.02,{along:22})
+    const edge=outline(mirrored([[0,.069],[.05,.064],[.092,.039],[.147,.032],[.149,-.018],[.098,-.021],[.074,-.050],[.036,-.071],[0,-.073]]),.02,160)
+    cushion(part,cover,edge,{front:.0165,back:-.024,crown:.0175,soft:.006,flare:.001})
+    for(const [w,h] of [[.0125,.0165],[.0085,.0112]])seam(part,dark,outline([[0,h],[w,0],[0,-h],[-w,0]],.0015,40).map(v=>v.setY(v.y+.027)),.0162,.0007)
+    seam(part,dark,outline(mirrored([[0,.0095],[.019,.0095],[.019,-.0095],[0,-.0095]]),.0095,48).map(v=>v.setY(v.y-.031)),.0156,.0006)
+    word(part,['AIR BAG'],.026,.0062,0,-.031,.0162,{ink:'#111214'})
+    joints(part,dark,reach,grip,[238,302])
+    column(part,dark,.042)
+  },
+  // Spark of 2005: a large round cover on a ring, and three straight arms.
+  spark(part,reach){
+    const grip=.0165,skin=plastic('rim',0x232427,.55),cover=plastic('hub',0x2d2e32,.68),dark=plastic('dark',0x101113,.75)
+    rim(part,skin,reach,grip)
+    for(const a of [0,180,270]){
+      arm(part,cover,[on(a,.07,-.018),on(a,.115,-.012),on(a,.15,-.005)],[.053,.053,.053],.018,{square:6})
+      arm(part,skin,[on(a,.146,-.0055),on(a,.162,-.002),on(a,.177,0)],[.052,.054,.066,.092],.0195,{square:3,along:10})
+    }
+    cushion(part,cover,circle(.1,0,-.004),{front:-.002,back:-.034,crown:.0005,soft:.012,flare:.002})
+    cushion(part,cover,circle(.0845),{front:.0125,back:-.006,crown:.006,soft:.005})
+    seam(part,dark,circle(.0862),.0003,.0014)
+    seam(part,dark,circle(.032),.0118,.0007)
+    seam(part,dark,outline(mirrored([[0,.0042],[.023,.0042],[.023,-.0042],[0,-.0042]]),.0042,48).map(v=>v.setY(v.y-.054)),.0101,.0005)
+    word(part,['AIRBAG'],.034,.0052,0,-.054,.0105,{ink:'#111214'})
+    column(part,dark,.045)
+    return {tie:[.054,0,0,.0119],relief:cover}
+  },
+  // Monza SL/E: leather rim, a tall square push between two wings and four
+  // arms, the lower pair at a slant.
+  monza(part,reach){
+    const grip=.0165,skin=plastic('rim',0x1c1d22,.5),cover=plastic('hub',0x212228,.66),dark=plastic('dark',0x060607,.8)
+    rim(part,skin,reach,grip)
+    for(const s of [-1,1]){
+      const x=list=>list.map(([a,b,c])=>[s*a,b,c])
+      arm(part,cover,x([[.0885,.04,-.011],[.0895,.0,-.011],[.0935,-.043,-.011],[.1115,-.0785,-.010]]),[.0215,.023,.0245,.027,.0275],.02,{square:7,along:24})
+      arm(part,cover,x([[.09,.009,-.013],[.115,.009,-.010],[.137,.009,-.006]]),[.024,.022,.0225],.016,{square:5})
+      arm(part,skin,x([[.134,.009,-.0062],[.155,.008,-.002],[.177,.006,0]]),[.024,.029,.05,.1],.0195,{along:12})
+      arm(part,skin,x([[.109,-.0745,-.010],[.121,-.0915,-.005],[.130,-.107,-.001]]),[.0285,.031,.041,.07],.0205,{along:12})
+    }
+    block(part,dark,.158,.1,.02,0,-.012,-.014,.002)
+    const edge=outline(mirrored([[0,.0475],[.069,.0455],[.0755,-.071],[0,-.0725]]),.004,160)
+    cushion(part,cover,edge,{front:.009,back:-.022,crown:.0045,soft:.0035,flare:.001})
+    word(part,['SL/E'],.05,.0125,.037,-.0515,.0088,{ink:'#0a0a0c',font:'900 92px "Arial Black", Arial, sans-serif'})
+    joints(part,dark,reach,grip,[36,144,270])
+    column(part,dark,.042)
+  },
+  // 1976-80 Land Cruiser: thin glossy rim with finger grips, three flat metal
+  // spokes with a raised bar and a broad pad with the plate in the middle.
+  fj40(part,reach){
+    const gloss=plastic('rim',0x0d0d0f,.2),cover=plastic('hub',0x1d1e21,.55),spoke=plastic('spokes',0x26272b,.38,{metalness:.25}),dark=plastic('dark',0x070708,.4)
+    rim(part,gloss,reach,.0118,{fingers:28})
+    for(const a of [3,177,270]){
+      const [x,y]=on(a,1)
+      arm(part,spoke,[on(a,.045,-.026),on(a,.11,-.018),on(a,.18,-.004)],[.04,.036,.032],.007,{square:7})
+      arm(part,gloss,[on(a,.162,-.006),on(a,.1785,0)],[.036,.046],.013,{square:4,along:5})
+      const o=group(part,x*.122,y*.122,-.0105,0,0,turn(a))
+      o.rotateY(-.17)
+      block(o,dark,.040,.013,.004,0,0,0,.0015)
+      block(o,spoke,.034,.0075,.004,0,0,.0015,.0015)
+    }
+    const edge=outline(mirrored([[0,.041],[.045,.041],[.064,.026],[.061,-.002],[.031,-.058],[0,-.064]]),.027)
+    cushion(part,cover,edge,{front:.008,back:-.036,crown:.009,soft:.011,flare:.003})
+    const plate=outline(mirrored([[0,.0135],[.027,.0135],[.0245,-.0155],[0,-.0155]]),.004,64)
+    cushion(part,dark,plate,{front:.0092,back:.004,crown:.0006,soft:.0015})
+    word(part,['LAND','CRUISER'],.041,.0205,0,-.001,.0095,{ink:'#d9dbde'})
+    column(part,dark,.04)
+  },
+  // 147 of the eighties: a round push with FIAT pressed in it and two broad
+  // arms that hang down, ribbed next to the hub.
+  fiat147(part,reach){
+    const skin=plastic('rim',0x1a1a1b,.5),cover=plastic('hub',0x202021,.62),dark=plastic('dark',0x0b0b0c,.7)
+    rim(part,skin,reach,.0132)
+    for(const s of [-1,1]){
+      const at=(a,r,z)=>{const [x,y]=on(a,r);return [s*x,y,z]}
+      arm(part,cover,[at(-26,.018,-.016),at(-29,.07,-.013),at(-30,.12,-.008),at(-30,.176,-.002)],[.078,.064,.056,.054,.058,.074],.016,{square:5})
+      for(const r of [.066,.073,.08]){
+        const [x,y]=on(-29,r)
+        block(part,dark,.0026,.062,.0186,s*x,y,-.0125,.0008,0,0,s*turn(-29))
+      }
+    }
+    cushion(part,cover,circle(.051,0,.002),{front:.010,back:-.034,crown:.002,soft:.004,flare:.003})
+    seam(part,dark,circle(.0475,0,.002),.0083,.0007)
+    word(part,['FIAT'],.054,.013,0,.002,.0104,{ink:'#55565a',font:'italic 900 92px Arial, sans-serif'})
+    for(let i=0;i<4;i++)mesh(part,new T.CylinderGeometry(.043-.002*i,.043-.002*i,.007,32),cover,0,0,-.034-.0105*i,PI/2)
+    column(part,dark,.034)
+  },
+  // Swift GTi: four arms, each split by a slot, and a wide pad with a
+  // sunken panel that carries the name along its lower edge.
+  swift(part,reach){
+    const skin=plastic('rim',0x222225,.56),cover=plastic('hub',0x29292c,.68),dark=plastic('dark',0x0c0c0d,.75)
+    rim(part,skin,reach,.0142)
+    for(const s of [-1,1])for(const [a,root] of [[13,[.058,.016]],[-50,[.044,-.034]]]){
+      const [ex,ey]=on(a,1),l=hypot(...root)
+      const at=(r,side,z)=>{
+        const k=min(1,(r-l)/(.17-l)),x=root[0]*(1-k)+ex*.17*k,y=root[1]*(1-k)+ey*.17*k,wide=r>.17?r-.17:0
+        return [s*(x+ex*wide-ey*side),y+ey*wide+ex*side,z]
+      }
+      for(const side of [-1,1])arm(part,skin,[at(l,side*.0125,-.022),at(.1,side*.0125,-.015),at(.14,side*.0132,-.007),at(.176,side*.0185,-.001)],[.0175,.0165,.017,.024,.036],.0145,{square:2.6})
+      // The web that closes the slot before the rim.
+      arm(part,skin,[at(.143,0,-.0065),at(.16,0,-.0035),at(.177,0,-.001)],[.012,.03,.05,.062],.0128,{square:3,along:8})
+    }
+    const edge=outline(mirrored([[0,.047],[.072,.047],[.078,0],[.068,-.05],[0,-.05]]),.026)
+    cushion(part,cover,edge,{front:.006,back:-.04,crown:.003,soft:.012,flare:.004})
+    const panel=outline(mirrored([[0,.036],[.060,.036],[.064,0],[.057,-.039],[0,-.039]]),.014)
+    seam(part,dark,panel,.0052,.0012)
+    cushion(part,cover,shrink(panel,.001),{front:.0082,back:.002,crown:.0022,soft:.002})
+    block(part,dark,.056,.0125,.0012,0,-.0265,.0084,.0004)
+    word(part,['SUZUKI'],.045,.0075,0,-.0265,.0093)
+    column(part,dark,.038)
+  },
+  // Corsa of the nineties: a round push, and two arms that arch down from
+  // it and spread along the rim.
+  corsa(part,reach){
+    const skin=plastic('rim',0x26272b,.55),cover=plastic('hub',0x2b2c31,.66),dark=plastic('dark',0x111215,.75)
+    rim(part,skin,reach,.0155)
+    for(const s of [-1,1]){
+      const path=[[0,-.034,-.016],[s*.045,-.0375,-.015],[s*.09,-.047,-.011],[s*.13,-.064,-.006],[s*.1555,-.082,-.001]]
+      arm(part,skin,path,[.052,.05,.046,.045,.050,.066,.094],.02,{square:2.8,along:26})
+      for(const x of [.094,.101])arm(part,dark,[[s*(x-.0065),-.0262,-.0095],[s*x,-.049,.0008],[s*(x+.0085),-.0735,-.0095]],[.0016,.0016,.0016],.0022,{square:2,along:8})
+    }
+    cushion(part,skin,circle(.0585,0,.002),{front:-.006,back:-.036,crown:.002,soft:.008,flare:.004})
+    cushion(part,cover,circle(.0525,0,.002),{front:.009,back:-.012,crown:.005,soft:.006})
+    seam(part,dark,circle(.0195,0,.002),.0086,.0006)
+    column(part,dark,.04)
+    return {tie:[.027,0,.002,.0068],relief:cover}
+  },
+  // 750Z: a thin black rim, two flat arms that droop and a round push with
+  // the Zastava mark, dark blue in a bright ring.
+  fiat750z(part,reach){
+    const skin=plastic('rim',0x151516,.36),cover=plastic('hub',0x1c1c1e,.5),dark=plastic('dark',0x0b0b0c,.7),metal=plastic('ring',0xc4c7ca,.25,{metalness:.85}),blue=plastic('mark',0x20386b,.35)
+    rim(part,skin,reach,.0108)
+    for(const s of [-1,1]){
+      const at=(r,z)=>{const [x,y]=on(-14,r);return [s*x,y,z]}
+      arm(part,cover,[at(.02,-.030),at(.07,-.026),at(.13,-.013),at(.181,-.001)],[.046,.040,.034,.031,.034],.0085,{square:6,along:22})
+    }
+    cushion(part,cover,circle(.040),{front:-.004,back:-.05,crown:.003,soft:.007,flare:.004})
+    cushion(part,dark,circle(.027),{front:.0035,back:-.012,crown:.002,soft:.004})
+    mesh(part,new T.TorusGeometry(.0165,.0013,8,40),metal,0,0,.0040)
+    mesh(part,new T.CylinderGeometry(.0162,.0162,.0012,36),blue,0,0,.0036,PI/2)
+    for(const x of [-.0062,0,.0062])block(part,metal,.0026,.020-abs(x)*.6,.0012,x,0,.0046,.0004)
+    column(part,dark,.034)
+  },
+  // Captiva Sport: a shield over two arms with keys, and a bright fork that
+  // frames the openings and meets the rim at the foot.
+  captiva(part,reach){
+    const skin=plastic('rim',0x1b1c1e,.5),cover=plastic('hub',0x2a2b2e,.66),dark=plastic('dark',0x0f1012,.6),trim=plastic('trim',0xb9bab8,.32,{metalness:.6})
+    rim(part,skin,reach,.0162)
+    for(const s of [-1,1]){
+      arm(part,cover,[[s*.05,.018,-.018],[s*.1,.022,-.012],[s*.14,.022,-.006],[s*.176,.02,0]],[.066,.062,.058,.062,.088],.022,{square:4})
+      arm(part,trim,[[s*.158,-.024,.002],[s*.118,-.022,-.001],[s*.083,-.034,-.003],[s*.058,-.074,-.003],[s*.050,-.112,-.001],[s*.066,-.158,.004]],[.013,.011,.012,.013,.016,.03],.016,{square:3,along:30})
+      block(part,dark,.034,.036,.004,s*.111,.021,.0005,.003,0,0,s*.04)
+      for(const y of [.03,.0115])block(part,cover,.026,.0125,.003,s*.111,y,.003,.0015,0,0,s*.04)
+    }
+    cushion(part,trim,outline(mirrored([[0,-.112],[.05,-.112],[.068,-.158],[.04,-.169],[0,-.173]]),.008),{front:.005,back:-.012,crown:.002,soft:.004})
+    cushion(part,cover,outline(mirrored([[0,.062],[.055,.057],[.089,.044],[.090,.004],[.071,-.032],[.044,-.112],[0,-.118]]),.017,160),{front:.012,back:-.034,crown:.007,soft:.008,flare:.003})
+    seam(part,dark,outline(mirrored([[0,.052],[.05,.048],[.074,.036],[.074,.006],[.058,-.028],[.034,-.088],[0,-.092]]),.014,150),.0098,.0006)
+    column(part,dark,.042)
+    return {tie:[.046,0,.012,.0118]}
+  },
+  // Dart, from the Aspen: a thin rim and one broad padded bar across it, in
+  // the colour of the cabin, under a brow. In the Special Edition the brow is
+  // of wood with a bright edge.
+  dart(part,reach,{colour=0x242322,wood=false}){
+    const tint=k=>new T.Color(colour).multiplyScalar(k)
+    const skin=plastic('rim',tint(.92),.42),cover=plastic('hub',tint(1),.6),dark=plastic('dark',tint(.55),.7)
+    rim(part,skin,reach,.0112,{fingers:36})
+    for(const s of [-1,1])arm(part,cover,[[s*.09,-.012,-.02],[s*.13,-.010,-.012],[s*.181,-.006,-.001]],[.05,.052,.056,.066],.02,{square:4,along:10})
+    cushion(part,cover,outline(mirrored([[0,.012],[.075,.011],[.152,.014],[.158,-.012],[.140,-.040],[.07,-.054],[0,-.058]]),.016,150),{front:.010,back:-.03,crown:.007,soft:.010,flare:.004})
+    const brow=outline(mirrored([[0,.054],[.03,.048],[.09,.026],[.152,.019],[.150,.010],[.075,.008],[0,.008]]),.007,150)
+    if(wood){
+      cushion(part,plastic('trim',0xc4c7ca,.22,{metalness:.9}),brow,{front:.007,back:-.03,crown:.001,soft:.003})
+      const map=walnut()?.clone()
+      if(map){map.repeat.set(5,5);map.needsUpdate=true}
+      const face=shrink(brow,.0032).slice(1),shape=new T.Shape(face)
+      mesh(part,new T.ShapeGeometry(shape),plastic('wood',0xffffff,.34,{map}),0,0,.0076)
+      seam(part,dark,shrink(brow,.0085),.0078,.0006)
+    }else cushion(part,dark,brow,{front:.005,back:-.03,crown:.001,soft:.004})
+    column(part,dark,.036)
+  }
+}
+/** Draw the wheel of one model on `part`. False if there is none. */
+export function periodWheel(part,style,reach,trim={}){
+  const draw=wheels[style]
+  if(!draw)return false
+  return draw(part,reach,trim)||{}
+}

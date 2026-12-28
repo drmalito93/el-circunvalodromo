@@ -1,0 +1,149 @@
+import {recordKey,timesKey,lineKey} from './timing.js'
+
+// Online leaderboards. The site that serves the game answers under api/
+// (see server/worker.js). An offline copy or a mirror without that service
+// keeps working with the times saved in this browser.
+const wait=12000
+// Raise it when server/check.js changes, to send refused runs once more.
+const checks=3
+// Tables are kept for a few seconds on the way. Right after sending a run,
+// ask for a new one.
+const kept=20000
+const clockClass=car=>timesKey(car).slice('times.'.length)
+const millis=t=>Math.round(t*1000)
+export const emptyPilot={token:'',name:'',x:''}
+
+export function newToken(){
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+}
+export class BoardError extends Error{
+  constructor(code,status=0,s){super(code);Object.assign(this,{code,status,s})}
+}
+
+export class Board{
+  constructor({get,store,cars,stages,fetcher=globalThis.fetch?.bind(globalThis),online=/^https?:$/.test(globalThis.location?.protocol)}){
+    Object.assign(this,{get,store,cars,stages,fetcher})
+    // Undefined until the first answer.
+    this.online=online?undefined:false
+    this.busy=null
+    this.sentAt=0
+  }
+  get pilot(){return {...emptyPilot,...this.get('pilot')}}
+  carOf(key){return this.cars.find(car=>clockClass(car)===key)}
+
+  async call(path,data){
+    if(this.online===false&&!/^https?:$/.test(globalThis.location?.protocol??'https:'))throw new BoardError('offline')
+    let response,result
+    try{
+      response=await this.fetcher('./api/'+path,{signal:AbortSignal.timeout(wait),
+        ...(data?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)}:{})})
+      // A mirror may answer any address with its own page.
+      result=response.headers.get('content-type')?.startsWith('application/json')?await response.json():null
+    }catch{}
+    if(!result||response.status>=500||response.status===404){
+      this.online=false
+      throw new BoardError('offline')
+    }
+    this.online=true
+    if(!response.ok)throw new BoardError(result.error,response.status,result.s)
+    return result
+  }
+  async times(stage,car){
+    // 'each' asks for the best run of every car.
+    const query=new URLSearchParams({stage:recordKey(stage),...(car==='each'?{by:'car'}:car?{car:clockClass(car)}:{}),
+      ...(Date.now()-this.sentAt<kept?{after:this.sentAt}:{})})
+    return (await this.call('times?'+query)).rows
+  }
+  async place(stage,car){
+    const {id}=this.pilot
+    if(!id)return null
+    const query=new URLSearchParams({stage:recordKey(stage),player:id,...(car?{car:clockClass(car)}:{})})
+    const mine=await this.call('place?'+query)
+    return mine.place?mine:null
+  }
+
+  // Best runs saved here that the board has not seen yet.
+  pending(){
+    const sent=this.get('sent'),refused=this.get('refused'),runs=[]
+    for(const car of this.cars){
+      const records=this.get(timesKey(car))
+      for(const stage of this.stages){
+        const best=records[recordKey(stage)]
+        if(!best)continue
+        const key=clockClass(car)+'/'+recordKey(stage),ms=millis(best.time)
+        const line=sent[key]===ms||refused[key]===checks+':'+ms?null:this.get(lineKey(car,stage))
+        if(line?.format===2)runs.push({key,ms,car,stage,line:line.points})
+      }
+    }
+    return runs
+  }
+  mark(run,list='sent'){
+    this.store(list,{...this.get(list),[run.key]:list==='refused'?checks+':'+run.ms:run.ms})
+  }
+  async send(run){
+    const {token,name,x}=this.pilot
+    if(!token)throw new BoardError('pilot')
+    try{
+      const answer=await this.call('times',{token,name,x,stage:recordKey(run.stage),car:clockClass(run.car),ms:run.ms,line:run.line})
+      this.mark(run)
+      this.sentAt=Date.now()
+      this.store('pilot',{token,name:answer.name,x:answer.x,id:answer.id})
+      return answer
+    }catch(error){
+      // The board won't change its mind about the same run.
+      if(error.status===422)this.mark(run,'refused')
+      throw error
+    }
+  }
+  // Send everything still waiting, the given stage and car first. Runs one
+  // batch at a time. Returns the answer for that first run, if it was new.
+  sync(stage,car){
+    const next=(this.busy??Promise.resolve()).catch(()=>{}).then(async()=>{
+      const first=run=>run.stage===stage&&run.car.id===car?.id
+      const runs=this.pending().sort((a,b)=>first(b)-first(a))
+      let answer=null
+      for(const run of runs){
+        try{
+          const result=await this.send(run)
+          if(first(run))answer=result
+        }catch(error){
+          if(first(run)||error.status!==422)throw error
+        }
+      }
+      return answer
+    })
+    this.busy=next
+    return next
+  }
+
+  async signUp(name,x,stage,car){
+    const old=this.pilot
+    const token=old.token||newToken()
+    this.store('pilot',{...old,token,name:name.trim(),x:x.trim()})
+    try{
+      if(old.id){
+        const saved=await this.call('player',{token,name,x})
+        if(saved.id)this.store('pilot',{token,...saved})
+      }
+      return await this.sync(stage,car)
+    }catch(error){
+      // Keep the previous name when the new one is taken or not valid.
+      if(['taken','name','x'].includes(error.code))this.store('pilot',old.id?old:{...old,token})
+      throw error
+    }
+  }
+  async forget(){
+    const {token}=this.pilot
+    if(token)await this.call('forget',{token})
+    this.store('pilot',emptyPilot)
+    this.store('sent',{})
+    this.store('refused',{})
+  }
+  // Without the service, compare this browser's own cars.
+  local(stage,car){
+    return this.cars.filter(c=>!car||c.id===car.id).map(c=>{
+      const best=this.get(timesKey(c))[recordKey(stage)]
+      return best&&{car:clockClass(c),ms:millis(best.time)}
+    }).filter(Boolean).sort((a,b)=>a.ms-b.ms)
+  }
+}

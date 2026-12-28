@@ -1,0 +1,36 @@
+#mechanical{position:absolute;bottom:calc(100% + .26em);right:0;background:#c63520;color:white;padding:.28em .62em;text-shadow:none;white-space:nowrap;letter-spacing:.045em;font-size:1.04em;text-transform:uppercase}
+#mechanical:empty{display:none}
+.inspection{position:absolute;right:var(--edge);top:48%;transform:translateY(-50%);width:clamp(280px,31vw,495px);display:block;gap:0;line-height:1.15;font-variant-numeric:tabular-nums;font-size:clamp(13px,min(2.18vh,1.22vw),23px);text-shadow:0 .06em .4em #01030377}
+.inspection h3,.tyreReport strong,.cooling b{font:700 1.65em/1.17 var(--display);text-transform:uppercase}
+.inspection h3,.workSheet p{display:flex;justify-content:space-between;align-items:center;margin:0}
+.inspection h3{border-bottom:2px solid currentColor;padding-bottom:.3em}
+.inspection h3 span{color:var(--gold);font-size:.77em}
+.tyreMap,.cooling{display:grid;grid-template-columns:repeat(2,1fr)}
+.tyreReport,.cooling>div{display:grid;grid-template-columns:1fr auto;align-items:baseline}
+.tyreReport{padding:.91em 0;gap:.22em 0}
+.tyreReport:nth-child(odd),.cooling>div:nth-child(odd){padding-right:1em;border-right:1px solid #fff3}
+.tyreReport:nth-child(even),.cooling>div:nth-child(even){padding-left:1em}
+.inspection small{font-size:.86em;text-transform:uppercase;letter-spacing:.07em;color:#e3e7e5d6}
+.tyreReport small{grid-column:span 2}
+.tyreReport i{font:500 .55em 'Barlow';text-transform:none}
+.tyreReport span{justify-self:end;font:600 1em var(--display)}
+.tyreReport strong{font-size:1.52em}
+.tyreReport:nth-child(-n+2){border-bottom:1px solid #fff3}
+.inspection .fault{color:#ffb656}
+.cooling{padding:.72em 0;border-block:1px solid #fff8}
+.cooling>div{padding:.15em 0}
+.cooling b{font-size:1.2em}
+.workSheet{padding-top:.7em}
+.workSheet p{padding:.13em 0;color:var(--gold)}
+.workSheet p span{color:var(--white)}
+.workSheet small{display:block;letter-spacing:0;text-transform:none;margin-top:.7em;line-height:1.25}
+@media(min-width:1500px){.inspection{right:10vw}}
+@media(max-height:615px){.tyreReport{padding:.5em 0}.inspection{font-size:12px}.inspection h3{font-size:1.45em}}
+@media(max-width:680px){.inspection{width:37vw;font-size:12px}.tyreReport span,.cooling>div:nth-child(even){display:none}.tyreReport{display:block}.tyreReport strong{display:block}.cooling{display:block}.cooling>div:nth-child(odd){padding:0;border:none}.workSheet small{display:none}}
+@media(max-width:525px){.inspection{display:none}}
+@media(max-height:490px){.inspection{font-size:11px}.workSheet small,.cooling{display:none}body[data-screen="pause"] .pane header p{display:none}body[data-screen="pause"] .pane .options button{height:6vh}}
+
+.retirement header h2,.dead p{color:#ff8058}
+.retirement header p{max-width:37vw;text-transform:none}
+@media(max-height:650px){.inspection{max-height:76vh;overflow-y:auto}.tyreReport{padding:.44em 0}}
+@media(max-height:490px){body[data-screen="pause"] .pane.retirement header p{display:block}}

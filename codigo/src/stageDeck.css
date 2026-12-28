@@ -1,0 +1,87 @@
+/* Stage selection on a phone held sideways, where Safari leaves some 280 px
+   of height. The chosen road takes the screen, the others wait in a strip of
+   photographs, and everything to press is at least 44 px tall. */
+.stageFacts,.tileShot{display:none}
+@media(max-height:520px) and (min-aspect-ratio:1.001/1){
+  body[data-screen=stages]{
+    --left:max(14px,env(safe-area-inset-left));--right:max(14px,env(safe-area-inset-right));
+    --foot:max(10px,env(safe-area-inset-bottom));--bar:60px;
+    --side:clamp(186px,27vw,250px);--strip:clamp(74px,27vh,118px)}
+  .stageShots:after{background:
+    linear-gradient(90deg,#050d12d9,#050d1285 36%,#050d1238 60%,#050d1299 78%),
+    linear-gradient(0deg,#050d12e6 8%,#050d1259 42%,transparent 66%),
+    linear-gradient(180deg,#050d12b8,transparent 34%)}
+
+  /* Top bar: back, title, leaderboards and sound. */
+  .itinerary .brand{display:none}
+  .itinerary header{left:calc(var(--left) + 56px);top:8px;height:44px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}
+  body .itinerary header:has(.brand) h2{align-self:flex-start;font-size:25px;line-height:.95;letter-spacing:-.01em}
+  .itinerary header p{font-size:13px;line-height:1.1;margin:0}
+  body[data-screen=stages] #meta{top:8px;right:var(--right);gap:8px}
+  body[data-screen=stages] #meta .icon{width:44px;font-size:20px}
+  body[data-screen=stages] #footer{display:contents}
+  body[data-screen=stages] #footer .hint{position:fixed;top:8px;height:44px;z-index:1}
+  body[data-screen=stages] #footer span.hint,body[data-screen=stages] #footer kbd,
+  body[data-screen=stages] #footer [data-act=controls]{display:none}
+  body[data-screen=stages] #footer button.hint[data-act=back]{left:var(--left);width:44px;padding:0;border-radius:50%;font-size:0;justify-content:center;background:#0c1419b8;border:1px solid #ffffff52}
+  #footer [data-act=back]:after{content:'';width:11px;height:11px;margin-left:5px;border:solid var(--white);border-width:0 0 3px 3px;transform:rotate(45deg)}
+  body[data-screen=stages] #footer button.hint[data-act=board]{right:calc(var(--right) + 156px);padding:0 14px;border-radius:22px;font-size:15px;background:#0c1419b8;border:1px solid #ffffff52}
+  body[data-screen=stages]:has(#full[hidden]) #footer button.hint[data-act=board]{right:calc(var(--right) + 104px)}
+
+  /* The chosen stage: name and facts, then its route over its profile. */
+  .stageFacts,.itinerary .roadSurvey{position:absolute;top:var(--bar);bottom:calc(var(--foot) + var(--strip) + 10px);min-height:0;padding:0;border:0}
+  .stageFacts{--room:calc(100vw - var(--left) - var(--right) - var(--side) - 18px);
+    left:var(--left);width:calc(var(--room)*.54);display:flex;flex-direction:column;justify-content:center;gap:5px;text-shadow:0 1px 6px #000a}
+  .stageFacts h3{font:italic 800 clamp(23px,min(3.3vw,9.4vh),38px)/.98 var(--display);text-transform:uppercase;text-wrap:balance}
+  .stageFacts p{font-size:14px;line-height:1.2;color:#e3e7e8}
+  .stageFacts ul{display:flex;flex-wrap:wrap;gap:2px 14px;list-style:none;margin:0;padding:0;font-size:14px;line-height:1.3}
+  .stageFacts li{display:flex;align-items:center;gap:.4em;white-space:nowrap}
+  .stageFacts li svg{color:var(--gold);font-size:1.15em}
+  .stageFacts b{font:italic 800 20px/1.1 var(--display);color:var(--gold);text-transform:uppercase}
+  .itinerary .roadSurvey{left:calc(var(--left) + (100vw - var(--left) - var(--right) - var(--side) - 18px)*.57);
+    right:calc(var(--right) + var(--side) + 18px);display:flex;flex-direction:column;justify-content:center;gap:6px}
+  .roadSurvey .fieldNotes,.roadSurvey .profilePlot{flex:0 1 auto;min-height:0}
+  .fieldNotes .routeCaption,.routeWeather,.profilePlot .routeCaption h3{display:none}
+  .roadSurvey .trace{height:clamp(38px,15vh,66px);margin:0}
+  .roadSurvey .profilePlotInner{height:clamp(30px,11vh,54px)}
+  .profilePlot .routeCaption{position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
+  .profilePlot{position:relative}
+  .roadSurvey .elevRange,.roadSurvey .routeCaption span{height:auto;font-size:13px;line-height:1.3}
+  .profileTooltip{font-size:13px}
+
+  /* The strip. It slides, and the next photograph always shows an edge. */
+  .itinerary .stagesList{top:auto;left:0;right:calc(var(--right) + var(--side) + 18px);bottom:var(--foot);width:auto;height:var(--strip);
+    display:flex;gap:8px;padding:3px 24px 3px var(--left);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x;
+    mask-image:linear-gradient(90deg,transparent,#000 var(--left),#000 calc(100% - 26px),transparent)}
+  .stagesList::-webkit-scrollbar{display:none}
+  .itinerary .specialStage{flex:none;width:clamp(138px,19vw,190px);height:100%;padding:0 8px 6px;display:grid;grid-template-columns:1fr auto;align-content:end;gap:1px 6px;
+    overflow:hidden;border-radius:4px;background:#16222a;transform:none;box-shadow:inset 0 0 0 1px #ffffff4d}
+  .itinerary .specialStage:before{inset:0;z-index:-1;transform:none;border:0;background:linear-gradient(0deg,#050d12d9 12%,#050d1280 60%,transparent 92%)}
+  .itinerary .specialStage:not(.selected){text-shadow:0 1px 4px #000}
+  .tileShot{display:block;position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%}
+  .itinerary .serial{display:block;width:auto;text-align:left;font-size:16px;line-height:1}
+  .itinerary .serial small{display:none}
+  .itinerary .specialStage>b{grid-area:1/2;font-size:14px;line-height:1.1}
+  .itinerary .stageLabel{grid-column:1/3;padding:0;display:block}
+  .stageLabel:before,.stageLabel span{display:none}
+  .itinerary .stageLabel strong{display:block;font-size:16px;line-height:1.02;white-space:normal;text-wrap:balance}
+  .itinerary .specialStage.selected{color:var(--ink);box-shadow:0 0 0 3px var(--gold)}
+  .itinerary .specialStage.selected:before{background:linear-gradient(0deg,var(--gold) 66%,#ffc32900 84%)}
+
+  /* Who drives, in what colour, and the start, under the right thumb. */
+  .itinerary .signOn{top:var(--bar);bottom:var(--foot);right:var(--right);width:var(--side);min-height:0;padding:0;border:0;justify-content:flex-start}
+  .signOn .entryLine{height:44px;padding:0 12px;border-radius:6px 6px 0 0;background:#0c1419d9;font-size:18px;line-height:1;text-align:left}
+  .signOn .entryLine b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body[data-screen=stages] .paintDial{position:fixed;left:auto;right:var(--right);top:calc(var(--bar) + 45px);width:var(--side);height:44px;transform:none;font-size:14px;border-radius:0 0 6px 6px;background:#0c1419d9}
+  body[data-screen=stages] .paintDial button{flex:none;width:44px;height:44px}
+  body[data-screen=stages] .paintDial kbd{display:none}
+  body[data-screen=stages] #paintReadout{flex:1;min-width:0;width:auto;justify-content:center;gap:7px;padding:0}
+  body[data-screen=stages] #paintReadout b{font-size:15px;line-height:1;white-space:normal}
+  .signOn .personalBest{margin-top:auto;font-size:13px;gap:8px;white-space:nowrap}
+  .signOn .gold{height:clamp(52px,19vh,68px);margin:7px 5px 0;font-size:clamp(21px,2.9vw,28px)}
+}
+/* The smallest phones, with the browser's bars open. */
+@media(max-height:262px) and (min-aspect-ratio:1.001/1){
+  .stageFacts p,.stageFacts li:nth-child(2){display:none}
+  .stageFacts h3{font-size:21px}
+}

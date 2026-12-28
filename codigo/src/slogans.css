@@ -1,0 +1,8 @@
+/* Three seconds of big letters between the list of cars and the lock note. */
+.slogan{position:fixed;left:25vw;width:43vw;top:14vh;margin:0;text-align:center;pointer-events:none;color:var(--gold);
+  font:italic 800 clamp(26px,min(4.6vw,8.6vh),110px)/1 var(--display);text-wrap:balance;text-shadow:0 .04em 0 #0d141b,0 0 .5em #000c;
+  animation:slogan 3.2s ease-out both}
+@keyframes slogan{0%{opacity:0;transform:scale(1.35)}8%,88%{opacity:1;transform:none}100%{opacity:0;visibility:hidden}}
+@media(max-width:920px),(max-aspect-ratio:1/1){.slogan{left:6vw;width:88vw;top:31.5vh;font-size:clamp(28px,9vw,80px)}}
+@media(max-height:520px){.slogan{left:5vw;width:55vw;top:27vh;font-size:min(6vw,15vh)}}
+@media(prefers-reduced-motion:reduce){@keyframes slogan{0%,94%{opacity:1}100%{opacity:0;visibility:hidden}}}

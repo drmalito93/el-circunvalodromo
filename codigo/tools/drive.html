@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1300Rally • Stage inspection</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;color:#e5e3dd;background:#0a1317;font:14px/1.3 system-ui}
+    canvas{display:block;width:100vw;height:100vh;object-fit:contain}
+    nav,output,form{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    nav{position:fixed;top:.85rem;left:.85rem;right:.85rem;z-index:1}
+    output{position:fixed;bottom:.85rem;left:.85rem;pointer-events:none}
+    button,input,select,output{padding:5px 8px;color:#ffe;background:#071317ce;border:1px solid #e8eee94d;border-radius:4px;font:inherit;backdrop-filter:blur(4px)}
+    button,select{cursor:pointer} button:hover,[aria-pressed=true]{color:#11181c;background:#ffd039}
+    form{margin:0} input{width:78px}
+    [hidden]{display:none}
+    #grid{position:fixed;inset:0}
+  </style>
+  <canvas id="screen"></canvas>
+  <canvas id="grid" hidden></canvas>
+  <nav>
+    <form id="locator">
+      <select aria-label="Stage" id="track"></select>
+      <input id="pos" type="number" step="any" min="0" aria-label="Distance">
+      <input id="offset" type="number" step="any" min="-4" max="4" aria-label="Offset">
+      <button>Jump</button>
+    </form>
+    <button id="prev">−100 m</button><button id="next">+100 m</button>
+    <button id="mode">Cockpit</button>
+    <select aria-label="Quality" id="detail"><option value="ultra">ultra</option><option value="high">high</option><option value="auto">auto</option><option value="medium">medium</option><option value="low">low</option><option value="minimum">minimum</option></select>
+    <button id="roll">Drive</button><button id="sweep">Survey</button><button id="bench">Benchmark</button>
+  </nav>
+  <output id="metrics">Preparing car</output>
+  <script type="module" src="./drive.js"></script>
+</html>

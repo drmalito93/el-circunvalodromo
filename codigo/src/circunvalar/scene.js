@@ -1,0 +1,161 @@
+import * as T from 'three'
+import {reflectionLayer} from '../world/probe.js'
+import {color} from '../world/core.js'
+import {sheets} from './pista.js'
+import {trackBed} from './bed.js'
+import {trackMaterials} from './materials.js'
+import {streetLamps} from './streetLamps.js'
+import {parkTruck,truckWalls,underTruck} from './camabaja.js'
+
+const road=new Set(sheets.a.flatMap((n,i)=>n.startsWith('asfalto')?[i]:[]))
+const reach={ground:2600,near:2600,detail:330,far:9000,glow:9000}
+
+function geometry(mesh,triangles){
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.BufferAttribute(mesh.position,3))
+  g.setAttribute('normal',new T.BufferAttribute(mesh.normal,4,true))
+  g.setAttribute('uv',new T.BufferAttribute(mesh.uv,2))
+  if(sheets[mesh.sheet])g.setAttribute('layer',new T.BufferAttribute(mesh.layer,1))
+  g.setIndex(new T.BufferAttribute(triangles??mesh.index,1))
+  g.computeBoundingSphere()
+  return g
+}
+
+// Asphalt goes to the stage's own road shader, which carries tyre marks, the
+// car's shadow and the wet. Beside the stage it is laid out in metres along
+// and across the route, on both carriageways alike.
+function asphalt(w,mesh,out){
+  const {track}=w,{position:p,normal,uv,layer,index}=mesh,ids=new Map(),rest=[]
+  const place=v=>{
+    const x=p[3*v],z=p[3*v+2],near=w.nearest(x,z)
+    if(near.d>16)return null
+    let s=near.s,q
+    for(let i=0;i<2;i++){
+      q=track.sample(s)
+      s+=((x-q.x)*Math.sin(q.heading)-(z-q.z)*Math.cos(q.heading))/Math.max(.6,1-q.curvature*near.lateral)
+    }
+    q=track.sample(s)
+    if(Math.abs(p[3*v+1]-q.y)>3)return null
+    return [(x-q.x)*Math.cos(q.heading)+(z-q.z)*Math.sin(q.heading),s]
+  }
+  const spots=new Map(),spot=v=>{
+    if(!spots.has(v))spots.set(v,place(v))
+    return spots.get(v)
+  }
+  const add=(v,along)=>{
+    const key=along?v:-1-v
+    if(!ids.has(key)){
+      ids.set(key,out.position.length/3)
+      out.position.push(p[3*v],p[3*v+1],p[3*v+2])
+      out.normal.push(normal[4*v]/127,normal[4*v+1]/127,normal[4*v+2]/127)
+      out.uv.push(...along?spots.get(v):[p[3*v]+9000,p[3*v+2]])
+      out.pave.push(uv[2*v],uv[2*v+1],layer[v])
+    }
+    return ids.get(key)
+  }
+  for(let f=0;f<index.length;f+=3){
+    const t=[index[f],index[f+1],index[f+2]]
+    if(!road.has(layer[t[0]])){rest.push(...t);continue}
+    const at=t.map(spot)
+    const along=at.every(Boolean)&&Math.max(...at.map(q=>q[1]))-Math.min(...at.map(q=>q[1]))<12
+    out.index.push(...t.map(v=>add(v,along)))
+  }
+  return rest
+}
+
+export function makeTrackGround(w,nearest){
+  const {survey}=w
+  const bed=trackBed(survey,nearest,survey)
+  w.ground=bed.height
+  w.nearest=nearest
+  w.farFromRoad=()=>false
+  survey.paved=(x,z)=>bed.kind(x,z)>0
+  survey.traffic=(x,z)=>bed.kind(x,z)>1
+  survey.green=(x,z)=>bed.kind(x,z)===0&&!(survey.truck&&underTruck(survey.truck,x,z))
+  if(globalThis.document?.createElementNS||w.drawTrack)drawTrack(w)
+}
+
+function drawTrack(w){
+  if(w.climate.street)streetLamps(w)
+  const materials=trackMaterials(w)
+  w.trackMaterials=materials
+  const roads=w.asphalt=new Map()
+  for(const mesh of w.survey.meshes){
+    const ground=mesh.tier==='ground'
+    let triangles
+    if(ground&&mesh.sheet==='a'){
+      const p=mesh.position,key=Math.floor(p[0]/256)+':'+Math.floor(p[2]/256)
+      if(!roads.has(key))roads.set(key,{position:[],normal:[],uv:[],pave:[],index:[]})
+      const rest=asphalt(w,mesh,roads.get(key))
+      if(!rest.length)continue
+      triangles=new (mesh.index.constructor)(rest)
+    }
+    const o=new T.Mesh(geometry(mesh,triangles),materials.of(mesh.sheet))
+    o.name='Circunvalar • '+mesh.tier+' '+mesh.sheet
+    const glow=mesh.tier==='glow',flat=glow||mesh.sheet==='pintura'
+    o.castShadow=!flat&&(mesh.tier==='near'||mesh.tier==='detail')
+    o.receiveShadow=!glow&&mesh.tier!=='far'
+    if(flat)o.renderOrder=1
+    if(mesh.tier!=='detail')o.layers.enable(reflectionLayer)
+    w.put(o,reach[mesh.tier],mesh.tier!=='detail',mesh.tier==='near'?500:Infinity,mesh.tier==='near')
+  }
+  parkTruck(w)
+  // The arrays now live in the geometry alone.
+  w.survey.meshes=null
+}
+
+// Each piece of road in the format of the generated strips.
+export function trackRoads(w,material,reflection){
+  const white=color(0xffffff,.95)
+  for(const {position,normal,uv,pave,index} of w.asphalt?.values()??[]){
+    if(!index.length)continue
+    const g=new T.BufferGeometry(),count=position.length/3
+    const attribute=(name,data,size)=>g.setAttribute(name,new T.Float32BufferAttribute(data,size))
+    attribute('position',position,3);attribute('normal',normal,3);attribute('uv',uv,2);attribute('pave',pave,3)
+    attribute('color',new Float32Array(count*3).map((_,i)=>[white.r,white.g,white.b][i%3]),3)
+    attribute('bed',new Float32Array(count*3).map((_,i)=>[0,.43,9][i%3]),3)
+    attribute('damage',new Float32Array(count*3),3)
+    if(reflection)attribute('grade',Array.from({length:count*2},(_,i)=>-normal[3*(i>>1)+(i&1?2:0)]),2)
+    g.setIndex(index)
+    g.computeBoundingSphere()
+    const mesh=new T.Mesh(g,material)
+    mesh.name='Road surface'
+    mesh.receiveShadow=true
+    w.put(mesh,2600,true)
+  }
+  w.asphalt=null
+}
+
+// Walls, rails, kerb posts and poles, as measured from the track's own
+// collision meshes.
+export function trackWalls(w){
+  const {walls,datum}=w.survey,{course,track}=w,stage=1+w.survey.stageIndex
+  const [x0,z0,x1,z1,low,high,kind,only]=walls
+  const {route}=w.survey
+  for(let i=0;i<x0.length;i++){
+    if(only[i]&&only[i]!==stage)continue
+    const y=low[i]/100+2000-datum,h=(high[i]-low[i])/100
+    const a={x:x0[i]/100,y,z:z0[i]/100},b={x:x1[i]/100,y,z:z1[i]/100},post=kind[i]===3
+    if(route.distance(a.x,a.z)>70)continue
+    if(post)course.post(a,Math.max(.04,b.x),h,'steel')
+    else course.panel(a,b,h,0,0,['concrete','steel','stone'][kind[i]])
+  }
+  truckWalls(w)
+}
+
+// Trees at the places the track has them. Acacia, urapán, eucalyptus and
+// roble stand among smaller groups of pine and cypress.
+export function trackTrees(w,plant,r,noise){
+  const {trees,route,datum}=w.survey
+  const [xs,zs,,hs,widths,kinds]=trees
+  for(let i=0;i<xs.length;i++){
+    const x=xs[i]*.1,z=zs[i]*.1,h=hs[i]*.05,type=kinds[i]
+    if(route.distance(x,z)>(type>31?42:260))continue
+    const row=type>31?-1:(type%16)>>2,column=type%4,pick=r()
+    const pine=row===2
+    const kind=type>31?(pick<.5?14:7):pine?(column<2?0:column<3?1:2):row===3?11:[4,6,12,4][(column+row)%4]
+    const tone=.6*noise(x*.031,z*.037)+.4*r()
+    const tint=pine?0x53694d:type>31?(tone>.6?0x85a035:0x6a8a32):tone>.68?0x7d9147:tone>.5?0x62803e:tone>.33?0x4f7038:0x5a7650
+    plant({x,z},kind,h,widths[i]*.05*(.9+.2*r()),color(tint,.72+.56*r()))
+  }
+}

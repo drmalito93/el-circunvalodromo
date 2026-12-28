@@ -1,0 +1,79 @@
+body[data-screen="results"] #layer{backdrop-filter:none;background:
+  linear-gradient(90deg,#050e13ed,#081318bd 29%,#07101630 51%,transparent 68%),
+  linear-gradient(0deg,#060d12e8,transparent 34%)}
+body[data-screen="results"] #footer{bottom:4.2vh;right:var(--edge)}
+#ui>.resultsPage{position:fixed;left:var(--edge);top:7.3vh;width:min(36.5vw,67vh);max-width:848px}
+.resultsPage header{margin:0 0 2.45vh}
+.resultsPage header p{font-size:clamp(12px,min(1.21vw,2.1vh),26px);margin-top:.65em;font-weight:600}
+.resultsPage .brand{margin-bottom:1.55vh}
+.resultsPage h2{white-space:nowrap;font-size:min(5.2vw,8.5vh)}
+.resultScore{display:flex;align-items:center;gap:1.27em;line-height:1}
+.resultScore .resultTime{font-size:min(4.4vw,7.55vh)}
+.resultTag{font-weight:600;font-size:min(1.32vw,2.26vh);color:var(--white)}
+.resultTag b{display:block;font:800 italic 1.49em/1.26 var(--display);font-variant-numeric:tabular-nums}
+/* Keep the actions at the same height when switching from five stages
+   to three sectors. Both tables take part in intrinsic sizing. */
+.scoreTables{display:grid;align-items:start;margin:2.28vh 0 2.45vh}
+.scoreTables .splits{grid-area:1/1}
+.splits.legs tbody th{height:3.95vh}
+.splits{width:100%;border-collapse:collapse;text-align:right;font-size:min(1.26vw,2.19vh);font-variant-numeric:tabular-nums}
+.splits tr{border-bottom:1px solid #ffffff36}
+.splits th:first-child{text-align:left}
+.splits thead th{padding:0 0 .58em;color:#dce1de;font-size:.81em;font-weight:700;letter-spacing:.068em;text-transform:uppercase}
+.splits tbody th{height:5.12vh;white-space:nowrap;padding:0}
+.splits tbody th span{display:inline-block;min-width:5.1em}
+.splits tbody th small{font-weight:500;opacity:.73;font-size:.82em}
+.splits .upcoming{color:#e1e6e5ad}
+.splits.legs tbody th span{min-width:7.96em}
+.splits td{width:26%;font-size:1.03em;font-weight:600}
+.splits td:last-child{width:29%;font-weight:700}
+.slower{color:#ff896e}
+.faster{color:#85f3bd}
+.resultsPage:not(.showSectors) .resultScore.legs+.sectors,.showSectors .resultScore.legs{display:none}
+.resultsPage:not(.showSectors) .splits.legs+.sectors,.showSectors .splits.legs{visibility:hidden}
+@media(min-aspect-ratio:1.011/1){
+  #ui>.resultsPage{top:6.25vh}
+  .resultsPage header{margin-bottom:1.96vh}
+  .resultsPage .options button{height:min(5.83vh,74px)}
+}
+@media(max-height:650px) and (min-aspect-ratio:1.011/1){
+  #ui>.resultsPage{top:4.7vh}
+  .resultsPage .options button{height:5.76vh;font-size:3.15vh}
+}
+.finishStats{position:fixed;right:var(--edge);bottom:14.5vh;display:flex;align-items:center;gap:1em;
+  font:800 italic min(2.84vw,4.7vh)/1 var(--display);text-shadow:0 2px 6px #0007;font-variant-numeric:tabular-nums}
+.finishStats span{position:relative}
+.finishStats small{display:block;font:700 .45em/1.67 Barlow,sans-serif}
+.finishStats i{font-size:.52em;font-weight:600}
+.finishStats span+span:before{content:'';position:absolute;left:-.52em;top:.25em;height:1.5em;width:2px;background:#ffffff65;transform:skewX(-11deg)}
+#ui>.resultsPage{animation-name:enterCar}
+@media(min-aspect-ratio:2/1){
+  .resultsPage .brand{font-size:min(1.07rem,2.48vh)}
+  .splits{font-size:2.23vh}
+}
+@media(max-aspect-ratio:1.34/1){
+  #ui>.resultsPage{width:40.6vw}
+  .splits{font-size:1.53vw}
+  .resultTag{font-size:1.48vw}
+}
+@media(max-aspect-ratio:1.01/1){
+  #ui>.resultsPage{top:4.4vh;right:var(--edge);width:auto}
+  body[data-screen="results"] #layer{background:linear-gradient(180deg,#050c12d9,#050c1270 19%,transparent 30%,transparent 48%,#071015eb 65%)}
+  .resultsPage .brand{font-size:min(3vw,2vh)}
+  .resultsPage h2{font-size:min(9vw,6.6vh)}
+  .resultsPage header p,.resultTag{font-size:clamp(11px,min(3vw,2.08vh),22px)}
+  .resultsPage header{margin-bottom:1.06vh}
+  .resultScore .resultTime{font-size:min(8.5vw,5.55vh)}
+  .scoreTables{position:fixed;left:var(--edge);right:var(--edge);bottom:26.3vh;margin:0}
+  .splits{font-size:min(3.2vw,2.12vh)}
+  .splits tbody th{height:4.58vh}
+  .splits.legs tbody th{height:3.68vh}
+  .resultsPage .options{position:fixed;left:var(--edge);right:var(--edge);bottom:11.6vh;display:grid;grid-template-columns:repeat(2,1fr);gap:.72vh 2.5vw}
+  .resultsPage .options button{min-width:0;width:100%;font-size:min(3.58vw,2.45vh);height:5.7vh}
+  .finishStats{bottom:49.6vh;font-size:min(5.3vw,4.7vh)}
+  .finishStats small{font-size:.54em}
+  body[data-screen=results] #footer .hint{font-size:min(2.71vw,1.76vh)}
+}
+@media(max-width:550px){
+  body[data-screen=results] #footer aside:first-child .hint:first-child{display:none}
+}

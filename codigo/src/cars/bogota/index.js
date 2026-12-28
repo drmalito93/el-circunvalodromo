@@ -1,0 +1,424 @@
+import {weigh} from '../../mass.js'
+import {hauler,compact,crossover,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard} from '../../runningGear.js'
+
+// Cars from the streets of Bogotá, in stock trim. Displacement, power and
+// gearing follow the makers' figures for the versions sold here or their
+// closest relatives. Torque between the peaks, masses with fuel, centres of
+// gravity, spring rates and grip are estimates on the same scale as the Dacia.
+const pair=(x,y,z)=>[[-x,y,z],[x,y,z]]
+const watts=(w,rpm)=>w*30/(Math.PI*rpm)
+function model(key,o){
+  const liveries=o.finishes.map(([id,name,colour,extra])=>({id:key+'-'+id,name,colour,accent:'#20262b',number:o.number,model:o.name,
+    family:o.shape??key,model3d:o.shape??key,edition:o.edition,registration:o.registration,city:o.city,roadTrim:true,headlights:o.headlights,
+    steeringRatio:o.dynamics.steeringRatio,redline:o.dynamics.redline,...extra}))
+  const livery=liveries[0],mass=weigh(key)
+  return {
+    id:o.id,name:o.name,trim:o.trim,number:o.number,era:o.era,engine:o.engine,power:o.power,layout:o.layout,
+    gears:o.dynamics.ratios.length+'-speed'+(o.dynamics.converter?' automatic':''),weight:Math.round(mass.mass)+' kg',liveries,livery,headlights:o.headlights,
+    // One closed body in the source model, with no engine or opening bonnet.
+    sealed:true,rearLights:o.rearLights,
+    dynamics:{...mass,fullScreen:true,wheelInertia:.8,efficiency:.86,...o.dynamics},
+    sound:o.sound,hood:o.hood,chase:o.chase,
+    exterior:(entry=livery)=>import('./exterior.js').then(m=>m.createExterior(entry)),
+    cockpit:(entry=livery)=>import('./cockpit.js').then(m=>m.createCockpit(entry))
+  }
+}
+// What rides on the tow truck.
+const cargo={model3d:'captiva',family:'captiva',colour:'#a5a9ad',metallic:true,registration:'MCS 240'}
+const fiveSpeed=[.9,.89,.88,.87,.86]
+
+// 1.6 eight-valve, five-speed JH3 box.
+const logan=model('logan',{
+  id:'renault-logan',name:'Renault Logan',trim:'Logan',number:'06',era:'2006',engine:'1,598 cc',power:'85 hp',layout:'FWD',
+  registration:'BTV 406',headlights:pair(.6,.71,-1.9),
+  rearLights:{stop:[.65,.95,1.98],tail:[.65,.88,2],reverse:[.62,.76,2.02]},
+  finishes:[['rojo','Rojo','#a8171d'],['blanco','Blanco','#e9e8e2'],['plata','Plata','#a9adb1'],['azul','Azul','#1f3f78']],
+  dynamics:{
+    suspension:compact,track:1.459,wheelRadius:.311,tyreWidth:.175,halfWidth:.87,halfLength:2.124,
+    ratios:[3.727,2.048,1.393,1.029,.756],finalDrive:4.21,reverse:3.545,
+    clutchCapacity:180,idle:800,redline:6000,launchRise:2300,
+    torque:[[0,45],[1000,90],[1800,114],[2400,124],[3000,128],[3800,125],[4500,119],[5000,114.5],[5500,watts(85*745.7,5500)],[6000,93],[6400,69]],
+    flywheelInertia:.12,gearEfficiency:fiveSpeed,
+    drag:.43,maxSteer:.56,steeringRatio:17.6,brake:9.2,frontStiffness:55000,rearStiffness:49500,asphalt:.94,gravel:.665
+  },
+  sound:{cylinders:4,exhaustHz:440,warmth:1.02},hood:{eye:[0,1.18,-.78],tilt:.083},chase:{height:1.88,distance:6.9}
+})
+// One-litre four with multi-point injection, the lightest of the modern ones.
+const spark=model('spark',{
+  id:'chevrolet-spark',name:'Chevrolet Spark',trim:'Spark',number:'10',era:'2004',engine:'995 cc',power:'65 hp',layout:'FWD',
+  registration:'DGM 307',headlights:pair(.5,.695,-1.65),
+  rearLights:{stop:[.62,.87,1.55],tail:[.6,.82,1.58],reverse:[.5,.78,1.6]},
+  finishes:[['blanco','Blanco','#eceae4'],['amarillo','Amarillo','#e6b213'],['rojo','Rojo','#b31a20'],['azul','Azul','#2765ad']],
+  dynamics:{
+    suspension:{...compact,rollInertia:228,pitchInertia:770},track:1.277,wheelRadius:.273,tyreWidth:.155,halfWidth:.765,halfLength:1.748,
+    ratios:[3.416,1.95,1.28,.892,.757],finalDrive:4.44,reverse:3.272,
+    idle:850,redline:6200,launchRise:2500,
+    torque:[[0,28],[1000,60],[2000,76],[3000,85],[4200,91],[4800,89.5],[5400,watts(65*745.7,5400)],[6000,72],[6500,52]],
+    flywheelInertia:.085,wheelInertia:.62,gearEfficiency:fiveSpeed,
+    drag:.41,maxSteer:.6,steeringRatio:18,brake:8.8,frontStiffness:42500,rearStiffness:38500,asphalt:.91,gravel:.65
+  },
+  sound:{cylinders:4,exhaustHz:470,warmth:.93},hood:{eye:[0,1.15,-.72],tilt:.083},chase:{height:1.8,distance:6.3}
+})
+// 1.4 with eight valves, as on the Aveo Family.
+const aveo=model('aveo',{
+  id:'chevrolet-aveo',name:'Chevrolet Aveo',trim:'Aveo',number:'16',era:'2006',engine:'1,399 cc',power:'83 hp',layout:'FWD',
+  registration:'CTQ 915',headlights:pair(.62,.73,-1.86),
+  rearLights:{stop:[.65,.88,1.6],tail:[.64,.8,1.62],reverse:[.64,.77,1.62]},
+  finishes:[['azul','Azul','#1f49a0'],['rojo','Rojo','#b0161c'],['negro','Negro','#17181b'],['plata','Plata','#b2b5b8']],
+  dynamics:{
+    suspension:{...compact,rollInertia:288,pitchInertia:985},track:1.512,wheelRadius:.299,tyreWidth:.185,halfWidth:.855,halfLength:1.94,
+    ratios:[3.545,1.952,1.276,.971,.763],finalDrive:4.18,reverse:3.333,
+    clutchCapacity:180,idle:800,redline:6100,launchRise:2400,
+    torque:[[0,42],[1000,88],[2000,117],[3000,128],[3800,125],[4500,119],[5000,113.5],[5600,watts(83*745.7,5600)],[6100,88],[6500,64]],
+    flywheelInertia:.12,gearEfficiency:fiveSpeed,
+    drag:.42,maxSteer:.57,steeringRatio:16.8,brake:9.4,frontStiffness:56500,rearStiffness:51000,asphalt:.955,gravel:.67
+  },
+  sound:{cylinders:4,exhaustHz:520,warmth:1.05},hood:{eye:[0,1.2,-.72],tilt:.083},chase:{height:1.88,distance:6.6}
+})
+// SL/E four-door saloon with the two-litre Família II engine.
+const monza=model('monza',{
+  id:'chevrolet-monza',name:'Chevrolet Monza',trim:'Monza',number:'20',era:'1987',engine:'1,998 cc',power:'99 hp',layout:'FWD',
+  registration:'AFL 538',headlights:pair(.55,.585,-1.93),
+  rearLights:{stop:[.65,.62,2.17],tail:[.6,.56,2.18],reverse:[.5,.53,2.18]},
+  finishes:[['plata','Plata','#8c8f94'],['azul','Azul noche','#1d2744'],['vino','Vino tinto','#5f151b'],['marfil','Marfil','#e4dfd1']],
+  dynamics:{
+    suspension:{...bogotaRigid,rollInertia:290,pitchInertia:1060},track:1.448,wheelRadius:.306,tyreWidth:.185,halfWidth:.84,halfLength:2.183,
+    ratios:[3.55,1.95,1.28,.89,.71],finalDrive:3.74,reverse:3.18,
+    clutchCapacity:220,idle:850,redline:5900,launchRise:2200,
+    torque:[[0,60],[1000,118],[1800,145],[2500,156],[3000,159],[3800,154],[4500,145],[5000,137],[5600,watts(99*735.5,5600)],[6000,102],[6400,70]],
+    flywheelInertia:.13,gearEfficiency:fiveSpeed,
+    drag:.42,maxSteer:.55,steeringRatio:18.6,brake:9.1,frontStiffness:55500,rearStiffness:48500,asphalt:.935,gravel:.665
+  },
+  sound:{cylinders:4,exhaustHz:430,warmth:1.14},hood:{eye:[0,1.06,-.62],tilt:.083},chase:{height:1.78,distance:6.95}
+})
+// 1,300 cc single-cam four and four speeds.
+const fiat=model('fiat147',{
+  id:'fiat-147',name:'Fiat 147',trim:'147',number:'47',era:'1981',engine:'1,297 cc',power:'61 hp',layout:'FWD',
+  registration:'EBG 261',headlights:pair(.48,.64,-1.72),
+  rearLights:{stop:[.58,.63,1.77],tail:[.6,.62,1.77],reverse:[.46,.55,1.78]},
+  finishes:[['crema','Crema','#cbb47b'],['blanco','Blanco','#e8e4d8'],['rojo','Rojo','#a5231f'],['azul','Azul','#2f5e8c'],['naranja','Naranja','#cf6a1c']],
+  dynamics:{
+    suspension:{...compact,rollInertia:222,pitchInertia:760},track:1.276,wheelRadius:.284,tyreWidth:.155,halfWidth:.775,halfLength:1.815,
+    ratios:[4.091,2.235,1.461,1.033],finalDrive:4.08,reverse:3.714,
+    idle:850,redline:6000,launchRise:2300,
+    torque:[[0,38],[1000,70],[1800,87],[2500,95],[3000,97],[3800,94.5],[4600,89],[5400,watts(61*745.7,5400)],[6000,68],[6400,48]],
+    flywheelInertia:.1,wheelInertia:.7,gearEfficiency:[.89,.88,.87,.86],
+    drag:.47,maxSteer:.56,steeringRatio:17,brake:8.6,frontStiffness:43500,rearStiffness:39500,asphalt:.905,gravel:.655
+  },
+  sound:{cylinders:4,exhaustHz:485,warmth:1.05},hood:{eye:[0,1.12,-.72],tilt:.083},chase:{height:1.8,distance:6.35}
+})
+// 4.2-litre 2F six, four speeds, leaf springs all round. The front axle joins
+// in on slippery ground at low speed, as in the pick-up.
+const fj40=model('fj40',{
+  id:'toyota-fj40',name:'Toyota Land Cruiser FJ40',trim:'FJ40',number:'40',era:'1978',engine:'4,230 cc',power:'125 hp',layout:'4×4',
+  registration:'LIA 746',headlights:pair(.42,.93,-1.54),
+  rearLights:{stop:[.66,.67,1.98],tail:[.6,.67,1.98],reverse:[.45,.67,1.98]},
+  finishes:[['mostaza','Mostaza','#c98a1b'],['beige','Beige','#c9be9b'],['rojo','Rojo','#8e2a1e'],['azul','Azul','#3f5f78'],['verde','Verde','#5a6b4a']],
+  dynamics:{
+    suspension:offroader,track:1.329,wheelRadius:.421,tyreWidth:.215,halfWidth:.86,halfLength:1.975,driven:'4x4',
+    ratios:[3.555,2.292,1.41,1],finalDrive:4.11,reverse:4.271,
+    idle:650,redline:4200,launchRise:1500,
+    torque:[[0,170],[800,242],[1400,267],[1800,272],[2400,266],[3000,255],[3600,watts(125*745.7,3600)],[4000,214],[4400,150],[4800,100]],
+    flywheelInertia:.24,wheelInertia:2.3,efficiency:.8,gearEfficiency:[.86,.85,.83,.82],clutchCapacity:390,
+    shift:{full:3850,part:2950,down:1650,light:1300},
+    drag:1.1,maxSteer:.5,steeringRatio:21,brake:8.1,brakeBias:.7,frontStiffness:54500,rearStiffness:63500,asphalt:.86,gravel:.715
+  },
+  sound:{cylinders:6,exhaustHz:320,warmth:1.3,synth:'toyota2f'},hood:{eye:[0,1.55,-.45],tilt:.1},chase:{height:2.3,distance:7.2}
+})
+// Built in Envigado by Sofasa. The 1.6 of the TS, with four speeds.
+const r18=model('r18',{
+  id:'renault-18',name:'Renault 18',trim:'R18',number:'18',era:'1982',engine:'1,647 cc',power:'79 hp',layout:'FWD',
+  registration:'AMB 618',headlights:pair(.52,.68,-2.1),
+  rearLights:{stop:[.6,.66,2.15],tail:[.42,.74,2.15],reverse:[.53,.74,2.15]},
+  finishes:[['blanco','Blanco','#e8e7e0'],['verde','Verde','#1f6152'],['rojo','Rojo','#9d1f1d'],['azul','Azul','#28466f'],['beige','Beige','#c8b48c']],
+  dynamics:{
+    suspension:{...bogotaRigid,rollInertia:272,pitchInertia:1010},track:1.388,wheelRadius:.287,tyreWidth:.155,halfWidth:.841,halfLength:2.197,
+    ratios:[3.82,2.24,1.48,1.04],finalDrive:3.78,reverse:3.08,
+    clutchCapacity:175,idle:800,redline:6000,launchRise:2300,
+    torque:[[0,52],[1000,92],[1800,112],[2500,120],[3000,123],[3800,119.5],[4600,113],[5000,108],[5500,watts(79*735.5,5500)],[6000,84],[6400,60]],
+    flywheelInertia:.12,gearEfficiency:[.9,.89,.88,.87],
+    drag:.43,maxSteer:.58,steeringRatio:18.4,brake:8.9,frontStiffness:50500,rearStiffness:45000,asphalt:.92,gravel:.66
+  },
+  sound:{cylinders:4,exhaustHz:445,warmth:1.12},hood:{eye:[0,1.12,-.7],tilt:.083},chase:{height:1.82,distance:7}
+})
+// 1.8 flat four. The lever adds the rear axle on slippery ground, at any speed.
+const leone=model('leone',{
+  id:'subaru-leone',name:'Subaru Leone 1800',trim:'Leone',number:'44',era:'1983',engine:'1,781 cc',power:'80 hp',layout:'4×4',
+  registration:'AQE 183',headlights:pair(.52,.68,-2.03),
+  rearLights:{stop:[.68,.66,2.07],tail:[.7,.58,2.07],reverse:[.64,.58,2.07]},
+  finishes:[['azul-claro','Azul claro metalizado','#adbfd9',{metallic:true}],['plata','Plata','#bcc1c5'],['blanco','Blanco','#e6e6e0'],['rojo','Rojo','#8f1d1f',{rack:true}],['azul','Azul','#2a4a72',{rack:true}],['dorado','Dorado','#a08a5c',{rack:true}]],
+  dynamics:{
+    suspension:leoneArms,track:1.344,wheelRadius:.288,tyreWidth:.175,halfWidth:.81,halfLength:2.138,driven:'4x4',mainAxle:'front',onTheMove:true,
+    ratios:[3.636,2.157,1.266,.885],finalDrive:3.889,reverse:3.583,
+    clutchCapacity:195,idle:800,redline:5700,launchRise:2200,
+    torque:[[0,62],[1000,112],[1800,132],[2400,136],[3000,134],[3800,126],[4600,116],[5200,watts(80*735.5,5200)],[5700,90],[6100,62]],
+    flywheelInertia:.13,gearEfficiency:[.88,.87,.86,.85],
+    drag:.48,maxSteer:.57,steeringRatio:18.8,brake:8.9,frontStiffness:53500,rearStiffness:49000,asphalt:.915,gravel:.69
+  },
+  sound:{cylinders:4,exhaustHz:360,warmth:1.26,synth:'ea81'},hood:{eye:[0,1.12,-.68],tilt:.083},chase:{height:1.88,distance:6.9}
+})
+// 1.6 twin-cam, five speeds and drive to the rear wheels.
+const mx5=model('mx5',{
+  id:'mazda-mx5',name:'Mazda MX-5 NA',trim:'MX-5',number:'89',era:'1990',engine:'1,597 cc',power:'115 hp',layout:'RWD',
+  registration:'BGM 590',headlights:pair(.51,.7,-1.73),
+  rearLights:{stop:[.6,.63,1.86],tail:[.66,.61,1.83],reverse:[.45,.63,1.89]},
+  finishes:[['rojo','Rojo','#b3141b'],['blanco','Blanco','#e9e8e3'],['azul','Azul','#1d58a8',{fangs:true}],['verde','Verde inglés','#1c3a2c',{fangs:true}],['negro','Negro','#16171a']],
+  dynamics:{
+    suspension:roadster,track:1.4445,wheelRadius:.299,tyreWidth:.185,halfWidth:.838,halfLength:1.985,driven:'rear',
+    ratios:[3.136,1.888,1.33,1,.814],finalDrive:4.3,reverse:3.758,
+    clutchCapacity:195,idle:850,redline:7000,launchRise:2900,shift:{full:6550,part:4600,down:2950,light:1900},
+    torque:[[0,48],[1000,88],[2000,112],[3000,124],[4000,131],[5500,135],[6000,131],[6500,watts(115*745.7,6500)],[7000,112],[7400,82]],
+    flywheelInertia:.105,wheelInertia:.85,gearEfficiency:fiveSpeed,
+    drag:.4,maxSteer:.6,steeringRatio:15,brake:9.7,frontStiffness:54500,rearStiffness:60500,asphalt:.975,gravel:.67
+  },
+  sound:{cylinders:4,exhaustHz:530,warmth:1.12},hood:{eye:[0,1.02,-.6],tilt:.083},chase:{height:1.68,distance:6.5}
+})
+// One-litre three-cylinder engine, five speeds and hardly any weight.
+const sprint=model('sprint',{
+  id:'chevrolet-sprint',name:'Chevrolet Sprint',trim:'Sprint',number:'33',era:'1991',engine:'993 cc',power:'48 hp',layout:'FWD',
+  registration:'BHH 985',headlights:pair(.55,.65,-1.77),
+  rearLights:{stop:[.6,.72,1.65],tail:[.6,.72,1.65],reverse:[.49,.63,1.67]},
+  finishes:[['rojo','Rojo','#b0161c'],['verde','Verde oscuro','#17382d',{metallic:true,registration:'BFG 742'}],['blanco','Blanco','#e9e7e0'],['azul','Azul','#1f3f7c'],['gris','Gris','#7d8288',{metallic:true}]],
+  dynamics:{
+    suspension:{...compact,rollInertia:208,pitchInertia:720},track:1.323,wheelRadius:.27,tyreWidth:.155,halfWidth:.77,halfLength:1.872,
+    ratios:[3.416,1.894,1.28,.914,.757],finalDrive:4.1,reverse:2.916,
+    idle:850,redline:5900,launchRise:2500,
+    torque:[[0,28],[1000,58],[2000,71],[3200,77],[4000,74],[4600,70.5],[5100,watts(48*745.7,5100)],[5700,54],[6200,38]],
+    flywheelInertia:.08,wheelInertia:.55,gearEfficiency:fiveSpeed,
+    drag:.4,maxSteer:.6,steeringRatio:18.4,brake:8.7,frontStiffness:40000,rearStiffness:36500,asphalt:.9,gravel:.65
+  },
+  sound:{cylinders:3,exhaustHz:455,warmth:.96},hood:{eye:[0,1.08,-.72],tilt:.083},chase:{height:1.78,distance:6.35}
+})
+// The three-door coupé, assembled in Bogotá, with the painted bumpers of the
+// nineties: 1.5 with eight valves, 75 hp and five speeds.
+const mazda323=model('mazda323',{
+  id:'mazda-323-hatchback',name:'Mazda 323 Hatchback',trim:'323 Coupé',number:'15',era:'1990',engine:'1,498 cc',power:'75 hp',layout:'FWD',
+  registration:'BBK 115',city:'BOGOTA D.E.',headlights:pair(.48,.66,-1.92),
+  rearLights:{stop:[.62,.758,1.86],tail:[.66,.758,1.85],reverse:[.485,.678,1.865]},
+  finishes:[['blanco','Blanco','#eceae4'],['rojo','Rojo','#b5151b'],['beige','Beige','#b9ae98',{metallic:true}],['azul','Azul','#1f3f72'],['verde','Verde oscuro','#1c3d33',{metallic:true}]],
+  dynamics:{
+    suspension:{...compact,rollInertia:262,pitchInertia:910},track:1.4026,wheelRadius:.285,tyreWidth:.16,halfWidth:.8225,halfLength:1.975,
+    ratios:[3.416,1.842,1.29,.918,.731],finalDrive:4.105,reverse:3.214,
+    clutchCapacity:165,idle:850,redline:6200,launchRise:2400,
+    torque:[[0,42],[1000,88],[2000,109],[3000,117],[3500,118],[4500,110],[5500,watts(75*745.7,5500)],[6000,84],[6500,62]],
+    flywheelInertia:.1,wheelInertia:.66,gearEfficiency:fiveSpeed,
+    drag:.42,maxSteer:.59,steeringRatio:18.6,brake:8.9,frontStiffness:47000,rearStiffness:42500,asphalt:.92,gravel:.66
+  },
+  sound:{cylinders:4,exhaustHz:475,warmth:1.03},hood:{eye:[0,1.13,-.74],tilt:.083},chase:{height:1.82,distance:6.6}
+})
+// 300 D, as its badges say: the five-cylinder OM617 diesel, four speeds.
+const w123=model('w123',{
+  id:'mercedes-w123',name:'Mercedes-Benz W123',trim:'300 D',number:'23',era:'1981',engine:'2,998 cc',power:'88 PS',layout:'RWD',
+  registration:'AMB 123',headlights:pair(.51,.68,-2.03),
+  rearLights:{stop:[.62,.68,2.45],tail:[.7,.68,2.42],reverse:[.42,.68,2.45]},
+  // Tan cabin unless the finish asks for the blue one.
+  finishes:[['naranja','Naranja','#b5481c'],['marfil','Marfil','#e2dac3'],['azul','Azul','#23405f',{cabin:'azul'}],['verde','Verde','#36473a'],['plata','Plata','#a7abad',{cabin:'azul',metallic:true}]],
+  dynamics:{
+    suspension:executive,track:1.4534,wheelRadius:.3155,tyreWidth:.195,halfWidth:.893,halfLength:2.3625,driven:'rear',
+    ratios:[3.9,2.3,1.41,1],finalDrive:3.46,reverse:3.66,
+    idle:720,redline:4900,launchRise:1500,
+    torque:[[0,95],[800,140],[1600,166],[2400,172],[3000,169],[3700,157],[4400,watts(88*735.5,4400)],[4900,112],[5300,62]],
+    flywheelInertia:.24,wheelInertia:1.05,gearEfficiency:[.89,.88,.88,.89],clutchCapacity:270,
+    shift:{full:4450,part:3400,down:1900,light:1550},
+    drag:.52,maxSteer:.6,steeringRatio:18.5,brake:9.1,frontStiffness:69000,rearStiffness:75500,asphalt:.92,gravel:.655
+  },
+  sound:{cylinders:5,exhaustHz:340,warmth:1.24,synth:'om617',diesel:true},hood:{eye:[0,1.2,-.8],tilt:.083},chase:{height:1.95,distance:7.5}
+})
+// 2002 ti, twin carburettors and four speeds.
+const bmw2002=model('bmw2002',{
+  id:'bmw-2002',name:'BMW 2002 ti',trim:'2002 ti',number:'02',era:'1970',engine:'1,990 cc',power:'120 PS',layout:'RWD',
+  registration:'EKA 202',headlights:pair(.587,.598,-1.9),
+  rearLights:{stop:[.615,.645,2.17],tail:[.615,.645,2.17],reverse:[.5,.6,2.18]},
+  finishes:[['naranja','Naranja','#c4501a'],['blanco','Blanco','#e8e5da'],['azul','Azul','#24508a'],['verde','Verde','#4a7a3a'],['rojo','Rojo','#9f1c1c']],
+  dynamics:{
+    suspension:semiTrailing,track:1.3652,wheelRadius:.289,tyreWidth:.165,halfWidth:.795,halfLength:2.115,driven:'rear',
+    ratios:[3.835,2.053,1.345,1],finalDrive:3.64,reverse:4.18,
+    clutchCapacity:235,idle:900,redline:6300,launchRise:2500,shift:{full:5950,part:4290,down:2540,light:1840,spin:3710},
+    torque:[[0,58],[1000,118],[2000,151],[3000,165],[3600,167],[4500,162],[5500,watts(120*735.5,5500)],[6000,130],[6600,86]],
+    flywheelInertia:.135,wheelInertia:.8,gearEfficiency:[.9,.89,.88,.88],
+    drag:.44,maxSteer:.58,steeringRatio:16.5,brake:9,frontStiffness:49000,rearStiffness:76000,asphalt:.94,gravel:.66
+  },
+  sound:{cylinders:4,exhaustHz:455,warmth:1.22,twinCarbs:true},hood:{eye:[0,1.1,-.72],tilt:.083},chase:{height:1.82,distance:6.9}
+})
+// Phase two, assembled in Envigado by Sofasa: 1.2 D4F with sixteen valves and
+// a five-speed box with the ratios of the Clio II that shares the engine. These
+// teeth, 11/37 22/41 28/37 34/35 39/32, give its published 7.5, 13.6, 19.2, 24.6
+// and 30.9 km/h at 1,000 rpm with a 15/61 final drive.
+const soho={edition:'soho',registration:'CXO 209',number:'21'},xbox={edition:'xbox',registration:'RCX 360',number:'360'}
+const twingo=model('twingo',{
+  id:'renault-twingo',name:'Renault Twingo',trim:'Twingo',number:'12',era:'2009',engine:'1,149 cc',power:'75 hp',layout:'FWD',
+  registration:'CTW 126',headlights:pair(.5,.665,-1.6),
+  rearLights:{stop:[.65,.78,1.55],tail:[.65,.72,1.56],reverse:[.65,.66,1.57]},
+  finishes:[['platino','Gris platino','#a7abaf',{metallic:true}],['blanco','Blanco ártico','#eceeed'],['rojo','Rojo','#a5161f'],['azul','Azul','#1d4793'],
+    ['soho-negro','SoHo negro nacarado','#111215',soho],['soho-platino','SoHo gris platino','#a7abaf',{...soho,metallic:true}],
+    ['xbox-negro','Xbox 360 negro nacarado','#111215',xbox],['xbox-eclipse','Xbox 360 gris eclipse','#4a4d52',{...xbox,metallic:true}],
+    ['xbox-blanco','Xbox 360 blanco ártico','#eceeed',xbox]],
+  dynamics:{
+    suspension:{...compact,rollInertia:236,pitchInertia:790},track:1.394,wheelRadius:.278,tyreWidth:.155,halfWidth:.815,halfLength:1.717,
+    ratios:[3.364,1.864,1.321,1.029,.8205],finalDrive:4.067,reverse:3.545,
+    idle:750,redline:6200,launchRise:2400,
+    torque:[[0,34],[1000,72],[2000,90],[3000,100],[3500,103],[4250,105],[4900,101],[5500,watts(75*735.5,5500)],[6000,80],[6500,56]],
+    flywheelInertia:.09,wheelInertia:.64,gearEfficiency:fiveSpeed,
+    drag:.42,maxSteer:.59,steeringRatio:17.8,brake:8.9,frontStiffness:44000,rearStiffness:39800,asphalt:.92,gravel:.655
+  },
+  sound:{cylinders:4,exhaustHz:490,warmth:.95},hood:{eye:[0,1.2,-.98],tilt:.083},chase:{height:1.82,distance:6.3}
+})
+// The hot hatch of the nineties: 1.3 twin-cam with sixteen valves, 810 kg.
+const swift=model('swift',{
+  id:'chevrolet-swift-twincam',name:'Chevrolet Swift Twincam',trim:'El Matagomelos',number:'16',era:'1992',engine:'1,298 cc',power:'101 hp',layout:'FWD',
+  registration:'BBK 313',headlights:pair(.53,.615,-1.735),
+  rearLights:{stop:[.47,.675,1.73],tail:[.47,.675,1.73],reverse:[.24,.675,1.74]},
+  finishes:[['rojo','Rojo','#b0161c'],['blanco','Blanco','#e9e8e2'],['negro','Negro','#17181a'],['azul','Azul','#1d3f86'],['plata','Plata','#a6aaae']],
+  dynamics:{
+    suspension:{...compact,rollInertia:236,pitchInertia:800,tyreResponse:.25},track:1.388,wheelRadius:.283,tyreWidth:.175,halfWidth:.795,halfLength:1.826,
+    ratios:[3.416,1.894,1.28,.914,.757],finalDrive:4.1,reverse:2.916,
+    clutchCapacity:160,idle:900,redline:7400,launchRise:3000,shift:{full:6750,part:4700,down:3050,light:1900},
+    torque:[[0,36],[1000,72],[2000,92],[3000,102],[4000,109],[4950,113],[5800,111],[6450,watts(101*745.7,6450)],[7000,100],[7600,76]],
+    flywheelInertia:.08,wheelInertia:.68,gearEfficiency:fiveSpeed,
+    drag:.4,maxSteer:.6,steeringRatio:16.5,brake:9.4,frontStiffness:47500,rearStiffness:42500,asphalt:.96,gravel:.67
+  },
+  sound:{cylinders:4,exhaustHz:500,warmth:1.06},hood:{eye:[0,1.15,-.72],tilt:.083},chase:{height:1.8,distance:6.4}
+})
+// Kia Grand Eko Taxi, the plain Picanto that works the streets of Bogotá: the
+// one-litre three-cylinder with the maker's ratios for its five-speed box.
+const picanto=model('picanto',{
+  id:'kia-picanto-taxi',name:'Kia Picanto Taxi',trim:'Picanto',number:'28',era:'2021',engine:'998 cc',power:'66 hp',layout:'FWD',
+  registration:'VUS 222',headlights:pair(.555,.755,-1.63),
+  rearLights:{stop:[.62,.9,1.58],tail:[.64,.8,1.58],reverse:[.55,.59,1.68]},
+  finishes:[['amarillo','Amarillo taxi','#f8ba00',{publicService:true}]],
+  dynamics:{
+    suspension:{...compact,rollInertia:246,pitchInertia:850},track:1.408,wheelRadius:.2916,tyreWidth:.175,halfWidth:.8,halfLength:1.7975,
+    ratios:[3.909,2.056,1.269,.964,.774],finalDrive:4.235,reverse:3.636,
+    idle:800,redline:6300,launchRise:2400,
+    torque:[[0,30],[1000,66],[2000,85],[3000,93],[3750,95],[4600,91.5],[5500,watts(66*745.7,5500)],[6000,74],[6500,52]],
+    flywheelInertia:.09,wheelInertia:.72,gearEfficiency:fiveSpeed,
+    drag:.41,maxSteer:.59,steeringRatio:15.8,brake:9.4,frontStiffness:47000,rearStiffness:42500,asphalt:.935,gravel:.655
+  },
+  sound:{cylinders:3,exhaustHz:430,warmth:.98},hood:{eye:[0,1.24,-.98],tilt:.083},chase:{height:1.88,distance:6.4}
+})
+// The Active of 2002: three doors, 1.4 with eight valves.
+const corsa=model('corsa',{
+  id:'chevrolet-corsa',name:'Chevrolet Corsa Active',trim:'Active 1.4',number:'14',era:'2002',engine:'1,389 cc',power:'84 hp',layout:'FWD',
+  registration:'CGB 197',headlights:pair(.55,.655,-1.8),
+  rearLights:{stop:[.66,.85,1.6],tail:[.66,.70,1.62],reverse:[.66,.77,1.62]},
+  finishes:[['rojo','Rojo','#b8121e'],['plata','Plata','#a9adb1',{metallic:true}],['champana','Champaña','#b3a78f',{metallic:true}],['blanco','Blanco','#ebeae5'],['azul','Azul','#234a94']],
+  dynamics:{
+    suspension:{...compact,rollInertia:262,pitchInertia:905},track:1.388,wheelRadius:.2806,tyreWidth:.165,halfWidth:.804,halfLength:1.870,
+    ratios:[3.55,1.96,1.3,.89,.71],finalDrive:4.18,reverse:3.31,
+    clutchCapacity:160,idle:850,redline:6200,launchRise:2400,
+    torque:[[0,42],[1000,84],[2000,106],[3000,114],[3600,114],[4500,110],[5300,104],[6000,watts(84*745.7,6000)],[6500,72]],
+    flywheelInertia:.1,wheelInertia:.66,gearEfficiency:fiveSpeed,
+    drag:.41,maxSteer:.6,steeringRatio:18,brake:9,frontStiffness:47500,rearStiffness:42500,asphalt:.93,gravel:.66
+  },
+  sound:{cylinders:4,exhaustHz:450,warmth:1},hood:{eye:[0,1.16,-.76],tilt:.083},chase:{height:1.84,distance:6.5}
+})
+// The Topolino: a Zastava 750 assembled in Bogotá by the CCA from August 1977.
+// 767 cc behind the rear axle, 25 PS and the box of the Fiat 600 D.
+const fiat750z=model('fiat750z',{
+  id:'fiat-750z',name:'Fiat 750Z',trim:'Topolino',number:'75',era:'1977',engine:'767 cc',power:'25 PS',layout:'RWD',
+  registration:'AFT 750',headlights:pair(.486,.638,-1.5),
+  rearLights:{stop:[.51,.49,1.63],tail:[.51,.49,1.63],reverse:[.51,.57,1.61]},
+  finishes:[['rojo-oscuro','Rojo oscuro','#6d1218'],['naranja','Naranja','#d4581a'],['crema','Crema','#e6d9ae'],['blanco','Blanco','#e9e7de'],['azul','Azul','#6f9dbd'],['rojo','Rojo','#a3201c'],['verde','Verde','#7d9a78']],
+  dynamics:{
+    suspension:{...semiTrailing,rollInertia:178,pitchInertia:590},track:1.16,wheelRadius:.268,tyreWidth:.132,halfWidth:.69,halfLength:1.651,driven:'rear',
+    ratios:[3.385,2.055,1.333,.896],finalDrive:4.875,reverse:4.275,
+    clutchCapacity:80,idle:850,redline:5200,launchRise:2200,shift:{full:4750,part:3600,down:2350,light:1750},
+    torque:[[0,20],[1000,42],[2000,51],[2600,52],[3500,46.5],[4600,watts(25*735.5,4600)],[5200,28],[5600,18]],
+    flywheelInertia:.075,wheelInertia:.5,gearEfficiency:[.89,.88,.87,.86],
+    drag:.42,maxSteer:.6,steeringRatio:15.5,brake:8.2,frontStiffness:31000,rearStiffness:46000,asphalt:.9,gravel:.65
+  },
+  sound:{cylinders:4,exhaustHz:520,warmth:1.12},hood:{eye:[0,1.1,-.66],tilt:.083},chase:{height:1.75,distance:5.9}
+})
+// Colmotores built the Dodge Aspen in Bogotá and sold it as the new Dart. The
+// 225 slant six, "el borracho" for the way it leans, with the overdrive
+// four-speed box: third is direct and fourth is for the highway. Net output of
+// the engines without emission gear.
+const plain={cabin:'#302f2d'}
+const dart=model('dart',{
+  id:'dodge-dart',name:'Dodge Dart',trim:'Slant Six',number:'25',era:'1979',engine:'3,687 cc',power:'110 hp',layout:'RWD',
+  registration:'AID 225',headlights:pair(.72,.68,-2.2),
+  rearLights:{stop:[.68,.69,2.66],tail:[.68,.69,2.66],reverse:[.42,.69,2.66]},
+  finishes:[['beige','Beige','#cdbb93',plain],['verde','Verde','#4d6245',plain],['blanco','Blanco','#e8e5da',plain],['naranja','Naranja','#b9501f',plain],['azul','Azul','#5f7f9b',{cabin:'#8496a6',lining:'#b9c1c8'}]],
+  dynamics:{
+    suspension:boulevard,track:1.5496,wheelRadius:.335,tyreWidth:.195,halfWidth:.931,halfLength:2.555,driven:'rear',
+    ratios:[3.09,1.67,1,.73],finalDrive:3.23,reverse:3,
+    clutchCapacity:335,idle:700,redline:4700,launchRise:1500,shift:{full:4250,part:2900,down:1700,light:1250},
+    torque:[[0,130],[800,212],[1400,243],[2000,251],[2600,247],[3200,230],[4000,watts(110*745.7,4000)],[4400,166],[4800,112],[5200,60]],
+    flywheelInertia:.22,wheelInertia:1.25,gearEfficiency:[.88,.88,.92,.86],
+    drag:.6,maxSteer:.6,steeringRatio:20.5,brake:8.7,frontStiffness:70500,rearStiffness:78500,asphalt:.885,gravel:.65
+  },
+  sound:{cylinders:6,exhaustHz:315,warmth:1.26,synth:'slant6'},hood:{eye:[0,1.18,-.72],tilt:.083},chase:{height:1.95,distance:7.8}
+})
+// The top of the range: 318 LA V8, three-speed TorqueFlite, vinyl top, velour
+// and a wooden face on the dash.
+const special=(vinyl,velour,cabin,extra)=>({vinyl,velour,cabin,metallic:true,...extra})
+const dartse=model('dartse',{
+  shape:'dart',edition:'se',
+  id:'dodge-dart-special-edition',name:'Dodge Dart Special Edition',trim:'Special Edition V8',number:'318',era:'1979',engine:'5,211 cc',power:'150 hp',layout:'RWD',
+  registration:'AIF 318',headlights:pair(.72,.68,-2.2),
+  rearLights:{stop:[.68,.69,2.66],tail:[.68,.69,2.66],reverse:[.42,.69,2.66]},
+  finishes:[['vino','Vino tinto','#5a1620',special('#3a1217','#a3845f','#b9986f')],['cafe','Café','#5b3d28',special('#d3bd94','#a3845f','#b9986f')],['plata','Plata','#a3a7ab',special('#17181a','#6f1f2a','#4a161e')],
+    ['azul','Azul noche','#1d2c4c',special('#e2ddcc','#2c4470','#22314c')],['negro','Negro','#131416',special('#131416','#6f1f2a','#4a161e',{metallic:false})]],
+  dynamics:{
+    suspension:{...boulevard,rollInertia:570,pitchInertia:2500},track:1.5496,wheelRadius:.335,tyreWidth:.205,halfWidth:.931,halfLength:2.555,driven:'rear',
+    ratios:[2.45,1.45,1],finalDrive:2.71,reverse:2.22,converter:1.95,
+    clutchCapacity:460,idle:680,redline:4900,launchRise:1450,shift:{full:4300,part:2800,down:1200,light:950,spin:2600},
+    torque:[[0,190],[800,308],[1600,352],[2200,348],[2800,329],[3400,300],[4000,watts(150*745.7,4000)],[4500,218],[5000,140],[5400,70]],
+    flywheelInertia:.27,wheelInertia:1.3,gearEfficiency:[.87,.88,.9],
+    drag:.6,maxSteer:.6,steeringRatio:17.5,brake:8.7,frontStiffness:73500,rearStiffness:81500,asphalt:.895,gravel:.65
+  },
+  sound:{cylinders:8,exhaustHz:300,warmth:1.32,synth:'la318'},hood:{eye:[0,1.18,-.72],tilt:.083},chase:{height:1.95,distance:7.8}
+})
+// Familia Astina abroad: five doors, pop-up lamps and the 1.8 single-cam with
+// sixteen valves. The ratios are those of the F25M-R box behind this engine.
+const mazda323f=model('mazda323f',{
+  id:'mazda-323f',name:'Mazda 323 “Astina”',trim:'323F',number:'32',era:'1992',engine:'1,840 cc',power:'103 hp',layout:'FWD',
+  registration:'BDP 419',headlights:pair(.52,.64,-2),
+  rearLights:{stop:[.52,.72,1.95],tail:[.6,.72,1.93],reverse:[.44,.76,1.97]},
+  finishes:[['rojo','Rojo','#a3151b'],['blanco','Blanco','#e9e8e3'],['negro','Negro','#17181a'],['azul','Azul','#1d3a72',{metallic:true,registration:'FTL 442'}],['plata','Plata','#a9adb1',{metallic:true}]],
+  dynamics:{
+    suspension:{...compact,rollInertia:304,pitchInertia:1120},track:1.4325,wheelRadius:.289,tyreWidth:.185,halfWidth:.84,halfLength:2.13,
+    ratios:[3.416,1.842,1.29,.918,.731],finalDrive:4.105,reverse:3.214,
+    clutchCapacity:210,idle:800,redline:6300,launchRise:2500,
+    torque:[[0,54],[1000,108],[2000,132],[3000,143],[4000,147],[4800,141],[5500,watts(103*735.5,5500)],[6000,114],[6300,98],[6700,68]],
+    flywheelInertia:.125,wheelInertia:.8,gearEfficiency:fiveSpeed,
+    drag:.39,maxSteer:.58,steeringRatio:17,brake:9.5,frontStiffness:58000,rearStiffness:52000,asphalt:.955,gravel:.668
+  },
+  sound:{cylinders:4,exhaustHz:475,warmth:1.08},hood:{eye:[0,1.05,-.72],tilt:.083},chase:{height:1.8,distance:6.8}
+})
+// Tow truck with a flat bed and a car on it. 4HF1 diesel with direct injection
+// and no turbo. The steps of the gearbox and every weight are estimates.
+const npr=model('npr',{
+  id:'chevrolet-npr-camabaja',name:'Chevrolet NPR Camabaja',trim:'NPR',number:'98',era:'1998',engine:'4,334 cc',power:'115 hp',layout:'RWD',
+  registration:'SKG 598',headlights:pair(.76,.875,-3.44),
+  rearLights:{stop:[.88,.7,4.02],tail:[.88,.7,4.02],reverse:[.615,.7,4.02]},
+  finishes:[['blanco','Blanco','#eceae4'],['azul','Azul','#24508a'],['rojo','Rojo','#a8171d'],['verde','Verde','#2f6b4a']].map(f=>[...f,{publicService:true,cargo}]),
+  dynamics:{
+    suspension:hauler,track:1.8854,wheelRadius:.4267,tyreWidth:.24,halfWidth:1.14,halfLength:3.81,driven:'rear',
+    ratios:[5.016,2.672,1.585,1,.77],finalDrive:5.571,reverse:4.783,
+    idle:650,redline:3400,launchRise:850,
+    torque:[[0,150],[700,222],[1200,267],[1800,285],[2400,275],[2900,262],[3200,watts(115*745.7,3200)],[3450,205],[3750,70]],
+    flywheelInertia:.85,wheelInertia:6.5,gearEfficiency:[.88,.88,.87,.9,.87],clutchCapacity:460,
+    shift:{full:3080,part:2350,down:1330,light:1080},
+    drag:2.3,maxSteer:.62,steeringRatio:22,brake:7.3,brakeBias:.55,frontStiffness:215000,rearStiffness:255000,asphalt:.8,gravel:.6
+  },
+  sound:{cylinders:4,exhaustHz:300,warmth:1.3,synth:'isuzu4hf1',diesel:true},hood:{eye:[0,1.95,-3.42],tilt:.12},chase:{height:3.7,distance:12.2}
+})
+// Captiva Sport from Ramos Arizpe, Mexico, the twin of the Saturn Vue and the
+// Opel Antara: 2.4 Ecotec and the six-speed automatic, in the LS trim of 2012.
+const captiva=model('captiva',{
+  id:'chevrolet-captiva-sport',name:'Chevrolet Captiva Sport',trim:'Captiva Sport 2.4',number:'24',era:'2012',engine:'2,384 cc',power:'182 hp',layout:'FWD',
+  registration:'MCS 240',headlights:pair(.62,.87,-2.02),
+  rearLights:{stop:[.72,1.12,1.98],tail:[.72,.92,2.02],reverse:[.7,.98,2.03]},
+  finishes:[['plata','Plata','#a5a9ad',{metallic:true}],['blanco','Blanco','#ebebe7'],['negro','Negro','#141517',{metallic:true}],['azul','Azul','#1f3a6e',{metallic:true}],['rojo','Rojo','#8a141c',{metallic:true}]],
+  dynamics:{
+    suspension:crossover,track:1.55,wheelRadius:.3585,tyreWidth:.235,halfWidth:.925,halfLength:2.288,
+    ratios:[4.584,2.964,1.912,1.446,1,.746],finalDrive:3.53,reverse:2.943,converter:1.9,
+    clutchCapacity:330,idle:700,redline:7000,launchRise:1700,shift:{full:6500,part:3400,down:2100,light:1400,spin:3000},
+    torque:[[0,90],[1000,165],[2000,205],[3000,221],[4000,229],[4900,233],[5800,217],[6700,watts(182*745.7,6700)],[7000,178],[7400,105]],
+    flywheelInertia:.17,wheelInertia:1.45,gearEfficiency:[.87,.88,.89,.89,.9,.88],
+    drag:.62,maxSteer:.58,steeringRatio:16.4,brake:9.3,frontStiffness:86000,rearStiffness:79000,asphalt:.94,gravel:.68
+  },
+  sound:{cylinders:4,exhaustHz:415,warmth:1.04},hood:{eye:[0,1.36,-.98],tilt:.083},chase:{height:2.1,distance:7.2}
+})
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,w123,bmw2002,twingo,picanto,swift,corsa,mazda323f,dart,dartse,fiat750z,captiva,npr]

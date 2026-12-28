@@ -1,0 +1,103 @@
+/* Leaderboards. Stages on the left, the table on the right. */
+.opening.five{grid-template-columns:repeat(5,1fr)}
+.opening.five button{padding-inline:.8em;font-size:clamp(15px,min(1.86vw,3.6vh),50px)}
+#ui>.boardPage{position:fixed;left:var(--edge);right:var(--edge);top:6vh;bottom:12vh;display:grid;
+  grid-template:auto minmax(0,1fr)/min(25vw,46vh) minmax(0,1fr);gap:2.6vh 3vw;pointer-events:auto}
+.boardPage header{grid-column:1/-1;margin:0}
+.boardPage h2{font-size:min(5.2vw,8vh)}
+.boardStages{display:grid;grid-auto-rows:minmax(0,7.4vh);gap:.5vh;align-content:start}
+.boardStages button{display:flex;align-items:center;gap:.7em;text-align:left;padding:0 .8em;background:#1a2429cc;border-left:3px solid #ffffff50;
+  font:800 italic min(1.4vw,2.7vh)/1.05 var(--display);text-transform:uppercase}
+.boardStages small{font-size:.8em;opacity:.75;white-space:nowrap}
+.boardStages button:hover{border-left-color:#fff}
+.boardStages .selected{background:var(--gold);color:var(--ink);border-left-color:#fff8}
+.boardTable{display:flex;flex-direction:column;min-height:0;font-size:clamp(13px,min(1.15vw,2.2vh),25px)}
+.boardCar{display:flex;align-items:center;gap:.4em;border-bottom:1px solid #ffffff52;padding-bottom:.4em}
+.boardCar nav{display:flex;gap:.3em}
+.boardCar nav button{font:800 italic 1.3em/1 var(--display);text-transform:uppercase;padding:.45em .8em;background:#1a2429cc;white-space:nowrap}
+.boardCar [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.boardCar span{display:flex;align-items:center;margin-left:auto}
+.boardCar b{min-width:11em;text-align:center;font:800 italic 1.25em/1.1 var(--display);text-transform:uppercase}
+.boardCar span button{width:2.3em;height:2.1em;font-size:1.1em}
+.boardCars tbody th button{font-weight:700;text-align:left;padding:.1em 0}
+.boardCars tbody th button svg{font-size:.7em;margin-left:.5em;opacity:.7}
+.boardCars tbody th button:hover{color:var(--gold)}
+.boardCars tbody td:nth-child(4){font-weight:700}
+.boardCars .undriven{opacity:.62}
+.boardCar button:hover{background:var(--gold);color:var(--ink)}
+.boardRows{flex:1;min-height:0;overflow:auto;scrollbar-color:#ffc329 #ffffff24}
+.boardRows table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.boardRows thead th{position:sticky;top:0;background:#10191de8;font-size:.8em;letter-spacing:.06em;text-transform:uppercase;color:#dce1de;text-align:left}
+.boardRows :is(td,th){padding:.42em .6em;text-align:left;white-space:nowrap}
+.boardRows :is(td,th):first-child{width:2.6em;text-align:right}
+.boardRows tbody tr{border-bottom:1px solid #ffffff2e}
+.boardRows tbody th{font-weight:400;max-width:17em;overflow:hidden;text-overflow:ellipsis}
+.boardRows tbody b,.boardRows tbody td:nth-child(4){font-weight:700}
+.boardPage a{color:var(--gold);text-underline-offset:.2em}
+.boardRows .mine{background:#ffc32930}
+.boardRows .boardGap,.boardRows .boardDay{color:#d3dadd}
+.boardRows h3{font:700 1.4em/1.2 var(--display);text-transform:uppercase;color:var(--gold);margin:.6em 0 .3em}
+.boardNote{padding:.9em 0;color:#e0e3e1}
+.boardMine{display:flex;align-items:center;gap:1.4em;border-top:1px solid #ffffff52;padding-top:.7em;min-height:3em}
+.boardMine:empty{display:none}
+.boardMine>p{flex:1}
+.boardMine span{margin-left:.8em}
+.boardMine .gold span{margin:0}
+.pilotForm{display:grid;grid-template-columns:1fr 1fr auto auto;gap:.5em .8em;align-items:end;width:100%;pointer-events:auto}
+.pilotForm label span{display:block;margin:0;font-weight:600;font-size:.85em;margin-bottom:.25em}
+.pilotForm input{width:100%;font:600 1em Barlow,sans-serif;color:#fff;background:#0b1317e0;border:1px solid #ffffff75;border-radius:3px;padding:.45em .6em;user-select:text;-webkit-user-select:text}
+.pilotForm input:focus{outline:2px solid var(--gold);outline-offset:0}
+.pilotForm .gold{font-size:1.12em;padding:.4em .9em;white-space:nowrap}
+.pilotForm .gold:disabled{opacity:.6}
+.formNote,.resultsPage .formNote{grid-column:1/-1;margin:0;font-size:.85em;color:#d3dadd}
+.formNote.wrong,.resultsPage .formNote.wrong{color:#ff9d85;font-weight:700}
+
+#finishBoard{position:fixed;right:var(--edge);top:12vh;width:min(27vw,52vh);background:#0d141bd9;border-left:3px solid var(--gold);
+  padding:1em 1.1em;font-size:clamp(12px,min(1.05vw,2vh),23px);pointer-events:auto}
+#finishBoard[hidden]{display:none}
+#finishBoard h3{font:800 italic 1.65em/1.1 var(--display);text-transform:uppercase;margin-bottom:.35em}
+#finishBoard>p{margin:0 0 .6em;font-size:1em}
+#finishBoard .pilotForm{grid-template-columns:1fr}
+#finishBoard .pilotForm .gold{justify-self:start}
+
+/* The title of a new song, as in the racing games of the nineties. */
+#song{position:fixed;right:calc(4.1vw + 3*clamp(38px,3.25vw,62px) + 42px);top:4.7vh;transform:translateY(-.8em);background:#0d141bd9;border-left:3px solid var(--gold,#ffc329);padding:.4em .9em;
+  font-size:clamp(12px,1.9vh,20px);opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;white-space:nowrap}
+#song.show{opacity:1;transform:none}
+#meta [hidden]{display:none}
+#meta.driving :not(#nextSong,#nextSong *){display:none}
+#meta.driving{--hEdge:3.2vw;top:4.7vh;right:calc(var(--hEdge) + clamp(38px,3.25vw,62px) + 12px)}
+#nextSong:disabled{opacity:.4;cursor:default}
+
+@media(max-width:1000px){.boardRows .boardDay{display:none}}
+@media(max-width:850px),(max-aspect-ratio:1.05/1){
+  .opening.five button{font-size:max(13px,2vw)}
+  .boardRows .boardGap{display:none}
+}
+@media(max-aspect-ratio:1.05/1){
+  .opening.five{grid-template-columns:repeat(6,1fr);height:min(22vh,34vw)}
+  .opening.five button{grid-column:span 2;font-size:clamp(14px,min(3.7vw,3vh),30px);padding-inline:.7em}
+  .opening.five button:nth-child(-n+2){grid-column:span 3}
+  .startLine:has(.five) .entrant{bottom:calc(15vh + min(22vh,34vw))}
+  #ui>.boardPage{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);gap:1.6vh}
+  .boardStages{grid-template-columns:1fr 1fr;grid-auto-rows:4.4vh}
+  .boardStages button{font-size:min(3.1vw,1.9vh)}
+  .boardCar{flex-wrap:wrap}
+  .boardCar span{width:100%}
+  .boardCar b{min-width:0;flex:1}
+  .boardRows .boardModel{white-space:normal}
+  .boardTable{font-size:min(3.3vw,2.2vh)}
+  .boardRows :is(td,th){padding:.4em .35em}
+  .boardRows tbody th a{display:block}
+  .boardPage .pilotForm input{font-size:16px}
+  #ui:has(#finishBoard form) .finishStats{display:none}
+  body.bogota :is(.resultsPage,.itinerary) h2{font-size:min(7.4vw,5.4vh)}
+  .boardMine{flex-wrap:wrap;gap:.6em 1.2em}
+  .boardMine>p{flex:1 0 100%}
+  .pilotForm{grid-template-columns:1fr 1fr}
+  #finishBoard{top:25vh;width:min(68vw,46vh)}
+}
+
+/* One more row than the other version. Keep it clear of the footer. */
+body.bogota:not(.phone) .settingsPage .setting{min-height:min(3em,5.1vh)}
+body.bogota:not(.phone) .settingsPage header{margin-bottom:1.4vh}

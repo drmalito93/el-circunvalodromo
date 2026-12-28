@@ -1,0 +1,105 @@
+#hud{font-family:var(--display);font-weight:700;--hEdge:3.2vw;font-size:clamp(14px,1.31vw,23px);text-shadow:0 2px 6px #000b;font-variant-numeric:tabular-nums}
+.timing,#pace,#pause,#progress,#routelabel,#instruments,#feedback,#cue{position:absolute}
+.timing{top:4.7vh;left:var(--hEdge);padding:.5em 1em .65em .8em;border-left:.23em solid var(--gold);background:linear-gradient(90deg,#0b141ce3,#0d13197a)}
+#timer{font:italic 800 2em/1 var(--display);font-variant-numeric:tabular-nums}
+#timingSub{font-size:.86em;opacity:.94;margin-top:.25em}
+#comparison{position:relative;display:flex;gap:.66em;align-items:center;justify-content:space-between;margin-top:.36em;padding:.1em 0 .35em}
+#gap{font-size:1.25em;line-height:1.02}
+#standing{font-weight:600;font-size:.79em}
+#comparison:before,#comparison:after,#comparison i{position:absolute;content:'';left:0;bottom:0;background:#ffffff45;width:100%;height:.18em}
+#comparison:after{left:50%;bottom:-.09em;width:1px;height:.36em;background:#fff}
+#comparison i{transform-origin:0 50%;background:currentColor;left:50%;width:50%}
+#pause{pointer-events:auto;top:4.7vh;right:var(--hEdge);color:white;cursor:pointer}
+#pace{left:50%;top:5%;display:flex;align-items:flex-start;gap:.45em;transform:translateX(-50%)}
+.note{display:grid;grid-template-columns:1fr auto;align-items:center;width:6em;padding:.35em .62em;background:#091319df;border-top:.22em solid var(--note);border-radius:.15em}
+.note svg{color:var(--note);width:2.55em;height:2.55em}
+.note b{font:italic 800 2.8em/1 var(--display)}
+.bendChange{grid-column:span 2;color:var(--note);font-size:.98em;letter-spacing:.025em;line-height:1.07;text-align:center;text-transform:uppercase;margin-top:.17em}
+.waterCall{text-shadow:none;background:#a1e0f7;color:#091923;padding:.08em 0;letter-spacing:.04em}
+.note small{text-align:center;grid-column:span 2;font-size:1.04em;margin-top:.18em}
+.note+.note{width:5.8em;font-size:.73em;opacity:.94}
+#progress{height:4px;bottom:5vh;left:var(--hEdge);width:clamp(160px,24vw,640px);background:#ffffff4a;box-shadow:0 1px 5px #0005}
+#progress i,#progress em{position:absolute;height:10px;width:3px;top:-3px;background:white}
+#progress em{right:0}
+#bar{height:100%;width:100%;background:var(--gold);transform-origin:0 50%}
+#routelabel{bottom:calc(5vh + 13px);left:var(--hEdge);text-transform:uppercase;letter-spacing:.021em}
+#routelabel span{color:var(--gold);margin-right:.5em}
+#instruments{right:var(--hEdge);bottom:5vh;width:10.7em;transform:skewX(-9deg);padding:.5em .6em;background:linear-gradient(100deg,#03090ba8,#070d13d9)}
+#tach{height:.34em;background:linear-gradient(90deg,#42474d 82%,#871f1c 82%);mask:repeating-linear-gradient(90deg,#000 0 4%,transparent 4% 5%)}
+#tach div{height:100%;background:var(--gold)}
+#driveMode{position:absolute;right:calc(100% + .26em);top:0;padding:.24em .44em;line-height:1.04;font-size:.98em;letter-spacing:.03em;color:#e3e3da;background:#0a1018c9;white-space:nowrap;font-variant-numeric:tabular-nums}
+#driveMode.locked{color:#121e17;background:#aee9b7;text-shadow:none}
+.readout{display:flex;align-items:center;margin-top:.3em;gap:.19em}
+#gear{display:grid;place-items:center;background:var(--gold);color:var(--ink);font:700 2.35em/1 var(--display);width:1.18em;height:1.12em;text-shadow:none}
+#speed{flex:1;text-align:right;font-size:3.24em;line-height:.96}
+.readout small{align-self:flex-end;margin-bottom:.3em;color:#d9dedb}
+#feedback,#cue{left:50%;transform:translate(-50%,-50%);white-space:nowrap}
+#feedback{top:26%;padding:.4em .8em;background:#081318c7;font-size:1.18em;width:max-content;max-width:90vw;white-space:normal;text-align:center;text-wrap:balance}
+#feedback:empty,#cue:empty{display:none}
+#cue{top:40%;font:italic 800 min(20vh,18vw)/.92 var(--display);filter:drop-shadow(0 3px 15px #10151090);text-align:center}
+#cue.green{color:var(--gold)}
+#hud.quiet>:not(#pause):not(#cue):not(#feedback){display:none}
+@media(max-width:800px){#hud{font-size:clamp(10px,1.7vw,14px)}}
+
+/* In a shallow viewport a split message under the co-driver can cover
+   the distance or the GO cue. Keep it with the clock instead. */
+@media(max-height:510px),(min-aspect-ratio:5/2){
+  #hud{font-size:clamp(10px,2.52vh,18px)}
+  #hud:not(.quiet) #feedback{top:calc(4.7vh + 6.35em);left:var(--hEdge);transform:none;max-width:31vw;text-align:left}
+}
+
+/* Keep the road, clock and pace notes clear. This fits the space
+   between the progress bar and the rev counter on a laptop. */
+#startGuide{
+  position:absolute;bottom:4.7vh;left:52.8%;transform:translateX(-50%);
+  color:var(--white);text-shadow:none;white-space:nowrap;
+  font:600 clamp(14px,min(1.37vw,2.4vh),26px)/1.1 var(--display);
+  background:linear-gradient(105deg,#071014f2,#0e181fec);
+  clip-path:polygon(.76em 0,100% 0,calc(100% - .76em) 100%,0 100%);
+  padding:.62em 1.65em .62em 1.85em;
+}
+#startGuide:before{
+  content:'';position:absolute;inset:0 auto 0 0;width:1.04em;
+  clip-path:polygon(.76em 0,100% 0,.28em 100%,0 100%);background:var(--gold)
+}
+#startGuide[aria-hidden=true]{
+  opacity:0;visibility:hidden;transition:opacity .28s ease-out,visibility 0s .28s
+}
+#startGuide>div{
+  display:flex;align-items:center;justify-content:space-between;gap:1em
+}
+#startGuide>div+div{margin-top:.53em;gap:.62em}
+#startGuide>div>span{display:flex;align-items:center;gap:.36em}
+#startGuide b{color:var(--gold);font:inherit}
+#startGuide kbd{
+  font:700 .88em/1 Barlow,sans-serif;min-width:1.66em;height:1.68em;
+  color:var(--ink);background:var(--white);border:0;border-bottom:.13em solid #b2b6b5;
+  padding:0 .37em;border-radius:.22em
+}
+#startGuide>div:first-child>span:not(:last-child) kbd{background:var(--gold);border-color:#be7919}
+#startGuide .padFace{border-radius:50%}
+@media(max-width:1099px){
+  #startGuide{left:52.2%;padding-inline:1.55em 1.24em}
+  #startGuide>div{gap:.67em}
+  #startGuide>div+div{gap:.5em}
+  #startGuide>div>span{gap:.28em}
+  #startGuide kbd{padding-inline:.26em}
+}
+@media(min-width:630px) and (max-width:949px){
+  /* Hand the space back to the route bar once the keycaps have faded. */
+  #startGuide{left:var(--hEdge);transform:none;font-size:clamp(12px,min(1.88vw,2.55vh),17px)}
+  #startGuide[aria-hidden=false]~:is(#routelabel,#progress){visibility:hidden;opacity:0}
+  #startGuide[aria-hidden=true]~:is(#routelabel,#progress){transition:opacity .15s .26s,visibility 0s .26s}
+}
+@media(max-width:629px){
+  #startGuide{bottom:calc(5vh + 4.65em);left:50%;transform:translateX(-50%);font-size:clamp(12px,min(2.8vw,3.8vh),16px)}
+}
+@media(max-width:432px){
+  #startGuide{font-size:clamp(12px,3.65vw,15px);padding-block:.72em}
+  #startGuide>div{display:grid;grid-template-columns:auto auto;gap:.5em 1em}
+  #startGuide>div>span:nth-child(3){grid-column:1;grid-row:2}
+  #startGuide>div+div{padding-top:.53em;border-top:1px solid #fff3}
+}
+@media(prefers-reduced-motion:reduce){
+  #startGuide[aria-hidden=true],#startGuide[aria-hidden=true]~:is(#routelabel,#progress){transition:none}
+}

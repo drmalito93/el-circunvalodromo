@@ -1,0 +1,186 @@
+"""Rules that turn each downloaded model into a drivable car.
+
+Every rule is (pattern on "object|material", kind, colour). The first match
+wins. Kinds: x drops the piece, pintura takes the finish, vidrio is window
+glass, lente a clear lamp lens, faro a lamp with no reflector behind it, stop and direccional are lit lenses, llanta
+and rin turn with the wheel, cromo, negro and interior are fixed. A colour of
+None keeps the model's own, 'T' keeps its texture. Pieces that match `whole` are never thinned,
+and those in `own` stay apart, on their own pivot, so that the game can move them.
+"""
+D = (30, 30, 32)
+RED = (150, 10, 16)
+AMBER = (214, 104, 14)
+CHROME = (200, 202, 206)
+STEEL = (176, 179, 184)
+
+WHOLE = '^(moldura|bocel|zocalo|canal|labio|repetidor|emblema|rombo|letrero|forro|cielo|puerta|consola|antena|guardabarro|palanca|visera|tablero|vidrio porton|parabrisas|panoramico|spoiler|defensa|detalle|desempanador|tapa|rueda.rin|(frente|porton|cola).(cromo|negro|stop|direccional|reversa))'
+OURS = [('pintura', 'pintura', 0), ('vidrio$', 'vidrio', 0), ('lente', 'lente', None), ('faro', 'faro', (214, 218, 222)),
+        ('stop', 'stop', RED), ('direccional', 'direccional', AMBER), ('reversa', 'cromo', (226, 226, 222)),
+        (r'\|espejo', 'espejo', 0), ('llanta', 'llanta', D), (r'\|rin', 'rin', (178, 181, 185)), (r'rueda\|cromo', 'rin', CHROME),
+        ('rueda', 'rin', (44, 42, 42)), (r'\|cromo', 'cromo', CHROME), ('freno|escape', 'negro', (70, 68, 66)),
+        ('grafito', 'negro', (62, 64, 68)), ('negro|chasis', 'negro', (26, 26, 28)), ('hueco|pantalla', 'negro', (9, 9, 10)), ('felpa', 'interior', (178, 24, 32)),
+        ('puntos', 'interior', (244, 242, 236))]
+
+CARS = {
+    'logan': dict(length=4.247, turn=True, wipers='Dvorniki', steering=dict(at=(-.395, .994, -.478), tilt=-.379, r=.19, span=(-.07, .05)), skip='Antana', budget=0, rules=[
+        ('Nomer|Ramka', 'x', 0), ('Rezina', 'llanta', 'T'), ('Disk|Bolt', 'rin', 'T'), ('Fara_1', 'lente', None),
+        ('Fara_2|Fara_lamp', 'cromo', 'T'), ('Povorotnik', 'direccional', AMBER), ('Fonar', 'stop', 'T'),
+        ('Lable', 'cromo', CHROME), ('Glass_low', 'vidrio', 0),
+        # The body sheet holds paint and trim. The pixels say which is which.
+        ('Kuzov1', 'negro', 'P'), ('', 'interior', 'T')]),
+    'spark': dict(length=3.495, turn=True, skip='Object_121', wipers=r'Object_27[68]\|', budget=0, rules=[
+        (r'Object_(121|40|42|56|58|160|166)\|', 'x', 0), (r'material_10', 'llanta', 'T'), ('material_14', 'vidrio', 0),
+        (r'Object_(28|293)\|', 'rin', (182, 184, 188)), (r'B.002|\|material$', 'rin', (70, 70, 72)),
+        ('material_4$', 'lente', None), ('material_3$', 'direccional', AMBER), ('material_13', 'stop', 'T'),
+        ('material_(9|11)$', 'stop', RED), ('material_1$', 'pintura', 0), ('material_5$', 'cromo', CHROME),
+        ('material_25', 'cromo', CHROME), (r'Object_144\|', 'pintura', 0),
+        ('material_(16|21|23|24)$|SR', 'interior', 'T'), ('material_6', 'negro', (24, 24, 26)),
+        ('SB|BB', 'interior', (52, 53, 57)), ('', 'interior', (30, 30, 33))]),
+    'aveo': dict(length=3.88, turn=False, budget=48000, paint=50000, wipers='gum1[2-7]_', rules=[
+        # The game draws the grille itself, in place of gum0, gum1 and chrome10: aveoGrille.js.
+        (r'^gum[01]_|^chrome(9|1[0789])_|^int2?_int', 'x', 0), ('tyre', 'llanta', D), ('silver|Cylinder1', 'rin', (188, 190, 193)), (r'\|body', 'pintura', 0),
+        ('d_glass', 'vidrio', 0), ('orange', 'direccional', AMBER), ('red_l|r_glass', 'stop', RED),
+        (r'\|glass', 'lente', None), ('chrome1[23]_', 'espejo', 0), ('chrome', 'cromo', CHROME),
+        ('black', 'negro', (12, 12, 13)),
+        # The game finds the front seats and the bench by these tones: aveoCabin.js.
+        ('^int[13]_', 'interior', (76, 76, 80)), ('^int4_', 'interior', (72, 72, 76)), ('material_5', 'interior', (74, 74, 78)), ('', 'negro', (26, 26, 28))]),
+    # From the four-door model that monza_sedan.py writes.
+    'monza': dict(length=4.366, turn=False, wheel=(1, 1), budget=46000, paint=42000, whole='^Sedan', rules=[
+        ('azul', 'negro', (22, 58, 150)), ('reversa', 'cromo', (226, 226, 222)), ('union', 'negro', (74, 8, 12)), ('rejilla', 'negro', (36, 37, 40)),
+        ('Cubo.00[12]_0', 'x', 0), (r'Plano.0(00_0|09_1|10_1)\|borrachas', 'llanta', D),
+        (r'Plano.0(05|09|10)_0\|metal', 'rin', (172, 174, 178)), ('Cubo_', 'negro', (24, 24, 26)),
+        ('base', 'pintura', 0), ('vidros', 'vidrio', 0), ('farol', 'faro', (226, 230, 234)), ('Materiais', 'stop', RED),
+        ('orange', 'direccional', AMBER), ('metal', 'cromo', CHROME), ('claro', 'negro', (56, 58, 63)),
+        ('', 'negro', (24, 24, 26))]),
+    # From picanto_taxi.py, which names each material by its kind.
+    'picanto': dict(length=3.595, turn=False, budget=1, error=.0004, whole='pintura', wipers='limpia', rules=[
+        ('pintura', 'pintura', 0), ('vidrio', 'vidrio', 0), ('lente', 'lente', None), ('espejo', 'espejo', 0),
+        ('faro', 'faro', (226, 230, 234)), ('stop', 'stop', RED), ('llanta', 'llanta', D), (r'\|rin', 'rin', (150, 153, 157)),
+        ('tuerca', 'rin', (92, 94, 97)), ('tambor', 'rin', (52, 50, 50)), ('cromo', 'cromo', CHROME),
+        ('forro', 'interior', (168, 166, 158)), ('alfombra', 'interior', (28, 28, 30)), ('interior', 'interior', (40, 41, 44)),
+        ('', 'negro', (22, 22, 24))]),
+    # From npr.py, which names each material by its kind. The eyes sit over the front axle.
+    'npr': dict(length=7.6124, turn=False, budget=1, error=.0002, eyes=(0, .92, -2.5), rules=[
+        ('pintura', 'pintura', 0), ('vidrio', 'vidrio', 0), ('espejo', 'espejo', 0), ('faro', 'faro', (214, 218, 222)),
+        ('direccional', 'direccional', AMBER), ('llanta', 'llanta', D), (r'\|rin', 'rin', (196, 198, 200)),
+        ('planchon', 'techo', (226, 164, 12)), ('lamina', 'negro', (118, 121, 124)), ('piso', 'negro', (40, 41, 43)),
+        ('gris', 'negro', (70, 72, 75)), ('chasis', 'negro', (24, 24, 26)), ('', 'negro', (18, 18, 20))]),
+    'fj40': dict(length=3.95, turn=True, steering=dict(at=(-.417, 1.392, .071), tilt=-.768, r=.19, span=(-.07, .05)), budget=56000, paint=40000, # Between the bonnet and the frame of the windscreen.
+        wiperBox=((-.7, 1.41, -.36), (.7, 1.75, -.262)), letters=('FRONGRILL|Color_002_1', .30), rules=[
+        (r'Object_12\||Blue_2|\|material|Color_(D01|D03|I06|B01)$', 'x', 0), ('Relogio', 'x', 0),
+        ('BODYPAINT', 'pintura', 0), ('ROOFPAINT', 'techo', (236, 235, 230)),
+        ('FRONGRILL', 'techo', (232, 232, 228)), ('A01_2', 'stop', RED), ('C01_1|B01_1', 'direccional', AMBER),
+        ('Gray_2', 'lente', None), ('metal1', 'cromo', CHROME), ('Glass_Gray', 'vidrio', 0), ('TIRES', 'llanta', D),
+        ('WHEELS|M_3XE_COV', 'rin', (222, 222, 220)), ('Metal_Silver', 'cromo', (205, 206, 208)),
+        ('Color_000', 'interior', (200, 200, 200)), ('Color_002_1', 'negro', (52, 52, 54)),
+        ('Color_00[89]', 'negro', (34, 34, 36)), ('', 'interior', (64, 64, 68))]),
+    'fiat147': dict(length=3.63, turn=False, wipers=r'Object_45\|', budget=48000, paint=40000, rules=[
+        (r'green|Object_(10|9|67)\|', 'x', 0), ('tyres', 'llanta', D), (r'Object_(34|83)\|', 'rin', STEEL),
+        (r'\|Body', 'pintura', 0), ('Glass', 'vidrio', 0), (r'\|material$', 'stop', RED),
+        (r'Object_17\|', 'cromo', (215, 212, 205)), ('white', 'faro', (230, 233, 236)), ('orange', 'direccional', AMBER),
+        (r'Object_24\|', 'negro', (40, 40, 42)), ('int_teto', 'interior', (178, 160, 132)),
+        ('Silver', 'cromo', (176, 178, 182)), ('Masck|borda|material_0', 'negro', (26, 26, 28)),
+        ('', 'interior', (30, 30, 33))]),
+    # These two are our own, from modelar/. Each keeps its own steering wheel,
+    # and the game draws the dials and the needles.
+    'r18': dict(length=4.411, turn=False, budget=80000, paint=36000, whole=WHOLE, wipers='^escobilla', own=[
+        dict(part='volante', of='^volante', at=(-.37, .855, -.294), tilt=-.44), dict(part='dados', of='^dados', at='top'),
+        dict(part='retrovisor', of=r'^retrovisor\|(negro|espejo)', at=(0, 0, 0))], rules=[
+        ('^relojes', 'x', 0), *OURS, ('habano_claro', 'interior', (214, 188, 150)), ('habano', 'interior', (196, 164, 122)),
+        ('tela', 'interior', (188, 142, 92)), ('costura', 'interior', (140, 98, 58)), ('alfombra', 'interior', (84, 58, 38)),
+        ('techo_int', 'interior', (222, 212, 192)), ('', 'negro', (30, 30, 32))]),
+    'leone': dict(length=4.279, turn=False, budget=82000, paint=36000, whole=WHOLE, wipers='^escobilla', own=[
+        dict(part='volante', of='^volante', at=(-.355, .835, -.2825), tilt=-.42),
+        dict(part='retrovisor', of=r'^retrovisor\|(negro|espejo)', at=(0, 0, 0))], rules=[
+        ('^relojes', 'x', 0), (r'rueda\|rin', 'techo', (232, 231, 224)), *OURS,
+        ('plastico_claro', 'interior', (58, 66, 84)), ('plastico', 'interior', (46, 54, 74)), ('tela_clara', 'interior', (108, 120, 142)),
+        ('tela', 'interior', (64, 76, 100)), ('alfombra', 'interior', (30, 34, 46)), ('techo_int', 'interior', (206, 208, 208)),
+        ('azul', 'negro', (24, 44, 110)), ('', 'negro', (30, 30, 32))]),
+    # Drawn by tools/carros/modelar/sprint.py.
+    'sprint': dict(length=3.745, turn=False, budget=122000, paint=42000, whole=WHOLE + r'|^(bumper|capo|parabrisas|vidrio porton|persiana|frente\|(negro|hueco))', wipers='^escobilla', own=[
+        dict(part='volante', of='^volante', at=(-.33, .80, -.36), tilt=-.42),
+        dict(part='retrovisor', of=r'^retrovisor\|(negro|espejo)', at=(0, 0, 0))], rules=[
+        ('^relojes', 'x', 0), ('negro_claro', 'negro', (60, 61, 64)), *OURS, ('gris_oscuro', 'interior', (64, 67, 71)), ('gris_claro', 'interior', (134, 137, 139)),
+        ('gris', 'interior', (104, 108, 112)), ('tela', 'interior', (118, 120, 128)), ('vinilo', 'interior', (70, 72, 76)), ('alfombra', 'interior', (40, 40, 43)),
+        ('lamina', 'interior', (70, 92, 84)), ('techo_int', 'interior', (176, 172, 162)), ('', 'negro', (30, 30, 32))]),
+    # Drawn by tools/carros/modelar/mazda323.py.
+    'mazda323': dict(length=3.950, turn=False, budget=134000, paint=46000, whole=WHOLE + r'|^(bumper|capo|parabrisas|vidrio porton|persiana|frente|luz esquina|porton\|(negro|stop|adorno|ahumado|ambar))', wipers='^escobilla', own=[
+        dict(part='volante', of='^volante', at=(-.350, .822, -.335), tilt=-.42),
+        dict(part='retrovisor', of=r'^retrovisor\|(negro|espejo)', at=(0, 0, 0))], rules=[
+        ('^relojes', 'x', 0), ('negro_claro', 'negro', (60, 61, 64)), ('adorno_rojo', 'lustre', (150, 16, 20)), ('adorno_oscuro', 'lustre', (86, 12, 18)), ('adorno_naranja', 'lustre', (138, 46, 18)), ('ahumado', 'lustre', (56, 40, 42)), ('ambar', 'lustre', (104, 42, 20)), ('^consola.azul', 'interior', (40, 70, 150)),
+        ('^(consola|tablero|visera|columna).direccional', 'interior', (222, 118, 30)), ('^(consola|silla|detalle).*stop', 'interior', (150, 14, 18)),
+        (r'rueda\|rin', 'rin', (190, 189, 184)), *OURS, ('dash', 'interior', (45, 47, 50)), ('timon', 'interior', (96, 98, 100)), ('panel', 'interior', (60, 64, 71)),
+        ('gris', 'interior', (104, 108, 112)), ('tela', 'interior', (88, 90, 94)), ('vinilo', 'interior', (52, 49, 50)), ('alfombra', 'interior', (52, 52, 55)),
+        ('lamina', 'interior', (70, 92, 84)), ('techo_int', 'interior', (176, 172, 162)), ('', 'negro', (30, 30, 32))]),
+    'mx5': dict(length=3.97, turn=True, lids='popuplight|^lightin', lamps='flightin|flight_glass', budget=42000, paint=30000,
+        rules=[
+        # The bay of the engine, the boot, and a second panel for Europe.
+        ('^(eng|octp|skr|intrc|flaps|Cylinder00[12]_|pipe1|Box00[2-6]_|blkprt|Line001|headlightwist|caphead|brace|gearmch|gears|timing|sprklpug|Cylinder017|cblwire|oilcap|coolndbox|trunkinside|screw|europ|bwhlight|plate_)', 'x', 0),
+        # The game draws its own dials and steering wheel.
+        ('^(steeringwheel|Line004|gaugescreen|texture|Object00[4-7]|slvring|gaugscrew|gsug|Cylinder00[4-8]|scrn|gaugeplastic)', 'x', 0),
+        ('^tire', 'llanta', D), ('^(rim|spokes)', 'rin', (178, 181, 186)), (r'\|Material_(71|70)$', 'pintura', 0),
+        ('^(win|sidewin|ingauge)', 'vidrio', 0), ('glass', 'lente', None), ('^mirror(l)?_', 'espejo', 0),
+        ('^flightin', 'faro', (236, 238, 240)), ('^fcheeckin', 'direccional', AMBER), ('^sidelight', 'direccional', AMBER),
+        ('^(rearlightIN|rsidelight)', 'stop', 'T'), ('^lightin', 'negro', (28, 28, 30)),
+        ('^(handle|hndl|Cylinder003)', 'cromo', (120, 122, 126)), ('^inrter', 'negro', (46, 47, 50)),
+        ('^(sideskirt|Line002|tophood|sid(left|right)|enginebed)', 'negro', (22, 22, 24)),
+        ('^(piece1|piece2|midsection|Box008|outsd|insblk|speak|radio|slv|leather_)', 'interior', (40, 40, 43)),
+        ('^(pedals|podl|metalbox)', 'interior', (90, 90, 94)), ('^seats', 'interior', (34, 34, 37)), ('', 'interior', (26, 26, 28))]),
+    'w123': dict(length=4.725, turn=True, within=((-.86, -.656, -2.3), (.86, .7, 2.3)),
+        # The source is dense and good. Keep its shape to a fraction of a millimetre. The
+        # game draws the cabin, the grille, the lamps and the bumpers (w123.js).
+        budget=60000, error=.0002, drop=[
+            ('negro', (-.85, .27, -1.07), (.86, 1.36, 1.77), True), ('negro', (-.75, .43, -.65), (.65, 1.27, 1.55), False),
+            ('negro', (-.82, .29, .9), (.78, .66, 1.25), True), ('negro', (-.76, .92, -.91), (.76, 1., -.55), True),
+            ('negro', (-.84, .42, -2.18), (.84, .53, -1.76), True), ('negro', (-.88, .42, 2.11), (.88, .54, 2.48), True),
+            ('negro', (-.84, .46, 2.44), (.84, .51, 2.54), True), ('negro', (-.85, .33, -2.07), (.85, .43, -1.85), False), ('negro', (-.36, .5, -2.2), (.36, .82, -2.04), False),
+            ('cromo', (-.36, .5, -2.2), (.36, .93, -2.0), False), ('cromo', (-.85, .4, -2.2), (.85, .54, -1.9), False),
+            ('cromo', (-.85, .42, 2.4), (.85, .54, 2.56), False), ('faro', (-.7, .55, -2.1), (.7, .8, -1.9), False)],
+        patches=[((.655, .5, 2.2), (.9, .8, 2.5), 'stop', ('direccional', AMBER)), ((.3, .5, 2.2), (.385, .8, 2.5), 'stop', ('rin', (222, 222, 218)))],
+        rules=[
+        ('background|whitelight|license', 'x', 0), ('tire', 'llanta', D), ('body', 'pintura', 0), ('window', 'vidrio', 0),
+        ('headlight', 'faro', (232, 234, 236)), ('tailight', 'stop', RED), ('turnsignle', 'direccional', AMBER),
+        ('chrome', 'cromo', CHROME), ('rough_silver', 'cromo', (168, 170, 174)), ('', 'negro', (24, 24, 26))]),
+    'bmw2002': dict(length=4.23, turn='side', twin='^bottom choromium', wipers='^wipers', budget=52000, paint=16000, rules=[
+        ('plate|^BMW 2002', 'x', 0), ('tire|Lastik', 'llanta', D), ('jant', 'rin', (150, 152, 156)), ('disk', 'rin', (120, 122, 126)),
+        ('balata', 'rin', (40, 40, 42)), ('Body_Orange', 'pintura', 0), ('Glass', 'vidrio', 0), ('Front_Red', 'direccional', AMBER),
+        ('^lamp_CP White', 'faro', (236, 238, 240)), ('^back lalmp_CP White', 'stop', RED), (r'^lamp.001_CP White', 'direccional', (150, 60, 20)),
+        ('Emblem', 'cromo', (40, 90, 170)), ('2002 ti', 'cromo', CHROME), ('Chromium', 'cromo', CHROME), ('', 'negro', (22, 22, 24))]),
+    # From the Aspen that dart.py turns into the Dart. The game dresses the vinyl
+    # top, the seats, the doors and the face of the dash by these tones: dart.js.
+    'dart': dict(length=5.11, turn=False, budget=0, wipers='escobilla', rules=[
+        ('pintura', 'pintura', 0), ('vinilo', 'techo', (240, 238, 232)), ('vidrio', 'vidrio', 0), ('espejo', 'espejo', 0),
+        ('faro', 'faro', (228, 232, 235)), ('stop', 'stop', RED), ('direccional', 'direccional', AMBER), ('reversa', 'cromo', (226, 226, 222)),
+        ('llanta', 'llanta', D), (r'\|rin', 'rin', (168, 170, 174)), ('tapa$', 'rin', (206, 208, 212)), ('copa', 'rin', (212, 214, 218)),
+        ('banda', 'llanta', (226, 224, 214)), ('cromo', 'cromo', CHROME), ('tela', 'interior', (150, 118, 82)), ('puerta', 'interior', (146, 116, 80)),
+        ('tablero', 'interior', (52, 44, 38)), ('panel', 'interior', (34, 32, 31)), ('mandos', 'interior', (24, 24, 25)),
+        ('perilla|manija', 'interior', (198, 200, 203)), ('cielo', 'interior', (206, 196, 174)),
+        ('alfombra', 'interior', (70, 54, 40)), ('tapete', 'interior', (24, 23, 22)), ('correa', 'interior', (36, 32, 30)), ('', 'negro', (20, 20, 21))],
+        editions={(206, 208, 212): {'se': False}, (212, 214, 218): {'normal': False}, (226, 224, 214): {'normal': False}}),
+    # From the Antara that captiva.py turns into the Captiva Sport. captiva.js draws the cabin.
+    'captiva': dict(length=4.575, turn=False, budget=1, error=.0006, sheen=.00015, wipers='escobilla', own=[
+        dict(part='retrovisor', of='retrovisor', at=(0, 0, 0))], rules=[
+        ('retrovisor', 'negro', (28, 28, 30)), ('escobilla', 'negro', (22, 22, 24)), ('escape', 'negro', (112, 112, 114)), ('plata', 'negro', (150, 153, 157)),
+        ('pintura', 'pintura', 0), ('vidrio', 'vidrio', 0), ('lente', 'lente', None), ('espejo', 'espejo', 0), ('faro', 'faro', (228, 232, 235)),
+        ('stop', 'stop', RED), ('reversa', 'cromo', (214, 210, 206)), ('cuenco', 'cromo', (150, 140, 132)), ('llanta', 'llanta', D), (r'\|rin', 'rin', (150, 153, 157)), ('freno', 'rin', (92, 92, 94)),
+        ('cromo', 'cromo', CHROME), ('grafito', 'negro', (40, 41, 44)), ('hueco', 'negro', (10, 10, 11)), ('', 'negro', (46, 47, 50))]),
+    # Drawn by tools/carros/modelar/swift.py. Its cabin is in cabins.js.
+    'swift': dict(length=3.652, turn=False, budget=0, paint=0, wipers='^escobilla', rules=[
+        ('brillante', 'techo', (11, 11, 13)), (r'rueda\|rin', 'rin', (92, 94, 99)), ('negro_claro', 'negro', (74, 75, 78)),
+        ('techo_int', 'interior', (167, 162, 148)), (r'letrero\|cromo|reversa', 'interior', (222, 223, 222)), *OURS]),
+    # Drawn by tools/carros/modelar/corsa.py, like the Swift.
+    'corsa': dict(length=3.741, turn=False, budget=0, paint=0, wipers='^escobilla', rules=[
+        (r'rueda\|rin', 'rin', (186, 189, 194)), ('negro_claro', 'negro', (62, 63, 66)), ('techo_int', 'interior', (180, 179, 172)),
+        ('emblema.cromo', 'cromo', CHROME), (r'letrero\|cromo', 'interior', (222, 223, 222)), ('reversa', 'interior', (150, 146, 150)), *OURS]),
+    # From fiat750z.py, which rebuilds a Fiat 600 E.
+    'fiat750z': dict(length=3.302, turn=False, budget=0, paint=0, wipers='^escobilla', rules=[(r'rueda\|rin', 'rin', (206, 208, 211)), *OURS]),
+    # Sorted first by mazda323f.py, which names the pieces.
+    'mazda323f': dict(length=4.26, turn=True, wipers='^escobilla', lids='^(tapa|marco|faro)', whole='^(bocel|cromo|plastico)', budget=106000, paint=40000, own=[
+        dict(part='volante', of='^volante', at=(-.3962, .7268, -.3759), tilt=-.233),
+        dict(part='retrovisor', of='^retrovisor', at=(0, 0, 0))], rules=[
+        ('^lamina|^tapa', 'pintura', 0), ('^marco', 'negro', (30, 30, 32)), ('^vidrio', 'vidrio', 0), ('^llanta', 'llanta', 'T'), ('^rin', 'rin', 'T'),
+        ('^cola.rojo', 'stop', 'T'), ('^(cola.ambar|repetidor|delantera)', 'direccional', 'T'), ('^cola.marco', 'negro', (20, 20, 22)),
+        ('^faro.vidrio', 'faro', 'T'), ('^faro.cuerpo', 'negro', (34, 34, 36)), ('espejo', 'espejo', 0),
+        ('^cromo', 'cromo', CHROME), ('^chapa', 'cromo', (150, 152, 156)), ('^(plastico|escobilla|limpia)', 'negro', (24, 24, 26)), ('^bocel', 'negro', (38, 39, 41)),
+        ('^bajos', 'negro', (26, 25, 24)), ('^alfombra', 'interior', (27, 27, 29)), ('', 'interior', 'T')]),
+}

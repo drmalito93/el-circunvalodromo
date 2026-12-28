@@ -1,0 +1,87 @@
+1300Rally scenery textures
+
+All source textures are Poly Haven CC0 assets.
+License https://polyhaven.com/license
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+
+Alpine turf https://polyhaven.com/a/aerial_grass_rock
+Glacial shelves https://polyhaven.com/a/aerial_rocks_02
+High pasture https://polyhaven.com/a/aerial_rocks_04
+Bicaz limestone faces, Amal Kumar https://polyhaven.com/a/marble_cliff_01
+Bicaz fissured shelves, Amal Kumar https://polyhaven.com/a/marble_cliff_06
+Disturbed rock strata https://polyhaven.com/a/marble_cliff_02
+Grass pasture https://polyhaven.com/a/grass_ground
+Broadleaf meadow https://polyhaven.com/a/leafy_grass
+Cut hay https://polyhaven.com/a/withered_grass
+Farm paths https://polyhaven.com/a/grass_path_3
+Mărișel wall limewash https://polyhaven.com/a/white_plaster_02
+Reed thatch https://polyhaven.com/a/thatch_roof_angled
+Handmade clay tiles https://polyhaven.com/a/clay_roof_tiles_03
+Weathered clay tiles https://polyhaven.com/a/roof_tiles_14
+Boarded gates https://polyhaven.com/a/wooden_gate
+Fallen leaves https://polyhaven.com/a/leaves_forest_ground
+Stratified cliff https://polyhaven.com/a/cliff_side
+Rock surfaces https://polyhaven.com/a/rock_face
+Fir bark and twigs https://polyhaven.com/a/fir_tree_01
+Compound leaves https://polyhaven.com/a/jacaranda_tree
+Fern fronds https://polyhaven.com/a/fern_02
+Shrub foliage https://polyhaven.com/a/shrub_02
+
+The verge atlas is an original orthographic render of arrangements of the
+following CC0 Poly Haven plants. The close grass blades are also modelled in 3D.
+Grass Medium 01 https://polyhaven.com/a/grass_medium_01
+Grass Medium 02 https://polyhaven.com/a/grass_medium_02
+Grass Bermuda 01 https://polyhaven.com/a/grass_bermuda_01
+Nettle Plant https://polyhaven.com/a/nettle_plant
+Weed Plant 02 https://polyhaven.com/a/weed_plant_02
+
+Local versions include WebP encodings of the 1K JPG diffuse, normal and opacity maps.
+
+Woodland trees (Poly Haven CC0, topography/crowns.bin and ground/canopy.webp)
+The trunk geometry is reduced from source models. Branches and needles are
+rendered into layers and reprojected onto their measured three-dimensional depth.
+Fir Tree 01 https://polyhaven.com/a/fir_tree_01
+Pine Tree 01 https://polyhaven.com/a/pine_tree_01
+Pine Sapling Medium https://polyhaven.com/a/pine_sapling_medium
+Pine Sapling Small https://polyhaven.com/a/pine_sapling_small
+Eight further trees in topography/stand.bin and ground/stand.webp are original
+branch models using Fir Tree 01 and Tree Small 02 twig, bark and leaf textures.
+Foliage shading is baked from each three-dimensional crown at asset creation.
+Tree Small 02 https://polyhaven.com/a/tree_small_02
+
+Reduced 3D scan meshes, baked occlusion, diffuse and normal maps in the stages
+(Poly Haven CC0, geometry in topography/stone.bin)
+Rock Face 01 https://polyhaven.com/a/rock_face_01
+Rock Face 02 https://polyhaven.com/a/rock_face_02
+Mountainside https://polyhaven.com/a/mountainside
+Boulder 01 https://polyhaven.com/a/boulder_01
+Rock Moss Set 01 https://polyhaven.com/a/rock_moss_set_01
+Avalanche gallery https://polyhaven.com/a/concrete_layers
+
+Forest banks and reduced woodland scans (Poly Haven CC0, topography/wood.bin)
+Tree Stump 01 https://polyhaven.com/a/tree_stump_01
+Dead Tree Trunk 02 https://polyhaven.com/a/dead_tree_trunk_02
+Mossy Rock https://polyhaven.com/a/mossy_rock
+Forest Leaves 02 https://polyhaven.com/a/forest_leaves_02
+
+Village architecture (Poly Haven, CC0, same format as above)
+Lime plaster https://polyhaven.com/a/white_plaster_rough_01
+Masonry https://polyhaven.com/a/old_stone_wall
+Clay roofing https://polyhaven.com/a/clay_roof_tiles
+Slate shingles https://polyhaven.com/a/roof_slates_02
+Timber https://polyhaven.com/a/weathered_brown_planks
+
+Courtyard objects (Poly Haven CC0, reduced meshes in topography/yard.bin,
+combined albedo and opacity atlas in ground/courtyard.webp)
+Wooden Ladder 02 https://polyhaven.com/a/wooden_ladder_02
+Wooden Bucket 01 https://polyhaven.com/a/wooden_bucket_01
+Wine Barrel 01 https://polyhaven.com/a/wine_barrel_01
+Planter Pot Clay https://polyhaven.com/a/planter_pot_clay
+Flower Gazania https://polyhaven.com/a/flower_gazania
+
+Worn areas of the steel guardrails use a corrosion mask derived from
+Rusty Metal 04 (Poly Haven CC0) https://polyhaven.com/a/rusty_metal_04
+
+Timing controls and verge protection
+Rough Linen (Poly Haven CC0), grey fabric detail https://polyhaven.com/a/rough_linen
+Dry Straw Grass / Hay, Ground 0018 (TextureCan CC0), reduced albedo, AO and normal maps https://www.texturecan.com/details/190/

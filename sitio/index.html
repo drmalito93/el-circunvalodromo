@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#11191c">
+  <meta name="description" content="El Circunvalódromo by Dr Malito. Rally contrarreloj por la Avenida Circunvalar de Bogotá, de la calle 92 a La Candelaria, en siete tramos. Con Dacia 1300, Renault 12 Gordini, Renault 4, Logan, Spark, Aveo, Monza, Fiat 147, Fiat 750Z, Land Cruiser FJ40, Renault 18, Subaru Leone, Mazda MX-5, Chevrolet Sprint, Mazda 323, Mercedes W123, BMW 2002, Kia Picanto Taxi, Swift Twincam y Corsa Active. Proyecto no oficial basado en 1300Rally.">
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <title>El Circunvalódromo by Dr Malito</title>
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://juego.almanejo.com/">
+  <meta property="og:title" content="El Circunvalódromo by Dr Malito">
+  <meta property="og:description" content="El Circunvalódromo by Dr Malito. Rally contrarreloj por la Avenida Circunvalar de Bogotá, de la calle 92 a La Candelaria, en siete tramos. Con Dacia 1300, Renault 12 Gordini, Renault 4, Logan, Spark, Aveo, Monza, Fiat 147, Fiat 750Z, Land Cruiser FJ40, Renault 18, Subaru Leone, Mazda MX-5, Chevrolet Sprint, Mazda 323, Mercedes W123, BMW 2002, Kia Picanto Taxi, Swift Twincam y Corsa Active. Proyecto no oficial basado en 1300Rally.">
+  <meta property="og:image" content="https://juego.almanejo.com/circunvalar/thumb.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="module" crossorigin src="./assets/index-DP_kyiax.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CHxeJC9C.css">
+  <link rel="apple-touch-icon" href="./circunvalar/icono.png">
+  <meta name="apple-mobile-web-app-title" content="Circunvalódromo">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <style>#cover{background-image:url(./circunvalar/photo.webp)!important}</style>
+</head>
+<body>
+  <div id="cover"></div>
+  <canvas id="view" aria-label="1300Rally 3D view"></canvas>
+  <div id="layer"></div>
+  <main id="ui"></main>
+  <div id="halves"></div>
+  <div id="hud" hidden>
+    <div class="timing">
+      <div id="timer">0:00.000</div>
+      <div id="timingSub"></div>
+      <div id="duelTag" lang="und" hidden></div>
+      <div id="comparison" hidden><b id="gap"></b><span id="standing"></span><i></i></div>
+    </div>
+    <div id="pace"></div>
+    <button id="pause" class="icon" aria-label="Pause" data-act="pause" title="Pause (Esc)"></button>
+    <div id="startGuide" role="group" aria-label="Stage controls" aria-hidden="true"></div>
+    <div id="progress"><div id="bar"></div><i></i><i></i><em></em></div>
+    <div id="routelabel"></div>
+    <div id="instruments">
+      <div id="mechanical" role="status"></div>
+      <div id="driveMode" hidden></div>
+      <div id="tach"><div></div></div>
+      <div class="readout"><b id="gear">1</b><span id="speed">0</span><small>km/h</small></div>
+    </div>
+    <div id="touch" hidden></div>
+    <div id="feedback" aria-live="polite"></div>
+    <div id="cue"></div>
+  </div>
+  <nav id="meta" aria-label="Display and sound">
+    <button class="icon" data-act="song" id="nextSong" title="Next song (N)" aria-label="Next song" hidden></button>
+    <button class="icon" data-act="sound" id="sound" title="Mute sound (M)"></button>
+    <button class="icon" data-act="fullscreen" id="full" title="Fullscreen (F)"></button>
+  </nav>
+  <footer id="footer"></footer>
+  <div id="toast" role="status"></div>
+  <div id="stopped" role="alert" hidden></div>
+  <div id="homeScreen" role="dialog" aria-modal="true" aria-labelledby="homeScreenTitle" hidden></div>
+  <div id="steerChoice" role="dialog" aria-modal="true" aria-labelledby="steerTitle" hidden></div>
+  <div id="song" lang="und"><i>♪</i> <b></b></div>
+  <output id="fps" hidden></output>
+</body>
+</html>

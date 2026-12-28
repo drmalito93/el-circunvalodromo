@@ -1,0 +1,34 @@
+// What Juan has to say about each car, in his own words. They stay in Spanish
+// in both languages. A key covers every id that starts with it.
+export const slogans={
+  'bmw-2002':'¿Te lo compró tu papá?',
+  'renault-logan':'El Logangod, nada le gana',
+  'renault-twingo':'El poderoso Twingod',
+  'kia-picanto':'Por allá no voy!',
+  'chevrolet-swift':'EL MATAGOMELOS',
+  'chevrolet-corsa':'Lo tiene engallado',
+  'dodge-dart':'Tremenda lancha colombogringa',
+  'chevrolet-captiva-sport':'Me la recomendó el Mecánico',
+  'chevrolet-sprint':'La gasolina está cara',
+  'mazda-323-hatchback':'Made in Bogotá',
+  'renault-4':'El amigo fiel',
+  '1300-17':'¿Sumercé hace acarreos?',
+  '1300-break':'¿A cómo el merengón?',
+  'mazda-mx5':'Severa Flor!',
+  'mazda-323f':'El cola de pato',
+  'mercedes-w123':'Que elegancia la de Francia',
+  'chevrolet-monza':'Severa nave veci',
+  'renault-18':'Lo tengo como una uvita',
+  'subaru-leone':'La constelación',
+  'toyota-fj40':'TOYOTA ES TOYOTA HERMANO',
+  'chevrolet-aveo':'Chancletéelo',
+  'renault-12-gordini':'¿Seguro que está stock?',
+  'chevrolet-spark':'Lance la pokebola',
+  'fiat-147':'Soy de Venecia, el barrio',
+  'fiat-750z':'TOPOLINO, un recuerdo Yugoslavo'
+}
+export const sloganOf=car=>slogans[Object.keys(slogans).find(key=>car.id===key||car.id.startsWith(key+'-'))]
+export function sloganBanner(car){
+  const words=sloganOf(car)
+  return words?`<p class="slogan" lang="es" role="status">${words}</p>`:''
+}

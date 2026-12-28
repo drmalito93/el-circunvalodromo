@@ -1,0 +1,15 @@
+/* The Captiva won in the full rally, over its stand. */
+body[data-screen=prize] #layer{backdrop-filter:none;background:linear-gradient(180deg,#05070ad9,transparent 34%,transparent 62%,#05070ae6 92%)}
+.prize{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;
+  padding:max(4.5vh,1.2rem) var(--edge) max(5.5vh,1.4rem);pointer-events:none}
+.prize h2{margin:0;font:800 italic min(8.6vw,11.5vh)/.95 var(--display);text-transform:uppercase;color:var(--gold);text-shadow:0 .04em .5em #000b;
+  animation:prizeIn .7s .5s cubic-bezier(.2,1.5,.4,1) both}
+.prize h2+p{margin:.5em 0 0;font:700 min(3.6vw,3.6vh)/1.2 var(--display);animation:prizeUp .6s 1.1s both}
+.prize footer{display:flex;flex-direction:column;align-items:center;gap:.35em;animation:prizeUp .7s 1.9s both}
+.prize footer p{margin:0;font:600 clamp(16px,min(4vw,3.3vh),40px)/1.25 var(--display)}
+.prize footer strong{font:800 italic min(6.2vw,6.6vh)/1 var(--display);text-transform:uppercase}
+.prize .gold{margin-top:.7em;pointer-events:auto;min-width:9em}
+@keyframes prizeIn{from{opacity:0;transform:scale(1.9)}}
+@keyframes prizeUp{from{opacity:0;transform:translateY(1.2em)}}
+@media(max-aspect-ratio:1/1){.prize{padding-top:max(11vh,5.5rem)}.prize h2{font-size:min(12vw,11.5vh)}.prize h2+p,.prize footer p{font-size:min(5vw,3.6vh)}}
+@media(prefers-reduced-motion:reduce){.prize *{animation:none!important}}

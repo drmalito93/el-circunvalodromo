@@ -1,0 +1,20 @@
+1300Rally lighting and distant scenery
+
+These are local versions of Poly Haven CC0 assets.
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+autumn.hdr   https://polyhaven.com/a/autumn_road
+rainfront.hdr https://polyhaven.com/a/quarry_cloudy
+cloud.hdr    https://polyhaven.com/a/cloudy_cliffside_road
+fields.hdr and meadow-sky.webp https://polyhaven.com/a/scythian_tombs_puresky
+steppe.hdr and steppe-sky.webp https://polyhaven.com/a/autumn_field_puresky
+The HDR light source and logarithmic sky map are adapted for the same sun angle.
+ridges.webp  https://polyhaven.com/a/alps_field
+
+Alps Field supplies a fallback skyline for the forest. The playable roads and nearby
+landscapes are original Romanian-inspired stages.
+
+workshop.hdr  https://polyhaven.com/a/empty_workshop
+Empty Workshop by Sergej Majboroda, CC0. The garage uses a reprojected
+panorama and a white-balanced light probe with a compressed solar peak.

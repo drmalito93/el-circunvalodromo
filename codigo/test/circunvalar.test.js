@@ -1,0 +1,436 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {own} from '../src/variant.js'
+import {garageScreen,brandScreen,home} from '../src/menus.js'
+import {brandLogo} from '../src/brandLogos.js'
+import {brandOf,modelOf,brandsOf,assembledInColombia} from '../src/brands.js'
+import {stages} from '../src/stages.js'
+import {cars,firstCar,inLivery} from '../src/cars/index.js'
+import {Vehicle,neutralInput} from '../src/physics.js'
+import {driverInput} from '../tools/pilot.js'
+import {build} from './stageWorld.js'
+import {remoteStands} from '../src/world/copse.js'
+import {crown} from '../src/surface.js'
+import {trackWalls} from '../src/circunvalar/scene.js'
+
+// Run with VITE_STAGE=circunvalar to cover all seven stages and its garage.
+for(const track of stages.filter(s=>s.andes))test(track.name,async t=>{
+  const world=build(track)
+
+  await t.test('every body finishes on autopilot without touching anything',()=>{
+    // The saloon, and three of the others in turn, so each one gets a stage.
+    const at=stages.indexOf(track),others=cars.filter(car=>car!==firstCar)
+    for(const car of [firstCar,...[0,3,6].map(i=>others[(at+i)%others.length])]){
+      const v=new Vehicle(track,car.dynamics,undefined,world.course)
+      for(let i=0;i<120*900&&!v.finished&&!v.retired;i++)v.advance(driverInput(v,v.climate.wetness?21:24))
+      assert.equal(v.finished,true,car.name)
+      assert.equal(v.impactCount,0,car.name)
+    }
+  })
+
+  await t.test('nothing stands in the carriageway, and its surface is the one drawn',()=>{
+    for(const o of world.course.objects){
+      const q=world.nearest(o.x,o.z),y=track.sample(q.s).y
+      if(q.s<=0||q.s>=track.length||o.y>y+4||o.y+o.h<y)continue
+      assert.ok(q.d>track.edge(q.s,q.lateral)-.35,`object at ${q.s}, ${q.lateral}`)
+    }
+    let rough=0,bare=0
+    for(let s=0;s<track.length;s+=2){
+      const p=track.sample(s)
+      for(const d of [-p.left+.4,-1.5,0,1.5,p.right-.4]){
+        const x=p.x+Math.cos(p.heading)*d,z=p.z+Math.sin(p.heading)*d
+        if(!world.survey.traffic(x,z)){bare++;continue}
+        const gap=Math.abs(world.ground(x,z)-p.y-p.bank*d-crown(d))
+        assert.ok(gap<.12,`step of ${gap} at ${s}, ${d}`)
+        if(gap>.04)rough++
+      }
+    }
+    // The run-up and the run-out stay on the avenue too.
+    const lift=Math.max(...[-20,-10,track.length+10,track.length+20].map(s=>{
+      const p=track.sample(s)
+      return Math.abs(world.ground(p.x,p.z)-p.y)
+    }))
+    assert.ok(lift<.15,`step of ${lift} outside timing`)
+    assert.ok(bare<4,`${bare} spots without asphalt`)
+    assert.ok(rough<track.length*.01,`${rough} uneven spots`)
+  })
+
+  await t.test('the other carriageway is paved and drives like the first',()=>{
+    let tried=0
+    for(let s=300;s<track.length-300&&tried<4;s+=40){
+      const spot=[-9,-10,-11,-12,-13,-14,-16,-18].find(d=>[0,5,10,15].every(l=>[-2.4,0,2.4].every(e=>{
+        const p=track.sample(s+l),x=p.x+Math.cos(p.heading)*(d+e),z=p.z+Math.sin(p.heading)*(d+e)
+        return world.survey.traffic(x,z)&&Math.abs(world.ground(x,z)-p.y)<3&&Math.abs(p.curvature)<.003
+      })))
+      if(!spot)continue
+      tried++
+      const v=new Vehicle(track,firstCar.dynamics,undefined,world.course)
+      const p=track.sample(s),co=Math.cos(p.heading),si=Math.sin(p.heading)
+      const x=p.x+co*spot,z=p.z+si*spot,y=world.ground(x,z)
+      v.s=s;v.offset=spot
+      v.field={x,z,y,heading:p.heading,grade:0,cross:0,slope:0,bank:0,referenceRate:0,from:s,along:0,missed:false,rough:0,air:0}
+      for(let i=0;i<480;i++)v.advance({...neutralInput(),gas:.8})
+      assert.ok(v.field&&!v.excursion&&!v.impactCount,`stopped at ${s}, ${spot}`)
+      assert.ok(v.u>3,`no grip at ${s}, ${spot}: ${v.u}`)
+      assert.ok(v.gravel<.05,`loose ground at ${s}, ${spot}`)
+      assert.ok(Math.abs(v.field.y-world.ground(v.field.x,v.field.z))<.1,`not on the ground at ${s}, ${spot}`)
+    }
+    if(!['circunvalar'].includes(track.id))assert.ok(tried,'no second carriageway found')
+  })
+
+  await t.test('spectators keep off both carriageways',()=>{
+    const {groups,people}=world.course.crowd
+    assert.ok(people.length>12)
+    for(const {group,home} of people){
+      const {x,z}=groups[group].nodes[home]
+      assert.ok(!world.survey.traffic(x,z))
+    }
+  })
+
+  await t.test('the distant woodland stays away from the whole avenue',()=>{
+    // The verges have their own trees. Billboards begin beyond them.
+    for(const tree of remoteStands(world).flat())assert.ok(world.nearest(tree.x,tree.z).d>=110)
+  })
+})
+
+test('the Renault 4 shows both faces of its body panels',{skip:!cars.some(c=>c.id==='renault-4-lider')},async()=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch
+  globalThis.fetch=async()=>new Response(readFileSync(new URL('../public/renault4/car.bin',import.meta.url)))
+  try{
+    const {loadModel}=await import('../src/cars/renault4/model.js'),{DoubleSide}=await import('three')
+    const {m}=await loadModel({colour:'#6b8496'})
+    for(const material of Object.values(m))assert.equal(material.side,DoubleSide,material.name)
+  }finally{globalThis.fetch=fetched}
+})
+
+test('the automatic Gordini leaves first gear on every climb',{skip:!own},()=>{
+  const {dynamics}=cars.find(c=>c.id==='renault-12-gordini')
+  for(const track of stages.filter(s=>s.andes))for(const gas of [0,.5,1]){
+    const v=new Vehicle(track,dynamics)
+    for(let i=0;i<360;i++)v.stage(gas,1/120)
+    for(let i=0;i<120*8;i++)v.advance({...driverInput(v,60),gas:1,brake:0})
+    assert.ok(v.gear>1,`${track.name}, throttle ${gas}: still in first after 8 s`)
+  }
+})
+
+test('every clutch holds the engine, so the revs come down after a shift',()=>{
+  for(const {id,dynamics:d} of cars){
+    const peak=Math.max(...d.torque.map(([,nm])=>nm))
+    assert.ok((d.clutchCapacity??145)>=peak*1.2,`${id}: ${d.clutchCapacity??145} N m for ${peak.toFixed(0)}`)
+  }
+})
+
+test('each Bogotá car has its whole model, furnished and seen from both sides',{skip:!cars.some(c=>c.id==='renault-logan')},async t=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{DoubleSide,FrontSide,BackSide,Box3}=await import('three')
+  const {bogota}=await import('../src/cars/bogota/index.js'),{loadModel}=await import('../src/cars/bogota/model.js')
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  try{
+    for(const car of bogota)await t.test(car.name,async()=>{
+      assert.ok(cars.some(c=>c.id===car.id))
+      assert.equal(new Set(car.liveries.map(l=>l.id)).size,car.liveries.length)
+      const {groups,all,pivots,spec}=await loadModel(car.livery),{dynamics:d}=car
+      // A lined body shows its paint outside and the lining from within.
+      const shell=groups.carroceria.children,lined=m=>spec.lining&&shell.filter(o=>o.material===m)
+        .every(o=>shell.some(q=>q.geometry===o.geometry&&q.material.side===BackSide))
+      for(const m of all)assert.ok(m.side===DoubleSide||m.side===FrontSide&&lined(m),m.name)
+      for(const name of ['carroceria','vidrios','interior','llanta'])assert.ok(groups[name].children.length,name)
+      const {min,max}=new Box3().setFromObject(groups.carroceria)
+      assert.ok(Math.abs(max.z-min.z-2*d.halfLength)<.13,`length ${max.z-min.z}`)
+      // The road model, the drawn wheels and the balance share one set of axles.
+      const [track,radius,base]=pivots.llanta
+      assert.ok(Math.abs(track*2-d.track)<.006&&Math.abs(radius-d.wheelRadius)<.008&&Math.abs(base*2-d.wheelbase)<.004,JSON.stringify(pivots))
+      assert.ok(spec.wheel.at[0]<0&&spec.dials.at[2]<spec.wheel.at[2],'dials ahead of a left-hand wheel')
+    })
+  }finally{globalThis.fetch=fetched}
+})
+
+test('the wheels drawn after real ones stay within the rim that the gloves hold',async()=>{
+  const {steeringWheel}=await import('../src/cars/bogota/steeringWheel.js'),{Vector3}=await import('three')
+  for(const style of ['logan','spark','monza','fj40','fiat147','swift','corsa','dart','fiat750z','captiva']){
+    const wheel=steeringWheel({style}),p=new Vector3(),names=new Set()
+    let reach=0
+    wheel.updateMatrixWorld(true)
+    wheel.traverse(o=>{
+      if(!o.isMesh)return
+      names.add(o.material.name)
+      const at=o.geometry.attributes.position
+      for(let i=0;i<at.count;i++){
+        p.fromBufferAttribute(at,i).applyMatrix4(o.matrixWorld)
+        assert.ok(Number.isFinite(p.x+p.y+p.z),style)
+        reach=Math.max(reach,Math.hypot(p.x,p.y))
+      }
+    })
+    assert.ok(Math.abs(reach-.19)<.001,`${style} reaches ${reach}`)
+    assert.ok(names.has('Car wheel hub'),style+' has a cover')
+  }
+})
+
+test('the pop-up lamps of the 323F stay under the bonnet until the lights come on',{skip:!cars.some(c=>c.id==='mazda-323f')},async t=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Box3}=await import('three')
+  const {createExterior}=await import('../src/cars/bogota/exterior.js'),car=cars.find(c=>c.id==='mazda-323f')
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  t.after(()=>{globalThis.fetch=fetched})
+  const {root,setFinish}=await createExterior(car.livery),lids=root.getObjectByName('tapas')
+  const lamp=lids.children.find(o=>o.material.name==='Car faro')
+  assert.ok(lamp,'each lamp turns with its lid')
+  const at=lights=>{
+    setFinish(null,0,0,lights)
+    root.updateMatrixWorld(true)
+    return new Box3().setFromObject(lamp,true)
+  }
+  const down=at(0),up=at(1)
+  assert.ok(down.max.y<.58,`closed at ${down.max.y}`)
+  assert.ok(up.min.y>.57&&up.max.z-up.min.z<.06,`open: ${JSON.stringify(up)}`)
+})
+
+test('each special edition of the Twingo shows its own marks',{skip:!cars.some(c=>c.id==='renault-twingo')},async()=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch
+  const {loadModel}=await import('../src/cars/bogota/model.js'),{liveries}=cars.find(c=>c.id==='renault-twingo')
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  try{
+    const parts=async edition=>{
+      const {groups,all}=await loadModel(liveries.find(l=>l.edition===edition))
+      return {meshes:Object.values(groups).reduce((n,g)=>n+g.children.length,0),colours:new Set(all.map(m=>m.color.getHexString()))}
+    }
+    const normal=await parts(undefined),soho=await parts('soho'),xbox=await parts('xbox')
+    assert.ok(soho.colours.has('e86e1c')&&!normal.colours.has('e86e1c')&&!xbox.colours.has('e86e1c'),'orange only on the SoHo')
+    assert.ok(xbox.colours.has('7eb03a')&&!normal.colours.has('7eb03a')&&!soho.colours.has('7eb03a'),'green only on the Xbox')
+    assert.ok(xbox.meshes>normal.meshes,'the Xbox adds its badges')
+  }finally{globalThis.fetch=fetched}
+})
+
+test('only the Special Edition of the Dart wears vinyl, velour and wood, and its converter helps it off the line',{skip:!cars.some(c=>c.id==='dodge-dart')},async()=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch
+  const {loadModel}=await import('../src/cars/bogota/model.js'),of=id=>cars.find(c=>c.id===id)
+  const six=of('dodge-dart'),v8=of('dodge-dart-special-edition')
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  try{
+    const look=async car=>{
+      const {groups,spec}=await loadModel(car.livery),names=new Set()
+      for(const g of Object.values(groups))g.traverse(o=>o.isMesh&&names.add(o.material.name))
+      return {names,spec}
+    }
+    const plain=await look(six),special=await look(v8)
+    for(const name of ['Car vinyl top','Car velour','Car walnut','Car walnut lid','Car wheel wood','Car lever knob']){
+      assert.ok(special.names.has(name),name)
+      assert.ok(!plain.names.has(name),name+' on the plain one')
+    }
+    // Four on the floor, or three on the column.
+    assert.ok(plain.spec.lever&&!special.spec.lever&&special.spec.knob)
+    assert.deepEqual([six.dynamics.ratios.length,v8.dynamics.ratios.length],[4,3])
+  }finally{globalThis.fetch=fetched}
+  const reach=dynamics=>{
+    const v=new Vehicle(stages.find(s=>s.andes),dynamics)
+    for(let i=0;i<120*3;i++)v.advance({...driverInput(v,60),gas:1,brake:0})
+    return v.u
+  }
+  assert.ok(reach(v8.dynamics)>reach({...v8.dynamics,converter:undefined})+.3)
+})
+test('the tow truck repeats its white plate on doors and roof, turns its beacons and carries a car',{skip:!cars.some(c=>c.id==='chevrolet-npr-camabaja')},async t=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Box3,Vector3}=await import('three')
+  const {createExterior}=await import('../src/cars/bogota/exterior.js'),car=cars.find(c=>c.id==='chevrolet-npr-camabaja')
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  t.after(()=>{globalThis.fetch=fetched})
+  for(const livery of car.liveries)assert.ok(livery.publicService&&livery.cargo,livery.id)
+  const {root,setFinish,update}=await createExterior(car.livery)
+  root.updateMatrixWorld(true)
+  const signs=[],spots=[0,0,0]
+  root.traverse(o=>{if(o.name==='carroceria sign')signs.push(new Box3().setFromObject(o,true).getCenter(new Vector3()))})
+  for(const {x,y} of signs)spots[y>2.3?2:x<0?0:1]++
+  assert.ok(spots.every(n=>n>0),`signs left, right and on the roof: ${spots}`)
+  // The load stands on the bed, inside its rails, clear of the cab.
+  const load=new Box3().setFromObject(root.getObjectByName('carga'),true)
+  assert.ok(load.min.y>.9&&load.min.y<1.1,`load at ${load.min.y}`)
+  assert.ok(load.min.x>-1.1&&load.max.x<1.1&&load.min.z>-1.4&&load.max.z<4.1,JSON.stringify(load))
+  const marks=[]
+  root.traverse(o=>{if(o.material?.name==='Side marker')marks.push(o.material)})
+  setFinish(null,0,0,0)
+  update()
+  const dark=marks[0].emissiveIntensity
+  setFinish(null,0,0,1)
+  update()
+  assert.ok(marks[0].emissiveIntensity>dark+1,'side lamps come on')
+  const rotors=[]
+  root.getObjectByName('licuadoras').traverse(o=>{if(o.material?.name==='Beacon beam')rotors.push(o.parent)})
+  assert.equal(rotors.length,2)
+  const before=rotors.map(r=>r.rotation.y)
+  await new Promise(done=>setTimeout(done,40))
+  update()
+  rotors.forEach((r,i)=>assert.notEqual(r.rotation.y,before[i]))
+})
+test('the parked tow truck stands clear of the road, and a car can run into it',{skip:!own},()=>{
+  const near=[]
+  for(const track of stages.filter(s=>s.andes)){
+    const {survey,course,ground}=build(track,false),truck=survey.truck
+    if(!truck)continue
+    const gap=Math.min(...truck.box.map(p=>survey.route.distance(p.x,p.z)))
+    if(gap>40)continue
+    near.push(track.id)
+    assert.ok(gap>8,track.id)
+    for(const p of truck.box)assert.ok(Math.abs(p.y-ground(p.x,p.z))<.2,track.id+' off the ground')
+    trackWalls({survey,course,track})
+    const {x,z}=truck.box[0]
+    assert.ok(course.near(x,z)?.some(o=>o.material==='steel'&&o.h===2.4),track.id)
+    assert.equal(survey.green((truck.box[0].x+truck.box[2].x)/2,(truck.box[0].z+truck.box[2].z)/2),false)
+  }
+  assert.deepEqual(near.sort(),['circunvalar','javeriana-candelaria','norte-sur'])
+})
+test('the pine and the dancer of the tow truck move on their own and with the road',async()=>{
+  const {ornaments}=await import('../src/cars/bogota/adornos.js'),{fittings}=await import('../src/cars/bogota/fittings.js'),{Group,Vector3}=await import('three')
+  const cab=new Group(),update=ornaments(cab,fittings.npr.trinkets),pine=cab.getObjectByName('pino'),dancer=cab.getObjectByName('bailarina')
+  const top=()=>{
+    cab.updateMatrixWorld(true)
+    let head
+    dancer.traverse(o=>{if(o.material?.name==='Hula hair')head=o})
+    return head.localToWorld(new Vector3(0,1,0))
+  }
+  const run=(from,to,view)=>{
+    let far=0
+    for(let t=from;t<to;t+=1/60){update({time:t,...view});far=Math.max(far,top().distanceTo(rest))}
+    return far
+  }
+  update({time:1})
+  const rest=top()
+  const idle=run(1,4,{})
+  assert.ok(idle>.003&&idle<.03,`she dances on the spot: ${idle}`)
+  assert.ok(Math.abs(pine.rotation.z)<1e-6)
+  // A left-hand bend throws both to the same side, and they stay in reach.
+  run(4,8,{lateral:4})
+  const bend=top().x-rest.x
+  assert.ok(Math.abs(pine.rotation.z)>.2)
+  run(8,12,{lateral:-4})
+  assert.ok(Math.abs(top().x-rest.x-bend)>.01,'she leans the other way')
+  const low=pine.children[0].getWorldPosition(new Vector3())
+  assert.ok(Math.sign(low.x)===Math.sign(top().x-rest.x),'both lean the same way')
+  // Standing before the start the race clock reads zero, and she still moves.
+  update({time:0})
+  const before=top()
+  await new Promise(done=>setTimeout(done,60))
+  update({time:0})
+  assert.ok(top().distanceTo(before)>1e-5)
+})
+test('pines, dancers and the nodding dog ride in the cars that asked for them',{skip:!own},async t=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  t.after(()=>{globalThis.fetch=fetched})
+  const wanted={'renault-4-lider':'pino','renault-4-master':'pino','fiat-750z':'pino','chevrolet-corsa':'pino','chevrolet-sprint':'bailarina',
+    'dodge-dart':'bailarina','dodge-dart-special-edition':'bailarina','kia-picanto-taxi':'perrito'}
+  for(const [id,name] of Object.entries(wanted)){
+    const {root}=await cars.find(c=>c.id===id).exterior()
+    for(const each of ['pino','bailarina','perrito'])assert.equal(!!root.getObjectByName(each),each===name,id+' '+each)
+  }
+})
+test('the head of the dog nods by itself and with the brakes, within its neck',async()=>{
+  const {ornaments}=await import('../src/cars/bogota/adornos.js'),{fittings}=await import('../src/cars/bogota/fittings.js'),{Group}=await import('three')
+  const cab=new Group(),update=ornaments(cab,fittings.picanto.trinkets),head=cab.getObjectByName('perrito').children.at(-1)
+  const run=(from,to,view)=>{
+    let low=9,high=-9
+    for(let t=from;t<to;t+=1/60){update({time:t,...view});low=Math.min(low,head.rotation.x);high=Math.max(high,head.rotation.x)}
+    return [low,high]
+  }
+  const [low,high]=run(1,4,{})
+  assert.ok(high-low>.2&&high-low<.4,`idle nod ${low} ${high}`)
+  const braking=run(4,5,{forward:-8})
+  assert.ok(braking[1]>high+.1,`dips under the brakes: ${braking}`)
+  for(const extreme of [{forward:-40,heave:.3},{lateral:40},{forward:40,heave:-.3}])for(const v of run(5,9,extreme))assert.ok(Math.abs(v)<.6)
+})
+test('the garage offers no view from under the car',{skip:!own},()=>{
+  for(const car of cars){
+    const html=garageScreen(car,cars)
+    assert.ok(html.includes('angle:0')&&!html.includes('angle:7'),car.name)
+  }
+})
+
+test('the red Renault 4 and some Leones carry the equipment of the Dacias',{skip:!own||!cars.some(c=>c.id==='subaru-leone')},async t=>{
+  for(const id of ['renault-4-lider','renault-4-master']){
+    const car=cars.find(c=>c.id===id),red=car.liveries.filter(l=>l.lampBar)
+    assert.deepEqual(red.map(l=>l.name),['Rojo'])
+    // Two headlamps, and four more that light the road.
+    assert.equal(inLivery(car,red[0].id).headlights.length,6)
+    for(const l of car.liveries)if(!l.lampBar)assert.equal(l.headlights.length,2)
+  }
+  const leone=cars.find(c=>c.id==='subaru-leone')
+  assert.deepEqual(leone.liveries.filter(l=>l.rack).map(l=>l.name),['Rojo','Azul','Dorado'])
+  // Canvas that swallows every drawing call.
+  const paint=new Proxy({},{get:(o,k)=>k in o?o[k]:()=>({addColorStop(){},data:new Uint8ClampedArray(4)}),set:(o,k,v)=>(o[k]=v,true)})
+  const previous=globalThis.document
+  globalThis.document={createElement:()=>({getContext:()=>paint})}
+  t.after(()=>{if(previous)globalThis.document=previous;else delete globalThis.document})
+  const {Box3,Group,Quaternion,Vector3}=await import('three')
+  const {lampBar}=await import('../src/cars/renault4/lampBar.js'),{roofRack}=await import('../src/cars/bogota/roofRack.js')
+  const {fittings}=await import('../src/cars/bogota/fittings.js')
+  const bar=new Box3().setFromObject(lampBar().group)
+  // Over the number plate and between the headlamps.
+  assert.ok(bar.min.y>.45&&bar.max.x<.36&&bar.min.x>-.36,JSON.stringify(bar))
+  const root=new Group(),shell=new Group()
+  root.add(shell)
+  const pose=roofRack(shell,root,fittings.leone.rack),basket=root.getObjectByName('Break roof carrier')
+  assert.equal(basket.parent,shell)
+  // The roof is 1.435 m high.
+  assert.ok(new Box3().setFromObject(basket).max.y>1.6)
+  // Torn off in a crash, the basket leaves the shell.
+  pose(shell,{body:{x:new Vector3(4,1,0),q:new Quaternion()}})
+  assert.equal(basket.parent,root)
+})
+
+test('the Leone keeps its rear axle in on wet ground at any speed, and only there',{skip:!own||!cars.some(c=>c.id==='subaru-leone')},async()=>{
+  const {RallyTape}=await import('../src/replay.js'),{packLine}=await import('../src/timing.js')
+  const {refuse}=await import('../server/check.js'),{limits}=await import('../server/limits.js')
+  const leone=cars.find(c=>c.id==='subaru-leone'),of=id=>stages.find(s=>s.id===id)
+  const run=(car,id,seconds)=>{
+    const v=new Vehicle(of(id),car.dynamics)
+    let coupled=0,ticks=0
+    for(;ticks<120*seconds;ticks++){
+      v.advance(driverInput(v,24))
+      if(v.drive.coupled&&v.u>45/3.6)coupled++
+    }
+    return {v,coupled}
+  }
+  const {v,coupled}=run(leone,'calle92-javeriana',40)
+  assert.ok(coupled>120*20,`${coupled}`)
+  // The handbrake lets go of it.
+  v.advance({...neutralInput(),hand:true})
+  assert.equal(v.drive.coupled,false)
+  assert.equal(run(leone,'norte-sur',40).coupled,0)
+  // Loose ground brings it in. Back on dry tarmac it comes out in two seconds.
+  const dry=new Vehicle(of('norte-sur'),leone.dynamics),{selectDrive}=await import('../src/driveline.js')
+  dry.u=20
+  dry.tyres[0].loose=1
+  assert.equal(selectDrive(dry,false,1/120),'4x4')
+  dry.tyres[0].loose=0
+  assert.equal(selectDrive(dry,false,1),'4x4')
+  assert.equal(selectDrive(dry,false,1),'front')
+  // The Land Cruiser still lets go at 40 km/h.
+  assert.equal(run(cars.find(c=>c.dynamics.driven==='4x4'&&!c.dynamics.onTheMove),'calle92-javeriana',40).coupled,0)
+  // The board accepts a quick run in the rain.
+  const track=of('calle92-javeriana'),car=new Vehicle(track,leone.dynamics),tape=new RallyTape()
+  for(let i=0;!car.finished&&i<120*900;i++)tape.advance(car,driverInput(car,28))
+  assert.ok(car.finished)
+  assert.equal(refuse(packLine(tape).points,Math.round(car.time*1000),limits.stages[track.recordsId||track.id]),undefined)
+})
+
+test('the main menu links to the author on X and Instagram',{skip:!own},()=>{
+  const links=[...home(firstCar).matchAll(/<a href="([^"]+)" target="_blank"/g)].map(m=>m[1])
+  assert.deepEqual(links,['https://x.com/isjuanma','https://www.instagram.com/isjuanma/'])
+})
+
+test('the garage lists every car under its maker',{skip:!own},()=>{
+  const makers=brandsOf(cars)
+  assert.deepEqual(makers.flatMap(maker=>maker.cars),cars)
+  const page=brandScreen(cars[0],cars)
+  for(const {name} of makers)assert.ok(page.includes(`data-act="brand:${name}"`),name)
+  for(const car of cars){
+    const shown=[...garageScreen(car,cars).matchAll(/data-act="model:([^"]+)"/g)].map(m=>m[1])
+    assert.deepEqual(shown,cars.filter(c=>brandOf(c)===brandOf(car)).map(c=>c.id))
+    // Names go into quoted attributes.
+    assert.ok(!car.name.includes('"')&&modelOf(car),car.name)
+  }
+})
+test('the cars assembled in Colombia carry the badge',{skip:!own},()=>{
+  const without=cars.filter(car=>!garageScreen(car,cars).includes('class="assembled"')).map(car=>car.id)
+  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','kia-picanto-taxi','mazda-323f','mazda-mx5','mercedes-w123','subaru-leone','toyota-fj40'])
+  assert.ok(assembledInColombia({id:'mazda-323-hatchback',name:'Mazda 323 Hatchback'}))
+})
+test('every maker in the garage has its emblem',{skip:!own},()=>{
+  for(const {name} of brandsOf(cars))assert.match(brandLogo(name),/<path d="M/i,name)
+})

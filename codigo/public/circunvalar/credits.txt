@@ -1,0 +1,28 @@
+Av. Circunvalar, Bogota
+
+pista/: track geometry and textures from Dr Malito's mod for Assetto Corsa
+(bogota_circunvalar 5.7.3), reduced and packed for the browser. Built from:
+
+Road axis, 2025 terrain model, 2025 aerial photographs and building footprints:
+Unidad Administrativa Especial de Catastro Distrital, Bogota.
+https://serviciosgis.catastrobogota.gov.co
+https://creativecommons.org/licenses/by/4.0/
+Changes: smoothed, resampled, rotated, simplified and classified for the game.
+
+renault4/: "Renault 4 GTL" by maxipub (Sketchfab), CC BY 4.0, modified by Dr Malito.
+circunvalar/rombo.webp: grille badge from the same model.
+https://sketchfab.com/3d-models/renault-4-gtl-871e25e8eca141a9a33d51f26453b19a
+
+carros/ and the cars parked by the road, all from Sketchfab, CC BY 4.0. Changes: simplified,
+new colours, plates, steering wheels, dials and badges; the cabin of the Monza is new.
+Renault Logan: "Renault Logan 2004" by goooddenis, https://sketchfab.com/3d-models/renault-logan-2004-e4f9463f6e004b90bb977d12f6375b9c
+Chevrolet Aveo: "Suzuki Swift/ Chevrolet Aveo" by niev, https://sketchfab.com/3d-models/suzuki-swift-chevrolet-aveo-9f2090959d194d28a51179d1649b3471
+Chevrolet Spark: "Daewoo-matiz" by elijahforonda631, https://sketchfab.com/3d-models/daewoo-matiz-61be0476f0d64a9d8b37e4cdbc430fff
+Chevrolet Monza: "Monza SLE 2.0" by lael.eugenio, https://sketchfab.com/3d-models/monza-sle-20-77d99ee2ecaf46738f79a747f6a68d04
+Fiat 147: "Fiat_147" by lael.eugenio, https://sketchfab.com/3d-models/fiat-147-6c643d284d144dcb8db46ab11285ec0b
+Toyota Land Cruiser FJ40: "1976 Toyota Land Cruiser FJ40" by tonielpro520, https://sketchfab.com/3d-models/1976-toyota-land-cruiser-fj40-a4e58b09ce48444ca6164834c310880d
+Fiat 750Z: "Fiat 600 E Ventanas Reparado" by FreshCanidae1571, https://sketchfab.com/3d-models/fiat-600-e-ventanas-reparado-9b14518fb06347de89c0db9e0500de46
+  Changes: panels separated and smoothed; new glass, lamps, bumpers, wheels, badges and cabin.
+
+logo.webp and thumb.jpg: El Circunvalodromo by Dr Malito (@isjuanma). Not covered by the licenses above.
+toreto.webp: frame from a Citytv interview. volqueta.webp: source unknown, caption edited. Neither is covered by the licenses above.

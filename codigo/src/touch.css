@@ -1,0 +1,101 @@
+#touch{position:absolute;inset:0;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;text-shadow:none;
+  --safeL:max(2.4vw,env(safe-area-inset-left));--safeR:max(2.4vw,env(safe-area-inset-right));--safeB:max(3vh,env(safe-area-inset-bottom));
+  font:700 clamp(12px,3.4vmin,20px)/1 var(--display)}
+#touch>*{pointer-events:auto;touch-action:none}
+.steerPad{position:absolute;left:var(--safeL);bottom:var(--safeB);width:36vw;height:42vh;max-width:380px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 1em;background:#0a121845;border:1px solid #ffffff3d;border-radius:1.2em;font-size:clamp(20px,8vmin,44px);color:#ffffffc9}
+.steerPad i{width:1.9em;height:1.9em;border-radius:50%;background:#ffc329d9;box-shadow:0 0 0 .22em #ffc3293d}
+.pedals{position:absolute;right:var(--safeR);bottom:var(--safeB);display:flex;gap:.7em}
+.pedals>div,.touchKeys>*{display:grid;place-items:center;background:#0a121880;border:1px solid #ffffff59;border-radius:.9em;color:#fff}
+.pedals>div{width:15vw;max-width:150px;min-width:74px;height:36vh;max-height:210px;align-items:end;padding-bottom:1em}
+.pedals [data-pedal=gas]{border-color:#ffc329}
+.pedals .down,.touchKeys .down{background:#ffc329d9;color:#101717}
+.touchKeys{position:absolute;right:var(--safeR);bottom:calc(var(--safeB) + min(36vh,210px) + .8em);display:flex;gap:.6em}
+.touchKeys>*{height:3.2em;min-width:3.2em;padding:0 .7em}
+.touchKeys button{font-size:inherit}
+.touchKeys svg{font-size:1.6em}
+.gearKey{display:none}
+.manualGears .gearKey{display:grid;font-size:1.3em}
+.turnPhone{display:none;position:absolute;left:50%;top:32%;transform:translateX(-50%);background:#0a1218cc;padding:.6em 1em;font-size:1.25em;pointer-events:none!important}
+body.phone #startGuide,body.phone #routelabel,body.phone #progress{display:none}
+body.phone #hud{--hEdge:max(3.2vw,env(safe-area-inset-left),env(safe-area-inset-right));font-size:clamp(11px,3.1vmin,18px)}
+body.phone #instruments{right:auto;left:50%;transform:translateX(-50%) skewX(-9deg);bottom:max(3vh,env(safe-area-inset-bottom));font-size:.95em}
+body.phone #pause,body.phone #meta.driving .icon{width:46px}
+body.phone #meta.driving{--hEdge:max(3.2vw,env(safe-area-inset-left),env(safe-area-inset-right));right:calc(var(--hEdge) + 58px)}
+/* Keycaps mean nothing on a phone. The buttons themselves stay. */
+body.phone #footer span.hint,body.phone #footer kbd,body.phone #paintReadout+button kbd,body.phone .skipFilm kbd{display:none}
+body.phone #footer button.hint{padding:.55em .8em;background:#0d141bb0;border-radius:.4em}
+body.phone :is(.settingsPage,.guide){max-height:80vh;margin-bottom:9vh;overflow-y:auto;-webkit-overflow-scrolling:touch;pointer-events:auto}
+body.phone #footer [data-act=controls]{display:none}
+/* Safari zooms the page into smaller fields. */
+body.phone .pilotForm input{font-size:16px}
+body.phone .settingsPage .setting{min-height:max(38px,9vh)}
+@media(max-aspect-ratio:1/1){
+  .turnPhone{display:block}
+  .steerPad{width:44vw;height:22vh}
+  .pedals>div{width:19vw;height:22vh}
+  .touchKeys{bottom:calc(var(--safeB) + 22vh + .8em)}
+  body.phone #instruments{bottom:calc(max(3vh,env(safe-area-inset-bottom)) + 22vh + 5.4em)}
+}
+.steerPad i{flex:none}
+body.phone:not([data-screen=home],[data-screen=race],[data-screen=count]) #song{opacity:0}
+@media(max-aspect-ratio:1/1){
+  body.phone:not([data-screen=race],[data-screen=count]) #song{top:auto;right:auto;left:7vw;bottom:5vh}
+  body.phone :is(.resultsPage,.itinerary) h2{font-size:min(6.2vw,5vh)}
+}
+#stopped{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,26em);background:#0d141bf5;border-left:4px solid #ffc329;padding:1.2em;font-size:16px}
+#stopped[hidden]{display:none}
+#stopped strong{font:800 italic 1.5em/1.1 var(--display);text-transform:uppercase}
+#stopped p{margin:.6em 0;line-height:1.35}
+#stopped code{display:block;font-size:.85em;opacity:.8;margin-bottom:.9em}
+#stopped button{background:#ffc329;color:#101717;font-weight:700;padding:.6em 1.1em}
+@media(max-aspect-ratio:1/1){
+  body.phone .garageInfo{display:flex;flex-direction:column;align-items:flex-start;gap:.5em}
+  body.phone .garageInfo .liveries{position:static;order:2}
+  body.phone .garageInfo .garageStats{order:1;margin:0}
+  body.phone :is(.resultsPage,.itinerary) h2{font-size:min(5.6vw,5vh)}
+}
+#homeScreen{position:fixed;inset:0;z-index:8;display:grid;overflow-y:auto;background:#081217f0;
+  padding:max(12px,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left))}
+#homeScreen[hidden]{display:none}
+#homeScreen>div{margin:auto;max-width:44em;font-size:15px;line-height:1.3}
+#homeScreen h2{font:800 italic clamp(24px,8vmin,38px)/1.05 var(--display);text-transform:uppercase;margin:0 0 .25em}
+#homeScreen ol{list-style:none;margin:.8em 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+#homeScreen li{display:flex;align-items:center;gap:.8em;padding:.65em .85em;background:#0d141bf5;border:1px solid #ffffff3d;border-radius:.7em}
+#homeScreen li svg{font-size:1.75em;color:#ffc329}
+#homeScreen button{margin-top:.8em;min-height:44px;padding:0 1.6em;background:#ffc329;color:#101717;font-weight:700}
+@media(max-aspect-ratio:1/1){#homeScreen ol{grid-template-columns:1fr}}
+/* The phone is the wheel: a pedal under each thumb, and a bar that shows the turn. */
+#touch.tilt .pedals{left:var(--safeL);justify-content:space-between;pointer-events:none}
+#touch.tilt .pedals>div{pointer-events:auto}
+#touch.tilt .steerPad{pointer-events:none;bottom:calc(var(--safeB) + min(36vh,210px) + .8em);width:26vw;max-width:260px;height:2.2em;border-radius:1.1em;font-size:clamp(14px,4.4vmin,24px)}
+#touch.tilt .steerPad i{width:1.3em;height:1.3em}
+/* Fixed buttons: the same corner, split in two. */
+.steerPad span{display:grid;place-items:center}
+#touch.buttons .steerPad{gap:.3em;padding:0;background:none;border:0;height:36vh;max-height:210px;width:34vw;max-width:310px}
+#touch.buttons .steerPad i{display:none}
+#touch.buttons .steerPad span{flex:1;height:100%;background:#0a121880;border:1px solid #ffffff59;border-radius:.4em}
+#touch.buttons .steerPad span.down{background:#ffc329d9;color:#101717}
+#steerChoice{position:fixed;inset:0;z-index:8;display:grid;place-items:center;overflow-y:auto;background:#081217e6;text-align:center;
+  padding:max(3vh,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(3vh,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left))}
+#steerChoice[hidden]{display:none}
+#steerChoice h2{font:800 italic clamp(24px,8vmin,44px)/1.05 var(--display);text-transform:uppercase;margin:0 0 .6em}
+#steerChoice nav{display:flex;gap:1em;justify-content:center}
+#steerChoice button{flex:0 1 17em;display:flex;flex-direction:column;align-items:center;gap:.45em;padding:1.1em 1em;background:#0d141bf5;border:2px solid #ffffff3d;border-radius:.9em;font-size:16px;line-height:1.3}
+#steerChoice button.selected{border-color:#ffc329}
+#steerChoice button:active{background:#ffc329;color:#101717}
+#steerChoice strong{font:800 italic 1.35em/1.1 var(--display);text-transform:uppercase}
+#steerChoice p{margin:1.1em 0 0;font-size:15px;opacity:.8}
+/* A small phone: with a thumb mark, or turned like a wheel. */
+#steerChoice i{position:relative;width:5.4em;height:2.9em;margin:.8em 0 1em;border:.2em solid currentColor;border-radius:.5em}
+#steerChoice .thumbPicture:after{content:'';position:absolute;left:.5em;top:50%;width:1.1em;height:1.1em;margin-top:-.55em;border-radius:50%;background:#ffc329;box-shadow:.9em 0 0 -.3em #ffc32999,1.6em 0 0 -.4em #ffc32966}
+#steerChoice .buttonsPicture{display:flex;align-items:center;justify-content:space-around;font-size:inherit}
+#steerChoice .buttonsPicture svg{font-size:1.6em;color:#ffc329}
+#steerChoice .tiltPicture{transform:rotate(16deg);border-color:#ffc329}
+@media(max-aspect-ratio:1/1){
+  #steerChoice nav{flex-direction:column;align-items:stretch}
+  #steerChoice button{flex:none;padding:.6em 1em}
+  #steerChoice i{margin:.4em 0 .5em}
+  #touch.buttons .steerPad{width:44vw;height:22vh}
+  #touch.tilt .steerPad{bottom:calc(var(--safeB) + 22vh + .8em)}
+}

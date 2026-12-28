@@ -1,0 +1,124 @@
+import {assetURL} from '../assetBytes.js'
+import {renault4} from '../variant.js'
+const a=(url,text)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`
+const cc='https://creativecommons.org/licenses/by/4.0/'
+const repo='https://github.com/raduparvete/1300Rally'
+const links={
+  twitter:a('https://x.com/dejuepuchas','@dejuepuchas'),spotify:a('https://open.spotify.com/artist/7oVSI0ddXNkjEtvLoh0SRC','Spotify'),
+  bandcamp:a('https://dejuepuchas.bandcamp.com','Bandcamp'),
+  juepuchas:a('https://dejuepuchas.bandcamp.com/album/ser-de-juepuchas-varios-a-os','Ser De Juepuchas Varios Años'),
+  shared:a('https://creativecommons.org/licenses/by-nc-sa/4.0/','CC BY-NC-SA 4.0'),
+  juan:a('https://x.com/isjuanma','@isJuanma'),
+  anabelle:a('https://x.com/heyanabelle','@heyanabelle'),site:a('https://heyanabelle.com','heyanabelle.com'),
+  julian:a('https://x.com/JulianNunezB','@JulianNunezB'),town:a('https://bogo.town','bogo.town'),
+  rally:a('https://1300rally.xyz','1300 Rally'),by:a(cc,'CC BY 4.0'),
+  r4:a('https://sketchfab.com/3d-models/renault-4-gtl-871e25e8eca141a9a33d51f26453b19a','Renault 4 GTL'),
+  leone:a('https://sketchfab.com/3d-models/day-102-subaru-dl-4wd-96baa2683f3b4d0591b92633defb4e82','Day 102: Subaru DL 4WD'),
+  metro:a('https://sketchfab.com/3d-models/old-chevrolet-geo-metro-90c79ddc7c09406bb1be18858624d2c7','Old Chevrolet Geo Metro'),
+  fiat600:a('https://sketchfab.com/3d-models/fiat-600-e-ventanas-reparado-9b14518fb06347de89c0db9e0500de46','Fiat 600 E Ventanas Reparado'),
+  npr:a('https://sketchfab.com/3d-models/1998-isuzu-elf-npr-65acd1b0600b45b4b63e0cbd110ccb71','1998 Isuzu Elf Npr'),
+  bed:a('https://sketchfab.com/3d-models/realistic-tow-truck-flatbed-64d06a6acd8e4b07a2f415bef5fb3885','Realistic Tow Truck Flatbed'),
+  corsa:a('https://sketchfab.com/3d-models/opel-corsa-b-low-poly-773b1c83b4a240f2ac415c351d3a65c6','Opel Corsa B - Low Poly'),
+  r12:a('https://sketchfab.com/3d-models/renault-12-f8c26a68a3dd45b492d6d9a33cda6fcd','Renault 12'),
+  head:a('https://grab3d.com/models/anatomy/human-head/','Human Head'),
+  woman:a('https://grab3d.com/models/characters/woman-base-character/','Woman Base Mesh'),
+  media:a('https://github.com/Vanilagy/mediabunny/releases/tag/v1.66.8','Mediabunny')
+}
+const video=text=>a('https://www.youtube.com/watch?v=HstNP859HBg',text)
+const code=text=>a(repo,text),assets=text=>a(repo+'/blob/main/ASSETS.md',text)
+// Cars by other authors on Sketchfab, all CC BY 4.0. You can drive them all, and
+// lighter copies of the first six are parked by the road.
+const models=[
+  ['Renault Logan','Renault Logan 2004','goooddenis','renault-logan-2004-e4f9463f6e004b90bb977d12f6375b9c'],
+  ['Chevrolet Aveo','Suzuki Swift/ Chevrolet Aveo','niev','suzuki-swift-chevrolet-aveo-9f2090959d194d28a51179d1649b3471'],
+  ['Chevrolet Spark','Daewoo-matiz','elijahforonda631','daewoo-matiz-61be0476f0d64a9d8b37e4cdbc430fff'],
+  ['Chevrolet Monza','Monza SLE 2.0','lael.eugenio','monza-sle-20-77d99ee2ecaf46738f79a747f6a68d04'],
+  ['Fiat 147','Fiat_147','lael.eugenio','fiat-147-6c643d284d144dcb8db46ab11285ec0b'],
+  ['Toyota Land Cruiser FJ40','1976 Toyota Land Cruiser FJ40','tonielpro520','1976-toyota-land-cruiser-fj40-a4e58b09ce48444ca6164834c310880d'],
+  ['Mazda 323F','Mazda 323F BG','solo.grafika','mazda-323f-bg-d13337221e2348c796270385e18cff6c'],
+  ['Mazda MX-5','1990 Mazda Miata NA','ngon_3d','1990-mazda-miata-na-7acee5044310499f85df631b203227b5'],
+  ['Mercedes-Benz W123','Mercedes Benz 300d w123','lazercar','mercedes-benz-300d-w123-8ba814a14e2e41dab69f127bdbf222d8'],
+  ['BMW 2002 ti','BMW 2002ti','colakart','bmw-2002ti-be22631374fd4cf086be3a6271cb6838'],
+  ['Kia Picanto Taxi','Kia Picanto Morning GT-Line','niev','kia-picanto-morning-gt-line-b4fd928f3e814ef29900c706bccc344d'],
+  ['Dodge Dart','1979 Dodge Aspen','hans1240','1979-dodge-aspen-5241a3b36d3a4588af330f5b5fca59b3'],
+  ['Chevrolet Captiva Sport','Opel Antara 2006-2017','szymonpasterczyk','opel-antara-2006-2017-8c8162c11a364f95bf3adb0ee96fe5f2']
+]
+const lots=word=>models.map(([car,name,author,page])=>
+  `${car}: <a href="https://sketchfab.com/3d-models/${page}" target="_blank" rel="noopener noreferrer">${name}</a>, ${word} ${author}`).join('. ')
+const texts={
+  es:{
+    memory:['En memoria de Iván Darío Becerra, alias “Toreto”','Pedagogo re-educativo. 19??-2019',video('Ver el video en YouTube'),
+      'Iván Darío Becerra, sonriente, en una entrevista de Citytv','Volqueta blanca con el texto: agace el gamer'],
+    articles:l=>[
+      ['El Circunvalódromo',`Un proyecto de Dr Malito, ${l.juan}.`,
+        'Nació como un mod para Assetto Corsa, y ese sigue siendo el objetivo: 24 km de carretera, el horizonte bogotano y 69 mil árboles.',
+        'Esta versión lleva la avenida completa al navegador, para que nadie se quede fuera de la fiesta.'],
+      ['Agradecimiento especial',`A ${l.anabelle}, por su juego Curva Ciega. Vean sus proyectos en ${l.site}.`,
+        `A ${l.julian}, por Bogotown, el juego de Bogotá en 3D: ${l.town}.`,
+        `A De Juepuchas, ${l.twitter}, por la música. Escúchenlos en ${l.spotify} y en ${l.bandcamp}.`],
+      ['La base: 1300 Rally',`${l.rally}, de raduparvete y colaboradores, es la base de este juego. De ahí vienen las físicas, los sonidos y los carros, como el Dacia Break 1300.`,
+        `${code('Código')} con licencia MIT y ${assets('assets originales')} ${l.by}. Cambios: etapas nuevas en Bogotá, con la pista del mod de Dr Malito, menús en español y logotipos nuevos en el Renault 12 Gordini. Esta versión no es oficial de 1300 Rally.`],
+      ['Carros','El Dacia 1300 se basa en fotos de época, la prueba de 1973 de la revista <i>Motor</i> y la ficha 630 de la FIA. El Break parte de un carro de 1976 bien conservado.',
+        'El Renault 12 Gordini usa la carrocería del Dacia, que se fabricó con licencia de Renault, con el motor 807-20. Las curvas de potencia y la puesta a punto son aproximadas.',
+        ...(renault4?[`Los Renault 4 Líder y Master son las versiones de Dr Malito, con su interior, sus motores y sus medidas. Modelo original: ${l.r4}, de maxipub (Sketchfab), ${l.by}, modificado por Dr Malito.`]:[]),
+        `El Renault 18, el Subaru Leone, el Chevrolet Sprint y el Mazda 323 se modelaron desde cero para este juego, con fotos, planos y medidas de fábrica. Para comprobar las proporciones del Leone se consultó el escaneo ${l.leone}, de alexdelker, ${l.by}.`,
+        'El Renault Twingo, con sus ediciones SoHo y Xbox 360, se modeló desde cero para este juego, con fotos, planos y medidas de fábrica. La caja usa las relaciones del Clio 1.2 16V, que lleva el mismo motor. La suspensión es aproximada.',
+        `El Chevrolet Swift Twincam y el Chevrolet Corsa Active también se modelaron aquí, con fotos de carros colombianos. Algunas proporciones se compararon con ${l.metro}, de vintar, y ${l.corsa}, de JiggleSticks, ${l.by}.`,
+        `La camabaja une dos modelos ${l.by}: el camión ${l.npr}, de win850850th, y el planchón ${l.bed}, de sahin.auto.garage.43 (los dos de Sketchfab). Se alargó el chasis y se hicieron nuevos la cabina, las luces, las licuadoras, las calcomanías, el pino y la bailarina. El letrero del panorámico usa la letra Great Vibes (SIL Open Font License). Los datos de caja, peso y suspensión son aproximados.`,
+        `El Fiat 750Z parte de ${l.fiat600}, de FreshCanidae1571 (Sketchfab), ${l.by}. Se separaron sus paneles y se hicieron nuevos los vidrios, luces, bumpers, llantas, emblemas e interior, según avisos colombianos de 1977 y fotos. Los datos de motor y peso son aproximados.`,
+        `Otros trece carros parten de modelos de Sketchfab ${l.by}, simplificados y con volante, tablero, colores y placas nuevos. ${lots('de')}. El Monza original es de dos puertas; aquí se convirtió en sedán de cuatro. La cabina del BMW es nueva. El Dart es el Aspen que ensambló Colmotores, con timón, relojes y acabados nuevos. La Captiva Sport es la gemela mexicana del Antara; el frente, las luces, los emblemas y la cabina son nuevos. Los datos de motor y peso de los trece son aproximados.`,
+        `Los perfiles de la carrocería y las farolas se adaptaron de ${l.r12}, de boitaloran, ${l.by}. Se cambió la escala y la forma para el Dacia.`,
+        'Renault, Gordini, Dacia, Dodge, Chevrolet, Isuzu, Fiat, Subaru, Suzuki, Opel, Toyota, Mazda, Mercedes-Benz, BMW, SoHo, Xbox y Kenwood son marcas de sus dueños. Este juego no tiene relación con ellas.'],
+      ['Av. Circunvalar',`La pista es la del mod de Dr Malito para Assetto Corsa, versión 5.7.3: calzadas, andenes, puentes, semáforos, señales, edificios y árboles. Se redujeron las texturas y se adaptó al navegador.`,
+        `Datos de origen: eje de la vía, modelo de terreno de 2025, fotografías aéreas de 2025 y contornos de edificios de la Unidad Administrativa Especial de Catastro Distrital, Bogotá, ${l.by}, suavizados y simplificados.`],
+      ['Personas y paisaje',`Las cabezas del público usan perfiles y texturas modificados de ${l.head} y ${l.woman}, de Grab3D (CC0).`,
+        'Los mapas de ambiente, las texturas escaneadas y las rocas son de Poly Haven (CC0).'],
+      ['Música','Diez temas originales, compuestos con Claude para este juego e inspirados en los juegos de carros de los 90. Instrumentos: FluidR3 GM, de Frank Wen (licencia MIT).',
+        `También suenan canciones del álbum ${l.juepuchas} (2009), de la banda De Juepuchas, ${l.shared}. Se convirtieron a MP3 y “Madre e Hijo” se recortó: empieza en el 1:21, y esa versión lleva la misma licencia. La banda no patrocina este juego.`],
+      ['Sonido','Los 73 efectos se crearon con OpenAI Sound y se editaron para 1300Rally. Los motores son interpretaciones de los carros de la época.'],
+      ['Tecnología','Three.js · WebGL 2 · Web Audio',`Los clips usan WebCodecs y ${l.media} (MPL 2.0).`,
+        'Barlow y Barlow Condensed, de los autores de Barlow Project. Archivo Black, de los autores de Archivo Black Project.']]
+  },
+  en:{
+    memory:['In memory of Iván Darío Becerra, “Toreto”','Re-educational pedagogue. 19??-2019',video('Watch the video on YouTube'),
+      'Iván Darío Becerra, smiling, in a Citytv interview','White dump truck with the words: agace el gamer'],
+    articles:l=>[
+      ['El Circunvalódromo',`A project by Dr Malito, ${l.juan}.`,
+        'It began as a mod for Assetto Corsa, and that is still the goal: 24 km of road, the Bogotá skyline and 69 thousand trees.',
+        'This version brings the whole avenue to the browser, so nobody misses the party.'],
+      ['Special thanks',`To ${l.anabelle}, for the game Curva Ciega. See more projects at ${l.site}.`,
+        `To ${l.julian}, for Bogotown, the game of Bogotá in 3D: ${l.town}.`,
+        `To De Juepuchas, ${l.twitter}, for the music. Listen to them on ${l.spotify} and ${l.bandcamp}.`],
+      ['Built on 1300 Rally',`${l.rally}, by raduparvete and contributors, is the base of this game. Its physics, sounds and cars come from there, the Dacia Break 1300 among them.`,
+        `${code('Source code')} under the MIT licence and ${assets('original assets')} ${l.by}. Changes: new stages in Bogotá, with the track from Dr Malito’s mod, a Spanish interface and new badges on the Renault 12 Gordini. This is not an official 1300 Rally release.`],
+      ['Cars','The Dacia 1300 draws on period photos, the 1973 <i>Motor</i> road test and FIA form 630. A preserved 1976 car inspired the Break.',
+        'The Renault 12 Gordini uses the Dacia body, which was built under licence from Renault, with the 807-20 engine. Power curves and chassis tuning are estimates.',
+        ...(renault4?[`The Renault 4 Líder and Master are Dr Malito’s own versions, with their interior, engines and dimensions. Original model: ${l.r4} by maxipub (Sketchfab), ${l.by}, modified by Dr Malito.`]:[]),
+        `The Renault 18, the Subaru Leone, the Chevrolet Sprint and the Mazda 323 were modelled from scratch for this game, from photos, drawings and factory dimensions. The scan ${l.leone} by alexdelker, ${l.by}, served to check the proportions of the Leone.`,
+        'The Renault Twingo, with its SoHo and Xbox 360 editions, was modelled from scratch for this game, from photos, drawings and factory dimensions. The gearbox has the ratios of the Clio 1.2 16V, which shares the engine. The suspension is an estimate.',
+        `The Chevrolet Swift Twincam and the Chevrolet Corsa Active were modelled here too, from photos of Colombian cars. Some proportions were compared with ${l.metro} by vintar and ${l.corsa} by JiggleSticks, ${l.by}.`,
+        `The flatbed tow truck joins two models ${l.by}: the truck ${l.npr} by win850850th and the bed ${l.bed} by sahin.auto.garage.43, both on Sketchfab. The chassis was stretched, and the cabin, lamps, beacons, signs, pine and dancer are new. The name on the windscreen uses the Great Vibes typeface (SIL Open Font License). Gearbox, weight and suspension figures are estimates.`,
+        `The Fiat 750Z starts from ${l.fiat600} by FreshCanidae1571 (Sketchfab), ${l.by}. Its panels were separated, and the glass, lamps, bumpers, wheels, badges and cabin are new, after Colombian advertisements of 1977 and photos. Engine and weight figures are estimates.`,
+        `Another thirteen cars start from Sketchfab models ${l.by}, simplified, with new steering wheels, dials, colours and plates. ${lots('by')}. The original Monza has two doors; here it became a four-door saloon. The cabin of the BMW is new. The Dart is the Aspen that Colmotores assembled in Bogotá, with a new steering wheel, dials and trim. The Captiva Sport is the Mexican twin of the Antara; its nose, lamps, badges and cabin are new. Engine and weight figures for all thirteen are estimates.`,
+        `Body and headlamp profiles adapted from ${l.r12} by boitaloran, ${l.by}. The sections were rescaled and reshaped for the Dacia.`,
+        'Renault, Gordini, Dacia, Dodge, Chevrolet, Isuzu, Fiat, Subaru, Suzuki, Opel, Toyota, Mazda, Mercedes-Benz, BMW, SoHo, Xbox and Kenwood are trademarks of their owners. This game is not affiliated with them.'],
+      ['Av. Circunvalar',`The track is Dr Malito’s mod for Assetto Corsa, version 5.7.3: carriageways, pavements, bridges, traffic lights, signs, buildings and trees. Textures were reduced and it was adapted for the browser.`,
+        `Source data: road axis, 2025 terrain model, 2025 aerial photographs and building footprints from Unidad Administrativa Especial de Catastro Distrital, Bogotá, ${l.by}, smoothed and simplified.`],
+      ['People and landscape',`Spectator heads use reworked profiles and textures from Grab3D’s ${l.head} and ${l.woman} (CC0).`,
+        'Poly Haven provided the CC0 environment maps, texture scans and rock models.'],
+      ['Music','Ten original songs, composed with Claude for this game and inspired by the racing games of the nineties. Instruments: FluidR3 GM by Frank Wen (MIT licence).',
+        `You also hear songs from the album ${l.juepuchas} (2009) by the band De Juepuchas, ${l.shared}. They were converted to MP3, and “Madre e Hijo” was cut to start at 1:21; that version has the same licence. The band does not endorse this game.`],
+      ['Sound','All 73 effects were created with OpenAI Sound and edited for 1300Rally. The engines are interpretations of the period cars.'],
+      ['Technology','Three.js · WebGL 2 · Web Audio',`Replay clips use WebCodecs and ${l.media} (MPL 2.0).`,
+        'Barlow and Barlow Condensed by the Barlow Project Authors. Archivo Black by the Archivo Black Project Authors.']]
+  }
+}
+export function credits(language){
+  const {memory:[title,line,watch,portrait,truck],articles}=texts[language]
+  return `<article class="tribute" lang="${language}">
+      <img src="${assetURL('/circunvalar/toreto.webp')}" alt="${portrait}" width="810" height="540">
+      <div><h3>${title}</h3><p>${line}</p><p>${watch}</p></div>
+      <img src="${assetURL('/circunvalar/volqueta.webp')}" alt="${truck}" width="858" height="528">
+    </article>${articles(links).map(([name,...paragraphs])=>
+      `<article lang="${language}"><h3>${name}</h3>${paragraphs.map(p=>`<p>${p}</p>`).join('')}</article>`).join('')}`
+}

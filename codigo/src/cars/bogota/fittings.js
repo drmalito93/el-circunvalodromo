@@ -1,0 +1,310 @@
+import * as T from 'three'
+import {bmwCabin,swiftCabin,corsaCabin} from './interior.js'
+import {furnishW123,w123Clocks} from './w123.js'
+import {sprintCloth} from './sprint.js'
+import {mazdaCloth,mazdaDials} from './mazda323.js'
+import {aveoCabin,aveoDials} from './aveoCabin.js'
+import {aveoBowtie,aveoGrille} from './aveoGrille.js'
+import {fiat750zCabin,fiat750zClock,fiat750zDial,fiat750zFace} from './fiat750z.js'
+import {picantoDials,picantoTaxi} from './picanto.js'
+import {dartCabin,dartDials} from './dart.js'
+import {camabajaCabin,equip,twin} from './camabaja.js'
+import {captivaCabin,captivaDials} from './captiva.js'
+import {group,mesh,block,batch,tube,canvasMap} from '../dacia1300/cabParts.js'
+
+// A pair of white fangs under the upper lip of the mouth, a common joke on the
+// first MX-5. Each is a round horn that narrows and curls back to its point.
+function fangs(o,material,[x,y,z],length){
+  const rings=14,sides=16,points=[],faces=[]
+  for(let i=0;i<=rings;i++){
+    const t=i/rings,r=(1-t**1.35)**.8
+    for(let k=0;k<sides;k++){
+      const a=k/sides*2*Math.PI
+      points.push(Math.cos(a)*r*.029-.012*t*t,-length*t,Math.sin(a)*r*.017+.014*t*t)
+    }
+  }
+  for(let i=0;i<rings;i++)for(let k=0;k<sides;k++){
+    const a=i*sides+k,b=i*sides+(k+1)%sides
+    faces.push(a,b,a+sides,b,b+sides,a+sides)
+  }
+  for(const side of [-1,1]){
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(points.map((v,i)=>i%3?v:v*side),3))
+    g.setIndex(side<0?faces.flatMap((v,i)=>i%3?[]:[v,faces[i+2],faces[i+1]]):faces)
+    g.computeVertexNormals()
+    const fang=new T.Mesh(g,material)
+    fang.name='colmillo'
+    fang.position.set(side*x,y,z)
+    fang.castShadow=true
+    o.add(fang)
+  }
+}
+
+// The one clock of the Dart fills the middle of the panel.
+const DART={at:[-.377,.8635,-.663],width:.194,height:.097,tilt:-.2,top:200,sweep:.6,face:dartDials,dials:[null,[0,-.008,.034]]}
+
+// Hard points of each car, in metres about the middle of the wheelbase, nose
+// at -Z. Measured on the packed models. The windscreen is given as [height, z,
+// half width] at its lower and upper edge on the centre line. Glass is the
+// driver's door mirror and centre the face of the one on the roof. Trinkets are
+// the owner's own, from adornos.js.
+export const fittings={
+  logan:{
+    wheel:{at:[-.395,.994,-.478],tilt:-.379,style:'logan'},eye:[0,-.02,0],
+    screen:{low:[.992,-1.081,.71],high:[1.413,-.413,.62]},
+    dials:{at:[-.395,1.035,-.652],width:.225,tilt:-.12,top:220},
+    centre:[0,1.329,-.437],glass:[-.864,1.018,-.648,1.2,1.5,.27],knob:[-.01,.745,-.46],
+    ride:.5,places:{front:[0,.5,-2.118],rear:[0,.463,2.119,-.12]}
+  },
+  spark:{
+    wheel:{at:[-.348,.828,-.493],tilt:-.36,style:'spark'},eye:[0,-.03,-.03],
+    screen:{low:[.994,-1.075,.571],high:[1.353,-.43,.484]},
+    dials:{at:[-.348,.9,-.712],width:.215,tilt:-.1,top:180},
+    centre:[0,1.287,-.334],glass:[-.77,.985,-.448,1.1,1.35,.28],knob:[0,.6,-.5],
+    badges:[{width:.12,at:[0,.655,-1.703,-.72]},{width:.09,at:[0,.957,1.574,-.35]},{text:'SPARK',width:.15,at:[.37,.9,1.582,-.1,.05],colour:'#8b9095'}],
+    ride:.47,places:{front:[0,.475,-1.835],rear:[0,.82,1.59,-.27]}
+  },
+  aveo:{
+    wheel:{at:[-.411,.972,-.577],tilt:-.5,style:'aveo'},eye:[0,-.02,0],
+    screen:{low:[1.013,-1.101,.66],high:[1.42,-.395,.51]},
+    dials:{at:[-.411,1.024,-.716],width:.272,height:.112,tilt:-.1,top:220,face:aveoDials,dials:[[-.066,0,.046],[.066,0,.046]]},
+    centre:[0,1.342,-.442],glass:[-.82,1.06,-.532,1.45,1.75,.23],lever:[0,.66,-.42],
+    floor:[[.3,1.2],[.29,-.6],[.42,-.95],[.8,-1]],furnish:(groups,make)=>{aveoCabin(groups);aveoGrille(groups,make)},badges:[aveoBowtie,{width:.11,at:[0,.95,1.653]},{text:'AVEO',width:.13,at:[.4,.95,1.639,0,.1]}],
+    signals:true,ride:.5,places:{front:[0,.5,-2.134],rear:[0,.79,1.648,-.25]}
+  },
+  monza:{
+    wheel:{at:[-.36,.8,-.32],tilt:-.42,style:'monza'},eye:[0,-.02,-.02],
+    screen:{low:[.897,-.818,.68],high:[1.248,-.297,.545]},
+    dials:{at:[-.36,.832,-.47],width:.225,tilt:-.14,top:200},
+    centre:[0,1.165,-.31],glass:[-.8,.842,-.475,1.3,1.35,.2],lever:[0,.56,-.16],
+    floor:[[.24,1.2],[.23,-.45],[.36,-.8],[.8,-.84]],floorHalf:.75,
+    furnish:monzaCabin,badges:[{text:'MONZA',colour:'#23262b',width:.17,at:[-.5,.79,2.17]},{text:'2.0',colour:'#23262b',width:.075,height:.03,at:[-.62,.745,2.172]},{text:'CHEVROLET',colour:'#23262b',width:.21,height:.024,at:[.53,.79,2.17]}],
+    ride:.46,places:{front:[0,.42,-2.11],rear:[0,.62,2.194]}
+  },
+  npr:{
+    wheel:{at:[-.47,1.625,-2.66],tilt:-.88,style:'classic'},eye:[0,0,0],
+    screen:{low:[1.57,-3.44,.955],high:[2.39,-2.965,.90]},
+    dials:{at:[-.47,1.535,-2.935],width:.30,height:.115,tilt:-.39,top:140,revs:4000,dials:[[.074,0,.05],[-.074,0,.05]]},
+    centre:[0,2.27,-2.93],glass:[-1.205,1.90,-3.44,1.55,3.1,.12],mirror:[-1.21,1.9,-3.4],lever:[-.03,1.50,-2.60],
+    lining:0x55585d,furnish:camabajaCabin,equip,twin,
+    trinkets:{pine:{at:[0,2.23,-2.93]},dancer:{at:[.13,1.632,-3.07]},mirror:{at:[0,2.27,-2.93]}},
+    badges:[{width:.25,colour:0xc9ccd0,at:[0,1.048,-3.503]},{text:'CHEVROLET',colour:'#2a2d31',width:.40,height:.045,at:[-.62,1.235,-3.495]},{text:'NPR',colour:'#2a2d31',width:.15,height:.045,at:[.72,1.235,-3.49]}],
+    ride:.9,places:{front:[0,.575,-3.518],rear:[0,.70,3.995]}
+  },
+  fj40:{
+    wheel:{at:[-.417,1.392,.071],tilt:-.768,style:'fj40'},eye:[0,.02,0],
+    screen:{low:[1.465,-.277,.625],high:[1.856,-.17,.629]},
+    dials:{at:[-.417,1.312,-.196],width:.16,tilt:-.3,top:140},
+    centre:[0,1.812,-.12],glass:[-.82,1.445,.024,.95,2.2,.2],knob:[-.07,1.175,.26],
+    badges:[{text:'TOYOTA',width:.27,at:[.02,.965,-1.437],colour:'#f1efe8'}],
+    ride:.6,places:{front:[0,.645,-1.813],rear:[-.42,.86,1.918]}
+  },
+  fiat147:{
+    wheel:{at:[-.25,.875,-.499],tilt:-.74,style:'fiat147'},eye:[0,-.02,0],
+    screen:{low:[.906,-.82,.67],high:[1.317,-.369,.52]},
+    dials:{at:[-.25,.872,-.7],width:.215,tilt:-.36,top:180},
+    centre:[0,1.24,-.345],glass:[-.7,.988,-.208,.75,1.35,.25],knob:[0,.73,-.32],
+    badges:[{text:'147',width:.085,height:.034,at:[.42,.74,1.822],colour:'#1b1b1d'}],
+    ride:.47,places:{front:[0,.62,-1.69,-.05],rear:[0,.63,1.825,.1]}
+  },
+  r18:{
+    wheel:{at:[-.37,.855,-.294],tilt:-.44},eye:[0,0,0],
+    screen:{low:[.977,-.872,.658],high:[1.344,-.363,.5]},
+    dials:{at:[-.4,.98,-.489],width:.355,height:.098,tilt:-.18,top:180,dials:[[.105,-.008,.038],[-.105,-.008,.038]]},
+    centre:[0,1.27,-.322],glass:[-.857,.962,-.442,1.14,1.16,.03],knob:[0,.64,-.195],
+    ride:.47,places:{front:[0,.44,-2.186],rear:[0,.705,2.177]}
+  },
+  leone:{
+    wheel:{at:[-.355,.835,-.2825],tilt:-.42},eye:[0,0,0],
+    screen:{low:[.993,-.828,.642],high:[1.321,-.342,.497]},
+    dials:{at:[-.355,.862,-.514],width:.545,height:.106,tilt:-.12,top:180,style:'arc',dials:[[.085,0,.042],[-.095,0,.042]]},
+    centre:[0,1.255,-.299],glass:[-.826,1.03,-.48,1.15,1.18,.03],knob:[0,.65,-.2],
+    ride:.48,places:{front:[0,.44,-2.05],rear:[0,.654,2.1]},rack:{gutter:[.61,1.295],drop:.02}
+  },
+  mazda323:{
+    wheel:{at:[-.35,.822,-.335],tilt:-.42},eye:[0,0,0],
+    screen:{low:[.983,-.79,.665],high:[1.32,-.243,.535]},
+    dials:{at:[-.35,.902,-.486],width:.31,height:.128,tilt:-.21,top:220,face:mazdaDials,dials:[[.092,-.003,.050],[-.092,-.003,.050]]},
+    centre:[0,1.243,-.222],glass:[-.841,.970,-.45,1.24,1.22,.3],mirror:[-.858,.972,-.455],knob:[0,.61,-.202],
+    lining:0x24262b,furnish:mazdaCloth,ride:.475,places:{front:[0,.435,-1.997],rear:[0,.445,1.973]}
+  },
+  mx5:{
+    wheel:{at:[-.401,.717,-.108],tilt:-.36,style:'wood'},eye:[0,0,0],
+    screen:{low:[.821,-.638,.68],high:[1.105,-.115,.54]},
+    dials:{at:[-.402,.744,-.318],width:.32,height:.1,corner:.045,tilt:-.2,top:220,style:'roadster',dials:[[.0625,-.0015,.0385],[-.0625,-.0015,.0385]],
+      rings:[[.0625,-.0015,.0402],[-.0625,-.0015,.0402],[-.1285,-.004,.0215],[.1285,-.004,.0215],[0,.0145,.0195]]},
+    centre:[0,1.06,-.08],glass:[-.793,.85,-.004,1.05,1.05,.2],mirror:[-.83,.86,0],knob:[-.04,.46,-.088],
+    popups:[.735,-1.435,.5,.142],badges:[{text:'MX-5',width:.115,height:.02,at:[.33,.75,1.8835,-.24,.16]},{text:'MAZDA',width:.125,height:.018,at:[-.33,.75,1.8835,-.24,-.16]}],
+    // The bay behind the mouth is empty: close it, so the road does not show.
+    lining:0x141416,furnish:(groups,make,entry)=>{
+      const o=block(groups.interior,make('negro',0x0b0b0c),1.16,.34,.02,0,.42,-1.61,.004)
+      o.name='interior backing'
+      if(entry.fangs)fangs(groups.carroceria,make('negro',0xf3efe2),[.262,.424,-1.895],.108)
+    },
+    ride:.45,places:{front:[0,.4,-1.97,-.03],rear:[0,.607,1.915]}
+  },
+  mazda323f:{
+    wheel:{at:[-.3962,.7268,-.3759],tilt:-.233},eye:[0,0,0],
+    screen:{low:[.835,-.962,.73],high:[1.258,-.256,.53]},
+    dials:{at:[-.395,.797,-.6],width:.33,height:.112,corner:.03,tilt:-.06,top:240,style:'trio',dials:[[.104,0,.047],[0,0,.047]]},
+    centre:[0,1.175,-.237],glass:[-.857,.907,-.482,1.1,1.2,.2],mirror:[-.88,.907,-.49],knob:[0,.6,-.2],
+    popups:[.676,-1.812,.76,0],lining:0x1a1a1c,
+    ride:.47,places:{front:[0,.4,-2.185],rear:[0,.395,2.1]}
+  },
+  w123:{
+    wheel:{at:[-.36,.83,-.4],tilt:-.36,style:'w123'},eye:[0,0,0],
+    screen:{low:[.998,-.886,.765],high:[1.365,-.41,.655]},
+    furnish:furnishW123,dials:{at:[-.36,.886,-.587],width:.37,height:.125,tilt:-.1,top:200,revs:6000,face:w123Clocks,
+      dials:[[.119,-.003,.044],[0,-.003,.05]]},
+    centre:[0,1.3,-.36],glass:[-.822,1.016,-.475,1.03,1.05,.2],mirror:[-.9,1.02,-.5],lever:[0,.7,-.12],
+    ride:.5,places:{front:[0,.43,-2.2],rear:[0,.674,2.44]}
+  },
+  sprint:{
+    wheel:{at:[-.33,.8,-.36],tilt:-.42},eye:[0,0,0],
+    screen:{low:[.93,-.765,.64],high:[1.29,-.215,.49]},
+    dials:{at:[-.33,.868,-.499],width:.3,height:.128,tilt:-.21,top:180,style:'three',dials:[null,[0,-.006,.053]]},
+    centre:[0,1.205,-.197],glass:[-.764,.938,-.462,1.1,1.2,.42],mirror:[-.78,.95,-.46],knob:[0,.6,-.198],
+    furnish:sprintCloth,trinkets:{dancer:{at:[.1,.902,-.54],size:.67}},ride:.46,places:{front:[0,.465,-1.953],rear:[0,.668,1.708,-.1]}
+  },
+  swift:{
+    wheel:{at:[-.33,.79,-.275],tilt:-.42,style:'swift'},eye:[0,0,0],
+    screen:{low:[.874,-.8,.62],high:[1.25,-.09,.485]},
+    dials:{at:[-.33,.82,-.465],width:.24,tilt:-.14,top:220},
+    centre:[0,1.195,-.15],glass:[-.829,.935,-.396,1.05,1.2,.2],mirror:[-.86,.935,-.405],lever:[0,.555,-.12],
+    floor:[[.25,1.2],[.24,-.45],[.36,-.85],[.8,-.9]],floorHalf:.69,
+    lining:0x1c1d1f,furnish:swiftCabin,badges:[{width:.095,at:[0,.668,-1.694,-.62],colour:0xc9ccd0}],
+    ride:.46,places:{front:[0,.425,-1.868],rear:[0,.665,1.739]}
+  },
+  corsa:{
+    wheel:{at:[-.34,.845,-.30],tilt:-.42,style:'corsa'},eye:[0,0,0],
+    screen:{low:[.925,-.87,.645],high:[1.325,-.24,.5]},
+    dials:{at:[-.34,.875,-.482],width:.24,tilt:-.16,top:200},
+    centre:[0,1.262,-.33],glass:[-.814,.985,-.548,1.05,1.2,.2],mirror:[-.85,.985,-.56],lever:[0,.6,-.14],
+    floor:[[.25,1.2],[.24,-.45],[.36,-.85],[.8,-.9]],floorHalf:.69,
+    lining:0x24262b,furnish:corsaCabin,trinkets:{pine:{at:[0,1.227,-.33],size:.85},mirror:{at:[0,1.262,-.33],stalk:.045}},badges:[{width:.052,at:[0,.628,-1.897,-.12],colour:0xc9ccd0}],
+    ride:.47,places:{front:[0,.488,-1.985],rear:[0,.722,1.692,-.09]}
+  },
+  fiat750z:{
+    wheel:{at:[-.31,.83,-.27],tilt:-.42,style:'fiat750z'},eye:[0,-.03,0],
+    screen:{low:[.905,-.706,.5],high:[1.29,-.442,.44]},
+    dials:{at:[-.31,.824,-.553],width:fiat750zClock.width,height:fiat750zClock.height,shape:fiat750zFace,sweep:2/3,tilt:-.16,top:120,hub:0xd23a30,needle:.72,face:fiat750zDial,dials:[null,fiat750zClock.dial]},
+    centre:[0,1.235,-.385],glass:[-.672,.925,-.419,.82,1.42,.2],oval:true,mirror:[-.72,.925,-.43],lever:[0,.50,-.20],
+    lining:'pintura',furnish:fiat750zCabin,trinkets:{pine:{at:[0,1.2,-.385],size:.8},mirror:{at:[0,1.235,-.385],stalk:.06}},
+    ride:.46,places:{front:[0,.385,-1.545],rear:[0,.69,1.622,-.6]}
+  },
+  bmw2002:{
+    wheel:{at:[-.345,.83,-.34],tilt:-.42,style:'sport'},eye:[0,0,0],
+    screen:{low:[.888,-.844,.7],high:[1.317,-.434,.535]},
+    dials:{at:[-.345,.862,-.522],width:.318,height:.112,tilt:-.14,top:200,style:'trio',dials:[[.104,0,.047],[0,0,.047]],rings:[[-.104,0,.049],[0,0,.049],[.104,0,.049]]},
+    centre:[0,1.255,-.37],glass:[-.787,.935,-.295,1.02,1.4,.2],mirror:[-.81,.9,-.3],lever:[0,.56,-.14],
+    floor:[[.25,1.2],[.24,-.45],[.36,-.85],[.8,-.9]],floorHalf:.68,
+    lining:0x2a2a2c,furnish:bmwCabin,badges:[{text:'2002 ti',width:.14,at:[.447,.668,2.1595]}],
+    ride:.47,places:{front:[0,.375,-1.965],rear:[0,.6,2.185]}
+  },
+  dart:{
+    wheel:{at:[-.391,.869,-.318],tilt:-.43,style:'dart'},eye:[0,0,0],
+    screen:{low:[.962,-.745,.74],high:[1.376,-.262,.5]},
+    dials:DART,
+    centre:[0,1.29,-.262],glass:[-.866,1.0,-.25,.84,1.45,.2],oval:true,mirror:[-.88,1.0,-.28],lever:[.0,.63,-.33],
+    furnish:dartCabin,trinkets:{dancer:{at:[.1,.978,-.565],size:.7}},badges:[{text:'DART',width:.13,at:[.62,.905,2.655,-.1]}],
+    ride:.5,places:{front:[0,.362,-2.338],rear:[0,.425,2.7]},
+    // The automatic has its lever on the column.
+    editions:{se:{lever:undefined,knob:[-.192,.9,-.406],dials:{...DART,automatic:true},badges:[{text:'DART',width:.13,at:[.62,.905,2.655,-.1]},{text:'SPECIAL EDITION',width:.17,height:.018,at:[.62,.87,2.66,-.1]}]}}
+  },
+  captiva:{
+    wheel:{at:[-.335,1.035,-.4],tilt:-.4,style:'captiva'},eye:[0,0,0],
+    screen:{low:[1.115,-1.13,.72],high:[1.595,-.335,.585]},
+    dials:{at:[-.335,1.103,-.57],width:.292,height:.118,tilt:-.14,top:220,face:captivaDials,dials:[[-.083,-.006,.043],[.083,-.006,.043]],
+      rings:[[-.083,-.006,.0465],[.083,-.006,.0465],[0,.031,.02]]},
+    centre:[0,1.505,-.36],glass:[-.947,1.223,-.553,1.4,1.65,.2],mirror:[-.98,1.223,-.6],knob:[.01,.83,-.262],
+    lining:0x3a3b3d,furnish:captivaCabin,
+    badges:[{width:.15,at:[0,.893,-2.196,-.5]},{width:.13,at:[0,1.14,2.2]},{text:'CAPTIVA',width:.17,height:.022,at:[.49,.882,2.149,-.12,.23],colour:'#c9ccd0'}],
+    ride:.58,places:{front:[0,.56,-2.28],rear:[0,.97,2.19]}
+  },
+  twingo:{
+    wheel:{at:[-.35,.893,-.455],tilt:-.44},eye:[0,0,0],
+    screen:{low:[.97,-1.19,.63],high:[1.34,-.36,.5]},
+    dials:{at:[0,.9655,-.7875],width:.206,height:.0435,tilt:-.1,digital:'#7dffb0'},
+    centre:[0,1.265,-.374],glass:[-.858,.955,-.717,1.25,1.5,.04],oval:true,mirror:[-.858,.955,-.75],lever:[0,.555,-.405],
+    ride:.47,places:{front:[0,.46,-1.755],rear:[0,.7,1.6]}
+  },
+  picanto:{
+    wheel:{at:[-.325,.905,-.365],tilt:-.38,style:'picanto'},eye:[0,0,0],
+    screen:{low:[1.0,-1.1,.7],high:[1.385,-.43,.56]},
+    dials:{at:[-.325,.972,-.535],width:.285,height:.108,tilt:-.14,top:200,face:picantoDials,dials:[[-.0925,0,.043],[.0925,0,.043]]},
+    centre:[0,1.315,-.42],glass:[-.858,.99,-.65,1.25,1.5,.2],mirror:[-.86,1.0,-.68],knob:[0,.745,-.2],
+    furnish:picantoTaxi,trinkets:{dog:{at:[.37,.990,-.66],size:1.45}},ride:.48,places:{front:[0,.4,-1.89],rear:[0,.45,1.72]}
+  }
+}
+
+// Velour in broad stripes, as on the seats of the time.
+function velour(){
+  if(typeof document==='undefined')return null
+  const map=canvasMap(256,256,(c,w,h)=>{
+    c.fillStyle='#4c4d54';c.fillRect(0,0,w,h)
+    for(let x=0;x<w;x+=32){
+      c.fillStyle='#3a3b42';c.fillRect(x,0,5,h)
+      c.fillStyle='#5d5e66';c.fillRect(x+16,0,2,h)
+    }
+  })
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  return map
+}
+
+// The source model of the Monza is an empty shell. This is its cabin: dash,
+// seats, door cards, parcel shelf and roof lining.
+function monzaCabin(groups){
+  const cabin=group(groups.interior)
+  const make=(name,color,roughness,extra)=>new T.MeshStandardMaterial({name:'Car '+name,color,roughness,side:T.DoubleSide,...extra})
+  const dark=make('monza dash',0x222328,.72),mid=make('monza trim',0x33343a,.84),cloth=make('monza cloth',0xffffff,.95,{map:velour()})
+  const light=make('monza roof',0x8b8981,.95),black=make('monza black',0x0c0c0e,.5),chrome=make('monza bright',0xb4b7bb,.3,{metalness:.8})
+  // Dash: a long shelf, a stepped face, the hood over the dials and a stack.
+  block(cabin,dark,1.36,.05,.36,0,.835,-.66,.022,.07)
+  block(cabin,dark,1.34,.17,.22,0,.735,-.61,.03,-.12)
+  block(cabin,mid,1.3,.09,.16,0,.62,-.6,.025,-.3)
+  block(cabin,dark,.36,.03,.17,-.36,.912,-.52,.013,-.06)
+  for(const s of [-1,1])block(cabin,dark,.028,.12,.16,-.36+s*.168,.857,-.52,.012)
+  block(cabin,black,.32,.1,.01,-.36,.83,-.476,.003,-.14)
+  block(cabin,dark,.26,.34,.14,0,.68,-.52,.018,-.16)
+  for(const y of [.8,.735])for(let i=-1;i<2;i+=2)for(let k=0;k<5;k++)block(cabin,y>.77?black:mid,.095,.006,.012,i*.056,y+.02-k*.01,-.455-(.8-y)*-.16,.002)
+  block(cabin,black,.2,.05,.012,0,.665,-.434,.003,-.16)
+  for(const x of [-.075,.075])mesh(cabin,new T.CylinderGeometry(.011,.012,.018,16),chrome,x,.665,-.424,Math.PI/2)
+  for(const x of [-.6,.6])for(let k=0;k<4;k++)block(cabin,black,.1,.006,.012,x,.83-k*.013,-.49,.002)
+  block(cabin,black,.4,.1,.01,.4,.735,-.493,.004,-.12)
+  // Tunnel, seats and bench.
+  block(cabin,mid,.2,.16,1.3,0,.33,.05,.04)
+  block(cabin,dark,.17,.05,.4,0,.43,-.16,.018)
+  tube(cabin,dark,.013,[[.02,.44,.16],[.02,.5,.1],[.02,.53,.02]],8,10)
+  for(const x of [-.36,.36]){
+    block(cabin,cloth,.47,.15,.5,x,.4,.3,.05,.09)
+    block(cabin,cloth,.46,.56,.13,x,.7,.6,.05,.24)
+    block(cabin,cloth,.25,.14,.08,x,1.035,.69,.032,.2)
+    for(const s of [-1,1]){
+      block(cabin,mid,.075,.18,.48,x+s*.215,.42,.3,.034,.09)
+      block(cabin,mid,.08,.5,.16,x+s*.205,.69,.585,.036,.24)
+      mesh(cabin,new T.CylinderGeometry(.006,.006,.1,8),chrome,x+s*.06,.95,.67,.2)
+    }
+  }
+  block(cabin,cloth,1.24,.17,.46,0,.4,1.02,.05,.08)
+  block(cabin,cloth,1.24,.5,.13,0,.66,1.26,.05,.32)
+  block(cabin,mid,1.3,.02,.36,0,.875,1.46,.006)
+  // Four doors, with an arm rest and a winder on each.
+  for(const s of [-1,1]){
+    block(cabin,mid,.03,.46,.85,s*.715,.55,-.155,.008,0,0,s*.09)
+    block(cabin,cloth,.012,.17,.72,s*.7,.63,-.14,.005,0,0,s*.09)
+    block(cabin,dark,.055,.045,.32,s*.675,.6,-.02,.018)
+    block(cabin,mid,.03,.46,.9,s*.706,.55,.76,.008,0,0,s*.09)
+    block(cabin,cloth,.012,.17,.66,s*.691,.63,.7,.005,0,0,s*.09)
+    block(cabin,dark,.055,.045,.3,s*.667,.6,.74,.018)
+    for(const z of [-.24,.5])tube(cabin,chrome,.007,[[s*.683,.5,z],[s*.665,.5,z],[s*.665,.55,z+.05]],6,8)
+    // The pillar between the doors, down to the sill.
+    block(cabin,dark,.03,.37,.075,s*.602,.995,.307,.012,.12,0,s*.3)
+    block(cabin,dark,.035,.5,.075,s*.712,.55,.285,.01,0,0,s*.09)
+  }
+  block(cabin,light,.96,.012,.84,0,1.24,.27,.004)
+  batch(cabin)
+  for(const o of cabin.children){
+    o.name='interior '+o.material.name
+    o.castShadow=o.receiveShadow=true
+  }
+}

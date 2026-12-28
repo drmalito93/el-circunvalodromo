@@ -1,0 +1,11 @@
+1300Rally | Roadside spectators
+
+The head profiles and colour atlas incorporate two CC0 assets by Grab3D.
+Human Head   https://grab3d.com/models/anatomy/human-head/
+Woman Base Mesh   https://grab3d.com/models/characters/woman-base-character/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Only the head surfaces are used. They were reprojected into cylindrical
+maps, sampled on new radial grids and shaded, recoloured and fitted to
+the game's own clothing, equipment and articulated figures. The fabric
+patterns, poses and movement were made for 1300Rally.

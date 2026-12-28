@@ -1,0 +1,39 @@
+Road surface scans from Poly Haven
+
+Pebbles by Rob Tuytel
+https://polyhaven.com/a/pebbles
+
+Rocky Trail by Amal Kumar
+https://polyhaven.com/a/rocky_trail
+
+Asphalt 02 by Rob Tuytel
+https://polyhaven.com/a/asphalt_02
+
+Road Damaged 2 by Dimitrios Savva
+https://polyhaven.com/a/road_damaged_2
+
+Worn Asphalt by Amal Kumar
+https://polyhaven.com/a/worn_asphalt
+
+Gravel Road by Amal Kumar
+https://polyhaven.com/a/gravel_road
+
+Muddy Tracks by Amal Kumar
+https://polyhaven.com/a/muddy_tracks
+
+Leaf Scattered Gravel by Dimitrios Savva
+https://polyhaven.com/a/leaf_scattered_gravel
+
+Brown Mud Rocks 01
+https://polyhaven.com/a/brown_mud_rocks_01
+
+Mud Forest
+https://polyhaven.com/a/mud_forest
+
+Poly Haven dedicates these assets to the public domain under CC0 1.0.
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The game includes local WebP conversions of the 1K diffuse and OpenGL normal
+maps. Road paint, wear, surface blending, water accumulation, reflections
+and loose debris are added by the game.

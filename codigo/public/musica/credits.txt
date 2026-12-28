@@ -1,0 +1,29 @@
+Music of El Circunvalódromo
+
+Ten original songs, composed with Claude for this game:
+  Cerros Orientales, Neblina en Monserrate (menus)
+  Curva de la Javeriana, Acelerador a Fondo, Paso Inferior,
+  Montuno Circunvalar, Persecución en la 92, Mirador de La Calera,
+  Motor Trasero, Última Curva (road)
+
+Instruments: FluidR3 GM soundfont by Frank Wen, MIT license.
+
+From the album Ser De Juepuchas Varios Años (2009) by De Juepuchas:
+  Domingo en la Noche (road)
+  Domingo en la Mañana (road)
+  La Hora del Centauro (road)
+  Te Estoy Queriendo Cada Dia Mas (road)
+  El Ritmo de la Cocina el Teléfono el Radio (road)
+  Música para Ejecutivos (road)
+  Juepucha ! (road)
+  Quinito e(n) Islandia (road)
+  LFC (road)
+  San Pueblito (road)
+  Estrella Neón Fuxia (menus)
+  Madre e Hijo (menus)
+Files: juepuchas_*.mp3
+Source: https://dejuepuchas.bandcamp.com/album/ser-de-juepuchas-varios-a-os
+License: CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
+Changes: converted to MP3. Madre e Hijo is cut to start at 1:21, and that
+version is under the same license. Non-commercial use only.
+The band does not endorse this game.

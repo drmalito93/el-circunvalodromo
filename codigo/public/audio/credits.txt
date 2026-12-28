@@ -1,0 +1,15 @@
+1300Rally sound effects
+
+Created with OpenAI Sound and edited for 1300Rally. All 73 cues in
+garage.wav come from the same production pass of 28 generated effects.
+The cars, roads and weather are artistic interpretations. No sounds were
+sampled from the real vehicles or the named locations.
+
+The engine loops were retimed around measured firing intervals in the
+generated material. The stereo rain pair retains a shared time base.
+Each loop and one-shot is packed as local mono 16-bit 24 kHz PCM.
+The cue offsets and firing counts are in src/soundBank.js.
+
+There is no spoken navigation in the game. These effects do not include
+the songs of the Circunvalar build, which have their own credits in
+public/musica/credits.txt.

@@ -1,0 +1,165 @@
+import * as T from 'three'
+import {receiveLamps} from '../world/lamps.js'
+import {shadeCanopy} from '../world/canopy.js'
+import {sheets} from './pista.js'
+
+// The track's own textures. Those that repeat share two texture arrays, and
+// those with cut-outs a third, so a whole block draws in a couple of calls.
+const pages={
+  a:['/circunvalar/pista/a0.webp','/circunvalar/pista/a1.webp','/circunvalar/pista/a2.webp'],
+  b:['/circunvalar/pista/b0.webp','/circunvalar/pista/b1.webp'],
+  c:['/circunvalar/pista/c0.webp'],
+  l:['/circunvalar/pista/luces.webp']
+}
+const single={
+  pintura:'/circunvalar/pista/pintura.webp',senales:'/circunvalar/pista/senales.webp',
+  fondo0:'/circunvalar/pista/fondo0.webp',fondo1:'/circunvalar/pista/fondo1.webp',fondo2:'/circunvalar/pista/fondo2.webp',
+  fondo3:'/circunvalar/pista/fondo3.webp',fondo4:'/circunvalar/pista/fondo4.webp',fondo5:'/circunvalar/pista/fondo5.webp',
+  fondo6:'/circunvalar/pista/fondo6.webp',
+  i_rmural:'/circunvalar/pista/i_rmural.webp',i_rtoreto:'/circunvalar/pista/i_rtoreto.webp',
+  i_rvolqueta:'/circunvalar/pista/i_rvolqueta.webp'
+}
+const sides={a:1024,b:512,c:512,l:512}
+
+// Cut the sheets into layers as each picture arrives. Cut-outs keep their
+// coverage in a second tile to the right of the colour.
+function textureArray(w,name){
+  const side=sides[name]/({half:2,quarter:4}[w.textures]??1),layers=sheets[name].length,cutout=name==='c'
+  const data=new Uint8Array(side*side*4*layers)
+  const map=new T.DataArrayTexture(data,side,side,layers)
+  map.colorSpace=T.SRGBColorSpace
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.minFilter=T.LinearMipmapLinearFilter
+  map.magFilter=T.LinearFilter
+  map.generateMipmaps=true
+  map.anisotropy=8
+  if(!globalThis.document?.createElementNS)return map
+  // Half-size layers leave a quarter of the memory in use.
+  const tile=sides[name],across=4096/tile/(cutout?2:1),each=across*(4096/tile)
+  const loader=new T.ImageLoader(w.loader)
+  let left=pages[name].length
+  pages[name].forEach((url,page)=>loader.load(url,image=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=side*(cutout?2:1);canvas.height=side
+    const context=canvas.getContext('2d',{willReadFrequently:true}),width=tile*(cutout?2:1)
+    context.imageSmoothingQuality='high'
+    for(let k=0;k<each&&page*each+k<layers;k++){
+      context.drawImage(image,k%across*width,Math.floor(k/across)*tile,width,tile,0,0,canvas.width,side)
+      const pixels=context.getImageData(0,0,canvas.width,side).data,base=(page*each+k)*side*side*4
+      if(!cutout)data.set(pixels,base)
+      else for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+        const from=4*(x+2*side*y),to=base+4*(x+side*y)
+        data[to]=pixels[from];data[to+1]=pixels[from+1];data[to+2]=pixels[from+2]
+        data[to+3]=pixels[from+4*side]
+      }
+    }
+    if(--left===0){
+      map.needsUpdate=true
+      // The copy on the graphics card is the only one needed from here on.
+      map.onUpdate=()=>{map.image.data=null;map.onUpdate=null}
+    }
+  }))
+  return map
+}
+
+const green=sheets.c.indexOf('semaforo_v'),turf=['pasto','bosque','tierra'].map(n=>sheets.a.indexOf(n))
+
+export function trackMaterials(w){
+  const arrays={},made=new Map()
+  const sheet=name=>arrays[name]??=textureArray(w,name)
+  function layered(name){
+    const cutout=name==='c',map=sheet(name)
+    const mat=new T.MeshLambertMaterial({side:cutout?T.DoubleSide:T.FrontSide,alphaTest:cutout?.42:0})
+    const sward=name==='a'?w.texture('/ground/leafy_grass_diff.webp'):null
+    mat.onBeforeCompile=shader=>{
+      receiveLamps(shader,w)
+      shadeCanopy(shader,w)
+      shader.uniforms.layers={value:map}
+      shader.uniforms.sward={value:sward}
+      shader.vertexShader='attribute float layer;varying vec3 vPlace;\n'+shader.vertexShader
+        .replace('#include <begin_vertex>','#include <begin_vertex>\n vPlace=vec3(uv,layer);')
+      shader.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray layers;uniform sampler2D sward;varying vec3 vPlace;\n'+
+        shader.fragmentShader.replace('#include <map_fragment>',`
+          float slice=floor(vPlace.z+.5);
+          vec4 texel=texture(layers,vec3(vPlace.xy,slice));
+          ${name==='a'?`
+            // Blades and stones for the ground close to the camera.
+            if(slice==${turf.map(n=>n.toFixed(1)).join('||slice==')}){
+              vec3 spot=cameraPosition-vViewPosition*mat3(viewMatrix);
+              float close=1.-smoothstep(9.,46.,length(vViewPosition));
+              vec3 blades=texture2D(sward,spot.xz*.37).rgb;
+              texel.rgb*=mix(1.,.45+4.4*dot(blades,vec3(.25,.62,.13)),close*.8);
+              texel.rgb*=1.32;
+            }`:''}
+          diffuseColor*=texel;
+          ${cutout?`
+            // Coverage shrinks with every mip level. Keep thin bars solid.
+            diffuseColor.a*=1.+.6*smoothstep(12.,70.,length(vViewPosition));`:''}
+        `).replace('#include <opaque_fragment>',`
+          ${cutout?`if(slice==${green.toFixed(1)}&&texel.g>texel.r*1.3)outgoingLight+=texel.rgb*2.6;`:''}
+          #include <opaque_fragment>
+        `)
+    }
+    mat.customProgramCacheKey=()=>'bogota-track-'+name
+    mat.addEventListener('dispose',()=>map.dispose())
+    return mat
+  }
+  function plain(name){
+    const map=w.texture(single[name]),flat=name.startsWith('fondo')
+    map.flipY=false
+    map.anisotropy=8
+    const mat=new T.MeshLambertMaterial({map,side:flat?T.FrontSide:T.DoubleSide})
+    // Photographs from the air come out darker than the sunlit slope.
+    if(flat)mat.color.setScalar(1.75)
+    if(name==='senales')mat.alphaTest=.45
+    if(name.startsWith('i_r'))Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
+    if(name==='pintura')Object.assign(mat,{transparent:true,depthWrite:false,
+      polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
+    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w)}
+    return mat
+  }
+  // Lit windows are added to the facade behind them. A distant tower averages its
+  // few lit panes with the dark ones, so the light lost to minification is
+  // returned. Lamps also carry further through haze than the walls around them.
+  function windows(){
+    const mat=new T.ShaderMaterial({
+      uniforms:{layers:{value:sheet('l')},density:{value:w.scene.fog.density},power:{value:1.15*w.climate.street}},
+      transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+      polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,
+      vertexShader:`
+        attribute float layer;
+        varying vec3 vPlace;
+        varying float vDepth;
+        void main(){
+          vPlace=vec3(uv,layer);
+          vec4 eye=modelViewMatrix*vec4(position,1.);
+          vDepth=-eye.z;
+          gl_Position=projectionMatrix*eye;
+        }`,
+      fragmentShader:`
+        precision highp sampler2DArray;
+        uniform sampler2DArray layers;
+        uniform float density,power;
+        varying vec3 vPlace;
+        varying float vDepth;
+        void main(){
+          vec2 across=dFdx(vPlace.xy)*512.,along=dFdy(vPlace.xy)*512.;
+          float level=clamp(.5*log2(max(max(dot(across,across),dot(along,along)),1.)),0.,6.);
+          vec3 light=texture(layers,vec3(vPlace.xy,floor(vPlace.z+.5)),-1.2).rgb;
+          light*=(1.+.6*level)*mix(vec3(1.),vec3(1.,.87,.66),min(level*.4,1.));
+          gl_FragColor=vec4(light*power*exp(-pow(density*vDepth*.45,2.)),1.);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`
+    })
+    mat.addEventListener('dispose',()=>arrays.l.dispose())
+    return mat
+  }
+  return {
+    asphalt:()=>sheet('a'),
+    of(name){
+      if(!made.has(name))made.set(name,name==='l'?windows():sheets[name]?layered(name):plain(name))
+      return made.get(name)
+    }
+  }
+}

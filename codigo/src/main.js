@@ -1,0 +1,1685 @@
+import {needsHomeScreen,showHomeScreenPanel} from './homeScreen.js'
+import {detailFor,detailChoices} from './detail.js'
+import {failureInfo,restartTarget} from './boot.js'
+import {RaceFilm} from './raceFilm.js'
+import './raceFilm.css'
+import {legReport,enterLeg,service,serviceTime} from './damage.js'
+import './service.css'
+import {Workshop} from './workshop.js'
+import './style.css'
+import './title.css'
+import './itinerary.css'
+import './photo.css'
+import './replay.css'
+import './clip.css'
+import './finish.css'
+import './hud.css'
+import {cars,firstCar,inLivery,stepLivery} from './cars/index.js'
+import {brandOf} from './brands.js'
+import {stages} from './stages.js'
+import {Vehicle,stepSize} from './physics.js'
+import {Controls} from './controls.js'
+import {StageGuide} from './stageGuide.js'
+import {views,selectView,insideMode} from './drivingViews.js'
+import {lookBack} from './lookBack.js'
+import {saveFrame} from './photo.js'
+import {PhotoSession,photoScreen,photoFooter} from './photoMenu.js'
+import {RallyTape} from './replay.js'
+import {classify,arrangeRally,recordKey,timesKey,lineKey,packLine,unpackLine} from './timing.js'
+import {FinishPhoto} from './finish.js'
+import {ReplaySession,replayScreen,replayFooter} from './replayMenu.js'
+import {Sound} from './audio.js'
+import * as menus from './menus.js'
+import {tipScreen} from './circunvalar/tip.js'
+import {icon} from './icons.js'
+import {setLanguage,current} from './i18n.js'
+import {showHUD,drawHUD,feedback} from './hud.js'
+import {own} from './variant.js'
+import {phone,stopped,loadingStep} from './phone.js'
+import {TouchPads,steeringChoice} from './touch.js'
+import './touch.css'
+import {Board} from './board.js'
+import {boardScreen,boardTabs,carRows,boardRows,localRows,boardMine,finishBoard,refusalText,refusalMark} from './boardMenu.js'
+import {Unlocks} from './unlocks.js'
+import './unlocks.css'
+import {Surprise} from './surprise.js'
+import './prize.css'
+import './brands.css'
+import {sloganBanner} from './slogans.js'
+import './slogans.css'
+import {Music,mix,withMix} from './music.js'
+import {tracks} from './circunvalar/tracks.js'
+import './board.css'
+import {Duels,carKey,firstRival} from './duel.js'
+import {RoomLink} from './link.js'
+import {LiveRace} from './live.js'
+import {duelsScreen,duelList,duelScreen,duelPanel,duelTrouble,lobbyScreen,openingScreen,inviteScreen,waitScreen,livePause,liveEnd,messageScreen} from './duelMenu.js'
+import './duel.css'
+import {Seat,SplitRace,firstSeats,keepSeats,seatChoices,takeSeat} from './split.js'
+import {splitScreen,splitPause,splitEnd,SplitHud} from './splitMenu.js'
+import {WheelFeedback} from './feedback.js'
+import './split.css'
+import './stageDeck.css'
+
+const $=id=>document.getElementById(id)
+const session=new Map()
+const store=(k,v)=>{
+  try{
+    localStorage.setItem('dr.v1.'+k,JSON.stringify(v))
+    session.delete(k)
+    return true
+  }catch{session.set(k,v);return false}
+}
+const get=k=>{
+  if(session.has(k))return session.get(k)
+  try{return JSON.parse(localStorage.getItem('dr.v1.'+k))||{}}catch{return {}}
+}
+const settings={language:'es',quality:'auto',transmission:'automatic',steering:'thumb',sensitivity:1,vibration:.65,shake:.5,blur:1,comparison:'delta',films:'both',fps:'off',strain:0,
+  engineVolume:1,roadVolume:1,weatherVolume:1,muted:false,...withMix(get('settings'))}
+const lightMode=new URLSearchParams(location.search).get('light')==='1'
+let detailOverride=lightMode?'low':null
+const sessionSettings=()=>{
+  const quality=detailOverride||settings.quality
+  return {...settings,...detailFor(quality,settings.detail,settings.strain),quality}
+}
+function fitView(){
+  view.custom=settings.detail
+  view.strain=settings.strain
+  view.resize(sessionSettings().quality)
+}
+const audio=new Sound(), controls=new Controls(key)
+audio.prepare()
+let songTimer
+$('nextSong').innerHTML=icon('next')
+$('nextSong').hidden=!own||!tracks.length
+const music=new Music(audio,own?tracks:[],track=>{
+  const label=$('song')
+  label.querySelector('b').textContent=track.artist?`${track.title} · ${track.artist}`:track.title
+  label.classList.add('show')
+  clearTimeout(songTimer)
+  songTimer=setTimeout(()=>label.classList.remove('show'),4600)
+})
+const board=new Board({get,store,cars,stages})
+const unlocks=new Unlocks({get,store,cars:own?cars:[],stages,board})
+// Whether the driver knows that the fast cars are open, and the run that
+// opened them.
+const surprise=new Surprise({get,store,cars:own?cars:[]})
+// `hidden` is the car that the driver chose, while its stand-in runs.
+let hidden=null,prizeDue=false,prizeShow=null
+// The garage and every list of cars leave out what would give the joke away.
+const fleet=()=>surprise.shown(cars)
+let fastOpen=unlocks.open,prizeRun=null
+const newlyOpen=()=>!fastOpen&&(fastOpen=unlocks.open)
+const duels=new Duels(board)
+// `duel` is the ghost challenge being driven and `live` the race in real time.
+let duel=null,live=null,duelCard=null,duelBusy=false,duelNote='',duelOrigin='home',ownCar=null
+const pick={car:null,stage:0}
+// Two drivers on this screen: `twoUp` holds what they chose, `duo` the race.
+let twoUp=null,duo=null,duoAudio=null
+let boardStage=0,boardCar=null,boardOrigin=null,boardTurn=0,boardOwn=null,pilotEdit=null,finishState=null
+const getCar=(base,paint=settings.liveries?.[base.id])=>inLivery(base,paint)
+// The garage shows locked cars, but never leaves with one.
+const chosenCar=()=>{
+  const chosen=cars.find(c=>c.id===settings.carId)
+  return getCar(chosen&&!unlocks.locked(chosen)?chosen:firstCar)
+}
+// Before an event, look up the times of the car that will run it.
+function readTimes(entry=surprise.raced(car)){
+  records=arrangeRally(get(timesKey(entry)))
+  recordsOf=entry.id
+}
+function toTheStart(){
+  const entry=live||duel?car:surprise.raced(car)
+  if(entry!==car){hidden=car;car=entry}
+  if(recordsOf!==car.id)readTimes(car)
+}
+function backFromEvent(){
+  if(!hidden)return
+  car=getCar(cars.find(c=>c.id===hidden.id))
+  hidden=null
+  readTimes()
+}
+function returnLocked(){
+  if(!unlocks.locked(car))return
+  car=chosenCar()
+  readTimes()
+}
+let car=lightMode?firstCar:chosenCar(), records, recordsOf
+readTimes()
+let bench,carry,movie
+let repainting=false,paintTarget=null,fromGrid=false,previewIndex=0
+if(own)document.body.classList.add('bogota')
+document.body.classList.toggle('phone',phone)
+const pads=phone?new TouchPads($('touch'),controls):null
+// On an iPhone the button explains how to play without the browser's bars.
+$('full').hidden=phone&&!document.fullscreenEnabled&&!needsHomeScreen
+// The view behind the car costs less than the cabin and shows more road.
+const firstView=phone?2:0
+let initializing, titleReady=false, takePhoto=false, photo=null
+let tape=null,replay=null,results=''
+let finishPhoto=null,reference=null
+const ui=$('ui')
+const startGuide=new StageGuide($('startGuide'))
+let screen='', selected=0, stageIndex=0, mode=phone?2:0, full=false, times=[], previous='home',returnTo='home'
+// Offer a road that this player has not finished yet, in any car.
+if(own)stageIndex=Math.max(0,stages.findIndex(t=>!cars.some(c=>get(timesKey(c))[recordKey(t)])))
+let raceState='count', menuBeforePause=0
+let view, vehicle, countdown, stepBank=0, lastFrame=0, lastSplit=0, cueEnd=0
+let toastTimer
+function toast(message,ms=1250){
+  $('toast').textContent=message
+  $('toast').classList.add('show')
+  clearTimeout(toastTimer)
+  toastTimer=setTimeout(()=>$('toast').classList.remove('show'),ms)
+}
+function updateButtons(){
+  audio.set(settings.muted,settings.volume,settings)
+  duoAudio?.set(settings.muted,settings.volume,settings)
+  music.set(settings.musicVolume)
+  const sound=settings.muted||!settings.volume
+  $('sound').innerHTML=icon(sound?'off':'on')
+  $('sound').setAttribute('aria-label',sound?'Enable sound':'Mute sound')
+  $('nextSong').disabled=sound||!settings.musicVolume
+  $('full').innerHTML=icon(document.fullscreenElement?'exit':'full')
+  $('full').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Fullscreen')
+  $('pause').innerHTML=icon('pause')
+}
+updateButtons()
+document.addEventListener('fullscreenchange',updateButtons)
+function select(i,blip=false){
+  const list=ui.querySelectorAll('[data-option]')
+  if(!list.length)return
+  const idx=(i+list.length)%list.length
+  if(blip&&idx!==selected)audio.ui('select')
+  const moved=idx!==selected
+  selected=idx
+  list.forEach((b,j)=>b.classList.toggle('selected',j===idx))
+  if(screen==='stages'){
+    previewIndex=idx
+    if(!full)stageIndex=idx
+    menus.previewStage(ui,idx,full,records)
+  }
+  if(screen==='board'&&moved&&boardStage!==idx){boardStage=idx;loadBoard()}
+}
+function panelSwitch(){
+  const lid=view.panels.active,button=$('panelSwitch')
+  button.hidden=!lid
+  if(lid){
+    const panel=car.pickup&&lid.name==='Hatch'?'tailgate':car.rearEngine?'engine cover':lid.name.toLowerCase()
+    button.querySelector('span').textContent=(lid.up?'Close ':'Open ')+panel
+  }
+}
+function page(kind,html='',which=0){
+  if(finishPhoto&&!['results','replay','photo','board'].includes(kind)){
+    finishPhoto.dispose()
+    finishPhoto=null
+  }
+  screen=kind
+  titleReady=false
+  const play=kind==='race'||kind==='count', film=kind==='film', both=kind==='duo'
+  const overlay=kind==='duoPause'||kind==='duoEnd'||kind==='pause'||kind==='results'||kind==='versus'||((kind==='settings'||kind==='graphics')&&previous==='pause')||
+      (kind==='controls'&&(returnTo==='pause'||returnTo==='settings'&&previous==='pause'))
+  document.body.dataset.screen=kind
+  document.body.classList.toggle('render',play||film||both||overlay||kind==='garage'||kind==='brands'||kind==='photo'||kind==='replay'||kind==='prize')
+  document.body.classList.toggle('shade',!film&&!['duo','race','count','garage','home','photo','replay','results','prize'].includes(kind))
+  $('hud').hidden=!play
+  // On the road only the song button stays, next to the pause button.
+  $('meta').hidden=film||both||kind==='loading'
+  $('meta').classList.toggle('driving',play)
+  ui.innerHTML=html
+  // The names slide on a phone held sideways.
+  if(kind==='garage')document.querySelector('.fullNames [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})
+  $('footer').innerHTML=kind==='photo'?photoFooter():kind==='replay'?replayFooter():menus.controlsFooter(kind,full,kind==='duels'?pick.car:car)
+  if(kind==='garage')panelSwitch()
+  if(!play&&!film){audio.stop();duoAudio?.stop();controls.clear();pads?.clear()}
+  // The first seconds on the road can still be too much for a phone.
+  if(kind==='count'||film){
+    loadingStep('road')
+    clearTimeout(settled)
+    settled=setTimeout(()=>loadingStep(null),6000)
+  }else if(!['loading','race'].includes(kind))loadingStep(null)
+  select(which)
+  if(kind==='results')paintFinishBoard()
+  if(kind==='loading')music.play(html.includes('loadingShot')?null:'menu')
+  else if(play||film||both||kind==='replay')music.play('race')
+  else if(kind==='pause'||kind==='photo'||overlay&&kind!=='results')music.play('race',.4)
+  else music.play('menu')
+}
+let graphicsLost=false,settled=0
+function failed(error,phase){
+  if(graphicsLost&&phase!=='lost')return
+  console.error(error)
+  movie=null
+  const issue=failureInfo(error,phase,location.protocol==='file:')
+  page('error',menus.errorScreen(issue,lightMode))
+  const report=$('diagnosis')
+  report.textContent=issue.code+(issue.detail?' · '+issue.detail:'')
+}
+function restartGame(light){
+  const href=restartTarget(location.href,light)
+  if(href===location.href)location.reload()
+  else location.replace(href)
+}
+async function prepare(at){
+  at('render')
+  if(!initializing)initializing=import('./render.js').then(({RallyRenderer})=>{
+    view=new RallyRenderer($('view'),lightMode)
+    view.garageSound=cue=>audio.latch(cue)
+    view.blur=settings.blur
+    view.hands=settings.hands!==false
+    view.onStrain=level=>{
+      settings.strain=level;store('settings',settings)
+      if(level===2)toast('Lower detail to keep up · Settings, Graphics')
+    }
+    fitView()
+  })
+  await initializing
+  at('car')
+  await view.setCar(car)
+}
+async function home(which=0){
+  endDuel();endSplit();returnLocked()
+  vehicle=tape=replay=null;times=[];full=false;mode=firstView;results=''
+  page('home',menus.home(car,lightMode),which)
+  let phase
+  try{
+    await prepare(key=>phase=key)
+    if(screen!=='home')return
+    phase='title'
+    await view.cover()
+    if(screen!=='home')return
+    view.drawCover(0)
+    titleReady=true
+    checkDuelNews()
+    document.body.classList.add('render')
+  }catch(e){
+    if(screen==='home')failed(e,phase)
+  }
+}
+function startMenu(isRally=false,preview=isRally?0:stageIndex){
+  endDuel();endSplit();returnLocked()
+  vehicle=tape=null;carry=null;results=''
+  full=isRally;times=[]
+  if(full)stageIndex=0
+  page('stages',menus.stagesScreen(full,records,car),preview)
+}
+const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+async function load(garage=false){
+  if(garage)backFromEvent()
+  else toTheStart()
+  const track=garage?null:stages[stageIndex]
+  page('loading',menus.loadingScreen(track,stageIndex,hidden||car))
+  if(track){music.prepare('race');loadingStep('render')}
+  await tick();await tick()
+  let phase
+  try{
+    await prepare(key=>{phase=key;if(track)loadingStep(key)})
+    if(screen!=='loading')return
+    phase=garage?'garage':'stage'
+    if(garage){
+      await view.prepareStudio()
+      if(screen!=='loading')return
+      view.showroom()
+      if(own)openBrands()
+      else page('garage',menus.garageScreen(car,fleet(),0,unlocks))
+    }else{
+      if(own)await view.setRival(live?.rival?getCar(car,live.rival.paint):null)
+      await view.race(track,undefined,loadingStep)
+      if(screen!=='loading')return
+      if(live){
+        // The first picture takes longest. Draw it before saying ready.
+        vehicle=new Vehicle(track,car.dynamics,view.climate,view.world.course,car.livery)
+        view.draw(vehicle,mode,0,settings.shake,null,0,null,{rival:{s:15,offset:0,yaw:0,speed:0,steer:0,brake:0,roll:0,pitch:0,heave:0}})
+        page('wait',waitScreen(live.rival.name))
+        live.setLoaded()
+      }else resetStage(!duel)
+    }
+  } catch(e){
+    failed(e,phase)
+  }
+}
+function resetStage(showFilm=false){
+  vehicle=new Vehicle(stages[stageIndex],car.dynamics,view.climate,view.world.course,car.livery)
+  enterLeg(vehicle,carry)
+  tape=new RallyTape()
+  view.spray.clear()
+  view.world.paths?.clear()
+  view.chaseHeading=null;view.frame=0
+  lastSplit=0;stepBank=0;countdown=3;cueEnd=0
+  $('hud').classList.remove('quiet')
+  const best=records[recordKey(vehicle.track)]
+  reference=best?unpackLine(get(lineKey(car,vehicle.track)),vehicle.track,best):null
+  if(duel)reference=duel.rival.path
+  if(live)reference=live
+  const against=duel?.rival.name||live?.rival.name
+  showHUD(vehicle,stageIndex,best,against&&'vs '+against+(duel?' · '+menus.time(duel.rival.ms/1000):''))
+  if(carry&&serviceTime(vehicle.condition))feedback('Damage carried over   ·   Esc to service',4.5)
+  controls.clear()
+  if(showFilm&&settings.films==='both')return cinema('start')
+  startCountdown()
+}
+function startCountdown(){
+  startGuide.start(controls,settings)
+  pads?.root.classList.toggle('manualGears',settings.transmission==='manual')
+  page('count')
+  view.spray.clear();view.world.paths?.clear()
+  view.frame=0;view.chaseHeading=null
+  view.draw(vehicle,mode,0,settings.shake)
+  lastFrame=performance.now()
+  if(live)$('cue').textContent=''
+  else countCue(3)
+  if(document.hidden)pause()
+}
+function cinema(kind,score){
+  movie=new RaceFilm(kind,vehicle,tape)
+  page('film',menus.filmScreen(kind,vehicle,stageIndex,car,score))
+  movie.render(view,audio,ui,0)
+  lastFrame=performance.now()
+  if(document.hidden)pause()
+}
+function endFilm(){
+  if(!movie||screen!=='film')return
+  const start=movie.start
+  movie=null
+  lastFrame=performance.now()
+  if(start)startCountdown()
+  else showResults()
+}
+function countCue(n){
+  $('cue').className=n===0?'green':''
+  $('cue').textContent=n||'GO'
+  audio.ui(n?'count':'green')
+}
+function pauseMenu(){return live?livePause(vehicle.track,raceState==='race'):menus.pauseScreen(vehicle.track,tape.available>=1,vehicle,raceState==='race')}
+function pause(){
+  if(screen==='film'){endFilm();if(screen==='count')pause();return}
+  if(screen==='replay'){replay.desk?.pause();replay.pause();return}
+  if(!['race','count'].includes(screen))return
+  raceState=screen
+  page('pause',pauseMenu())
+}
+function openReplay(){
+  if(live)return
+  if(screen==='race')pause()
+  if(!['pause','results'].includes(screen)||!view)return
+  if(tape.available<1){toast('Drive for a second to start a replay');return}
+  tape.mark(vehicle)
+  replay=new ReplaySession(tape,view,audio,settings,toast,screen,selected)
+  showReplay()
+}
+function showReplay(){
+  page('replay',replayScreen(replay,stageIndex,car))
+  replay.bind(ui)
+  replay.draw(0)
+  lastFrame=performance.now()
+}
+function closeReplay(){
+  const {origin,selected}=replay
+  replay.close()
+  replay=null
+  if(origin==='results')finishPhoto.restore()
+  else view.draw(vehicle,mode,0,settings.shake)
+  page(origin,origin==='pause'?pauseMenu():results,selected)
+}
+function openPhoto(){
+  if(live)return
+  if(screen==='race'||screen==='count')pause()
+  if(!['pause','replay'].includes(screen)||!view)return
+  if(replay){
+    replay.pause()
+    replay.draw(0)
+    document.body.classList.remove('noFrame')
+  }
+  const subject=replay?.vehicle??vehicle
+  photo=new PhotoSession(view,subject,toast)
+  if(replay?.previousShot)photo.camera.fromTripod(replay.previousShot,view.cam,view.ext.root)
+  page('photo',photoScreen(photo.camera,subject,stageIndex,car))
+  photo.bind(ui)
+}
+function closePhoto(){
+  photo.close()
+  photo=null
+  if(replay)return showReplay()
+  view.draw(vehicle,mode,0,settings.shake)
+  page('pause',pauseMenu())
+}
+function resume(){
+  if(vehicle?.retired)return
+  controls.clear();lastFrame=performance.now();audio.unlock()
+  page(raceState)
+}
+function recover(){
+  if(screen==='pause')resume()
+  if(screen!=='race')return
+  vehicle.recover(Math.max(0,vehicle.s))
+  view.spray.clear()
+  vehicle.penalty+=5;view.chaseHeading=null;view.frame=0
+  tape.mark(vehicle)
+  feedback('Road recovery   +5 s')
+}
+function finish(){
+  const v=vehicle,t=v.track
+  times.push(v.time)
+  const score=classify(v,records,full,times,stages.length)
+  if((score.best||score.rallyBest)&&!store(timesKey(car),records))toast('Times saved for this session only')
+  if(score.best)store(lineKey(car,t),packLine(tape))
+  results=menus.resultsScreen(v,full,score,stageIndex,tape.topSpeed)
+  if(own)publish(t,car,v.time)
+  if(live){
+    live.finish(v.time)
+    audio.ui('watch')
+    return showVersus()
+  }
+  if(own&&!full)settleDuel()
+  if(own&&score.complete&&surprise.win())prizeDue=true
+  if(settings.films!=='off'&&tape.available>.2)return cinema('finish',score)
+  showResults()
+}
+// The car won in the full rally, before the times.
+async function showPrize(){
+  prizeDue=false
+  page('prize',menus.prizeScreen(surprise.prize))
+  audio.ui('watch')
+  let show
+  try{
+    const {PrizeShow}=await import('./prizeShow.js')
+    if(screen!=='prize')return
+    show=prizeShow=new PrizeShow(view,getCar(surprise.prize))
+    await show.load()
+  }catch(error){
+    // The words are enough if the car can't be drawn.
+    console.error(error)
+    show?.close()
+    if(prizeShow===show)prizeShow=null
+  }
+}
+function closePrize(){
+  prizeShow?.close()
+  prizeShow=null
+  if(vehicle)showResults()
+  else home()
+}
+function showResults(){
+  if(prizeDue)return showPrize()
+  finishPhoto=new FinishPhoto(view,vehicle,tape,toast)
+  page('results',results)
+  finishPhoto.draw()
+  audio.ui('watch')
+}
+// Show where the run lands. Drivers with a nickname publish on their own.
+async function publish(stage,entry,seconds){
+  const state=finishState={stage,car:entry,kind:'wait'}
+  const show=next=>{
+    if(finishState!==state)return
+    Object.assign(state,next)
+    paintFinishBoard()
+  }
+  try{
+    if(!board.pilot.id){
+      const rows=await board.times(stage),ms=Math.round(seconds*1000)
+      if(board.pending().some(run=>run.stage===stage&&run.car.id===entry.id))
+        show({kind:'join',place:rows.length<300?rows.filter(row=>row.ms<=ms).length+1:0})
+      return
+    }
+    show({kind:'sending'})
+    let answer=await board.sync(stage,entry)
+    if(!answer){
+      const car=await board.place(stage,entry)
+      answer={all:car&&{...car,place:car.overall},car}
+    }
+    show(answer.all?{kind:'placed',answer,model:entry.name}:{kind:'none'})
+  }catch(error){
+    // A copy without the service stays quiet.
+    show(error.code==='offline'&&!board.pilot.id?{kind:'none'}:{kind:'problem',note:refusalText(error),mark:refusalMark(error)})
+  }
+}
+function paintFinishBoard(){
+  const panel=$('finishBoard')
+  if(!panel)return
+  // Repainting must not take away a half-written nickname.
+  if(finishState?.kind==='join'&&panel.querySelector('form'))return
+  // A challenge comes first. Joining the board can wait for another run.
+  const state=duel&&finishState?.kind==='join'?null:finishState
+  if(duelCard?.kind==='offer'&&panel.querySelector('#duelName'))duels.rename($('duelName').value)
+  if(duelCard?.kind==='offer')duelCard.name=duels.who().name
+  if(newlyOpen())prizeRun=finishState
+  panel.innerHTML=(prizeRun&&prizeRun===finishState?menus.unlockedNote(unlocks.prizes):'')+duelPanel(duelCard)+finishBoard(state,board)
+  panel.hidden=!panel.innerHTML
+}
+// ---- Challenges between friends ----
+function borrowCar(base){
+  ownCar??=car
+  car=getCar(base)
+  readTimes()
+}
+// Leave whatever challenge is on, and give the driver their own car back.
+function endDuel(){
+  backFromEvent()
+  if(live){live.leave();live=null;view?.setRival()}
+  duel=duelCard=null
+  duelNote='';duelBusy=false
+  if(ownCar){
+    car=getCar(cars.find(c=>c.id===ownCar.id))
+    readTimes()
+    ownCar=null
+  }
+  if(own&&/[?&](reto|vivo)=/.test(location.search)){
+    const url=new URL(location.href)
+    url.searchParams.delete('reto');url.searchParams.delete('vivo')
+    history.replaceState(null,'',url)
+  }
+}
+async function checkDuelNews(){
+  const badge=$('duelNews')
+  if(!badge||!board.get('duelsSeen').at)return
+  try{
+    const n=duels.news(await duels.mine())
+    if(badge.isConnected&&n){badge.textContent=n;badge.hidden=false}
+  }catch{}
+}
+function readName(){
+  const input=$('duelName')
+  if(input)duels.rename(input.value)
+  if(duels.who().name.length>=2)return true
+  duelNote='Write your name first.'
+  input?.focus()
+  return false
+}
+function paintDuels(which=selected){
+  const {car:entry,stage}=pick,list=ui.querySelector('.duelList')
+  if($('duelName'))duels.rename($('duelName').value)
+  page('duels',duelsScreen({car:entry,stage:stages[stage],name:duels.who().name,saved:duels.saved(entry,stages[stage])?.ms/1000,note:duelNote,busy:duelBusy,split:!phone&&!lightMode}),which)
+  if(list)ui.querySelector('.duelList').replaceWith(list)
+}
+async function openDuels(){
+  endDuel()
+  pick.car=car;pick.stage=stageIndex
+  ui.innerHTML=''
+  paintDuels(0)
+  const {at=0}=board.get('duelsSeen')
+  let html
+  try{
+    const list=await duels.mine()
+    html=duelList(list,duels,at)
+    duels.see(list)
+  }catch(error){html=`<p class="boardNote">${duelTrouble(error)}</p>`}
+  if(screen==='duels')ui.querySelector('.duelList').innerHTML=html
+}
+function turnPick(what,step){
+  const list=fleet()
+  if(what==='car')pick.car=getCar(list[(list.findIndex(c=>c.id===pick.car.id)+step+list.length)%list.length])
+  else pick.stage=(pick.stage+step+stages.length)%stages.length
+  duelNote=''
+  paintDuels(what==='car'?0:1)
+}
+// Run something that needs the service, with the note under the form.
+async function duelWork(paint,work){
+  if(duelBusy)return
+  duelNote='';duelBusy=true
+  paint()
+  try{await work()}
+  catch(error){
+    if(!error.code)console.error(error)
+    duelNote=duelTrouble(error)
+  }finally{
+    duelBusy=false
+    if(duelNote)paint()
+  }
+}
+const during=(kind,paint)=>()=>{if(screen===kind)paint()}
+function sendDuel(){
+  if(!readName())return paintDuels()
+  const stage=stages[pick.stage],entry=pick.car
+  return duelWork(during('duels',paintDuels),async()=>{
+    const made=await duels.create(entry,stage,duels.saved(entry,stage))
+    if(screen==='duels')showDuel(made)
+  })
+}
+function driveDuel(){
+  if($('duelName'))duels.rename($('duelName').value)
+  const base=cars.find(c=>c.id===pick.car.id)
+  // A new driver may keep this car. A challenge sent from the finish needs it.
+  if(base.id!==car.id)borrowCar(base)
+  duel=null;full=false;times=[];carry=null
+  stageIndex=pick.stage
+  load()
+}
+function showDuel(found,keep){
+  const index=stages.indexOf(duels.stageOf(found.stage)),base=board.carOf(found.car)
+  if(index<0||!base)return page('duel',messageScreen('Challenge','This challenge is from another version of the game. Reload the page.'))
+  if(base.id!==car.id)borrowCar(base)
+  stageIndex=index
+  vehicle=tape=null
+  found.index=index
+  duel={found,rival:null,pick:found.runs.find(run=>keep&&run.at===keep.at&&run.ms===keep.ms&&!run.mine)||firstRival(found)}
+  duelCard=null
+  paintDuel(0)
+}
+function paintDuel(which=selected){
+  if($('duelName'))duels.rename($('duelName').value)
+  const {found,pick:rival}=duel
+  page('duel',duelScreen({duel:found,stage:stages[stageIndex],car,rival,name:duels.who().name,link:duels.link('reto',found.id),note:duelNote,busy:duelBusy}),which)
+}
+async function openDuel(id){
+  if(!['duels','results','home'].includes(screen))return
+  endDuel()
+  page('duel',openingScreen())
+  try{
+    const found=await duels.open(id)
+    if(screen==='duel')showDuel(found)
+  }catch(error){
+    if(screen==='duel')page('duel',messageScreen('Challenge',duelTrouble(error)))
+  }
+}
+function raceDuel(){
+  if(!readName())return paintDuel()
+  return duelWork(during('duel',paintDuel),async()=>{
+    const ghost=await duels.ghost(duel.found,duel.pick)
+    if(screen!=='duel')return
+    duel.rival=ghost
+    full=false;times=[];carry=null
+    load()
+  })
+}
+// The finish of a single stage: answer the challenge, or offer to send one.
+function settleDuel(){
+  const run=duels.driven(vehicle,tape)
+  duelCard=null
+  if(duel){
+    duelCard={kind:'answer',id:duel.found.id,rival:duel.rival,run,ms:Math.round(vehicle.time*1000),busy:true}
+    answerDuel()
+  }else if(run&&board.online!==false)duelCard={kind:'offer',run,stage:vehicle.track,car,name:duels.who().name}
+}
+async function answerDuel(){
+  const card=duelCard,{found}=duel
+  Object.assign(card,{busy:true,note:''})
+  try{
+    if(!card.run)throw Object.assign(Error('No line'),{status:422})
+    const after=await duels.answer(found,card.run)
+    if(duel?.found===found)duel.found=Object.assign(after,{index:found.index})
+  }catch(error){card.note=duelTrouble(error)}
+  card.busy=false
+  if(duelCard===card)paintFinishBoard()
+}
+async function offerDuel(){
+  const card=duelCard
+  if(card?.kind!=='offer'||card.busy)return
+  if(!readName()){card.note=duelNote;return paintFinishBoard()}
+  Object.assign(card,{busy:true,note:''})
+  paintFinishBoard()
+  try{
+    const made=await duels.create(card.car,card.stage,card.run)
+    Object.assign(card,{kind:'made',id:made.id,link:duels.link('reto',made.id),name:duels.who().name,ms:card.run.ms})
+  }catch(error){card.note=duelTrouble(error)}
+  card.busy=false
+  if(duelCard===card)paintFinishBoard()
+}
+async function copyLink(){
+  const field=ui.querySelector('.shareLink')
+  try{await navigator.clipboard.writeText(field.value);toast('Link copied')}
+  catch{field.focus();field.select();toast(document.execCommand('copy')?'Link copied':'Copy the link by hand')}
+}
+function shareLink(text){
+  navigator.share({text,url:ui.querySelector('.shareLink').value}).catch(()=>{})
+}
+
+function createRoom(){
+  if(!readName())return paintDuels()
+  return duelWork(during('duels',paintDuels),async()=>{
+    const room=await duels.openRoom(surprise.raced(pick.car),stages[pick.stage])
+    if(screen==='duels')enterRoom(room)
+  })
+}
+async function openRoomLink(id){
+  endDuel()
+  page('duel',openingScreen())
+  try{
+    const room=await duels.look(id)
+    if(screen!=='duel')return
+    if(room.side)return enterRoom(room)
+    duel={room}
+    paintInvite()
+  }catch(error){
+    if(screen==='duel')page('duel',messageScreen('Live race',duelTrouble(error)))
+  }
+}
+function paintInvite(){
+  if($('duelName'))duels.rename($('duelName').value)
+  const {room}=duel,stage=duels.stageOf(room.stage),entry=board.carOf(room.car)
+  page('duel',inviteScreen({room,stage,car:getCar(entry),index:stages.indexOf(stage),name:duels.who().name,note:duelNote,busy:duelBusy}))
+}
+function joinRoom(){
+  if(!readName())return paintInvite()
+  const {room}=duel
+  return duelWork(during('duel',paintInvite),async()=>{
+    const seat=await duels.join(room.id,getCar(board.carOf(room.car)).livery.id)
+    if(screen==='duel')enterRoom(seat)
+  })
+}
+function enterRoom(room){
+  const base=board.carOf(room.car),stage=duels.stageOf(room.stage)
+  if(base.id!==car.id)borrowCar(base)
+  duel=null
+  stageIndex=stages.indexOf(stage)
+  full=false;times=[];carry=null;vehicle=tape=null
+  const race=live=new LiveRace(new RoomLink({board,room}),{name:room[room.side].name,paint:car.livery.id,track:stage,car})
+  race.onChange=()=>{
+    if(live!==race)return
+    if(screen==='lobby')paintLobby()
+    else if(screen==='versus')showVersus(selected)
+    else if(screen==='wait'&&race.phase==='lobby')paintLobby()
+    else if(screen==='wait'&&(race.left||race.trouble==='lost'))paintLobby()
+    else if(screen==='race'&&race.rivalResult&&!race.told){
+      race.told=true
+      feedback(race.rivalResult.ms?'Your friend finished   ·   '+menus.time(race.rivalResult.ms/1000):'Your friend is out of the race',4)
+    }
+  }
+  race.onLoad=()=>{if(live===race)load()}
+  race.onGo=()=>{
+    if(live!==race)return
+    race.told=false
+    carry=null
+    resetStage()
+  }
+  if(room.side==='host'){
+    const url=new URL(location.href)
+    url.search='?vivo='+room.id
+    history.replaceState(null,'',url)
+  }
+  paintLobby()
+  race.start()
+}
+function paintLobby(){
+  const {link}=live
+  page('lobby',lobbyScreen({live,stage:live.track,car,index:stageIndex,link:duels.link('vivo',link.id),name:live.name}),0)
+}
+function showVersus(which=0){
+  page('versus',liveEnd(live,live.name),which)
+}
+// Keep a live race going whatever is on screen.
+function runLive(){
+  const {phase}=live
+  if(!live.racing)return
+  live.drive(vehicle,tape,screen==='race'?()=>controls.read():null,settings)
+  if(phase==='count'&&live.phase==='race'){
+    if(screen==='count'){countCue(0);page('race');cueEnd=.68}
+    else raceState='race'
+  }
+  if(live.phase!=='race'||screen==='race')return
+  if(vehicle.finished)finish()
+  else if(vehicle.retired)retireLive()
+}
+function retireLive(){
+  live.retire()
+  showVersus()
+}
+
+// ---- Split screen ----
+const sameStage=()=>stages[twoUp.stage]
+function openSplit(){
+  endDuel()
+  controls.poll()
+  const saved=get('split'),listed=id=>cars.find(c=>c.id===id)
+  const first=getCar(listed(saved.cars?.[0])||pick.car||car),second=getCar(listed(saved.cars?.[1])||first)
+  twoUp={stage:pick.stage,stacked:!!saved.stacked,cars:[inLivery(first,saved.paints?.[0]??first.livery.id),inLivery(second,saved.paints?.[1]??second.livery.id)],seats:null}
+  tellApart(1)
+  controls.share(()=>false)
+  controls.poll()
+  twoUp.seats=keepSeats(saved.seats,controls.pads||[])
+  paintSplit(8)
+}
+// Two equal cars would be hard to tell apart.
+function tellApart(which){
+  const [a,b]=twoUp.cars
+  if(a.id===b.id&&a.livery.id===b.livery.id)twoUp.cars[which]=stepLivery(twoUp.cars[which],1)
+}
+function paintSplit(which=selected){
+  twoUp.pads=(controls.pads||[]).map(pad=>pad.index).join()
+  page('split',splitScreen({stage:sameStage(),stacked:twoUp.stacked,cars:twoUp.cars,seats:twoUp.seats}),which)
+}
+function keepSplit(){
+  const {cars:chosen,seats,stacked}=twoUp
+  store('split',{cars:chosen.map(c=>c.id),paints:chosen.map(c=>c.livery.id),seats,stacked})
+}
+// A gamepad shows up in the browser when someone presses a button on it.
+function watchPads(){
+  const now=(controls.pads||[]).map(pad=>pad.index).join()
+  if(now===twoUp.pads)return
+  const more=now.length>twoUp.pads.length
+  twoUp.seats=more?firstSeats(controls.pads):keepSeats(twoUp.seats,controls.pads||[])
+  paintSplit()
+}
+function turnSplit(what,step){
+  const i=+what.at(-1)
+  if(what==='stage')twoUp.stage=pick.stage=(twoUp.stage+step+stages.length)%stages.length
+  else if(what==='layout')twoUp.stacked=!twoUp.stacked
+  else if(what.startsWith('car')){
+    const list=fleet()
+    twoUp.cars[i]=getCar(list[(list.findIndex(c=>c.id===twoUp.cars[i].id)+step+list.length)%list.length])
+    tellApart(i)
+  }else if(what.startsWith('paint')){
+    twoUp.cars[i]=stepLivery(twoUp.cars[i],step)
+    const [a,b]=twoUp.cars
+    if(a.id===b.id&&a.livery.id===b.livery.id)twoUp.cars[i]=stepLivery(twoUp.cars[i],step)
+  }else{
+    const choices=seatChoices(controls.pads||[]),at=choices.indexOf(twoUp.seats[i])
+    twoUp.seats=takeSeat(twoUp.seats,i,choices[(at+step+choices.length)%choices.length],controls.pads||[])
+  }
+  keepSplit()
+  paintSplit([...ui.querySelectorAll('[data-option]')].findIndex(row=>row.dataset.pick===what))
+}
+async function loadSplit(){
+  if(screen!=='split')return
+  keepSplit()
+  const {seats,stacked}=twoUp,track=sameStage(),entries=twoUp.cars.map(car=>surprise.raced(car))
+  page('loading',menus.loadingScreen(track,twoUp.stage,twoUp.cars[0]))
+  music.prepare('race')
+  await tick();await tick()
+  let phase='car'
+  try{
+    vehicle=tape=null
+    await view.setRival()
+    await view.setCar(entries[0])
+    view.custom=settings.detail;view.strain=settings.strain
+    await view.setSplit(entries[1],stacked)
+    phase='stage'
+    await view.race(track)
+    if(screen!=='loading')return
+    if(!duoAudio){
+      duoAudio=new Sound()
+      duoAudio.unlock()
+      updateButtons()
+    }
+    const lean=stacked?0:.5
+    audio.lean=-lean;duoAudio.lean=lean
+    const race=new SplitRace({track,climate:view.climate,course:view.world.course,
+      entries:entries.map((car,i)=>({car,seat:new Seat(seats[i],controls)}))})
+    duo={race,hud:new SplitHud($('halves'),race,stacked),rumble:seats.map(()=>new WheelFeedback())}
+    document.body.classList.add('split')
+    controls.share(duoPad)
+    startDuo()
+  }catch(e){failed(e,phase)}
+}
+function startDuo(){
+  if(!duo)return
+  duo.race.reset()
+  view.split.reset()
+  controls.clear()
+  page('duo')
+  duo.hud.cue(3);audio.ui('count')
+  duo.cueEnd=0
+  drawDuo(0)
+  duo.hud.draw()
+  lastFrame=performance.now()
+  if(document.hidden)pauseDuo()
+}
+function endSplit(){
+  if(!twoUp&&!duo)return
+  duo=null;twoUp=null
+  $('halves').innerHTML=''
+  document.body.classList.remove('split')
+  controls.share()
+  audio.lean=0
+  audio.stop();duoAudio?.stop()
+  if(view?.split){view.setSplit();fitView()}
+}
+function pauseDuo(){
+  if(screen==='duo')page('duoPause',splitPause(duo.race.track,duo.race.racing))
+}
+function resumeDuo(){
+  if(!duo)return
+  controls.clear();lastFrame=performance.now();audio.unlock()
+  page('duo')
+}
+function duoAct(act,lane){
+  if(act==='pause')pauseDuo()
+  else if(act==='view')lane.mode=lane.mode===2?1:2
+  else if(act==='recover')duo.race.recover(lane)
+}
+function duoPad(index,button){
+  if(screen!=='duo')return false
+  for(const lane of duo.race.lanes)duoAct(lane.seat.press(button,index),lane)
+  return true
+}
+// Returns whether the key belongs to one of the drivers.
+function duoKey(code){
+  if(code==='Escape'||code==='KeyP'){pauseDuo();return true}
+  let used=false
+  for(const lane of duo.race.lanes){
+    const act=lane.seat.press(code)
+    if(act){duoAct(act,lane);used=true}
+  }
+  return used||!['KeyF','KeyM','KeyN','KeyI'].includes(code)
+}
+function drawDuo(dt,realTime=0){
+  const {lanes}=duo.race
+  for(const lane of lanes){
+    lane.shot=lane.seat.behind&&!lane.result?lookBack(lane.mode):null
+    if(lane.back){lane.back=false;view.split.reset(lanes.indexOf(lane))}
+  }
+  view.split.draw(lanes,dt,settings.shake,realTime)
+}
+function runDuo(dt){
+  const {race,hud,rumble}=duo
+  if(race.racing){
+    race.advance(dt,settings)
+    if(duo.cueEnd&&race.lanes[0].vehicle.elapsed+race.lanes[1].vehicle.elapsed>duo.cueEnd){hud.cue('');duo.cueEnd=0}
+  }else{
+    const n=race.count(dt)
+    if(n!==null){
+      hud.cue(n||'GO',!n);audio.ui(n?'count':'green')
+      if(!n)duo.cueEnd=1.36
+    }
+  }
+  race.lanes.forEach((lane,i)=>{
+    const sound=i?duoAudio:audio
+    if(lane.result)sound.stop()
+    else{
+      sound.update(lane.vehicle,lane.car.sound,lane.mode)
+      if(race.racing)rumble[i].input(lane.seat.pad,lane.vehicle,settings.vibration,performance.now())
+    }
+  })
+  drawDuo(dt,dt)
+  hud.draw()
+  if(!race.over)duo.finishAt=0
+  else if(!(duo.finishAt||=performance.now()+1600)||performance.now()>duo.finishAt){
+    audio.ui('watch')
+    page('duoEnd',splitEnd(race))
+  }
+}
+
+function openBoard(){
+  boardOrigin={screen,selected,full}
+  if(screen==='results'){boardStage=stages.indexOf(vehicle.track);boardCar=null}
+  else if(screen==='stages')boardStage=stageIndex
+  pilotEdit=null
+  page('board',boardScreen(stages,boardStage,boardCar),boardStage)
+  loadBoard()
+}
+async function loadBoard(){
+  const turn=++boardTurn,stage=stages[boardStage]
+  const rows=html=>{
+    if(turn!==boardTurn||screen!=='board')return false
+    ui.querySelector('.boardRows').innerHTML=html
+    return true
+  }
+  boardOwn=null
+  rows('<p class="boardNote">Loading times…</p>')
+  try{
+    // Runs finished without a connection go up first.
+    if(board.pilot.id&&board.pending().length)await board.sync().catch(()=>{})
+    const each=boardCar==='each'
+    const [list,mine]=await Promise.all([board.times(stage,boardCar),board.place(stage,each?null:boardCar)])
+    if(!rows(each?carRows(list,board):boardRows(list,board)))return
+    boardOwn=mine
+    ui.querySelector('.mine')?.scrollIntoView({block:'nearest'})
+  }catch{
+    if(!rows(localRows(board.local(stage,boardCar==='each'?null:boardCar),board)))return
+  }
+  paintPilot()
+}
+function paintPilot(){
+  if(newlyOpen())toast('Fast cars unlocked!')
+  const panel=ui.querySelector('.boardMine')
+  if(panel)panel.innerHTML=board.online?boardMine(board,boardOwn,pilotEdit||{}):''
+}
+// A step along general, by car and each car, or the name of one of them.
+function turnBoardCar(to){
+  const choices=[null,'each',...fleet()]
+  boardCar=to==='all'?null:to==='each'?to:cars.find(c=>c.id===to)??
+    choices[(choices.indexOf(boardCar)+Number(to)+choices.length)%choices.length]
+  ui.querySelector('.boardCar').innerHTML=boardTabs(boardCar)
+  loadBoard()
+}
+function closeBoard(){
+  const {screen:from,selected}=boardOrigin
+  boardTurn++
+  if(from==='results'&&finishPhoto){
+    page('results',results,selected)
+    finishPhoto.draw()
+  }else if(from==='stages')startMenu(boardOrigin.full,boardStage)
+  else home(menus.homeIndex('board'))
+}
+document.addEventListener('submit',async e=>{
+  const form=e.target.closest('.pilotForm')
+  if(!form)return
+  e.preventDefault()
+  const button=form.querySelector('[type=submit]'),note=form.querySelector('.formNote')
+  if(button.disabled)return
+  button.disabled=true
+  const {name,x}=Object.fromEntries(new FormData(form)),state=finishState
+  try{
+    if(screen==='results'){
+      const answer=await board.signUp(name,x,state.stage,state.car)
+      Object.assign(state,answer?.all?{kind:'placed',answer,model:state.car.name}:{kind:'none'})
+      paintFinishBoard()
+    }else{
+      await board.signUp(name,x)
+      pilotEdit=null
+      if(screen==='board')loadBoard()
+    }
+  }catch(error){
+    note.textContent=refusalText(error)
+    note.classList.add('wrong')
+  }finally{button.disabled=false}
+})
+// Browsers only allow sound after a key or a click.
+// Safari counts the end of a touch, not its start.
+for(const type of ['pointerdown','touchend','keydown'])
+  window.addEventListener(type,()=>{audio.unlock();music.level()},{once:true})
+function details(){
+  if(screen!=='results'||!full)return
+  const active=ui.querySelector('.resultsPage').classList.toggle('showSectors')
+  $('footer').querySelector('[data-act="details"] span').textContent=active?'Rally times':'Stage sectors'
+}
+function adjust(name,dir){
+  const rows=menus.rowsOf(screen),values=rows.find(row=>row[0]===name)[2]
+  if(!values)return action(name)
+  const now=sessionSettings()
+  const next=values[(values.indexOf(now[name])+dir+values.length)%values.length]
+  const part=name in detailChoices
+  if(part||name==='quality'){
+    detailOverride=null
+    // Custom picks up from the preset it replaces.
+    if(part||next==='custom'&&!settings.detail){
+      settings.detail=Object.fromEntries(Object.keys(detailChoices).map(key=>[key,now[key]]))
+    }
+    if(part)settings.detail[name]=next
+    settings.quality=part?'custom':next
+    settings.strain=0
+    if(view){
+      fitView()
+      if(vehicle&&previous==='pause')view.draw(vehicle,mode,0,settings.shake)
+    }
+  }else settings[name]=next
+  if(name==='fps')$('fps').hidden=settings.fps!=='on'
+  if(name==='blur'&&view)view.blur=settings.blur
+  if(name==='volume')settings.muted=false
+  if(name==='language')setLanguage(settings.language)
+  if(name==='steering')steerBy(next)
+  updateButtons();store('settings',settings)
+  const idx=rows.findIndex(row=>row[0]===name)
+  const scrolled=ui.firstElementChild?.scrollTop
+  ui.innerHTML=menus.settingsScreen(sessionSettings(),screen);select(idx)
+  ui.firstElementChild.scrollTop=scrolled
+}
+// Call it straight from a tap: an iPhone only shares its tilt then.
+async function steerBy(kind){
+  settings.steering=kind;store('settings',settings)
+  const trouble=await pads.steer(kind)
+  if(!trouble)return
+  settings.steering='thumb';store('settings',settings)
+  if(screen==='settings')ui.querySelector('[data-setting=steering] b').textContent='thumb'
+  toast(trouble==='denied'?'No permission to use the tilt. Close the browser completely and open the game again.':
+    'This phone does not share its tilt. The joystick stays on.',5200)
+}
+function askSteering(){
+  const panel=$('steerChoice')
+  panel.innerHTML=steeringChoice(settings.steering)
+  panel.hidden=false
+  panel.addEventListener('click',e=>{
+    const kind=e.target.closest('[data-steer]')?.dataset.steer
+    if(!kind)return
+    panel.hidden=true
+    audio.ui('confirm')
+    steerBy(kind)
+  })
+}
+function back(){
+  if(screen==='error'){restartGame(false);return}
+  if(screen==='board'){closeBoard();return}
+  if(screen==='duel'){if(duel&&duelOrigin==='duels')openDuels();else home();return}
+  if(screen==='lobby'||screen==='wait'){home(menus.homeIndex('duels'));return}
+  if(screen==='prize'){closePrize();return}
+  if(screen==='versus'||screen==='duoEnd')return
+  if(screen==='split'){endSplit();openDuels();return}
+  if(screen==='duoPause'){resumeDuo();return}
+  if(screen==='photo'){closePhoto();return}
+  if(screen==='replay'){closeReplay();return}
+  if(screen==='pause'){if(!vehicle?.retired)resume();return}
+  if(screen==='graphics'){
+    page('settings',menus.settingsScreen(sessionSettings()),menus.settingsRows.findIndex(row=>row[0]==='graphics'))
+  }else if(screen==='settings'){
+    if(previous==='pause')page('pause',pauseMenu(),menuBeforePause)
+    else home(menus.homeIndex('settings'))
+  }else if(screen==='controls'){
+    if(returnTo==='pause')page('pause',pauseMenu())
+    else if(returnTo==='settings')page('settings',menus.settingsScreen(sessionSettings()))
+    else if(returnTo==='stages')startMenu(full,previewIndex)
+    else home()
+  }else if(screen==='garage'||screen==='brands')fromGrid?startMenu(full,previewIndex):home(menus.homeIndex('garage'))
+  else if(screen==='stages')home(+full)
+  else if(screen==='duels')home(menus.homeIndex('duels'))
+  else if(screen!=='loading')home()
+}
+function rememberPaint(next){
+  car=next
+  settings.liveries={...settings.liveries,[car.id]:car.livery.id}
+  store('settings',settings)
+  if($('paintReadout'))$('paintReadout').innerHTML=menus.paintReadout(car)
+}
+// Android turns the page sideways once it is fullscreen.
+function goWide(){
+  if(phone&&document.fullscreenEnabled&&!document.fullscreenElement)
+    document.documentElement.requestFullscreen().then(()=>globalThis.screen.orientation?.lock?.('landscape')).catch(()=>{})
+}
+// The garage's first screen: the makers, with the last car seen of each one
+// kept for when the driver comes back to it.
+const lastOfBrand={}
+function openBrands(){
+  view.setAngle(0)
+  page('brands',menus.brandScreen(car,fleet()),menus.brandIndex(car,fleet()))
+  ui.querySelector('.brands .selected')?.scrollIntoView({block:'nearest'})
+}
+function brandCar(name){
+  const list=fleet().filter(c=>brandOf(c)===name)
+  return list.find(c=>c.id===car.id)||list.find(c=>c.id===lastOfBrand[name])||list.find(c=>!unlocks.locked(c))||list[0]
+}
+// Up and down move between the rows on screen, however many columns fit.
+function stepBrand(code){
+  const list=[...ui.querySelectorAll('.brands button')],across=code==='ArrowLeft'||code==='ArrowRight'
+  const columns=list.filter(b=>b.offsetTop===list[0].offsetTop).length
+  const step=(code==='ArrowDown'||code==='ArrowRight'?1:-1)*(across?1:columns)
+  document.activeElement?.blur()
+  if(!across&&!list[selected+step])return
+  select(selected+step,true)
+  list[selected].scrollIntoView({block:'nearest'})
+}
+async function showCar(base){
+  if(!base)return
+  const change=base.id!==car.id
+  if(!change&&screen==='garage')return
+  repainting=true
+  document.body.classList.add('fetching')
+  try{
+    if(change){
+      const next=getCar(base)
+      await view.setCar(next)
+      view.showroom(true)
+      car=next
+      if(!unlocks.locked(car)){settings.carId=car.id;store('settings',settings)}
+      readTimes()
+    }
+    if(own)lastOfBrand[brandOf(car)]=car.id
+    page('garage',menus.garageScreen(car,fleet(),view.fixed,unlocks)+(change?sloganBanner(car):''))
+  }catch(error){
+    console.error(error)
+    await view.setCar(car)
+    view.showroom(true)
+    toast('Could not load this car')
+  }finally{repainting=false;document.body.classList.remove('fetching')}
+}
+async function action(act){
+  if(!act||screen==='loading')return
+  const [type,arg]=act.split(':')
+  if(type==='light'||type==='reload'){restartGame(type==='light');return}
+  if(repainting){
+    // Queue relative steps against the requested colour. Slow texture
+    // uploads need only build the final choice in a burst of key presses.
+    if(paintTarget&&type==='cycle')paintTarget=stepLivery(paintTarget,Number(arg))
+    if(paintTarget&&type==='paint')paintTarget=inLivery(paintTarget,arg)
+    return
+  }
+  audio.unlock()
+  if(!['sound','song','panel','stage'].includes(type)&&!(type==='angle'&&['6','8'].includes(arg))){
+    audio.ui(type==='back'?'release':type==='paint'||type==='cycle'?'detent':'confirm')
+  }
+  switch(type){
+    case 'skip':endFilm();break
+    case 'trial':startMenu(false);break
+    case 'rally':startMenu(true);break
+    case 'select':startMenu(full);break
+    case 'stage':select(Number(arg),true);break
+    case 'start':
+      goWide()
+      if(full)stageIndex=0;times=[];load();break
+    case 'next':carry=legReport(vehicle);stageIndex++;load();break
+    case 'again':carry=null;duelCard=null;if(full)stageIndex=0;times=[];load();break
+    case 'chooseCar':
+    case 'garage':fromGrid=screen==='stages';load(true);break
+    case 'brands':if(own&&screen==='garage')openBrands();break
+    case 'brand':if(screen==='brands')await showCar(brandCar(arg));break
+    case 'angle':{
+      if(screen!=='garage')break
+      if(view.fixed===6&&+arg!==6)audio.stop()
+      view.setAngle(+arg)
+      panelSwitch()
+      break
+    }
+    case 'panel':
+      if(screen==='garage'){
+        view.panels.toggle()
+        panelSwitch()
+      }
+      break
+    case 'cycle':
+    case 'paint':{
+      if(screen==='duels'){
+        const base=pick.car,next=stepLivery(base,Number(arg))
+        settings.liveries={...settings.liveries,[base.id]:next.livery.id}
+        store('settings',settings)
+        pick.car=next
+        if(base.id===car.id)car=next
+        paintDuels()
+        break
+      }
+      if(screen!=='garage'&&screen!=='stages')break
+      const next=type==='cycle'?stepLivery(car,Number(arg)):inLivery(car,arg)
+      if(next===car)break
+      if(screen==='stages'){
+        // prepare() loads only the final choice when entering a 3D view.
+        rememberPaint(next)
+        menus.previewLivery(ui,car)
+        break
+      }
+      repainting=true
+      paintTarget=next
+      try{
+        let applied
+        do {
+          applied=paintTarget
+          await view.setCar(applied)
+          view.showroom(true)
+        }while(applied!==paintTarget)
+        rememberPaint(applied)
+        ui.querySelectorAll('.liveries button').forEach(button=>{
+          button.setAttribute('aria-pressed',String(button.dataset.act==='paint:'+car.livery.id))
+        })
+        $('entryNumber').textContent='#'+car.number
+        $('specName').textContent=car.livery.family?car.era+' · '+car.livery.name:car.engineCode||car.livery.name
+      }catch(error){
+        console.error(error)
+        await view.setCar(car)
+        view.showroom(true)
+        toast('Could not load this livery')
+      }finally{repainting=false;paintTarget=null}
+      break
+    }
+    case 'model':
+    case 'car':{
+      if(screen!=='garage')break
+      const list=fleet(),base=type==='model'?list.find(c=>c.id===arg):
+        list[(list.findIndex(c=>c.id===car.id)+Number(arg)+list.length)%list.length]
+      await showCar(base)
+      break
+    }
+    case 'pause':pause();break
+    case 'replay':openReplay();break
+    case 'tape':replay?.key(arg);break
+    case 'details':details();break
+    case 'finishPhoto':finishPhoto?.camera.capture();break
+    case 'photo':openPhoto();break
+    case 'expose':photo?.camera.capture();break
+    case 'clean':photo?.clean();break
+    case 'dial':{
+      const [id,step]=arg.split(',')
+      photo?.change(id,Number(step))
+      break
+    }
+    case 'retake':photo?.reset();break
+    case 'back':back();break
+    case 'prize':if(screen==='prize')closePrize();break
+    case 'home':home();break
+    case 'resume':resume();break
+    case 'restart':if(!live)resetStage();break
+    case 'recover':recover();break
+    case 'service':{
+      if(screen!=='pause')break
+      const seconds=service(vehicle)
+      if(!seconds)break
+      if(raceState==='race')tape.mark(vehicle)
+      view.spray.clear();view.chaseHeading=null;view.frame=0
+      feedback('Roadside service   +'+seconds+' s',2.4)
+      resume()
+      break
+    }
+    case 'settings':
+      previous=screen;menuBeforePause=selected;page('settings',menus.settingsScreen(sessionSettings()));break
+    case 'graphics':page('graphics',menus.settingsScreen(sessionSettings(),'graphics'));break
+    case 'controls':returnTo=screen==='graphics'?'settings':screen;page('controls',menus.controlsScreen());break
+    case 'duels':duelOrigin='duels';openDuels();break
+    case 'duelPick':{const [what,step]=arg.split(',');if(screen==='duels')turnPick(what,Number(step));break}
+    case 'duelSend':sendDuel();break
+    case 'duelDrive':goWide();driveDuel();break
+    case 'duelLive':createRoom();break
+    case 'duelOpen':duelOrigin='duels';openDuel(arg);break
+    case 'duelRival':duel.pick=duel.found.runs[Number(arg)];paintDuel();break
+    case 'duelRace':goWide();raceDuel();break
+    case 'duelJoin':joinRoom();break
+    case 'duelOffer':offerDuel();break
+    case 'duelRetry':if(duelCard?.kind==='answer'&&!duelCard.busy){const sending=answerDuel();paintFinishBoard();await sending}break
+    case 'duelCopy':copyLink();break
+    case 'duelShare':shareLink(ui.querySelector('[data-act=duelShare]').dataset.text);break
+    case 'duelReady':goWide();if(live?.rival)live.setReady(!live.ready);break
+    case 'duelAgain':live?.setAgain();break
+    case 'duelLeave':home(menus.homeIndex('duels'));break
+    case 'split':openSplit();break
+    case 'splitPick':{const [what,step]=arg.split(',');if(screen==='split')turnSplit(what,Number(step));break}
+    case 'splitStart':loadSplit();break
+    case 'splitResume':resumeDuo();break
+    case 'splitAgain':startDuo();break
+    case 'splitEnd':duo.race.end();page('duoEnd',splitEnd(duo.race));break
+    case 'splitSetup':endSplit();openSplit();break
+    case 'board':if(own&&['home','stages','results'].includes(screen))openBoard();break
+    case 'boardStage':select(Number(arg));break
+    case 'boardCar':if(screen==='board')turnBoardCar(arg);break
+    case 'pilotEdit':pilotEdit=pilotEdit?.editing?null:{editing:true};paintPilot();break
+    case 'pilotForget':{
+      if(!pilotEdit?.sure){pilotEdit={sure:true};paintPilot();break}
+      pilotEdit=null
+      try{await board.forget();toast('Your times are gone from the board')}
+      catch(error){toast(refusalText(error))}
+      if(screen==='board')loadBoard()
+      break
+    }
+    case 'credits':page('credits',menus.creditsScreen());break
+    case 'tip':page('tip',tipScreen(current()));break
+    case 'language':
+      settings.language=settings.language==='en'?'es':'en'
+      store('settings',settings)
+      setLanguage(settings.language)
+      ui.innerHTML=menus.home(car,lightMode)
+      $('footer').innerHTML=menus.controlsFooter('home',full,car)
+      select(selected)
+      break
+    case 'dec':case 'inc':adjust(arg,type==='inc'?1:-1);break
+    case 'song':music.next();break
+    case 'sound':
+      if(!settings.volume){settings.volume=mix.volume;settings.muted=false}
+      else settings.muted=!settings.muted
+      updateButtons();store('settings',settings)
+      if(screen==='settings'||screen==='graphics')ui.innerHTML=menus.settingsScreen(sessionSettings(),screen),select(selected)
+      toast(settings.muted?'Sound off':'Sound on');audio.ui('detent');break
+    case 'fullscreen':
+      if(needsHomeScreen){showHomeScreenPanel($('homeScreen'));break}
+      try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+      catch{toast('Use your browser’s fullscreen shortcut')}
+      break
+  }
+}
+function key(code){
+  if(code==='Blur'){pause();pauseDuo();return}
+  if(replay?.desk)return replay.desk.key(code)
+  if((screen==='garage'||screen==='stages')&&car.liveries?.length>1&&
+     (code==='KeyL'||code==='KeyQ'||code==='KeyE'||code==='KeyC')){
+    return action(code==='KeyQ'?'cycle:-1':'cycle:1')
+  }
+  if(repainting)return
+  if(screen==='duo'&&duoKey(code))return
+  if(code==='KeyF')return action('fullscreen')
+  if(code==='KeyI'){
+    settings.fps=settings.fps==='on'?'off':'on'
+    $('fps').hidden=settings.fps!=='on'
+    store('settings',settings)
+    if(screen==='graphics')ui.innerHTML=menus.settingsScreen(sessionSettings(),screen),select(selected)
+    return
+  }
+  if(code==='KeyM')return action('sound')
+  if(code==='KeyN'&&own&&tracks.length)return action('song')
+  if(screen==='film'){
+    if(['Escape','Enter','Space','Backspace'].includes(code))endFilm()
+    else if(code==='KeyK')takePhoto=true
+    else if(code==='KeyP')pause()
+    return
+  }
+  if(screen==='photo'){
+    if(['Escape','KeyO','Backspace'].includes(code))return closePhoto()
+    if(code==='KeyP'){closePhoto();if(!replay)resume();return}
+    return photo.key(code)
+  }
+  if(code==='KeyO')return openPhoto()
+  if(screen==='replay'){
+    if(['Escape','KeyT','Backspace'].includes(code))return closeReplay()
+    if(code==='KeyP'&&replay.origin==='pause'){closeReplay();return resume()}
+    if(code==='Enter'&&document.activeElement?.tagName==='BUTTON')return document.activeElement.click()
+    return replay.key(code,controls.keys.has('ShiftLeft')||controls.keys.has('ShiftRight'))
+  }
+  if(code==='KeyT')return openReplay()
+  if(screen==='results'&&code==='KeyS')return details()
+  if(screen==='results'&&code==='KeyK')return finishPhoto.camera.capture()
+  if(code==='KeyK'&&(['race','count','garage'].includes(screen)||titleReady)){
+    if(titleReady)view.title.photo=true
+    takePhoto=true
+    return
+  }
+  if(screen==='loading')return
+  if(screen==='race'||screen==='count'){
+    const change=selectView(code,mode)
+    if(change!==null){
+      mode=change
+      feedback(views[mode],.8)
+    }
+    if(code==='KeyG'){
+      settings.hands=view.hands=!view.hands
+      store('settings',settings)
+      feedback('Cockpit hands · '+(view.hands?'On':'Off'),1.1)
+    }
+    if(code==='KeyV')feedback('Wipers · '+vehicle.wiper.cycle(),1.1)
+    if(code==='KeyL'){
+      vehicle.lights=!vehicle.lights
+      feedback('Lamps · '+(vehicle.lights?'On':'Off'),1.1)
+    }
+    if(code==='KeyH')$('hud').classList.toggle('quiet')
+    if(code==='KeyB'&&!duel&&!live){
+      const modes=menus.settingsRows.find(row=>row[0]==='comparison')[2]
+      settings.comparison=modes[(modes.indexOf(settings.comparison)+1)%modes.length]
+      store('settings',settings)
+      const text=settings.comparison==='off'?'Off':!reference?'Record a new best first':
+        settings.comparison==='ghost'?'Ghost':'Time gap'
+      feedback('Best run · '+text,1.6)
+    }
+    if(code==='Escape'||code==='KeyP')pause()
+    if(code==='KeyR'&&!live)resetStage()
+    if(code==='Backspace')recover()
+    return
+  }
+  if(screen==='pause'&&vehicle?.retired){
+    if(code==='KeyR')return resetStage()
+    if(code==='KeyT')return openReplay()
+    if(code==='KeyO')return openPhoto()
+  }
+  if(code==='Escape'||code==='Backspace'||(code==='KeyP'&&screen==='pause'))return back()
+  if(screen==='garage'&&code==='KeyB')return action('brands')
+  if(screen==='brands'&&code.startsWith('Arrow'))return stepBrand(code)
+  if(screen==='garage'&&code==='KeyH'&&view.panels.active)return action('panel')
+  if(screen==='garage'&&code.startsWith('Arrow')){
+    if(cars.length>1&&(code==='ArrowUp'||code==='ArrowDown'))return action(code==='ArrowUp'?'car:-1':'car:1')
+    if(view.fixed>=6){
+      const step=view.fixed===7?.41:.105
+      const limit=view.fixed===7?1.55:.35
+      view.pan=Math.min(limit,Math.max(-limit,view.pan+(code==='ArrowRight'?step:-step)))
+      return
+    }
+    if(view.fixed)view.setAngle(0)
+    view.orbit+=(code==='ArrowRight'?.2:code==='ArrowLeft'?-.2:0)
+    view.lastInteraction=performance.now()/1000
+  }
+  if(code==='Enter'||code==='Space'){
+    const active=document.activeElement
+    if(active?.matches('.socials a:focus-visible,.tipPage a:focus-visible')){active.click();return}
+    if(active?.tagName==='BUTTON' && active.matches(':focus-visible')&&!active.matches('.specialStage')){
+      active.click();return
+    }
+    if(screen==='tip')ui.querySelector('.tipPage a').click()
+    else if(screen==='stages')action('start')
+    else if(screen==='settings'||screen==='graphics')adjust(menus.rowsOf(screen)[selected][0],1)
+    else if(screen==='controls'||screen==='garage'||screen==='credits')back()
+    else if(screen==='board')return
+    else action(ui.querySelector('[data-option].selected')?.dataset.act)
+  }
+  if(code.startsWith('Arrow')){
+    if(screen==='credits'){
+      const direction=code==='ArrowDown'||code==='ArrowRight'?1:-1
+      ui.querySelector('.sources').scrollBy({top:direction*72})
+      return
+    }
+    document.activeElement?.blur()
+    const delta=code==='ArrowDown'||code==='ArrowRight'?1:-1
+    if(screen==='board'&&(code==='ArrowLeft'||code==='ArrowRight'))turnBoardCar(delta)
+    else if(screen==='duels'&&(code==='ArrowLeft'||code==='ArrowRight')){
+      const what=ui.querySelectorAll('[data-option]')[selected]?.dataset.pick
+      if(what)turnPick(what,delta)
+    }
+    else if(screen==='split'&&(code==='ArrowLeft'||code==='ArrowRight')){
+      const what=ui.querySelectorAll('[data-option]')[selected]?.dataset.pick
+      if(what)turnSplit(what,delta)
+    }
+    else if((screen==='settings'||screen==='graphics')&&(code==='ArrowLeft'||code==='ArrowRight'))adjust(menus.rowsOf(screen)[selected][0],delta)
+    else select(selected+delta,true)
+  }
+}
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-act]')
+  if(btn){
+    if(e.detail||!btn.closest('.paintDial,#panelSwitch'))btn.blur()
+    action(btn.dataset.act)
+  }
+})
+function hover(e){
+  const b=e.target.closest('[data-option]')
+  if(!b||(screen==='stages'||screen==='board')&&e.type!=='focusin')return
+  select([...ui.querySelectorAll('[data-option]')].indexOf(b),true)
+}
+ui.addEventListener('pointermove',hover);ui.addEventListener('focusin',hover)
+window.addEventListener('blur',()=>{pause();pauseDuo()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();pauseDuo()}})
+window.addEventListener('resize',()=>{
+  if(screen==='error'||replay?.desk?.working)return
+  if(photo)return photo.resize()
+  if(view){
+    fitView()
+    if(screen==='prize')return
+    if(movie){movie.render(view,audio,ui,0);return}
+    if(replay){replay.dirty=true;replay.draw(0);return}
+    if(screen==='results'){finishPhoto.compose();finishPhoto.draw();return}
+    if(duo&&['duo','duoPause','duoEnd'].includes(screen))return drawDuo(0)
+    if(vehicle&&document.body.classList.contains('render'))view.draw(vehicle,mode,0,settings.shake)
+  }
+})
+$('view').addEventListener('webglcontextlost',e=>{
+  e.preventDefault();audio.stop()
+  replay?.desk?.close()
+  if(photo){photo.close();photo=null}
+  replay=tape=null
+  document.body.classList.remove('noFrame')
+  graphicsLost=true
+  failed({phase:'lost'},'lost')
+})
+$('fps').hidden=settings.fps!=='on'
+let sampleStart=0,frames=0
+function frame(now){
+  try{renderFrame(now)}catch(error){failed(error,'frame')}
+  requestAnimationFrame(frame)
+}
+function renderFrame(now){
+  if(!$('fps').hidden){
+    if(now-sampleStart>900){
+      const moving=screen==='race'||screen==='count'
+      const buffer=moving&&view?.preset==='auto'&&view.optics?.sceneBuffer
+      const detail=buffer?' · Auto '+buffer.width+'×'+buffer.height:''
+      $('fps').textContent=Math.round(1000*frames/(now-sampleStart))+' fps'+detail
+      sampleStart=now;frames=0
+    }
+    frames++
+  }
+  const dt=Math.max(0,Math.min(.2,(now-lastFrame)/1000))
+  lastFrame=now;controls.poll()
+  if(live)runLive()
+  if(titleReady)view.drawCover(dt)
+  else if(screen==='duo')runDuo(dt)
+  else if(screen==='split')watchPads()
+  else if(screen==='photo')photo.draw(controls,dt)
+  else if(screen==='replay')replay.draw(dt)
+  else if(screen==='film'){
+    if(movie.render(view,audio,ui,dt))endFilm()
+  }
+  else if(screen==='prize')prizeShow?.draw(dt)
+  else if(screen==='results')finishPhoto.draw()
+  else if(screen==='versus'){if($('rivalShare'))$('rivalShare').textContent=Math.round(live.rivalShare*100)+'%'}
+  else if(screen==='garage'||screen==='brands'){
+    if(view.fixed===6||view.fixed===7){
+      if(bench?.car.id!==car.id)bench=new Workshop(car)
+      const input=controls.read()
+      if(view.fixed===6){input.gas=controls.keys.has('ArrowUp')?0:input.gas;input.turn=input.brake=0}
+      else{input.turn=controls.keys.has('ArrowLeft')||controls.keys.has('ArrowRight')?0:input.turn;input.gas=0}
+      const state=bench.update(input,dt)
+      if(view.fixed===6){
+        audio.update(bench.v,car.sound,'engine')
+        $('benchRpm').textContent=String(Math.round(state.rpm/10)*10)
+        $('tachBar').style.transform='scaleX('+Math.min(1,state.rpm/car.dynamics.redline)+')'
+      }
+      view.drawGarage(dt,state)
+    }else{
+      bench=null
+      view.drawGarage(dt)
+    }
+  }
+  else if(screen==='race'||screen==='count'){
+    if(screen==='count'){
+      const old=Math.ceil(countdown)
+      vehicle.stage(controls.read().gas,Math.min(dt,countdown))
+      // A live race starts on the shared clock. runLive() says go.
+      countdown=live?Math.max(1e-6,-live.clock):Math.max(0,countdown-dt)
+      const count=Math.ceil(countdown)
+      if(old!==count&&count<=3)countCue(count)
+      if(!countdown){page('race');cueEnd=.68}
+    }else{
+      const lost=!!vehicle.excursion,missed=!!vehicle.field?.missed,failed=vehicle.condition.failure
+      stepBank=live?0:stepBank+dt
+      while(stepBank>=stepSize){
+        tape.advance(vehicle,controls.read(),settings)
+        stepBank-=stepSize
+      }
+      if(vehicle.field?.missed&&!missed)feedback('Missed the finish   ·   Cross between the posts or use Backspace   +5 s',6.6)
+      if(vehicle.excursion&&!lost)feedback('Off the road   ·   Backspace to recover   +5 s',6.6)
+      if(vehicle.excursion&&vehicle.condition.failure&&!failed)feedback(vehicle.condition.failure,6.6)
+      if(!vehicle.excursion&&lost){
+        view.spray.clear();view.chaseHeading=null;view.frame=0
+        feedback('Road recovery   +5 s')
+      }
+      if(cueEnd&&vehicle.elapsed>cueEnd){$('cue').textContent='';cueEnd=0}
+      if(vehicle.splits.length>lastSplit){
+        const split=vehicle.splits[lastSplit],pb=duel||live?null:records[recordKey(vehicle.track)]?.splits[lastSplit]
+        feedback('Split '+(lastSplit+1)+'   '+menus.time(split)+(pb?'   '+(split<pb?'−':'+')+Math.abs(split-pb).toFixed(2):''),2.6)
+        lastSplit++
+      }
+    }
+    startGuide.update(vehicle,controls,settings)
+    if(screen==='race')controls.feedback.input(controls.pad,vehicle,settings.vibration,performance.now())
+    audio.update(vehicle,car.sound,vehicle.excursion&&!own?2:insideMode(mode))
+    const showLine=(settings.comparison==='ghost'||duel)&&screen==='race'&&!takePhoto&&!$('hud').classList.contains('quiet')
+    const glance=controls.lookingBack?lookBack(mode):null
+    view.draw(vehicle,glance?2:mode,dt,settings.shake,glance,dt,showLine&&!live?reference?.pose(vehicle.time):null,{duel:!!duel,rival:live?.rivalPose()})
+    drawHUD(vehicle,settings.comparison!=='off'||duel||live?reference:null)
+    if(vehicle.retired&&live)retireLive()
+    else if(vehicle.retired)pause()
+    else if(vehicle.finished)finish()
+  }
+  if(takePhoto){
+    takePhoto=false
+    const label=screen==='home'?'Cover':screen==='garage'||screen==='brands'?'Garage':
+      vehicle?vehicle.track.name+' '+Math.round(vehicle.s)+'m':''
+    if(label)saveFrame($('view'),label,ok=>toast(ok?'Photo captured':'Capture unavailable'))
+  }
+}
+if(stopped){
+  const note=$('stopped'),{maxTouchPoints,userAgent}=navigator
+  note.innerHTML=`<strong>The browser closed the page</strong>
+    <p>It ran out of memory while loading the stage. The next try uses lighter graphics.</p>
+    <code></code><button type="button">Got it</button>`
+  // What to send along with a report. Nothing leaves the phone by itself.
+  note.querySelector('code').textContent=`${stopped} · ${/(?:OS|Version|Chrome)[ /][\d_.]+/.exec(userAgent)?.[0]||maxTouchPoints} · ${innerWidth}x${innerHeight}@${devicePixelRatio}`
+  note.hidden=false
+  note.querySelector('button').onclick=()=>{note.hidden=true}
+}
+if(phone)askSteering()
+// Going home clears a challenge from the address, so read it first.
+const asked=new URLSearchParams(location.search)
+home();requestAnimationFrame(frame)
+// While developing, ?premio shows the prize without driving the rally.
+if(import.meta.env.DEV&&asked.has('premio'))prepare(()=>{}).then(showPrize)
+if(own){
+  if(asked.get('reto'))openDuel(asked.get('reto'))
+  else if(asked.get('vivo'))openRoomLink(asked.get('vivo'))
+  window.addEventListener('pagehide',()=>live?.leave())
+}

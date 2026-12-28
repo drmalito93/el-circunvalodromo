@@ -1,0 +1,4 @@
+# Vite includes a content hash in every filename under assets/.
+# Let browsers revalidate maps, audio and other files with stable names.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
