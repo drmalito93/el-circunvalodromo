@@ -91,11 +91,13 @@ export function controlsFooter(kind,full,car){
   if(kind==='duel')return `<aside>${back}${nav}</aside>`
   if(kind==='lobby')return `<aside><button class="hint" data-act="duelLeave"><kbd>Esc</kbd> Leave the race</button>${nav}</aside>`
   if(kind==='split')return `<aside>${back}${nav}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>`
-  if(kind==='versus'||kind==='duoEnd')return `<aside>${nav}</aside>`
+  const tip=own?tipButton(current()):''
+  if(kind==='versus')return `<aside>${nav}</aside>`
+  if(kind==='duoEnd')return `<aside>${nav}</aside>${tip}`
   if(kind==='board')return `<aside>${back}<span class="hint"><kbd>↑</kbd><kbd>↓</kbd> Stage</span><span class="hint"><kbd>←</kbd><kbd>→</kbd> Car</span></aside>`
   if(kind==='settings'||kind==='graphics')return `<aside>${back}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>${help}`
   if(kind==='controls'||kind==='credits'||kind==='tip'||kind==='error')return back
-  if(kind==='results')return `<aside>${nav}</aside><aside>
+  if(kind==='results')return `<aside>${nav}</aside>${tip}<aside>
     ${full?'<button class="hint" data-act="details"><kbd>S</kbd> <span>Stage sectors</span></button>':''}
     <button class="hint" data-act="finishPhoto"><kbd>K</kbd> Save photo</button></aside>`
   if(kind==='duoPause')return `<aside>${nav}</aside>`

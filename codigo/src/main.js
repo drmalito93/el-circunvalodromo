@@ -210,7 +210,7 @@ function panelSwitch(){
   }
 }
 function page(kind,html='',which=0){
-  if(finishPhoto&&!['results','replay','photo','board'].includes(kind)){
+  if(finishPhoto&&!['results','replay','photo','board','tip'].includes(kind)){
     finishPhoto.dispose()
     finishPhoto=null
   }
@@ -1040,6 +1040,19 @@ function closeBoard(){
   }else if(from==='stages')startMenu(boardOrigin.full,boardStage)
   else home(menus.homeIndex('board'))
 }
+// The coffee is offered in the menu and after a race. Either way the driver
+// returns to the same place.
+let tipOrigin=null
+function closeTip(){
+  const {screen:from,selected}=tipOrigin
+  if(from==='results'&&finishPhoto){
+    page('results',results,selected)
+    finishPhoto.draw()
+  }else if(from==='duoEnd'&&duo){
+    page('duoEnd',splitEnd(duo.race),selected)
+    drawDuo(0)
+  }else home(selected)
+}
 document.addEventListener('submit',async e=>{
   const form=e.target.closest('.pilotForm')
   if(!form)return
@@ -1128,6 +1141,7 @@ function askSteering(){
 function back(){
   if(screen==='error'){restartGame(false);return}
   if(screen==='board'){closeBoard();return}
+  if(screen==='tip'){closeTip();return}
   if(screen==='duel'){if(duel&&duelOrigin==='duels')openDuels();else home();return}
   if(screen==='lobby'||screen==='wait'){home(menus.homeIndex('duels'));return}
   if(screen==='prize'){closePrize();return}
@@ -1373,7 +1387,7 @@ async function action(act){
       break
     }
     case 'credits':page('credits',menus.creditsScreen());break
-    case 'tip':page('tip',tipScreen(current()));break
+    case 'tip':tipOrigin={screen,selected};page('tip',tipScreen(current()));break
     case 'language':
       settings.language=settings.language==='en'?'es':'en'
       store('settings',settings)

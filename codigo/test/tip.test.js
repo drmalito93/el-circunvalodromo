@@ -1,5 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {own} from '../src/variant.js'
+import {cars} from '../src/cars/index.js'
+import {controlsFooter} from '../src/menus.js'
 import {patreon,tipButton,modButton,tipScreen} from '../src/circunvalar/tip.js'
 
 test('the tip button waits for a Patreon address',()=>{
@@ -16,4 +19,8 @@ test('the mod button goes to Patreon and does not promise a download',()=>{
   assert.equal(modButton('es',''),'')
   assert.match(modButton('es','https://www.patreon.com/x'),/href="https:\/\/www\.patreon\.com\/x"[^]*Mod para Assetto Corsa[^]*Pronto/)
   assert.match(modButton('en','https://www.patreon.com/x'),/Assetto Corsa mod[^]*Coming soon/)
+})
+test('the coffee is also offered after a race',{skip:!own},()=>{
+  for(const kind of ['results','duoEnd'])assert.match(controlsFooter(kind,false,cars[0]),/data-act="tip"/,kind)
+  for(const kind of ['pause','stages'])assert.doesNotMatch(controlsFooter(kind,false,cars[0]),/data-act="tip"/,kind)
 })
