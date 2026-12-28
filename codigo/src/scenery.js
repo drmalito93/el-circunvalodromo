@@ -47,7 +47,7 @@ export class Course{
   near(x,z){return this.cells.get(cell(x,z))}
 }
 
-const contact={}
+export const contact={}
 function post(x,f,r,a,b){
   // Rounded edges on the car, especially between the grille and wings.
   const roll=.109
@@ -69,7 +69,7 @@ function post(x,f,r,a,b){
 }
 // SAT on four horizontal axes. Resolve a face against the overlapping
 // segment, so striking a wide wall squarely cannot spin the car in place.
-function slab(x,f,o,a,b,c,s){
+export function slab(x,f,o,a,b,c,s){
   let depth=Infinity,nx=0,nf=0,flush=false
   for(let i=0;i<4;i++){
     const u=i===0?1:i===1?0:i===2?c:-s
@@ -96,7 +96,7 @@ function slab(x,f,o,a,b,c,s){
   return true
 }
 
-function displace(v,p,dx,dz){
+export function displace(v,p,dx,dz){
   if(v.field){
     v.field.x+=dx;v.field.z+=dz
   }

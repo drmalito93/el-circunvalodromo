@@ -21,6 +21,7 @@ export function forkVehicle(v){
   copy.carrier=v.carrier?{...v.carrier,body:v.carrier.body?copyBox(v.carrier.body):null}:null
   copy.field=v.field?{...v.field}:null
   copy.excursion=copyExcursion(v.excursion)
+  if(v.traffic)copy.traffic=v.traffic.fork()
   copy.drive={...v.drive}
   copy.ride={...v.ride}
   copy.wiper=snapshot(v.wiper)

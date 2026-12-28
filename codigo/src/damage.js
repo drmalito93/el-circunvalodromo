@@ -224,6 +224,16 @@ export function serviceTime(c){
   return estimate(c).reduce((sum,job)=>sum+job[1],0)
 }
 
+// Free Roam has no clock to charge for repairs. Everything is mended, dents too.
+export function mend(v,s=v.s){
+  for(const t of v.tyres){
+    t.pressure=t.nominal
+    t.pressureRatio=1
+    t.wear=0
+  }
+  v.condition=freshCondition()
+  v.recover(Math.max(0,Math.min(v.track.length-30,s)))
+}
 export function service(v){
   const c=v.condition,seconds=serviceTime(c)
   if(!seconds)return 0

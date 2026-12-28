@@ -3,7 +3,7 @@ import {detailFor,detailChoices} from './detail.js'
 import {failureInfo,restartTarget} from './boot.js'
 import {RaceFilm} from './raceFilm.js'
 import './raceFilm.css'
-import {legReport,enterLeg,service,serviceTime} from './damage.js'
+import {legReport,enterLeg,service,serviceTime,mend} from './damage.js'
 import './service.css'
 import {Workshop} from './workshop.js'
 import './style.css'
@@ -32,7 +32,7 @@ import {Sound} from './audio.js'
 import * as menus from './menus.js'
 import {tipScreen} from './circunvalar/tip.js'
 import {icon} from './icons.js'
-import {setLanguage,current} from './i18n.js'
+import {setLanguage,current,say} from './i18n.js'
 import {showHUD,drawHUD,feedback} from './hud.js'
 import {own} from './variant.js'
 import {phone,stopped,loadingStep} from './phone.js'
@@ -59,6 +59,12 @@ import {Seat,SplitRace,firstSeats,keepSeats,seatChoices,takeSeat} from './split.
 import {splitScreen,splitPause,splitEnd,SplitHud} from './splitMenu.js'
 import {WheelFeedback} from './feedback.js'
 import './split.css'
+import {Traffic,wayBack} from './traffic.js'
+import {HesiScore} from './hesi.js'
+import {chooseWeather} from './climate.js'
+import {roamScreen,roamPause,showRoamHud,drawRoamHud,hideRoamHud,call,score as points,modes,skies,levels} from './roamMenu.js'
+import {passing} from './trafficSound.js'
+import './roam.css'
 import './stageDeck.css'
 
 const $=id=>document.getElementById(id)
@@ -116,6 +122,8 @@ let duel=null,live=null,duelCard=null,duelBusy=false,duelNote='',duelOrigin='hom
 const pick={car:null,stage:0}
 // Two drivers on this screen: `twoUp` holds what they chose, `duo` the race.
 let twoUp=null,duo=null,duoAudio=null
+// Free Roam and NO VECI: what the driver chose, and the drive itself.
+let roamPick=null,roam=null
 let boardStage=0,boardCar=null,boardOrigin=null,boardTurn=0,boardOwn=null,pilotEdit=null,finishState=null
 const getCar=(base,paint=settings.liveries?.[base.id])=>inLivery(base,paint)
 // The garage shows locked cars, but never leaves with one.
@@ -314,6 +322,7 @@ async function load(garage=false){
   let phase
   try{
     await prepare(key=>{phase=key;if(track)loadingStep(key)})
+    await view.setTraffic(!!roam)
     if(screen!=='loading')return
     phase=garage?'garage':'stage'
     if(garage){
@@ -332,7 +341,8 @@ async function load(garage=false){
         view.draw(vehicle,mode,0,settings.shake,null,0,null,{rival:{s:15,offset:0,yaw:0,speed:0,steer:0,brake:0,roll:0,pitch:0,heave:0}})
         page('wait',waitScreen(live.rival.name))
         live.setLoaded()
-      }else resetStage(!duel)
+      }else if(roam)setOffRoam()
+      else resetStage(!duel)
     }
   } catch(e){
     failed(e,phase)
@@ -390,7 +400,7 @@ function countCue(n){
   $('cue').textContent=n||'GO'
   audio.ui(n?'count':'green')
 }
-function pauseMenu(){return live?livePause(vehicle.track,raceState==='race'):menus.pauseScreen(vehicle.track,tape.available>=1,vehicle,raceState==='race')}
+function pauseMenu(){return roam?roamPause(roam,vehicle,tape.available>=1,raceState==='race'):live?livePause(vehicle.track,raceState==='race'):menus.pauseScreen(vehicle.track,tape.available>=1,vehicle,raceState==='race')}
 function pause(){
   if(screen==='film'){endFilm();if(screen==='count')pause();return}
   if(screen==='replay'){replay.desk?.pause();replay.pause();return}
@@ -449,6 +459,7 @@ function resume(){
   page(raceState)
 }
 function recover(){
+  if(roam)return mendRoam()
   if(screen==='pause')resume()
   if(screen!=='race')return
   vehicle.recover(Math.max(0,vehicle.s))
@@ -458,6 +469,7 @@ function recover(){
   feedback('Road recovery   +5 s')
 }
 function finish(){
+  if(roam)return turnRoam()
   const v=vehicle,t=v.track
   times.push(v.time)
   const score=classify(v,records,full,times,stages.length)
@@ -554,6 +566,7 @@ function borrowCar(base){
 }
 // Leave whatever challenge is on, and give the driver their own car back.
 function endDuel(){
+  endRoam()
   backFromEvent()
   if(live){live.leave();live=null;view?.setRival()}
   duel=duelCard=null
@@ -812,6 +825,116 @@ function runLive(){
 function retireLive(){
   live.retire()
   showVersus()
+}
+
+// ---- Free Roam and NO VECI ----
+function openRoam(){
+  endDuel();endSplit();returnLocked()
+  vehicle=tape=null;carry=null;full=false
+  const saved=get('roam')
+  roamPick={way:wayBack[saved.way]?saved.way:'norte-sur',mode:modes.includes(saved.mode)?saved.mode:'free',
+    sky:skies.includes(saved.sky)?saved.sky:'stage',level:levels.includes(saved.level)?saved.level:'normal'}
+  paintRoam(5)
+}
+const roamTrack=()=>stages.find(t=>t.id===roamPick.way)
+function paintRoam(which=selected){
+  page('roam',roamScreen({pick:roamPick,track:roamTrack(),car,best:get('hesi')}),which)
+}
+function turnRoamPick(what,step){
+  const next=(list,now)=>list[(list.indexOf(now)+step+list.length)%list.length]
+  if(what==='way')roamPick.way=wayBack[roamPick.way]
+  else if(what==='car'){
+    const open=fleet().filter(c=>!unlocks.locked(c)),at=open.findIndex(c=>c.id===car.id)
+    car=getCar(open[(at+step+open.length)%open.length])
+    settings.carId=car.id;store('settings',settings)
+    readTimes()
+  }else roamPick[what]=next({mode:modes,sky:skies,level:levels}[what],roamPick[what])
+  store('roam',roamPick)
+  paintRoam()
+}
+function startRoam(){
+  if(screen!=='roam')return
+  goWide()
+  roam={mode:roamPick.mode,hesi:new HesiScore(get('hesi').points||0),at:0}
+  // Turning around keeps the sky the drive began with.
+  chooseWeather(roamPick.sky,roamTrack())
+  stageIndex=stages.indexOf(roamTrack())
+  times=[];carry=null
+  load()
+}
+function setOffRoam(){
+  const track=stages[stageIndex]
+  vehicle=new Vehicle(track,car.dynamics,view.climate,view.world.course,car.livery)
+  vehicle.recover(roam.at)
+  vehicle.traffic=new Traffic(track,stages.find(t=>t.id===wayBack[track.id]),
+    {density:roamPick.level,limit:phone?.6:1,seed:Math.floor(Math.random()*2**32)})
+  vehicle.offset=vehicle.traffic.lane(0,roam.at,0)
+  vehicle.traffic.populate(vehicle)
+  roam.hesi.board(vehicle)
+  tape=new RallyTape()
+  view.spray.clear();view.world.paths?.clear()
+  view.chaseHeading=null;view.frame=0
+  reference=null;countdown=0;lastSplit=stepBank=cueEnd=0
+  $('hud').classList.remove('quiet')
+  $('cue').textContent=''
+  document.body.classList.add('roam')
+  showHUD(vehicle,stageIndex,null)
+  showRoamHud(roam)
+  controls.clear()
+  startGuide.start(controls,settings,true)
+  pads?.root.classList.toggle('manualGears',settings.transmission==='manual')
+  raceState='race'
+  page('race')
+  loadingStep(null)
+  lastFrame=performance.now()
+  if(document.hidden)pause()
+}
+// The world is built around one carriageway. The end of the avenue, or the
+// driver's wish to turn around, continues on the other from the same place.
+function turnRoam(){
+  if(!roam||!vehicle?.traffic)return
+  const other=stages.findIndex(t=>t.id===wayBack[vehicle.track.id])
+  roam.at=Math.max(0,Math.min(stages[other].length-60,vehicle.traffic.focus[1]))
+  stageIndex=other
+  load()
+}
+function mendRoam(){
+  if(!['pause','race'].includes(screen)||!vehicle?.traffic)return
+  keepHesi(roam.hesi.end())
+  mend(vehicle)
+  vehicle.offset=vehicle.traffic.lane(0,vehicle.s,0)
+  vehicle.traffic.clear(vehicle)
+  roam.hesi.board(vehicle)
+  view.spray.clear();view.chaseHeading=null;view.frame=0
+  tape.mark(vehicle)
+  feedback('Car repaired')
+  controls.clear();lastFrame=performance.now()
+  if(screen!=='race'){audio.unlock();page('race')}
+}
+function keepHesi(run){
+  if(run?.record&&roam.mode==='hesi')store('hesi',{points:run.points,car:car.name})
+}
+function runRoam(){
+  const {traffic}=vehicle,near=traffic.passes.filter(pass=>pass.id>(roam.heard??0))
+  if(roam.traffic!==traffic){roam.traffic=traffic;roam.heard=traffic.serial}
+  else for(const pass of near){roam.heard=pass.id;passing(audio,settings,pass)}
+  if(roam.mode!=='hesi')return
+  for(const event of roam.hesi.update(vehicle)){
+    if(event.kind==='crash'){
+      keepHesi(event)
+      call(say('Crash!')+' '+points(event.points)+(event.record?' · '+say('New record'):''),'crash')
+    }else call(say(event.oncoming?'Oncoming!':event.name)+' +'+points(event.points),event.close?'close':'')
+  }
+  drawRoamHud(roam)
+}
+function endRoam(){
+  if(!roam)return
+  keepHesi(roam.hesi.end())
+  roam=null
+  chooseWeather()
+  hideRoamHud()
+  document.body.classList.remove('roam')
+  view?.setTraffic()
 }
 
 // ---- Split screen ----
@@ -1147,6 +1270,7 @@ function back(){
   if(screen==='prize'){closePrize();return}
   if(screen==='versus'||screen==='duoEnd')return
   if(screen==='split'){endSplit();openDuels();return}
+  if(screen==='roam'){home(menus.homeIndex('roam'));return}
   if(screen==='duoPause'){resumeDuo();return}
   if(screen==='photo'){closePhoto();return}
   if(screen==='replay'){closeReplay();return}
@@ -1277,6 +1401,11 @@ async function action(act){
         paintDuels()
         break
       }
+      if(screen==='roam'){
+        const next=stepLivery(car,Number(arg))
+        if(next!==car){rememberPaint(next);paintRoam()}
+        break
+      }
       if(screen!=='garage'&&screen!=='stages')break
       const next=type==='cycle'?stepLivery(car,Number(arg)):inLivery(car,arg)
       if(next===car)break
@@ -1335,7 +1464,7 @@ async function action(act){
     case 'prize':if(screen==='prize')closePrize();break
     case 'home':home();break
     case 'resume':resume();break
-    case 'restart':if(!live)resetStage();break
+    case 'restart':if(roam)mendRoam();else if(!live)resetStage();break
     case 'recover':recover();break
     case 'service':{
       if(screen!=='pause')break
@@ -1367,6 +1496,10 @@ async function action(act){
     case 'duelReady':goWide();if(live?.rival)live.setReady(!live.ready);break
     case 'duelAgain':live?.setAgain();break
     case 'duelLeave':home(menus.homeIndex('duels'));break
+    case 'roam':openRoam();break
+    case 'roamPick':{const [what,step]=arg.split(',');if(screen==='roam')turnRoamPick(what,Number(step));break}
+    case 'roamStart':startRoam();break
+    case 'roamTurn':turnRoam();break
     case 'split':openSplit();break
     case 'splitPick':{const [what,step]=arg.split(',');if(screen==='split')turnSplit(what,Number(step));break}
     case 'splitStart':loadSplit();break
@@ -1414,7 +1547,7 @@ async function action(act){
 function key(code){
   if(code==='Blur'){pause();pauseDuo();return}
   if(replay?.desk)return replay.desk.key(code)
-  if((screen==='garage'||screen==='stages')&&car.liveries?.length>1&&
+  if((screen==='garage'||screen==='stages'||screen==='roam')&&car.liveries?.length>1&&
      (code==='KeyL'||code==='KeyQ'||code==='KeyE'||code==='KeyC')){
     return action(code==='KeyQ'?'cycle:-1':'cycle:1')
   }
@@ -1474,7 +1607,7 @@ function key(code){
       feedback('Lamps · '+(vehicle.lights?'On':'Off'),1.1)
     }
     if(code==='KeyH')$('hud').classList.toggle('quiet')
-    if(code==='KeyB'&&!duel&&!live){
+    if(code==='KeyB'&&!duel&&!live&&!roam){
       const modes=menus.settingsRows.find(row=>row[0]==='comparison')[2]
       settings.comparison=modes[(modes.indexOf(settings.comparison)+1)%modes.length]
       store('settings',settings)
@@ -1483,12 +1616,12 @@ function key(code){
       feedback('Best run · '+text,1.6)
     }
     if(code==='Escape'||code==='KeyP')pause()
-    if(code==='KeyR'&&!live)resetStage()
+    if(code==='KeyR'&&!live)roam?mendRoam():resetStage()
     if(code==='Backspace')recover()
     return
   }
   if(screen==='pause'&&vehicle?.retired){
-    if(code==='KeyR')return resetStage()
+    if(code==='KeyR')return roam?mendRoam():resetStage()
     if(code==='KeyT')return openReplay()
     if(code==='KeyO')return openPhoto()
   }
@@ -1533,6 +1666,10 @@ function key(code){
     else if(screen==='duels'&&(code==='ArrowLeft'||code==='ArrowRight')){
       const what=ui.querySelectorAll('[data-option]')[selected]?.dataset.pick
       if(what)turnPick(what,delta)
+    }
+    else if(screen==='roam'&&(code==='ArrowLeft'||code==='ArrowRight')){
+      const what=ui.querySelectorAll('[data-option]')[selected]?.dataset.pick
+      if(what)turnRoamPick(what,delta)
     }
     else if(screen==='split'&&(code==='ArrowLeft'||code==='ArrowRight')){
       const what=ui.querySelectorAll('[data-option]')[selected]?.dataset.pick
@@ -1644,13 +1781,14 @@ function renderFrame(now){
         tape.advance(vehicle,controls.read(),settings)
         stepBank-=stepSize
       }
-      if(vehicle.field?.missed&&!missed)feedback('Missed the finish   ·   Cross between the posts or use Backspace   +5 s',6.6)
-      if(vehicle.excursion&&!lost)feedback('Off the road   ·   Backspace to recover   +5 s',6.6)
+      if(vehicle.field?.missed&&!missed&&!roam)feedback('Missed the finish   ·   Cross between the posts or use Backspace   +5 s',6.6)
+      if(vehicle.excursion&&!lost)feedback('Off the road   ·   Backspace to recover'+(roam?'':'   +5 s'),6.6)
       if(vehicle.excursion&&vehicle.condition.failure&&!failed)feedback(vehicle.condition.failure,6.6)
       if(!vehicle.excursion&&lost){
         view.spray.clear();view.chaseHeading=null;view.frame=0
-        feedback('Road recovery   +5 s')
+        feedback(roam?'Road recovery':'Road recovery   +5 s')
       }
+      if(roam){lastSplit=vehicle.splits.length;runRoam()}
       if(cueEnd&&vehicle.elapsed>cueEnd){$('cue').textContent='';cueEnd=0}
       if(vehicle.splits.length>lastSplit){
         const split=vehicle.splits[lastSplit],pb=duel||live?null:records[recordKey(vehicle.track)]?.splits[lastSplit]

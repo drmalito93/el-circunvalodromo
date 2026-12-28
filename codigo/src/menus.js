@@ -21,7 +21,7 @@ export const km=t=>distance(t.length)
 const options=rows=>`<div class="options">${rows.map(([act,name,i])=>`<button data-act="${act}" data-option><span>${icon(i)}${name}</span>${icon('go')}</button>`).join('')}</div>`
 const header=(name,sub='')=>`<header>${badge}<h2>${name}</h2>${sub?`<p>${sub}</p>`:''}</header>`
 const events=[['trial','Time trial','time'],['rally','Full rally','rally'],
-  ...(own?[['duels','Multiplayer','duel']]:[]),['garage','Garage','garage'],
+  ...(own?[['roam','Free Roam','road'],['duels','Multiplayer','duel']]:[]),['garage','Garage','garage'],
   ...(own?[['board','Leaderboards','board']]:[]),['settings','Settings','settings']]
 export const homeIndex=act=>events.findIndex(event=>event[0]===act)
 const socials=[['X','https://x.com/isjuanma'],['Instagram','https://www.instagram.com/isjuanma/']]
@@ -43,7 +43,7 @@ export function home(car,lightMode=false){
       <b class="${car.livery?.year?'year':''}">${tag}</b>
       <span><strong>${car.name}</strong><small>${car.livery?.name||car.era}  &nbsp;·&nbsp; ${car.power}</small></span>
     </button>`:''}
-    <nav class="opening${own?' six':''}" aria-label="Main menu">
+    <nav class="opening${own?' seven':''}" aria-label="Main menu">
       ${events.map(([act,name,i])=>`<button data-act="${act}" data-option>
        ${icon(i)}<span>${name}</span>${act==='duels'?'<em id="duelNews" hidden></em>':''}${icon('go')}</button>`).join('')}
     </nav>
@@ -93,6 +93,7 @@ export function controlsFooter(kind,full,car){
   if(kind==='duels')return `<aside>${back}${nav}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>${paintDial(car)}`
   if(kind==='duel')return `<aside>${back}${nav}</aside>`
   if(kind==='lobby')return `<aside><button class="hint" data-act="duelLeave"><kbd>Esc</kbd> Leave the race</button>${nav}</aside>`
+  if(kind==='roam')return `<aside>${back}${nav}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>${paintDial(car)}`
   if(kind==='split')return `<aside>${back}${nav}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>`
   const tip=own?tipButton(current()):''
   if(kind==='versus')return `<aside>${nav}</aside>`

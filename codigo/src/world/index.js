@@ -14,7 +14,7 @@ import {setPlantView} from './plantVisibility.js'
 import { makeCableway } from './cableway.js';
 import { makeCables } from './wire.js';
 import { localWeather } from '../climate.js';
-import { makeLampRig } from './lamps.js';
+import { makeLampRig,receiveLamps } from './lamps.js';
 import { sightLines } from './linesOfSight.js'
 import {reflectionLayer} from './probe.js'
 import {waterLayer} from './wetMirror.js'
@@ -69,6 +69,7 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
   let blocked
   return {
     ready,
+    receiveLamps:(shader,amount)=>receiveLamps(shader,w,amount),
     fitLighting:w.fitLighting,lamps:w.lampUniforms,shadowCentre:w.shadowCentre,
     blocked(eye,target){
       blocked??=sightLines(w)

@@ -1,0 +1,72 @@
+import {icon,badge} from './icons.js'
+import {current} from './i18n.js'
+import {localWeather,weatherProfiles} from './climate.js'
+import {setText} from './hud.js'
+import {topMultiplier,patience} from './hesi.js'
+
+const $=id=>document.getElementById(id)
+const header=(title,sub='')=>`<header>${badge}<h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</header>`
+const options=rows=>`<div class="options">${rows.map(([act,name,i])=>`<button data-act="${act}" data-option><span>${icon(i)}${name}</span>${icon('go')}</button>`).join('')}</div>`
+export const score=n=>Math.round(n).toLocaleString(current()==='es'?'es-CO':'en-US')
+export const skies=['stage','circunvalar','avenueDusk','avenueNight','avenueShower','avenueNightRain']
+export const levels=['low','normal','high']
+const levelName={low:'Light traffic',normal:'Normal traffic',high:'Rush hour'}
+export const modes=['free','hesi']
+export const modeName={free:'Free Roam',hesi:'NO VECI'}
+const about={
+  free:'The whole avenue with traffic, no clock and no finish. At the end you carry on the other way.',
+  hesi:'Points for driving fast and passing close to the traffic. Each pass raises the multiplier. If you crash, the points go back to zero.'
+}
+function picker(what,label,value,own=false){
+  return `<div class="setting" data-option data-pick="${what}"><span>${label}</span>
+    <button aria-label="Previous ${label}" data-act="roamPick:${what},-1">${icon('left')}</button>
+    <b${own?' lang="und"':''}>${value}</b><button aria-label="Next ${label}" data-act="roamPick:${what},1">${icon('right')}</button></div>`
+}
+export function roamScreen({pick,track,car,best}){
+  const sky=pick.sky==='stage'?localWeather(track):weatherProfiles[pick.sky]
+  return `<section class="pane roamPage">${header('Free Roam','Avenida Circunvalar with traffic')}
+    ${picker('mode','Mode',modeName[pick.mode])}
+    ${picker('way','Route',track.region.split(' • ')[0]==='Whole avenue, north to south'?'North to south':'South to north')}
+    ${picker('sky','Weather',sky.name)}
+    ${picker('level','Traffic',levelName[pick.level])}
+    ${picker('car','Car',car.name,true)}
+    <p class="roamAbout">${about[pick.mode]}</p>
+    ${pick.mode==='hesi'?`<p class="roamBest"><span>Best score</span> <b>${best?.points?score(best.points):'—'}</b> ${best?.car?`<small lang="und">${best.car}</small>`:''}</p>`:''}
+    <button class="gold" data-act="roamStart" data-option><span>Start driving ${icon('go')}</span></button></section>`
+}
+export function roamPause({mode,hesi},v,ready,driving=true){
+  const broken=!!v?.retired
+  return `<section class="pane">${header(broken?'Car out of action':'Paused',broken?v.condition.failure:modeName[mode])}
+    ${mode==='hesi'?`<p class="roamBest"><span>Points</span> <b>${score(hesi.points)}</b> <span>Best score</span> <b>${score(Math.max(hesi.best,hesi.points))}</b></p>`:''}
+    ${options([...(broken?[]:[['resume','Resume','play']]),...(driving?[['recover','Repair and return to the road','wrench']]:[]),
+      ['photo','Photo mode','camera'],...(ready?[['replay','Instant replay','movie']]:[]),
+      ['roamTurn','Turn around','return'],['roam','Change mode','settings'],...(broken?[]:[['settings','Settings','settings']]),['home','Main menu','home']])}</section>`
+}
+export function showRoamHud({mode,hesi}){
+  const box=$('roamHud')
+  box.hidden=false
+  box.className=mode
+  box.innerHTML=mode==='hesi'?`<div class="hesiScore"><b id="hesiPoints" lang="und">0</b><span id="hesiTimes" lang="und">×1</span><i></i></div>
+    <small><span>Best score</span> <b id="hesiBest" lang="und">${score(hesi.best)}</b></small><div id="hesiCall" aria-live="polite"></div>`:''
+  return drawRoamHud({mode,hesi})
+}
+let until=0
+export function call(text,kind=''){
+  const el=$('hesiCall')
+  if(!el)return
+  el.className=''
+  void el.offsetWidth
+  el.innerHTML=text
+  el.className='show '+kind
+  until=performance.now()+1500
+}
+export function drawRoamHud({mode,hesi}){
+  if(mode!=='hesi')return
+  $('hesiPoints').textContent=score(hesi.points)
+  $('hesiTimes').textContent='×'+hesi.multiplier.toFixed(hesi.multiplier%1?2:0).replace(/0$/,'')
+  $('hesiTimes').style.setProperty('--heat',(hesi.multiplier-1)/(topMultiplier-1))
+  $('roamHud').querySelector('i').style.transform='scaleX('+hesi.left/patience+')'
+  setText($('hesiBest'),score(Math.max(hesi.best,hesi.points)))
+  if(until&&performance.now()>until){until=0;$('hesiCall').className=''}
+}
+export const hideRoamHud=()=>{$('roamHud').hidden=true}

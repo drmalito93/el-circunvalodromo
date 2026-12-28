@@ -23,6 +23,7 @@ const links={
   r12:a('https://sketchfab.com/3d-models/renault-12-f8c26a68a3dd45b492d6d9a33cda6fcd','Renault 12'),
   head:a('https://grab3d.com/models/anatomy/human-head/','Human Head'),
   woman:a('https://grab3d.com/models/characters/woman-base-character/','Woman Base Mesh'),
+  pieces:a('https://github.com/anabelle/curva-ciega-piezas','curva-ciega-piezas'),curve:a('https://curvaciega.heyanabelle.com','Curva Ciega'),
   media:a('https://github.com/Vanilagy/mediabunny/releases/tag/v1.66.8','Mediabunny')
 }
 const video=text=>a('https://www.youtube.com/watch?v=HstNP859HBg',text)
@@ -44,7 +45,19 @@ const models=[
   ['Dodge Dart','1979 Dodge Aspen','hans1240','1979-dodge-aspen-5241a3b36d3a4588af330f5b5fca59b3'],
   ['Chevrolet Captiva Sport','Opel Antara 2006-2017','szymonpasterczyk','opel-antara-2006-2017-8c8162c11a364f95bf3adb0ee96fe5f2']
 ]
-const lots=word=>models.map(([car,name,author,page])=>
+// The traffic of Free Roam, from the lighter copies in Curva Ciega.
+const traffic=[
+  ['Renault Logan','Renault Logan 2004','goooddenis','renault-logan-2004-e4f9463f6e004b90bb977d12f6375b9c'],
+  ['Renault 9','Renault Broadway','ardmation','renault-broadway-6cb18fbc481742328e71a59ed5303e62'],
+  ['Renault 4','Renault 4 GTL','maxipub','renault-4-gtl-871e25e8eca141a9a33d51f26453b19a'],
+  ['Volkswagen Escarabajo','Fusca','joaomoyses','fusca-0bf5a09fd6124ec4beb39830839b2c63'],
+  ['Renault Duster','2011 Dacia (Renault) Duster','razor24','2011-dacia-renault-duster-30bc2e09de66426bb67be72c95fa2476'],
+  ['Hyundai Tucson','2015 Hyundai Tucson','razor24','7674a3bd168a451daf73fc0a33d39589'],
+  ['Volkswagen Golf','Volkswagen Golf II','ardmation','volkswagen-golf-ii-740500f10bc94e7a91c2290e445fcb39'],
+  ['Mercedes-Benz Sprinter','Mercedes Sprinter Passenger','kuwalol93','mercedes-sprinter-passenger-d3029b62317c4956bd0a28140ffef83d'],
+  ['Buseta','Colombian Public Transport Transmilenio SITP Bus','MatClark740','colombian-public-transport-transmilenio-sitp-bus-99af515f3e2d4af39e9c558549b98fb3']
+]
+const lots=(word,list=models)=>list.map(([car,name,author,page])=>
   `${car}: <a href="https://sketchfab.com/3d-models/${page}" target="_blank" rel="noopener noreferrer">${name}</a>, ${word} ${author}`).join('. ')
 const texts={
   es:{
@@ -68,6 +81,7 @@ const texts={
         `La camabaja une dos modelos ${l.by}: el camión ${l.npr}, de win850850th, y el planchón ${l.bed}, de sahin.auto.garage.43 (los dos de Sketchfab). Se alargó el chasis y se hicieron nuevos la cabina, las luces, las licuadoras, las calcomanías, el pino y la bailarina. El letrero del panorámico usa la letra Great Vibes (SIL Open Font License). Los datos de caja, peso y suspensión son aproximados.`,
         `El Fiat 750Z parte de ${l.fiat600}, de FreshCanidae1571 (Sketchfab), ${l.by}. Se separaron sus paneles y se hicieron nuevos los vidrios, luces, bumpers, llantas, emblemas e interior, según avisos colombianos de 1977 y fotos. Los datos de motor y peso son aproximados.`,
         `Otros trece carros parten de modelos de Sketchfab ${l.by}, simplificados y con volante, tablero, colores y placas nuevos. ${lots('de')}. El Monza original es de dos puertas; aquí se convirtió en sedán de cuatro. La cabina del BMW es nueva. El Dart es el Aspen que ensambló Colmotores, con timón, relojes y acabados nuevos. La Captiva Sport es la gemela mexicana del Antara; el frente, las luces, los emblemas y la cabina son nuevos. Los datos de motor y peso de los trece son aproximados.`,
+        `Los carros del tráfico de Recorrido libre y NO VECI vienen de ${l.pieces}, las piezas abiertas de ${l.curve}, de Anabelle Handoek, ${l.by}, con menos triángulos y otros colores. Los modelos originales están en Sketchfab, también ${l.by}. ${lots('de',traffic)}.`,
         `Los perfiles de la carrocería y las farolas se adaptaron de ${l.r12}, de boitaloran, ${l.by}. Se cambió la escala y la forma para el Dacia.`,
         'Renault, Gordini, Dacia, Dodge, Chevrolet, Isuzu, Fiat, Subaru, Suzuki, Opel, Toyota, Mazda, Mercedes-Benz, BMW, SoHo, Xbox y Kenwood son marcas de sus dueños. Este juego no tiene relación con ellas.'],
       ['Av. Circunvalar',`La pista es la del mod de Dr Malito para Assetto Corsa, versión 5.7.3: calzadas, andenes, puentes, semáforos, señales, edificios y árboles. Se redujeron las texturas y se adaptó al navegador.`,
@@ -102,6 +116,7 @@ const texts={
         `The flatbed tow truck joins two models ${l.by}: the truck ${l.npr} by win850850th and the bed ${l.bed} by sahin.auto.garage.43, both on Sketchfab. The chassis was stretched, and the cabin, lamps, beacons, signs, pine and dancer are new. The name on the windscreen uses the Great Vibes typeface (SIL Open Font License). Gearbox, weight and suspension figures are estimates.`,
         `The Fiat 750Z starts from ${l.fiat600} by FreshCanidae1571 (Sketchfab), ${l.by}. Its panels were separated, and the glass, lamps, bumpers, wheels, badges and cabin are new, after Colombian advertisements of 1977 and photos. Engine and weight figures are estimates.`,
         `Another thirteen cars start from Sketchfab models ${l.by}, simplified, with new steering wheels, dials, colours and plates. ${lots('by')}. The original Monza has two doors; here it became a four-door saloon. The cabin of the BMW is new. The Dart is the Aspen that Colmotores assembled in Bogotá, with a new steering wheel, dials and trim. The Captiva Sport is the Mexican twin of the Antara; its nose, lamps, badges and cabin are new. Engine and weight figures for all thirteen are estimates.`,
+        `The traffic in Free Roam and NO VECI comes from ${l.pieces}, the open pieces of ${l.curve} by Anabelle Handoek, ${l.by}, with fewer triangles and other colours. The original models are on Sketchfab, also ${l.by}. ${lots('by',traffic)}.`,
         `Body and headlamp profiles adapted from ${l.r12} by boitaloran, ${l.by}. The sections were rescaled and reshaped for the Dacia.`,
         'Renault, Gordini, Dacia, Dodge, Chevrolet, Isuzu, Fiat, Subaru, Suzuki, Opel, Toyota, Mazda, Mercedes-Benz, BMW, SoHo, Xbox and Kenwood are trademarks of their owners. This game is not affiliated with them.'],
       ['Av. Circunvalar',`The track is Dr Malito’s mod for Assetto Corsa, version 5.7.3: carriageways, pavements, bridges, traffic lights, signs, buildings and trees. Textures were reduced and it was adapted for the browser.`,

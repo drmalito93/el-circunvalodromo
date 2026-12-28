@@ -35,6 +35,7 @@ import {phone,largestPicture} from './phone.js'
 import {own} from './variant.js'
 import { Ghost,ghostLayer } from './ghost.js'
 import { RivalCar } from './rivalCar.js'
+import { TrafficView,trafficLibrary } from './trafficView.js'
 import { SplitView,splitDetail } from './splitView.js'
 import {RoadsideProbe,reflectionLayer} from './world/probe.js'
 
@@ -255,6 +256,13 @@ export class RallyRenderer {
     if(turn!==this.rivalTurn)return
     this.rival=new RivalCar(car,body,body||this.ext)
     if(this.scene)this.rival.addTo(this.scene)
+  }
+  // City traffic, for the events that have it. Call it before race().
+  async setTraffic(on=false){
+    this.cityLibrary=on?await trafficLibrary():null
+    if(on)return
+    this.city?.dispose()
+    this.city=null
   }
   // Two drivers on one screen. Pass no car to go back to a single view.
   async setSplit(car=null,stacked=false){
@@ -500,6 +508,8 @@ export class RallyRenderer {
       this.textures=textures
       this.climate=climate
       this.world?.dispose?.()
+      this.city?.dispose()
+      this.city=null
       this.sun?.shadow.dispose()
       this.crash?.dispose()
       this.spray?.dispose();this.drizzle?.dispose();this.halos?.dispose()
@@ -560,8 +570,12 @@ export class RallyRenderer {
       this.scene.add(this.ghost.root)
     }
     this.rival?.addTo(this.scene)
+    if(this.cityLibrary){
+      this.city??=new TrafficView(this.cityLibrary,this.world,climate,48,!phone)
+      this.scene.add(this.city.root)
+    }
     this.split?.prepare()
-    const drawn=[this.scene.uuid,this.ext.root.uuid,this.quality,this.rival?.ghost.root.uuid,this.split?.second.ext.root.uuid].join()
+    const drawn=[this.scene.uuid,this.ext.root.uuid,this.quality,this.rival?.ghost.root.uuid,this.city?.root.uuid,this.split?.second.ext.root.uuid].join()
     if(own&&this.warmed!==drawn){
       this.warmed=drawn
       step('shaders')
@@ -680,6 +694,7 @@ export class RallyRenderer {
     // Narrow desktop panes still need enough horizontal field to see both
     // edges of the car. Avoid a change to the physics or cockpit near plane.
     if(!shot&&c.aspect<1.05) c.fov+=Math.min(26,38*(1.05-c.aspect))
+    this.city?.update(vehicle.traffic,c,view.rainClock)
     if(own){
       if(shot)this.steady.forget()
       else this.steady.follow(c,root,falling?'falling':vehicle.field?'verge':'road',requested,dt)

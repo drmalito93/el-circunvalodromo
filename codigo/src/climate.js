@@ -64,7 +64,14 @@ const avenue={
   'javeriana-calle92':'avenueDusk',
   'sur-norte':'avenueDusk'
 }
+// Free Roam lets the driver pick the sky. Every other event has its own.
+let chosen=null
+export function chooseWeather(name=null,track=null){
+  chosen=null
+  chosen=weatherProfiles[name]??(track&&localWeather(track))
+}
 export function localWeather(track){
+  if(chosen&&track.andes)return chosen
   return weatherProfiles[track.andes?avenue[track.id]||'circunvalar':track.id]||weatherProfiles.apuseni
 }
 

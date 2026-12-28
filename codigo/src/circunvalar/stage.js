@@ -32,7 +32,7 @@ const order=['javeriana-calle92','candelaria-javeriana','norte-sur','calle92-jav
 export const formerPlaces=order.map(id=>routes.findIndex(route=>route.id===id))
 export const definitions=formerPlaces.map(i=>routes[i]).map(route=>({
   andes:true,surface:'asphalt',id:route.id,recordsId:route.id+(revised.includes(route.id)?'-r2':'-r1'),...about[route.id],route,
-  width:route.width,startAltitude:Math.round(route.altitude),datum:route.altitude,
+  twoWay:route.twoWay,width:route.width,startAltitude:Math.round(route.altitude),datum:route.altitude,
   rails:[],views:route.views
 }))
 

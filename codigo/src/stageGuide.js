@@ -24,10 +24,11 @@ export const controlRows=[
 ]
 
 const navigation=[['camera','Camera'],['restart','Restart stage'],['recover','Recover <b>+5 s</b>'],['pause','Pause']]
+const roaming=[['camera','Camera'],['recover','Repair and return to the road'],['pause','Pause']]
 const driving=[['gas','Accelerate'],['brake','Brake'],['steer','Steer'],['hand','Handbrake']]
 const manual=[...driving,['shift','Shift']]
 
-export function guideMarkup(device,gears){
+export function guideMarkup(device,gears,roam=false){
   const gamepad=device==='pad'
   function hint([action,label]){
     const [keyboard,pad]=keys[action]
@@ -36,7 +37,7 @@ export function guideMarkup(device,gears){
     const caps=buttons.map(key=>`<kbd${gamepad&&key.length===1?' class="padFace"':''}>${key}</kbd>`).join('')
     return `<span>${caps}<span>${label}</span></span>`
   }
-  return `<div>${navigation.map(hint).join('')}</div>
+  return `<div>${(roam?roaming:navigation).map(hint).join('')}</div>
     <div>${(gears==='manual'?manual:driving).map(hint).join('')}</div>`
 }
 
@@ -48,7 +49,9 @@ export class StageGuide {
     this.element=element
     this.visible=false
   }
-  start(controls,settings){
+  start(controls,settings,roam=false){
+    if(this.roam!==roam)this.device=null
+    this.roam=roam
     this.visible=true
     this.showBindings(controls,settings)
     this.element.setAttribute('aria-hidden','false')
@@ -58,7 +61,7 @@ export class StageGuide {
     if(this.device===device&&this.transmission===transmission)return
     this.device=device
     this.transmission=transmission
-    this.element.innerHTML=guideMarkup(device,transmission)
+    this.element.innerHTML=guideMarkup(device,transmission,this.roam)
   }
   update(vehicle,controls,settings){
     if(!this.visible)return

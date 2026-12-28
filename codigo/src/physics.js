@@ -114,6 +114,7 @@ export class Vehicle {
     this.impact=Math.max(0,this.impact-2.7*dt)
     if(this.excursion){
       stepExcursion(this,input,dt)
+      this.traffic?.advance(this,dt)
       scatter(this,dt)
       consumeFuel(this,dt)
       return
@@ -122,6 +123,7 @@ export class Vehicle {
     if(this.field&&(leavingDeck(this)||reachWater(this)||this.field.rough>.665||this.field.air>.83||Math.abs(this.ride.roll)>1.03)){
       leaveRoad(this,Math.sign(this.offset)||1)
       stepExcursion(this,input,dt)
+      this.traffic?.advance(this,dt)
       scatter(this,dt)
       consumeFuel(this,dt)
       return
@@ -202,6 +204,7 @@ export class Vehicle {
     }
     resolveVerge(this,dt)
     collide(this)
+    this.traffic?.advance(this,dt)
     scatter(this,dt)
     if(this.condition.failure&&this.condition.still>.38){
       this.u=this.v=this.rate=0

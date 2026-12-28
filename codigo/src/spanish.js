@@ -55,6 +55,14 @@ export const phrases={
   'The leaderboards are not answering. Your time is saved here and goes up later.':'El ranking no responde. Tu tiempo queda guardado aquí y se publica después.',
   'Too many runs at once. Try again in a few minutes.':'Demasiados tiempos seguidos. Prueba en unos minutos.',
   'This run could not be checked, so it stays off the board.':'No se pudo comprobar esta carrera, así que no entra al ranking.',
+  // Free Roam and NO VECI
+  'Avenida Circunvalar with traffic':'La Avenida Circunvalar con tráfico','Free Roam':'Recorrido libre',Mode:'Modo',Route:'Sentido',Weather:'Clima',Traffic:'Tráfico',
+  'North to south':'De norte a sur','South to north':'De sur a norte','Light traffic':'Poco tráfico','Normal traffic':'Tráfico normal','Rush hour':'Hora pico',
+  'The whole avenue with traffic, no clock and no finish. At the end you carry on the other way.':'La avenida completa con tráfico, sin reloj ni meta. Al llegar al final sigues en el otro sentido.',
+  'Points for driving fast and passing close to the traffic. Each pass raises the multiplier. If you crash, the points go back to zero.':'Puntos por ir rápido y pasar cerca del tráfico. Cada pasada sube el multiplicador. Si te chocas, los puntos vuelven a cero.',
+  'Best score':'Mejor puntaje',Points:'Puntos','Start driving':'A conducir','Car out of action':'El carro no da más','Repair and return to the road':'Reparar y volver a la vía',
+  'Turn around':'Dar la vuelta','Change mode':'Cambiar de modo','Car repaired':'Carro reparado','Crash!':'¡Choque!','New record':'Nuevo récord',
+  'Shaved it!':'¡Rozando!','Close pass':'¡Cerquita!',Pass:'Pasada','Oncoming!':'¡De frente!',
   // Split screen
   'Split screen':'Pantalla dividida','Two players on this computer':'Dos jugadores en este computador','Two players on this computer.':'Dos jugadores en este computador.','Play together':'Jugar juntos',
   Screen:'Pantalla','Side by side':'Lado a lado','Top and bottom':'Arriba y abajo','Player 1':'Jugador 1','Player 2':'Jugador 2','Player 1 wins!':'¡Gana el jugador 1!','Player 2 wins!':'¡Gana el jugador 2!',
