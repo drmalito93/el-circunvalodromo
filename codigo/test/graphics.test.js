@@ -2,7 +2,7 @@ import {alignSun,shadowWindow} from '../src/daylight.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {FrameBudget,worldScale} from '../src/graphics.js'
+import {FrameBudget,FramePacer,worldScale} from '../src/graphics.js'
 import {windscreenBand,clipBuffer,finishBand} from '../src/visibility.js'
 import {FrameHistory} from '../src/temporal.js'
 import {treeCard,crownWidths,orientCard} from '../src/world/treeCards.js'
@@ -32,6 +32,36 @@ test('Auto responds to sustained work, ignores isolated hitches and requires hea
   assert.equal(budget.step,4)
   budget.reset()
   assert.equal(budget.step,0)
+})
+
+test('a limit of 30 is not taken for a slow machine',()=>{
+  const budget=new FrameBudget(),run=(n,dt,limit)=>{for(let i=0;i<n;i++)budget.observe(dt,limit)}
+  run(400,1/30,30)
+  assert.equal(budget.step,0)
+  run(400,1/24,30)
+  assert.ok(budget.step>1)
+})
+
+test('pixels come back when fewer of them made no difference',()=>{
+  const stuck=new FrameBudget()
+  for(let i=0;i<900;i++)stuck.observe(1/30,0,true)
+  assert.equal(stuck.step,0)
+  const helped=new FrameBudget()
+  for(let i=0;i<900;i++)helped.observe([1/30,1/32,1/36,1/40,1/45][helped.step],0,true)
+  assert.equal(helped.step,4)
+})
+
+test('the frame limit skips refreshes only on faster screens',()=>{
+  const count=(limit,hz)=>{
+    const pacer=new FramePacer(limit)
+    let drawn=0
+    for(let i=0;i<hz*10;i++)if(pacer.ready(5000+i*1000/hz+.4*Math.sin(i*7)))drawn++
+    return drawn/10
+  }
+  assert.equal(count(0,144),144)
+  for(const hz of [59.94,60,60.06])assert.ok(count(60,hz)>59.5)
+  for(const hz of [120,144,165])assert.ok(Math.abs(count(60,hz)-60)<1.5,hz+' '+count(60,hz))
+  for(const hz of [30,60,120,144])assert.ok(Math.abs(count(30,hz)-30)<1,hz+' '+count(30,hz))
 })
 
 test('temporal reconstruction keeps output-sized depth and stationary surfaces across resolution changes',()=>{

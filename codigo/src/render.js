@@ -29,7 +29,7 @@ import { rearStudy,frameSubject,placeCar } from './photography.js'
 import { Still } from './still.js'
 import { RallyDirector } from './director.js'
 import { TapeReader,ticksPerSecond } from './replay.js'
-import { FrameBudget } from './graphics.js'
+import { FrameBudget,worldScale } from './graphics.js'
 import {detailFor,strained,pixelBudget,shadowSize} from './detail.js'
 import {phone,largestPicture} from './phone.js'
 import {own} from './variant.js'
@@ -164,6 +164,7 @@ export class RallyRenderer {
     this.fleet=new CarCache(light||phone?1:3)
     this.probe=new RoadsideProbe()
     this.budget=new FrameBudget()
+    this.adaptive='auto';this.frameLimit=0;this.share=1
     this.strain=0
     this.orbit=0;this.orbitY=0;this.zoom=1;this.frame=0
     this.drag=null;this.lastInteraction=-10
@@ -195,6 +196,7 @@ export class RallyRenderer {
   resize(preset=this.preset||'high',frame=null){
     this.preset=preset
     this.budget.reset()
+    this.share=1
     let detail=detailFor(preset,this.custom,this.strain)
     if(this.split)detail=splitDetail(detail)
     this.base=detail
@@ -216,7 +218,24 @@ export class RallyRenderer {
     if(this.split)this.detail=splitDetail(this.base,this.split.strain)
     else this.detail=strained(this.base,this.preset==='auto'?Math.min(2,this.strain):0)
   }
-  scalePixels(share){this.r.setPixelRatio(this.pixelRatio*share)}
+  scalePixels(share){
+    if(share===this.share)return
+    this.share=share
+    this.r.setPixelRatio(this.pixelRatio*share)
+  }
+  // Left alone, High and Ultra keep the resolution the player picked.
+  get adapts(){
+    return this.adaptive==='on'||this.adaptive!=='off'&&(this.preset==='auto'||this.quality!=='high')
+  }
+  // Without the effects pass the whole picture changes size, before anything
+  // is drawn. Looking back keeps the size, and photos and films use it all.
+  fitPixels(realTime,shot){
+    if(this.split||this.quality==='high')return
+    if(!this.adapts||shot?.film)return this.scalePixels(1)
+    const step=shot&&!shot.broadcast?this.budget.step:this.budget.observe(realTime,this.frameLimit,true)
+    const w=innerWidth*this.pixelRatio,h=innerHeight*this.pixelRatio
+    this.scalePixels(worldScale(step,Math.max(w,h),Math.min(w,h)))
+  }
   fitShadow(){
     const {sun,base}=this,size=shadowSize[base.shadows]
     if(!sun||!size||sun.shadow.mapSize.x===size)return
@@ -287,6 +306,7 @@ export class RallyRenderer {
     await this.title.show(this.r,this.ext,this.car,this.env,this.optics,this.quality)
   }
   drawCover(dt){
+    this.scalePixels(1)
     if(!this.light)return this.title.draw(this.r,this.aspect,dt)
     // Same driveable car, without allocating a second world for the menu.
     if(!this.title.dirty&&!this.title.photo)return
@@ -410,6 +430,7 @@ export class RallyRenderer {
     this.studioFrame(cam)
   }
   drawGarage(dt,state=null){
+    this.scalePixels(1)
     const moving=this.panels.advance(dt,this.garageSound)
     const {key,rim,lift,photo,room,neutral}=this.studio.userData
     const engine=this.fixed===6,below=this.fixed===7
@@ -616,6 +637,7 @@ export class RallyRenderer {
     }
   }
   draw(vehicle,requested,dt,shake=1,shot=null,realTime=dt,pace=null,{duel=false,rival=null}={}){
+    this.fitPixels(realTime,shot)
     const falling=!!vehicle.excursion
     // Our version stays in the chosen view when the car leaves the road.
     if(falling&&(shot?shot.broadcast:!own)){requested=2;shot=null}
@@ -729,15 +751,15 @@ export class RallyRenderer {
       mist.uniforms.shutter.value=film ? .0025 : .0128
       if(film)mist.uniforms.seconds.value+=shot.ray.time
     }
-    const waterTier=this.preset==='auto'&&!film?this.budget.step:0
+    const waterTier=this.adapts&&!film?this.budget.step:0
     if(!falling&&Math.abs(vehicle.offset)<track.width*.5+4)this.world.reflect(r,c,s,reflections,car,waterTier,mode===2)
     // The cockpit pass hides the car. Reuse its stable scenery shadow map
     // until the light frustum moves. Chase mode needs a new car shadow each frame.
     r.shadowMap.autoUpdate=refresh||mode!==0||this.lastMode!==mode
     if(post){
       if(cut||mode!==this.lastMode)this.budget.restart()
-      const level=this.preset==='auto'&&(!shot||shot.broadcast)?this.budget.observe(realTime):0
-      if(this.budget.short>2&&this.strain<3){
+      const level=this.adapts&&(!shot||shot.broadcast)?this.budget.observe(realTime,this.frameLimit):0
+      if(this.preset==='auto'&&this.budget.short>2&&this.strain<3){
         this.budget.short=0
         this.strain++
         this.easeScenery()

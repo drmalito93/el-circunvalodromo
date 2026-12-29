@@ -102,11 +102,10 @@ export class SplitView{
   }
   ease(realTime){
     const {view}=this
-    if(view.preset!=='auto')return
-    const {budget}=view,before=budget.step
-    const step=budget.observe(realTime)
-    if(step!==before)view.scalePixels(detailSteps[step])
-    if(budget.short>2&&!this.strain){
+    if(!view.adapts)return view.scalePixels(1)
+    const {budget}=view
+    view.scalePixels(detailSteps[budget.observe(realTime,view.frameLimit,view.preset!=='auto')])
+    if(view.preset==='auto'&&budget.short>2&&!this.strain){
       budget.short=0
       this.strain=1
       view.easeScenery()

@@ -91,7 +91,7 @@ function drawTrack(w){
       if(!rest.length)continue
       triangles=new (mesh.index.constructor)(rest)
     }
-    const o=new T.Mesh(geometry(mesh,triangles),materials.of(mesh.sheet))
+    const o=new T.Mesh(geometry(mesh,triangles),materials.of(mesh.sheet,mesh.tier))
     o.name='Circunvalar • '+mesh.tier+' '+mesh.sheet
     const glow=mesh.tier==='glow',flat=glow||mesh.sheet==='pintura'
     o.castShadow=!flat&&(mesh.tier==='near'||mesh.tier==='detail')

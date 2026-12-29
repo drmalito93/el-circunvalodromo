@@ -114,6 +114,7 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
       w.shallows?.reset();
       const plants=setPlantView(w,camera,quality),{distance:far}=detailOf(quality);
       const lod=sceneReach[far],block=blockReach[far];
+      if(w.edge)w.edge.value=block;
       for(const q of chunks){
         const dist=(q.block?Math.min(q.range,block):q.range*(q.always?1:q.rooted?plants:lod))+q.radius;
         const distance=camera.position.distanceToSquared(q.center);

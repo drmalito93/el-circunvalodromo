@@ -309,6 +309,8 @@ export const settingsRows=[
 export const graphicsRows=[
   settingsRows.find(([name])=>name==='quality'),
   ['resolution','Resolution',detailChoices.resolution],
+  ['adaptive','Adaptive resolution',['auto','on','off']],
+  ['frameLimit','Frame rate limit',['screen','60 fps','30 fps']],
   ['textures','Road & city textures · Next stage',detailChoices.textures],
   ['shadows','Shadows',detailChoices.shadows],
   ['plants','Trees & grass',detailChoices.plants],

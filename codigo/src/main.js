@@ -1,3 +1,4 @@
+import {FramePacer} from './graphics.js'
 import {needsHomeScreen,showHomeScreenPanel} from './homeScreen.js'
 import {detailFor,detailChoices} from './detail.js'
 import {failureInfo,restartTarget} from './boot.js'
@@ -81,7 +82,7 @@ const get=k=>{
   if(session.has(k))return session.get(k)
   try{return JSON.parse(localStorage.getItem('dr.v1.'+k))||{}}catch{return {}}
 }
-const settings={language:'es',quality:'auto',transmission:'automatic',steering:'thumb',sensitivity:1,vibration:.65,shake:.5,blur:1,comparison:'delta',films:'both',fps:'off',strain:0,
+const settings={language:'es',quality:'auto',transmission:'automatic',steering:'thumb',sensitivity:1,vibration:.65,shake:.5,blur:1,comparison:'delta',films:'both',fps:'off',adaptive:'auto',frameLimit:'screen',strain:0,
   engineVolume:1,roadVolume:1,weatherVolume:1,muted:false,...withMix(get('settings'))}
 const lightMode=new URLSearchParams(location.search).get('light')==='1'
 let detailOverride=lightMode?'low':null
@@ -89,9 +90,12 @@ const sessionSettings=()=>{
   const quality=detailOverride||settings.quality
   return {...settings,...detailFor(quality,settings.detail,settings.strain),quality}
 }
+const pacer=new FramePacer(parseInt(settings.frameLimit)||0)
 function fitView(){
   view.custom=settings.detail
   view.strain=settings.strain
+  view.adaptive=settings.adaptive
+  view.frameLimit=pacer.limit
   view.resize(sessionSettings().quality)
 }
 const audio=new Sound(), controls=new Controls(key)
@@ -1246,6 +1250,8 @@ function adjust(name,dir){
   }else settings[name]=next
   if(name==='fps')$('fps').hidden=settings.fps!=='on'
   if(name==='blur'&&view)view.blur=settings.blur
+  if(name==='frameLimit')pacer.limit=parseInt(next)||0
+  if((name==='frameLimit'||name==='adaptive')&&view)fitView()
   if(name==='volume')settings.muted=false
   if(name==='language')setLanguage(settings.language)
   if(name==='steering')steerBy(next)
@@ -1735,14 +1741,14 @@ $('view').addEventListener('webglcontextlost',e=>{
 $('fps').hidden=settings.fps!=='on'
 let sampleStart=0,frames=0
 function frame(now){
-  try{renderFrame(now)}catch(error){failed(error,'frame')}
+  try{if(pacer.ready(now))renderFrame(now)}catch(error){failed(error,'frame')}
   requestAnimationFrame(frame)
 }
 function renderFrame(now){
   if(!$('fps').hidden){
     if(now-sampleStart>900){
       const moving=screen==='race'||screen==='count'
-      const buffer=moving&&view?.preset==='auto'&&view.optics?.sceneBuffer
+      const buffer=moving&&view?.adapts&&(view.quality==='high'?view.optics?.sceneBuffer:$('view'))
       const detail=buffer?' · Auto '+buffer.width+'×'+buffer.height:''
       $('fps').textContent=Math.round(1000*frames/(now-sampleStart))+' fps'+detail
       sampleStart=now;frames=0

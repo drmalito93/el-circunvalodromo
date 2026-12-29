@@ -64,16 +64,36 @@ function textureArray(w,name){
 
 const green=sheets.c.indexOf('semaforo_v'),turf=['pasto','bosque','tierra'].map(n=>sheets.a.indexOf(n))
 
+// Two light veils soften where the city ends. Blocks stop being drawn past
+// w.edge, so a little haze gathers on them before that line. And the plain
+// fades towards the border of the map. The hills, which stand above it, and
+// the sky stay clear.
+const hazes={
+  near:'.3*smoothstep(.6,1.,vFogDepth/edge)',
+  far:`.78*smoothstep(900.,4600.,vFogDepth)*
+        (1.-smoothstep(plain,plain+90.,(cameraPosition-vViewPosition*mat3(viewMatrix)).y))`
+}
+function veil(shader,w,tier){
+  shader.uniforms.edge=w.edge
+  shader.uniforms.plain={value:2660-w.survey.datum}
+  shader.fragmentShader='uniform float edge,plain;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
+    #ifdef USE_FOG
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,${hazes[tier]});
+    #endif`)
+}
+
 export function trackMaterials(w){
+  w.edge={value:2600}
   const arrays={},made=new Map()
   const sheet=name=>arrays[name]??=textureArray(w,name)
-  function layered(name){
+  function layered(name,tier){
     const cutout=name==='c',map=sheet(name)
     const mat=new T.MeshLambertMaterial({side:cutout?T.DoubleSide:T.FrontSide,alphaTest:cutout?.42:0})
     const sward=name==='a'?w.texture('/ground/leafy_grass_diff.webp'):null
     mat.onBeforeCompile=shader=>{
       receiveLamps(shader,w)
       shadeCanopy(shader,w)
+      if(tier)veil(shader,w,tier)
       shader.uniforms.layers={value:map}
       shader.uniforms.sward={value:sward}
       shader.vertexShader='attribute float layer;varying vec3 vPlace;\n'+shader.vertexShader
@@ -100,11 +120,11 @@ export function trackMaterials(w){
           #include <opaque_fragment>
         `)
     }
-    mat.customProgramCacheKey=()=>'bogota-track-'+name
+    mat.customProgramCacheKey=()=>'bogota-track-'+name+tier
     mat.addEventListener('dispose',()=>map.dispose())
     return mat
   }
-  function plain(name){
+  function plain(name,tier){
     const map=w.texture(single[name]),flat=name.startsWith('fondo')
     map.flipY=false
     map.anisotropy=8
@@ -115,7 +135,8 @@ export function trackMaterials(w){
     if(name.startsWith('i_r'))Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
     if(name==='pintura')Object.assign(mat,{transparent:true,depthWrite:false,
       polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
-    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w)}
+    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(tier)veil(shader,w,tier)}
+    mat.customProgramCacheKey=()=>'bogota-plain-'+(name==='senales')+tier
     return mat
   }
   // Lit windows are added to the facade behind them. A distant tower averages its
@@ -157,9 +178,10 @@ export function trackMaterials(w){
   }
   return {
     asphalt:()=>sheet('a'),
-    of(name){
-      if(!made.has(name))made.set(name,name==='l'?windows():sheets[name]?layered(name):plain(name))
-      return made.get(name)
+    of(name,tier){
+      const haze=name!=='l'&&tier in hazes?tier:'',key=name+haze
+      if(!made.has(key))made.set(key,name==='l'?windows():sheets[name]?layered(name,haze):plain(name,haze))
+      return made.get(key)
     }
   }
 }

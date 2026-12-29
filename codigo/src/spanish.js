@@ -126,6 +126,7 @@ export const phrases={
   'Graphics details':'Detalles gráficos',Resolution:'Resolución','Road & city textures · Next stage':'Texturas · Desde la próxima etapa',
   Shadows:'Sombras','Trees & grass':'Árboles y pasto','Viewing distance':'Distancia de visión','Reflections & mirrors':'Reflejos y espejos',
   'Rain, dust & light effects':'Lluvia, polvo y efectos de luz','Show FPS · I':'Mostrar FPS · I',
+  'Adaptive resolution':'Resolución adaptable','Frame rate limit':'Límite de FPS',screen:'pantalla',
   'Lower detail to keep up · Settings, Graphics':'Bajé el detalle para ganar fluidez · Ajustes, Gráficos',off:'no',delta:'diferencia',ghost:'fantasma',
   both:'ambos',finish:'solo meta',
   // Controls
