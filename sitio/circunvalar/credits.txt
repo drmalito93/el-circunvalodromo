@@ -52,7 +52,7 @@ Terrain outside: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 an
 Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The
 organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for
 any use of the Copernicus WorldDEM-30.
-Road signs, kind and place, and light poles, bins, manholes, rails, fences and walls placed after
+Road signs, kind and place, and light poles, bins, manholes, rails, fences, walls and facade colours after
 their photographs' data (no photograph is used): Mapillary contributors, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
 The adapted road data in src/circunvalar/roads.js is offered under the ODbL 1.0, and the adapted signs,
 poles, barriers and widths under CC BY-SA 4.0: https://github.com/drmalito93/el-circunvalodromo

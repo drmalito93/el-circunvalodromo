@@ -52,6 +52,27 @@ En `datos/`. Se pueden corregir a mano y volver a correr sin bajar fotos.
 Vías: `S` es la avenida de norte a sur, `N` de sur a norte, `CAL` La Calera, `VER` El Verjón y `CHO` Choachí. **Ojo:**
 `bordes.py` y `calle.py`, de las rondas anteriores, usan `S` y `N` al revés.
 
+## Fachadas
+
+Va aparte de `ronda.sh`, después de ella y una sola vez, sobre el mapa anterior a la ronda de fachadas (`ae69edc`; en la copia
+pública, la versión anterior a la que trajo `fachadas.py`):
+
+```sh
+python3 tools/circunvalar/fachadas_fotos.py /tmp/ronda/vias.json /tmp/ronda/avenida   # mide el color de cada edificio
+python3 tools/circunvalar/fachadas.py dibujos balcones /tmp/ronda/vias.json           # aplica datos/fachadas.json
+python3 tools/circunvalar/dorso.py /tmp/ronda/vias.json arregla
+```
+
+- `fachadas_fotos.py` lanza rayos desde el sitio de cada foto para saber qué edificio del juego hay en cada pixel, y
+  guarda el color de los que Mapillary también marca como edificio. Escribe `fachadas.npz`.
+- `datos/fachadas.json` dice la clase de cada edificio. Los 306 más visibles se clasificaron **a ojo**, mirando su recorte en
+  la foto: el color medido no basta para separar ladrillo a la sombra de ladrillo oscuro. Los que llevan `auto` salieron del
+  color, y solo donde era inequívoco.
+- La clase es material y tipo. Material: `L` ladrillo naranja, `O` oscuro, `A` ocre, `B` blanco, `G` concreto, `R` rosado. Tipo: `v`
+  ventanas sueltas, `c` en cinta, `b` balcones, `p` pilares. `V` es vidrio. Las casas usan `cl`, `cb`, `co`, `ca`, `cr` y `cv`.
+- `fachadas_tex.py` hace los dibujos y las ventanas encendidas de la noche. `python3 tools/circunvalar/fachadas_tex.py
+  muestra.jpg` los pone todos en una hoja.
+
 ## Reglas para no dañar nada
 
 - Una diferencia cuenta solo si se repite en 30 m o más y la confirman al menos tres fotos (`FOTOS` en `ronda.py`).
@@ -83,7 +104,8 @@ VITE_STAGE=circunvalar node --test test/circunvalar.test.js test/cerros.test.js 
 
 Las fotos 360 recientes cubren el 97 % de la avenida, el 90 % de La Calera, el 73 % de El Verjón y el 20 % de Choachí. Las
 vías del filo, Monserrate y Guadalupe no tienen, así que ahí solo se revisan las superficies.
-La herramienta corrige clases de objetos, no detalles: el color de una fachada o la forma de una casa siguen siendo a mano.
+La herramienta corrige clases de objetos, no detalles: la forma de cada edificio sale del catastro y sus ventanas son un dibujo
+que se repite. Las fachadas de La Calera, El Verjón y Choachí no se han revisado.
 
 ## Licencias
 

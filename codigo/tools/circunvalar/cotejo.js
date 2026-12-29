@@ -28,7 +28,7 @@ window.shoot=p=>{
   v.recover(p.s>60?p.s-40:p.s+60)
   const camera=view.cam,look=camera.updateMatrixWorld
   camera.updateMatrixWorld=function(...a){
-    this.position.set(p.x,p.y,p.z);this.up.set(0,1,0);this.lookAt(p.x+p.fx,p.y,p.z+p.fz)
+    this.position.set(p.x,p.y,p.z);this.up.set(0,1,0);this.lookAt(p.x+p.fx,p.y+(p.fy??0),p.z+p.fz)
     if(this.fov!==p.fov){this.fov=p.fov;this.updateProjectionMatrix()}
     return look.apply(this,a)
   }

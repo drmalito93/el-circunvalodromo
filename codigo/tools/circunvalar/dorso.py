@@ -13,6 +13,7 @@ import sys
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
 
 from bordes import guarda, lee
 from mundo import Escena, carga, hojas, una_cara
@@ -39,6 +40,28 @@ def mira(P, F, E, simple, vias, semilla=3, n=2500):
     return atras, frente
 
 
+def apunta(P, F, E, cuales, vias, lejos=38):
+    """Los rayos al azar no alcanzan a las puntas y los travesanos: a cada cara menuda se le apunta desde la via."""
+    vistas = np.zeros(len(F), int)
+    ojos = np.vstack([np.array(vias[v])[::3, 1:4] for v in vias]) + [0, 1.6, 0]
+    c = P[F[cuales]].mean(1)
+    K = cKDTree(ojos[:, [0, 2]])
+    for a in range(0, len(cuales), 40000):
+        L = K.query_ball_point(c[a:a + 40000][:, [0, 2]], lejos)
+        t = np.repeat(np.arange(a, a + len(L)), [len(x) for x in L])
+        if not len(t):
+            continue
+        o = ojos[np.concatenate([np.array(x, int) for x in L])]
+        D = c[t] - o
+        largo = np.linalg.norm(D, axis=1)
+        D /= largo[:, None]
+        q = (D * E.n[cuales[t]]).sum(1) > .12
+        t, o, D, largo = t[q], o[q], D[q], largo[q]
+        i, d = E.rayo(o, D)
+        np.add.at(vistas, cuales[t[(i == cuales[t]) & (np.abs(d - largo) < .05)]], 1)
+    return vistas
+
+
 def piezas(P, F, I):
     """Numero de pieza de cada triangulo: caras de la misma malla y textura que comparten puntas."""
     _, punto = np.unique(np.round(P * 50).astype(int), axis=0, return_inverse=True)
@@ -49,19 +72,37 @@ def piezas(P, F, I):
     return connected_components(G, False)[1][k[:, 0]]
 
 
+def con_par(P, F, n):
+    """Triangulos que ya tienen otro igual pegado y mirando al contrario."""
+    _, punto = np.unique(np.round(P * 50).astype(int), axis=0, return_inverse=True)
+    _, g = np.unique(np.sort(punto.ravel()[F], 1), axis=0, return_inverse=True)
+    g = g.ravel()
+    orden = np.argsort(g, kind='stable')
+    primero = orden[np.r_[True, np.diff(g[orden]) > 0]]
+    signo = (n * n[primero[g]]).sum(1) > 0
+    return (np.bincount(g, signo) > 0)[g] & (np.bincount(g, ~signo) > 0)[g]
+
+
 def principal(ruta, arregla, cerros):
     P, F, _, I, nombres = carga(cerros)
     simple, vias = una_cara(nombres, I), json.load(open(ruta))
     vias = {k: v for k, v in vias.items() if (k not in 'SN') == cerros}
-    atras, frente = mira(P, F, Escena(P, F), simple, vias)
+    E = Escena(P, F)
+    atras, frente = mira(P, F, E, simple, vias)
+    menudas = np.flatnonzero(simple & (E.area > .002) & (E.area < 4) & np.array([t != 'suelo' for _, _, t, _ in nombres])[I[:, 0]])
+    puntas = apunta(P, F, E, menudas, vias)
     pieza, R = piezas(P, F, I), hojas(cerros)
     A, B = np.bincount(pieza, atras), np.bincount(pieza, frente)
     reves = (A > np.maximum(B, SOLO))[pieza] & simple & (np.array([t != 'suelo' for _, _, t, _ in nombres])[I[:, 0]])
-    doble = ~reves & (atras >= SOLO)
+    doble = ~reves & ((atras >= SOLO) | (puntas > 0))
+    par = con_par(P, F, E.n)   # los que se ven de canto
+    doble &= ~par
+    puntas = puntas * ~par
     tela = lambda m, c: R[nombres[m][3]][c] if nombres[m][3] in R else 'foto'
     cuenta = lambda q: collections.Counter(tela(m, c) for (m, _, c), w in zip(I[q], atras[q]) for _ in range(w)).most_common(9)
     print('rayos por detras', atras.sum(), 'de', atras.sum() + frente.sum())
     print('al reves:', len(np.unique(pieza[reves])), 'piezas,', reves.sum(), 'triangulos', cuenta(reves))
+    print('caras menudas que se ven por detras:', (puntas > 0).sum())
     print('falta el otro lado:', doble.sum(), 'triangulos', cuenta(doble))
     if not arregla:
         return
