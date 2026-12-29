@@ -79,7 +79,8 @@ body.mapped .stageShots:after{background:
   .mapped .specialStage{height:auto}
 }
 
-/* Free Roam: the checkpoints of the avenue, to press on the map. */
+/* Free Roam: the checkpoints of the avenue, to press on the map. NO VECI: its
+   roads and their legs. */
 body.mapped[data-screen=roam] #ui:before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#070f14f0,#070f14cc 30%,transparent 58%),linear-gradient(0deg,#070f14d9,transparent 20%)}
 .roamPage{pointer-events:auto}
 #ui>.roamPage.mapped{animation:none}
@@ -98,6 +99,13 @@ body.mapped[data-screen=roam] #ui:before{content:'';position:fixed;inset:0;z-ind
   .roamPage.mapped .setting button{height:max(1.7em,min(12vh,44px))}
   .roamPage.mapped .gold{grid-area:7/2;align-self:end}
   .roamPage .mapWindow{left:62vw;right:9vw;top:70px;bottom:110px}
+  /* The best score goes beside the title, clear of the map. */
+  .roamPage.mapped .roamBest{grid-area:1/1;justify-self:end;align-self:center;margin:0;font-size:1em}
+  .roamPage.hesi header{grid-row:1}
+  .roamPage.hesi .mapWindow{top:92px;bottom:max(100px,36vh)}
+  .roamPage.hesi .roamBoards{grid-area:6/1;margin:.5em 0 0}
+  .roamPage.mapped.hesi .gold{grid-row:6}
+  .roamPage.mapped .roamBest small{display:none}
   body.mapped[data-screen=roam] #ui:before{background:linear-gradient(90deg,#070f14f0,#070f14cc 46%,transparent 66%)}
 }
 @media(max-aspect-ratio:1.05/1){
@@ -108,4 +116,5 @@ body.mapped[data-screen=roam] #ui:before{content:'';position:fixed;inset:0;z-ind
   .roamPage.mapped header{margin-bottom:1.5vh}
   .roamPage.mapped .gold{margin-top:2vh}
   .roamPage .mapWindow{left:10vw;right:22vw;top:13vh;bottom:62vh}
+  .roamPage.hesi .mapWindow{top:16vh}
 }

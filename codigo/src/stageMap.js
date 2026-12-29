@@ -165,9 +165,11 @@ export class StageMap{
     this.gold=lines({color:0xffc329,linewidth:5,depthTest:false,transparent:true})
     this.ready=true
   }
-  // `box` is the free part of the screen. `pins` are places to choose from.
-  open(layer,box,pins=null){
-    Object.assign(this,{layer,box,pins})
+  // `box` is the free part of the screen. `pins` are places to choose from, on
+  // the stage shown or on a `track` of their own. With `ends`, the stage keeps
+  // the names of its two ends. `frame` lists stages that have to fit as well.
+  open(layer,box,pins=null,{ends=!pins,frame=null}={}){
+    Object.assign(this,{layer,box,pins,ends,frame:this.ready&&frame?.flatMap(t=>trace(t,this.ground.height,20).filter((_,i)=>i%8===0))})
     this.dirty=true
   }
   show(track,{instant=false}={}){
@@ -197,10 +199,10 @@ export class StageMap{
   // Labels are part of the page, so they stay sharp and can be translated.
   name(){
     const {track,points,pins,ground}=this,ends=track.name.split(' – ')
-    const add=(kind,text,at,rank,action)=>{
+    const add=(kind,text,at,rank,action,label=text)=>{
       const el=document.createElement(action?'button':'span')
       el.className='mapLabel '+kind
-      if(action){el.dataset.act=action;el.setAttribute('aria-label',text)}
+      if(action){el.dataset.act=action;el.setAttribute('aria-label',label)}
       el.innerHTML='<i></i><b></b>'
       el.lastChild.textContent=text
       this.layer.append(el)
@@ -210,13 +212,14 @@ export class StageMap{
     this.labels=[]
     const {height}=ground
     if(pins)for(const pin of pins){
-      const p=track.sample(pin.s)
-      add('pin'+(pin.on?' on':''),pin.name,new T.Vector3(p.x,(track.datum+p.y)*tall+20,p.z),pin.on?0:1,pin.act)
-    }else{
+      const way=pin.track??track,p=way.sample(pin.s)
+      add('pin'+(pin.on?' on':''),pin.name,new T.Vector3(p.x,(way.datum+p.y)*tall+20,p.z),pin.on?0:1,pin.act,pin.label)
+    }
+    if(this.ends){
       add('from',ends.length===2?ends[0]:'Start',points[0],0)
       add('to',ends.length===2?ends[1]:'Finish',points.at(-1),0)
     }
-    const known=pins?pins.map(pin=>pin.name):ends
+    const known=[...(pins??[]).map(pin=>pin.name),...(this.ends?ends:[])]
     for(const place of landmarks)if(place.peak||!known.includes(place.name))
       add(place.peak?'peak':'place',place.name,new T.Vector3(place.x,height(place.x,place.z)*tall+(place.peak?40:15),place.z),place.peak?2:3)
     this.labels.sort((a,b)=>a.rank-b.rank)
@@ -242,10 +245,10 @@ export class StageMap{
   // Distance and target that fit the stage in the free part of the screen.
   fit(yaw,pitch){
     const {left,top,right,bottom}=this.box(),w=innerWidth,h=innerHeight,half=Math.tan(this.camera.fov*Math.PI/360)
-    const {ahead,right:side,up}=this.basis(yaw,pitch),centre=new T.Box3().setFromPoints(this.points).getCenter(new T.Vector3())
+    const {ahead,right:side,up}=this.basis(yaw,pitch),course=this.frame||this.points,centre=new T.Box3().setFromPoints(course).getCenter(new T.Vector3())
     // Rays through the edges of the box, for a camera at the origin.
     const x0=(2*left/w-1)*half*w/h,x1=(2*right/w-1)*half*w/h,y0=(1-2*bottom/h)*half,y1=(1-2*top/h)*half
-    const q=this.points.map(p=>{
+    const q=course.map(p=>{
       const d=p.clone().sub(centre)
       return [d.dot(side),d.dot(up),d.dot(ahead)]
     })
@@ -332,8 +335,9 @@ export class StageMap{
     // Names also stay clear of the dots of the other checkpoints.
     const dots=spots.filter(([label,at])=>at&&label.rank<2).map(([label,[x,y]])=>[label,[x-9,y-9,x+9,y+9]])
     for(const [label,at] of spots){
-      // Peaks and places are left out behind the panels of a phone.
-      let shown=!!at&&(label.rank<2||!this.phone||at[0]>free.left-20&&at[0]<free.right+20&&at[1]>free.top-10&&at[1]<free.bottom+10)
+      // Peaks and places are left out behind the panels of a phone,
+      // and behind the settings beside a map with places to choose from.
+      let shown=!!at&&(label.rank<2||!this.phone&&!(this.pins&&at[0]<free.left-20)||at[0]>free.left-20&&at[0]<free.right+20&&at[1]>free.top-10&&at[1]<free.bottom+10)
       if(shown){
         label.width??=label.el.lastChild.offsetWidth+18
         const [x,y]=at,wide=label.width,first=this.side(label,x,wide,w)

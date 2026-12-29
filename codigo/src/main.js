@@ -332,7 +332,7 @@ const mapWindow=()=>{
   const {left,top,right,bottom}=(ui.querySelector('.mapWindow')??ui.querySelector('.mapLayer')).getBoundingClientRect()
   return right-left>40&&bottom-top>40?{left,top,right,bottom}:{left:0,top:0,right:innerWidth,bottom:innerHeight}
 }
-async function openMap(track,pins){
+async function openMap(track,pins,options){
   if(!own)return
   const from=screen
   try{
@@ -347,7 +347,7 @@ async function openMap(track,pins){
     if(screen!==from||!layer)return
     stageMap=map
     view.scalePixels(1)
-    map.open(layer,mapWindow,pins?.())
+    map.open(layer,mapWindow,pins?.(),options?.())
     map.show(from==='stages'?stages[previewIndex]:track(),{instant:true})
     document.body.classList.add('render','mapped')
   }catch(error){
@@ -917,6 +917,20 @@ function paintRoam(which=selected){
     const from=placeOf(roamPick.way,roamPick.from).id
     return placesOf(roamPick.way).map(({id,name,s})=>({name,s,on:id===from,act:'roamFrom:'+id}))
   })
+  else openMap(roamTrack,hesiPins,()=>{
+    const legged=roadOf(roamTrack())==='choachi'
+    // On a phone the numbers and the places along the road say enough.
+    return {ends:!legged||!phone,frame:legged?legs(stages):null}
+  })
+}
+// NO VECI shows its whole road, with a number on every leg to press.
+function hesiPins(){
+  const list=legs(stages),there=roadOf(roamTrack())==='choachi',avenue=stages.find(t=>t.id==='norte-sur')
+  if(!list.length)return []
+  if(!there)return [{name:'Choachí',track:list[0],s:list[0].length/2,act:'roamWay:'+list[0].id}]
+  return [...list.map((track,i)=>({name:String(i+1),label:track.name,track,s:track.length/2,on:track===roamTrack(),act:'roamWay:'+track.id})),
+    // Too close to the first leg for a finger.
+    ...(phone?[]:[{name:'Circunvalar',track:avenue,s:avenue.length*.88,act:'roamWay:norte-sur'}])]
 }
 function turnRoamPick(what,step){
   const next=(list,now)=>list[(list.indexOf(now)+step+list.length)%list.length]
@@ -1639,6 +1653,7 @@ async function action(act){
     case 'duelLeave':home(menus.homeIndex('duels'));break
     case 'local':if(own)openModes();break
     case 'roam':openRoam(arg);break
+    case 'roamWay':if(screen==='roam'&&ways(stages,roamPick.mode).includes(arg)){roamPick.way=arg;store('roam',roamPick);paintRoam()}break
     case 'roamFrom':
       if(screen!=='roam')break
       roamPick.from=arg;store('roam',roamPick);paintRoam();break

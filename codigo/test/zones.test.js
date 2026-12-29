@@ -6,6 +6,8 @@ import {zones,cuts} from '../src/circunvalar/zones.js'
 import {placesOf} from '../src/circunvalar/places.js'
 import {stagesScreen,stageRows} from '../src/menus.js'
 import {phrases} from '../src/spanish.js'
+import {roamScreen} from '../src/roamMenu.js'
+import {legs} from '../src/roads.js'
 import {firstCar} from '../src/cars/index.js'
 
 test('every zone lists its stages, in order, and no stage twice',{skip:!own},()=>{
@@ -49,5 +51,11 @@ test('each checkpoint of Free Roam leaves road ahead, and names the same place b
     if(!back)continue
     const a=south.track.sample(s),b=north.track.sample(back.s)
     assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<260,id)
+  }
+})
+test('NO VECI and Free Roam both leave room for the map',{skip:!own},()=>{
+  for(const [mode,track] of [['free',stages.find(t=>t.id==='norte-sur')],['hesi',stages.find(t=>t.id==='sur-norte')],['hesi',legs(stages)[2]]]){
+    const html=roamScreen({pick:{mode,way:track.id,sky:'stage',level:'normal'},track,car:firstCar,last:legs(stages).length})
+    assert.ok(html.includes('class="mapLayer"')&&html.includes('class="mapWindow"'),mode+' '+track.id)
   }
 })
