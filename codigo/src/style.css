@@ -20,7 +20,10 @@
 }
 *{box-sizing:border-box}
 body,h1,h2,h3,p{margin:0}
-body{overflow:hidden;user-select:none;isolation:isolate}
+/* Chrome on iPhone looks through anything translucent for a picture to offer in
+   its long-press menu, so holding a pedal found the one in #cover. */
+body{overflow:hidden;user-select:none;-webkit-touch-callout:none;isolation:isolate}
+a,input{-webkit-touch-callout:default}
 button{color:inherit;cursor:pointer;background:none;border:0;padding:0;outline-offset:4px;font:inherit;touch-action:manipulation}
 button:focus-visible{outline:2px solid white}
 svg{width:1em;height:1em;flex:none;vertical-align:middle}
@@ -30,6 +33,7 @@ button svg{pointer-events:none}
 #cover{z-index:-3;background:#132525 url('/cover.webp') 56% 50% /cover no-repeat;transition:opacity .28s}
 #view{visibility:hidden;z-index:-2;touch-action:none}
 body.render #view{visibility:visible}
+body.render:is([data-screen=race],[data-screen=count]) #cover{visibility:hidden}
 #layer{z-index:-1;background:linear-gradient(90deg,rgba(8,15,16,.48),transparent 54%),linear-gradient(0deg,#070e10b8,transparent 23%);pointer-events:none}
 body[data-screen="home"] #cover{animation:appear .72s both}
 body[data-screen="home"].render #view{animation:enterCar .45s ease-out both}
