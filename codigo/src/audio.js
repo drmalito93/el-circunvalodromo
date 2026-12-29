@@ -326,7 +326,7 @@ export class Sound {
       this.hit(gear<this.lastGear?clips.lever:clips.shift,inside?.41:.184,1,0,.24,this.engineBus)
       this.hit(this.tyre,inside?.126:.088,1.24,.148,0,this.engineBus)
     }
-    if(profile.airBrakes)(this.airBrakes??=new AirBrakeSound(this)).update(set,vehicle,cam,field,profile.airBrakes)
+    if(profile.airBrakes)(this.airBrakes??=new AirBrakeSound(this)).update(set,vehicle,cam,field,profile.airBrakes,profile.airServo)
     else this.airBrakes?.quiet(set)
     if(vehicle.bumpCount>this.lastBump){
       // Play each axle's own contact and preserve spacing when a slow video

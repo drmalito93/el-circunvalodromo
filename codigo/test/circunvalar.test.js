@@ -177,7 +177,7 @@ test('each Bogotá car has its whole model, furnished and seen from both sides',
 
 test('the wheels drawn after real ones stay within the rim that the gloves hold',async()=>{
   const {steeringWheel}=await import('../src/cars/bogota/steeringWheel.js'),{Vector3}=await import('three')
-  for(const style of ['logan','spark','monza','fj40','fiat147','swift','corsa','dart','fiat750z','escarabajo','captiva','squarebody']){
+  for(const style of ['logan','spark','monza','fj40','fiat147','swift','corsa','dart','fiat750z','escarabajo','captiva','squarebody','durastar']){
     const wheel=steeringWheel({style}),p=new Vector3(),names=new Set()
     let reach=0
     wheel.updateMatrixWorld(true)
@@ -239,6 +239,33 @@ test('the Dodge P300 has the low roof, the cross in the grille and the wheel of 
       assert.equal(fittings[l.model3d].wheel.style,'dart')
       assert.ok(fittings[l.model3d].trinkets.dog)
     }
+  }finally{globalThis.fetch=fetched}
+})
+
+test('the International 4300 carries its own brand, five shutters a side and two hand trucks',{skip:!cars.some(c=>c.id==='international-4300-gasimba')},async()=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Box3,Vector3}=await import('three')
+  const {loadModel}=await import('../src/cars/bogota/model.js'),{fittings}=await import('../src/cars/bogota/fittings.js')
+  const truck=cars.find(c=>c.id==='international-4300-gasimba')
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  try{
+    const {groups}=await loadModel(truck.livery),named=n=>groups.carroceria.children.filter(o=>o.name===n)
+    assert.equal(named('persiana').length,2)
+    for(const o of named('persiana')){
+      const box=new Box3().setFromObject(o),size=box.getSize(new Vector3())
+      assert.ok(box.min.x>1||box.max.x<-1,'each picture stays on its side')
+      assert.ok(size.z>5&&size.y>2.3,JSON.stringify(size))
+      const uv=o.geometry.attributes.uv.array
+      assert.ok(uv.every(v=>v>-.01&&v<1.01),'the picture covers the shutters once')
+    }
+    for(const n of ['letrero puerta','letrero numero'])assert.equal(named(n).length,2,n)
+    for(const n of ['letrero frente','letrero cola'])assert.equal(named(n).length,1,n)
+    assert.ok(groups.interior.getObjectByName('palanca'))
+    assert.equal(fittings.gasimba.wheel.style,'durastar')
+    // Nothing of the cabin may stand out of the cab.
+    const inside=new Box3().setFromObject(groups.interior.getObjectByName('interior Car trim dash'))
+    assert.ok(inside.min.z>-2.46&&inside.max.z<-1.2&&inside.max.x<1.02,JSON.stringify(inside))
+    const whole=new Box3().setFromObject(groups.carroceria)
+    assert.ok(Math.abs(whole.max.y-3.44)<.08&&whole.max.z<2*truck.dynamics.halfLength,JSON.stringify(whole))
   }finally{globalThis.fetch=fetched}
 })
 
@@ -630,7 +657,7 @@ test('the garage lists every car under its maker',{skip:!own},()=>{
 })
 test('the cars assembled in Colombia carry the badge',{skip:!own},()=>{
   const without=cars.filter(car=>!garageScreen(car,cars).includes('class="assembled"')).map(car=>car.id)
-  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','kia-picanto-taxi','mazda-323f','mazda-mx5','mercedes-w123','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
+  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-picanto-taxi','mazda-323f','mazda-mx5','mercedes-w123','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
   assert.ok(assembledInColombia({id:'mazda-323-hatchback',name:'Mazda 323 Hatchback'}))
 })
 test('every maker in the garage has its emblem',{skip:!own},()=>{

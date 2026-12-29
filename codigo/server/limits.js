@@ -201,6 +201,7 @@ export const limits={
   "dodge-p300",
   "fiat-147",
   "fiat-750z",
+  "international-4300-gasimba",
   "kia-picanto-taxi",
   "mazda-323f",
   "mazda-323-hatchback",

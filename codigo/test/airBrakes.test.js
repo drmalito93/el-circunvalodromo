@@ -9,8 +9,8 @@ const run=(air,state,seconds)=>{
   return cues.map(([cue])=>cue)
 }
 
-test('only the busetas and the dump truck have air brakes, and the truck blows louder',()=>{
-  assert.deepEqual(bogota.filter(c=>c.sound.airBrakes).map(c=>c.id),['chevrolet-buseta','dodge-p300','chevrolet-c70'])
+test('only the busetas, the dump truck and the delivery truck have air brakes, and the trucks blow louder',()=>{
+  assert.deepEqual(bogota.filter(c=>c.sound.airBrakes).map(c=>c.id),['chevrolet-buseta','dodge-p300','chevrolet-c70','international-4300-gasimba'])
   const level=loud=>{
     const hits=[],sound={ctx:{currentTime:0,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)})},engineBus:{},valveBus:'valves',loop:()=>({gain:{},rate:{}}),hit:(...a)=>hits.push(a)}
     const air=new AirBrakeSound(sound)
@@ -19,8 +19,17 @@ test('only the busetas and the dump truck have air brakes, and the truck blows l
   }
   const bus=level(bogota.find(c=>c.id==='chevrolet-buseta').sound.airBrakes),plain=level(1),truck=level(bogota.find(c=>c.id==='chevrolet-c70').sound.airBrakes)
   assert.ok(bus[1]>1.2*plain[1]&&truck[1]>1.3*bus[1])
+  assert.equal(bogota.find(c=>c.id==='international-4300-gasimba').sound.airBrakes,bogota.find(c=>c.id==='chevrolet-c70').sound.airBrakes)
   // The loud ones go round the limiter.
   assert.equal(truck[5],'valves');assert.equal(bus[5],'valves');assert.equal(plain[5],undefined)
+})
+
+test('the servo of the delivery truck has its own short blow',()=>{
+  const hits=[],sound={ctx:{currentTime:0,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)})},engineBus:{},valveBus:'valves',loop:()=>({gain:{},rate:{}}),hit:(...a)=>hits.push(a)}
+  const {airBrakes,airServo}=bogota.find(c=>c.id==='international-4300-gasimba').sound,air=new AirBrakeSound(sound)
+  assert.ok(airClips()[airServo].length<airClips().clutch.length)
+  for(const [elapsed,clutch] of [[1,.23],[1.02,.2],[1.04,0]])air.update(()=>{},{elapsed,rpm:1500,brake:0,clutch},2,{source:1},airBrakes,airServo)
+  assert.ok(hits.some(([clip])=>clip===air.clips.servo)&&!hits.some(([clip])=>clip===air.clips.clutch))
 })
 
 test('each press of the pedal fills the line once and lets it out once',()=>{

@@ -534,7 +534,8 @@ export class RallyRenderer {
     if(this.fixed===4){
       const car=this.cockpit
       const c=this.inside??=new T.PerspectiveCamera(48,1,.022,6)
-      c.position.set(.244,.152,.55)
+      // A cab with a wall behind the seats is seen from between them.
+      c.position.set(...(this.car.cabView??[.244,.152,.55]))
       c.rotation.set(-.468+this.orbitY,this.orbit,0,'YXZ')
       c.fov=clamp(2*Math.atan(.696/this.aspect)*180/Math.PI,43.5,78)*this.zoom
       c.aspect=this.aspect;c.updateProjectionMatrix()

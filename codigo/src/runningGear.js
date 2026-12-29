@@ -145,6 +145,14 @@ export const omnibus={
   rear:{mass:175,spring:92000,compression:4500,rebound:7600,bar:5200,centre:.36,friction:360},
   rollInertia:2700,pitchInertia:10400,tyreRate:470000,jounce:.10,droop:.11,beamInertia:120
 }
+// The International 4300 with its body for soft drinks: twice the weight of the
+// tow truck on stiffer leaves, tuned to about the same frequency and damping.
+export const delivery={
+  ...hauler,
+  front:{mass:230,spring:152000,compression:6300,rebound:10400,bar:27000,centre:.38},
+  rear:{mass:390,spring:236000,compression:12200,rebound:20500,bar:0,centre:.46,friction:640},
+  rollInertia:6900,pitchInertia:26500,tyreRate:920000,beamInertia:310
+}
 // The C70 dump truck: the heaviest axles of all, sprung for a full bed, so it
 // rides hard with an empty one.
 export const tipper={

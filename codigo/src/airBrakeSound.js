@@ -46,14 +46,14 @@ function hiss(seconds,seed,hz,level,{q=1.1,rush=.5,clack=0}={}){
 const open=(t,rise)=>1-Math.exp(-t/rise)
 // The narrow port of the clutch servo sings over its own hiss: a high tone
 // that drops with the pressure and wavers with the flow.
-function whistle(clip,hz,level){
+function whistle(clip,hz,level,octave=0){
   const next=random(83)
   let phase=0,drift=0,breath=0,peak=0
   const out=clip.map((v,i)=>{
     const t=i/rate
     drift+=.004*(next()-drift);breath+=.02*(next()-breath)
     phase+=tau*hz(t)*(1+1.2*drift)/rate
-    return v+.42*level(t)*(1+3*breath)*Math.sin(phase)*Math.min(1,(clip.length-i)/(.012*rate))
+    return v+.42*level(t)*(1+3*breath)*(Math.sin(phase)+octave*Math.sin(2*phase))*Math.min(1,(clip.length-i)/(.012*rate))
   })
   for(const v of out)peak=Math.max(peak,Math.abs(v))
   return out.map(v=>v*.82/peak)
@@ -75,6 +75,10 @@ export function airClips(){
       t=>open(t,.002)*(Math.exp(-t/.13)+.3*Math.exp(-t/.42)+.11*open(t,.2)*Math.exp(-t/1.1)*(1+.18*Math.sin(tau*23*t))),{q:1.4,rush:.75,clack:1.1}),
     clutch:whistle(hiss(.8,61,t=>3300+1700*Math.exp(-t/.16),t=>open(t,.008)*(Math.exp(-t/.15)+.12*Math.exp(-t/.3)),{q:1.6,rush:.7,clack:.06}),
       t=>4300+1500*Math.exp(-t/.2),t=>open(t,.02)*Math.exp(-t/.19)),
+    // The servo of the DT 466 trucks: a short blow whose whistle and its octave
+    // drop from 1,640 Hz, as measured in a recording of one.
+    servo:whistle(hiss(.42,67,t=>2900+900*Math.exp(-t/.06),t=>open(t,.006)*(Math.exp(-t/.075)+.1*Math.exp(-t/.16)),{q:1.1,rush:.95,clack:.12}),
+      t=>1290+350*Math.exp(-t/.09),t=>1.5*open(t,.006)*Math.exp(-t/.085),1),
     park:hiss(1.7,53,t=>1150+2700*Math.exp(-t/.3),t=>open(t,.003)*(Math.exp(-t/.3)+.12*Math.exp(-t/.6)),{q:1.1,rush:.75,clack:1.5}),
     pump:pump.map(v=>v*.7/peak)
   }
@@ -141,7 +145,7 @@ export class AirBrakeSound{
   }
   quiet(set){set(this.pump.gain,0,.02);this.time=null}
   // The valves hang under the floor by the front axle, and the dryer further back.
-  update(set,vehicle,cam,field,loud=1){
+  update(set,vehicle,cam,field,loud=1,servo='clutch'){
     const {sound,system}=this,inside=cam===0,now=vehicle.elapsed??0
     const dt=this.time===null?0:now-this.time
     this.time=now
@@ -150,7 +154,7 @@ export class AirBrakeSound{
     const place=(inside?.62:cam===1?.8:1),big=loud>1?+loud:1
     for(const [cue,force] of system.step(vehicle,dt)){
       const level={apply:.22,release:.88,purge:1,park:1.1,clutch:.6}[cue]
-      sound.hit(this.clips[cue],level*force*place*big,(cue==='release'?1.06-.12*force:1)*(1-.125*Math.min(.8,big-1)),0,cue==='purge'?.2:cue==='clutch'?-.05:-.12,big>1?sound.valveBus:undefined)
+      sound.hit(this.clips[cue==='clutch'?servo:cue],level*force*place*big,(cue==='release'?1.06-.12*force:1)*(1-.125*Math.min(.8,big-1)),0,cue==='purge'?.2:cue==='clutch'?-.05:-.12,big>1?sound.valveBus:undefined)
     }
     // The compressor turns at half the speed of the engine.
     set(this.pump.rate,Math.max(.3,vehicle.rpm/120/12.5)*(field?.source??1),.03)

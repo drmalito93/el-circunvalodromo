@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {engines,engineBand,engineBands,bandWeights,stems,synthRate,SynthEngine} from '../src/engineSynth.js'
+import {engines,engineBand,engineBands,bandWeights,stems,synthRate,whineClip,SynthEngine} from '../src/engineSynth.js'
 import {bogota} from '../src/cars/bogota/index.js'
 
 const order=(a,cycles,k)=>{
@@ -12,9 +12,9 @@ const order=(a,cycles,k)=>{
   return Math.hypot(x,y)*2/a.length
 }
 
-test('the 300 D is a diesel five, the FJ40 a petrol six, the Leone and the Beetle flat fours, the NPR a diesel four and the Darts a six and a V8, the busetas V8s, the C70 a turbo diesel V8, and no other car changes engine',()=>{
+test('the 300 D is a diesel five, the FJ40 a petrol six, the Leone and the Beetle flat fours, the NPR a diesel four and the Darts a six and a V8, the busetas V8s, the C70 a turbo diesel V8, the International a diesel six, and no other car changes engine',()=>{
   const own=bogota.filter(c=>c.sound.synth)
-  assert.deepEqual(own.map(c=>c.id).sort(),['chevrolet-buseta','chevrolet-c70','chevrolet-npr-camabaja','dodge-dart','dodge-dart-special-edition','dodge-p300','mercedes-w123','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
+  assert.deepEqual(own.map(c=>c.id).sort(),['chevrolet-buseta','chevrolet-c70','chevrolet-npr-camabaja','dodge-dart','dodge-dart-special-edition','dodge-p300','international-4300-gasimba','mercedes-w123','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
   for(const car of own){
     const spec=engines[car.sound.synth]
     assert.equal(spec.fire.length,car.sound.cylinders)
@@ -75,4 +75,24 @@ test('the Detroit of the C70 whistles with the load, and falls silent with the e
   assert.ok(engine.whistle.gain.value>8*idle.gain&&engine.whistle.rate.value>2*idle.rate)
   engine.quiet(set)
   assert.equal(engine.whistle.gain.value,0)
+})
+
+test('the DT 466 whines with the revs only while the fuel is cut',()=>{
+  const param=()=>({value:0}),set=(p,x)=>{assert.ok(Number.isFinite(x)&&x>=0);p.value=x}
+  const sound={renderTime:0,pipe:1,inlet:2,engineBus:3,
+    ctx:{currentTime:0,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)})},
+    loop:()=>({gain:param(),rate:param()})}
+  const field={front:0,pipe:1,inlet:1,source:1},engine=new SynthEngine(sound,'dt466')
+  engine.drive(set,2400,1,1,2,0,field,1)
+  assert.equal(engine.whine.gain.value,0,'under load')
+  engine.drive(set,2400,0,0,2,0,field,1)
+  const high=engine.whine.gain.value
+  assert.ok(high>.1);assert.equal(engine.whine.rate.value,1)
+  engine.drive(set,1200,0,0,2,0,field,1)
+  assert.ok(engine.whine.gain.value<.4*high);assert.equal(engine.whine.rate.value,.5)
+  engine.drive(set,700,0,0,2,0,field,1)
+  assert.equal(engine.whine.gain.value,0,'at idle')
+  // The clip closes on itself: the last sample leads into the first.
+  const {order,side}=engines.dt466.whine,clip=whineClip({order,side}),step=Math.max(...clip.slice(1).map((v,i)=>Math.abs(v-clip[i])))
+  assert.ok(Math.abs(clip[0]-clip.at(-1))<=step*1.01)
 })

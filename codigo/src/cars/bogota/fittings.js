@@ -12,6 +12,7 @@ import {dartCabin,dartDials} from './dart.js'
 import {camabajaCabin,equip,twin} from './camabaja.js'
 import {volquetaCabin,volquetaEquip,volquetaTwin} from './volqueta.js'
 import {busetaCabin,busetaDials,busetaEquip,busetaTwin} from './buseta.js'
+import {clusterShape,gasimbaCabin,gasimbaDials,gasimbaEquip,gasimbaTwin} from './gasimba.js'
 import {captivaCabin,captivaDials} from './captiva.js'
 import {group,mesh,block,batch,tube,canvasMap} from '../dacia1300/cabParts.js'
 
@@ -118,6 +119,14 @@ export const fittings={
   busetaporcelana:{...BUSETA,lining:0xd6d3c8,glass:[-1.235,1.80,-2.59,1.35,4.2,.18],mirror:[-1.24,1.80,-2.62],badges:[],places:{front:[0,.665,-2.872],rear:[-.42,.935,4.17]}},
   busetap300:{...BUSETA,...P300,...DICE},busetapajaro:{...BUSETA,...P300},
   busetaplana:{...BUSETA,...P300,lining:0xc9c4b0},
+  gasimba:{
+    wheel:{at:[-.5,1.690,-1.83],tilt:-1,style:'durastar'},crew:[.05,0],eye:[0,0,0],
+    screen:{low:[1.725,-2.40,.90],high:[2.32,-2.14,.86]},
+    dials:{at:[-.5,1.702,-2.012],width:.472,height:.190,shape:()=>clusterShape(.472,.190),tilt:-.30,top:140,sweep:.75,revs:3000,face:gasimbaDials,dials:[[-.0583,.0147,.0465],[.0583,.0147,.0465]]},
+    centre:[0,2.17,-2.07],glass:[-1.286,2.04,-2.001,1.32,4.6,.16],mirror:[-1.33,2.04,-2.06],knob:[-.14,1.60,-1.76],stick:[-.12,1.02,-1.90],throw:.36,
+    lining:0x8a8984,furnish:gasimbaCabin,equip:gasimbaEquip,twin:gasimbaTwin,
+    ride:1,places:{front:[0,.495,-3.790],rear:[-.80,1.44,4.452]}
+  },
   volqueta:{
     wheel:{at:[-.475,1.605,-.78],tilt:-.95,style:'squarebody'},eye:[0,0,0],
     screen:{low:[1.715,-1.32,.86],high:[2.205,-.935,.70]},

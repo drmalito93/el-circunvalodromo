@@ -40,6 +40,23 @@ export const engines={
     fan:{blades:9,level:.2},
     breath:[[96,.018,.8],[240,.008,.7],[640,.0026,.5]]
   },
+  // International DT 466: a straight six with wet liners, 1-5-3-6-2-4, and a
+  // turbocharger. Tuned to the levels measured in a recording of one at work:
+  // six even blows, their second harmonic well over the first, a dry rattle
+  // above it and, with the pedal up, a whine that falls with the revs.
+  dt466:{
+    diesel:true,fire:[0,120,240,360,480,600],bands:[700,960,1280,1680,2140,2620],
+    exhaust:[[1,0],[.95,.15],[1.03,.05],[.97,.3],[1.02,.2],[.96,.35]],
+    pulse:{rise:.0006,fall:.0034,scatter:.05,rough:.22},
+    pipe:[[36,.028,.42],[68,.02,.5],[118,.011,.3],[205,.0075,1.35],[262,.0062,1.5],[420,.004,1.1],[560,.003,1.25],[880,.002,1.2]],
+    knock:{level:[1,.93,1.06,.95,1.03,.92],scatter:.2,jitter:.9,burst:.0018,lead:9},
+    block:[[230,.0062,.4],[470,.0042,1],[760,.003,1.1],[1050,.0022,1.1],[1600,.0014,.6],[2550,.0011,1.3],[3300,.0007,.5]],
+    ticks:{count:12,level:.16},
+    fan:{blades:8,level:.24},
+    breath:[[205,.009,.7],[480,.0035,.7],[900,.002,.6]],
+    turbo:{hz:2350,level:.05},
+    whine:{order:25,side:3,level:.26}
+  },
   // The same engine in a tuner's hands: a turbo, more fuel and an open stack.
   isuzu4hf1t:{
     diesel:true,fire:[0,180,360,540],bands:[640,900,1250,1720,2350,3100],
@@ -255,6 +272,18 @@ export function turboClip({hz}){
   return a
 }
 
+// What is left when the fuel is cut at speed: a tone tied to the crankshaft,
+// beaten by the pulses of the cylinders. One second at 2,400 rpm.
+export const whineRpm=2400
+export function whineClip({order,side}){
+  const n=synthRate,turn=whineRpm/60,a=new Float32Array(n)
+  for(let i=0;i<n;i++){
+    const t=tau*turn*i/n,sway=.35*Math.sin(tau*3*i/n)
+    a[i]=.42*Math.sin(order*t+sway)+.34*Math.sin((order-side)*t+sway+1)+.24*Math.sin((order+side)*t+sway+2)+.12*Math.sin((order-2*side)*t+3)
+  }
+  return a
+}
+
 const ready=new Map()
 // One band per call keeps a phone from dropping a run of frames on the first
 // use of an engine. An offline render asks for all of them at once.
@@ -315,11 +344,17 @@ export class SynthEngine{
       clip.getChannelData(0).set(turboClip(this.spec.turbo))
       this.whistle=sound.loop(clip,sound.engineBus,at)
     }
+    if(this.spec.whine){
+      const clip=ctx.createBuffer(1,synthRate,synthRate)
+      clip.getChannelData(0).set(whineClip(this.spec.whine))
+      this.whine=sound.loop(clip,sound.engineBus,at)
+    }
   }
 
   quiet(set){
     for(const voice of this.voices||[])set(voice.gain,0,.02)
     if(this.whistle)set(this.whistle.gain,0,.02)
+    if(this.whine)set(this.whine.gain,0,.02)
   }
 
   drive(set,rpm,gas,load,cam,shift,field,startFade,exhaust=0){
@@ -345,12 +380,18 @@ export class SynthEngine{
       block:hood?1.15:interior?.62:.6+.32*field.front,
       breath:(hood?1.2:interior?.8:.5+.35*field.front)*field.inlet
     }
-    const volume=startFade*(1-.26*shift)
+    // Where the whine was measured, little of the engine is left under it.
+    const volume=startFade*(1-(spec.whine?.55:.26)*shift)
     if(this.whistle){
       // The turbine takes its time to spin up, and longer to run down.
       const spool=(.12+.88*Math.max(load,gas*.5))*(.3+.7*span)
       set(this.whistle.rate,field.source*(.72+1.75*spool),.42)
       set(this.whistle.gain,spec.turbo.level*spool*place.breath*volume,.34)
+    }
+    if(this.whine){
+      const lift=Math.max(1-gas,shift)*Math.max(0,Math.min(1,(rpm-950)/900))
+      set(this.whine.rate,field.source*rpm/whineRpm,.018)
+      set(this.whine.gain,spec.whine.level*lift*place.block*startFade,.035)
     }
     for(const voice of this.voices){
       set(voice.rate,field.source*rpm/voice.rpm,.018)

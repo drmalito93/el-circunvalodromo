@@ -121,7 +121,7 @@ class Car:
 
     def panel(self, obj, mat, fn, outline, cuts=(), step=.05, out=(0, 1, 0), mirror=True, offset=0, folds=(), seam=False):
         """Surface fn(u, v) inside the outline. Each cut is a dict with
-        'at' (outline), 'mat' (None leaves a hole), 'depth' and 'wall'.
+        'at' (outline), 'mat' (None leaves a hole), 'depth', 'wall' and 'open'.
         The mesh follows each line in folds, so that a pressed line stays sharp.
         With seam, no wall is drawn on the line u = 0, where the mirrored half begins."""
         whole = outline if hasattr(outline, 'geom_type') else Polygon(outline).buffer(0)
@@ -191,6 +191,9 @@ class Car:
                     e = t[j], t[(j + 1) % 3]
                     o = owner.get((e[1], e[0]))
                     if o is not None and which[o] == i:
+                        continue
+                    # `open` is the u of the plane of symmetry: a recess that crosses it has no wall there
+                    if o is None and cut.get('open') is not None and max(abs(uv[e[0]][0] - cut['open']), abs(uv[e[1]][0] - cut['open'])) < 1e-6:
                         continue
                     if seam and o is None and abs(uv[list(e), 0]).max() < 1e-6:
                         continue

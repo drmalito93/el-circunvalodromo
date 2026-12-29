@@ -293,6 +293,21 @@ const wheels={
     column(part,dark,.036)
     return {tie:[.029,0,.010,.0160]}
   },
+  // International 4300: a thick rim, two broad arms that fall a little towards
+  // it, each with its switch, and a deep pad with the diamond under a crease.
+  durastar(part,reach){
+    const skin=plastic('rim',0x18191a,.55),cover=plastic('hub',0x2b2c2e,.7),dark=plastic('dark',0x0c0c0d,.6),line=plastic('line',0x55575a,.5)
+    rim(part,skin,reach,.0135)
+    for(const s of [-1,1]){
+      arm(part,cover,[[s*.050,-.012,-.018],[s*.110,-.022,-.012],[s*.178,-.030,-.001]],[.082,.072,.074,.096],.024,{square:4,along:14})
+      cushion(part,dark,outline([[s*.098,.010],[s*.140,.006],[s*.150,-.036],[s*.103,-.040]],.007,60),{front:.0065,back:-.01,crown:.001,soft:.003})
+    }
+    cushion(part,cover,outline(mirrored([[0,.068],[.058,.062],[.086,.034],[.092,-.040],[.072,-.064],[0,-.068]]),.020,150),{front:.020,back:-.032,crown:.008,soft:.012,flare:.005})
+    // The crease runs down from both sides to the foot of the diamond.
+    for(const s of [-1,1])mesh(part,new T.TubeGeometry(new T.CatmullRomCurve3([[s*.070,-.002,.0125],[s*.040,-.002,.0175],[0,-.034,.0195]].map(p=>new T.Vector3(...p))),16,.0011,5),dark)
+    for(const [r,m,z] of [[.0235,line,.0202],[.0205,dark,.0205],[.0125,line,.0208],[.0095,dark,.0211]])mesh(part,new T.CircleGeometry(r,4),m,0,.006,z).scale.set(.88,1,1)
+    column(part,dark,.040)
+  },
   // Dart, from the Aspen: a thin rim and one broad padded bar across it, in
   // the colour of the cabin, under a brow. In the Special Edition the brow is
   // of wood with a bright edge.
