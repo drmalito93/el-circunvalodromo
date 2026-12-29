@@ -3,6 +3,7 @@ import {receiveLamps} from '../world/lamps.js'
 import {shadeCanopy} from '../world/canopy.js'
 import {sheets} from './sheets.js'
 import {layers,photographs} from './cerros.js'
+import {facadeKinds,shadeFacades} from './facades.js'
 
 // The track's own textures. Those that repeat share two texture arrays, and
 // those with cut-outs a third, so a whole block draws in a couple of calls.
@@ -106,6 +107,8 @@ export function trackMaterials(w){
     const cutout=name==='c',map=sheet(name)
     const mat=new T.MeshLambertMaterial({side:cutout?T.DoubleSide:T.FrontSide,alphaTest:cutout?.42:0,
       ...laid&&{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}})
+    // Phones and the lower settings keep the flat pictures.
+    const kinds=w.textures==='full'&&!cutout&&facadeKinds(name,w.trackLayers?.[name])
     const sward=name==='a'?w.texture('/ground/leafy_grass_diff.webp'):null
     mat.onBeforeCompile=shader=>{
       receiveLamps(shader,w)
@@ -136,9 +139,10 @@ export function trackMaterials(w){
           ${cutout?`if(slice==${green.toFixed(1)}&&texel.g>texel.r*1.3)outgoingLight+=texel.rgb*2.6;`:''}
           #include <opaque_fragment>
         `)
+      if(kinds)shadeFacades(shader,w,kinds)
     }
-    mat.customProgramCacheKey=()=>'bogota-track-'+name+tier+(name==='a'?turf:green)
-    mat.addEventListener('dispose',()=>map.dispose())
+    mat.customProgramCacheKey=()=>'bogota-track-'+name+tier+(name==='a'?turf:green)+(kinds||'')+(kinds&&w.climate.street?'night':'')
+    mat.addEventListener('dispose',()=>{map.dispose();w.facadeRelief?.dispose()})
     return mat
   }
   function plain(name,tier){

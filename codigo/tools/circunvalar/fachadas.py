@@ -9,6 +9,7 @@ con relieve a los edificios de tipo b que estan cerca de la avenida. Se corre un
 de fachadas (ver REALISMO.md). Los edificios que cortan las etapas de los cerros no se tocan.
 """
 import collections
+import concurrent.futures as cf
 import gzip
 import json
 import pathlib
@@ -32,6 +33,13 @@ NUEVO = dict(a=dict(f_osc_v='vO', f_osc_c='cO', f_osc_b='bO', f_osc_p='pO'),
                     f_pb_osc='1O', f_pb_ocr='1A', f_pb_bla='1B', f_pb_con='1G', lad_osc='0O', lad_ocr='0A'))
 DE = {v: k for d in (MISMO, NUEVO['a'], NUEVO['b']) for k, v in d.items()}
 DE.update({'0B': 'panete', '0G': 'concreto', '0R': 'panete', '1R': 'f_pb_bla', 'V': 'f_vidrio', '1V': 'f_pb_vidrio', '0V': 'concreto'})
+# Las casas y los locales: nombre -> (tipo, acabado).
+VIEJAS = ['azul', 'blanca', 'ladr', 'ocre', 'rosa', 'verde']
+CASAS = {f'f_casa_{c}{k}': (f'casa{k}', c) for c in tex.CASAS if c != 'colonial' for k in (0, 1)}
+CASAS |= {f'f_colonial{k}': (f'casa{k}', 'colonial') for k in (0, 1)} | dict(f_pb_comercio=('local0', 'blanca'), f_pb_local=('local1', 'blanca'))
+NUEVO['b'] |= {n: q for n, q in CASAS.items() if q[1] not in (*VIEJAS, 'colonial') or n == 'f_pb_local'}
+MISMO |= {n: q for n, q in CASAS.items() if n not in NUEVO['b']} | dict(f_vidrio=('vidrio', 'G'), f_pb_vidrio=('pbv', 'G'))
+RELIEVES = ['v', 'c', 'b', 'p', '1', 'casa0', 'casa1', 'local0', 'local1', 'vidrio', 'pbv']
 CASA = dict(cl='ladr', cb='blanca', co='ocre', ca='azul', cr='rosa', cv='verde')
 LUZ = {'f_beige': 'v', 'f_blanco': 'b', 'f_gris': 'v'}
 TORRE = [n for n in DE.values() if n.startswith('f_') and '_pb_' not in n]
@@ -40,36 +48,52 @@ CIEGA = ['ladrillo', 'ladrillo_hueco', 'panete', 'lad_osc', 'lad_ocr']
 
 
 def imagen(q):
-    return tex.primer_piso(q[1]) if q[0] == '1' else tex.liso(q[1]) if q[0] == '0' else tex.fachada(*q)[0]
+    return tex.liso(q[1]) if q[0] == '0' else tex.fachada(*q)
+
+
+def pinta(nombre_tipo):
+    """Un dibujo, en otro proceso."""
+    n, q, lado = nombre_tipo
+    return n, (tex.luces(q[0]) if n.startswith('luz_') else imagen(q)).resize((lado, lado), Image.LANCZOS)
 
 
 def dibujos():
-    """Agrega los nombres nuevos a las hojas y pinta lo nuevo y lo que cambia."""
+    """Agrega los nombres nuevos a las hojas, pinta lo nuevo y lo que cambia, y escribe el relieve."""
     js = JS.read_text('utf8')
     R = hojas()
     for k, d in NUEVO.items():
         R[k] += [n for n in d if n not in R[k]]
     js = re.sub(r'(export const sheets=)\{.*\}\n', lambda m: m[1] + json.dumps(R, separators=(',', ':'), ensure_ascii=False) + '\n', js, count=1)
+    todo = {**MISMO, **NUEVO['a'], **NUEVO['b']}
+    rel = {n: RELIEVES.index(q[0]) for n, q in todo.items() if q[0] in RELIEVES}
+    js = re.sub(r'export const relief=.*\n', '', js) + 'export const relief=' + json.dumps(rel, separators=(',', ':')) + '\n'
     JS.write_text(js, 'utf8')
+    pide = [(n, q, lado) for k, lado in (('a', 1024), ('b', 512)) for n, q in todo.items() if n in R[k]]
+    pide += [('luz_' + n, q, 512) for n, q in todo.items() if 'luz_' + n in R['l'] and q[0] != 'vidrio']
+    with cf.ProcessPoolExecutor(4) as ex:
+        hechos = dict(ex.map(pinta, pide))
     for k, lado, por in (('a', 1024, 4), ('b', 512, 8), ('l', 512, 8)):
         paginas = {}
-        for n, q in [*MISMO.items(), *NUEVO['a'].items(), *NUEVO['b'].items()]:
-            if k == 'l':
-                n = 'luz_' + n
-            if n not in R[k] or k == 'l' and q[0] not in 'vcbp':
+        for n, im in hechos.items():
+            if n not in R[k]:
                 continue
-            h, j = divmod(R[k].index(n), por * por) if k != 'l' else (0, R[k].index(n))
+            h, j = divmod(R[k].index(n), por * por)
             ruta = PISTA / (f'{k}{h}.webp' if k != 'l' else 'luces.webp')
             if ruta not in paginas:
-                filas = -(-(len(R[k]) - h * por * por) // por) if k != 'l' else 0
-                im = Image.open(ruta).convert('RGB')
-                paginas[ruta] = Image.new('RGB', (4096, max(im.height, min(filas, por) * lado)))
-                paginas[ruta].paste(im)
-            im = tex.luces(q[0]) if k == 'l' else imagen(q)
-            paginas[ruta].paste(im.resize((lado, lado), Image.LANCZOS), (j % por * lado, j // por * lado))
+                filas = -(-(len(R[k]) - h * por * por) // por)
+                vieja = Image.open(ruta).convert('RGB')
+                paginas[ruta] = Image.new('RGB', (4096, max(vieja.height, min(filas, por) * lado)))
+                paginas[ruta].paste(vieja)
+            paginas[ruta].paste(im, (j % por * lado, j // por * lado))
         for ruta, im in paginas.items():
             im.save(ruta, quality=86, method=5)
             print(ruta.name, im.size, ruta.stat().st_size)
+    o = Image.new('RGB', (2048, 512 * -(-len(RELIEVES) // 4)))
+    for i, t in enumerate(RELIEVES):
+        m = 'G' if t in ('vidrio', 'pbv') else 'blanca' if len(t) > 1 else 'L'
+        o.paste(tex.lienzo(t, m).relieve(), (i % 4 * 512, i // 4 * 512))
+    o.save(PISTA / 'relieve.webp', lossless=True, method=6)
+    print('relieve', o.size, (PISTA / 'relieve.webp').stat().st_size)
 
 
 def destino(nombre, clase):

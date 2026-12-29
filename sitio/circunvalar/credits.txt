@@ -122,3 +122,13 @@ Tow truck with a Captiva on its bed (NO VECI), CC BY 4.0. Changes: joined, stret
 
 logo.webp and thumb.jpg: El Circunvalodromo by Dr Malito (@isjuanma). Not covered by the licenses above.
 toreto.webp: frame from a Citytv interview. volqueta.webp: source unknown, caption edited. Neither is covered by the licenses above.
+
+Walls of the buildings (pista/a*.webp and pista/b*.webp): surfaces scanned by Poly Haven, CC0 1.0, tinted and combined into
+facades by tools/circunvalar/fachadas_tex.py:
+https://polyhaven.com/a/red_brick
+https://polyhaven.com/a/brick_wall_12
+https://polyhaven.com/a/factory_brick
+https://polyhaven.com/a/white_plaster_02
+https://polyhaven.com/a/concrete_layers
+https://polyhaven.com/a/old_stone_wall
+https://polyhaven.com/a/weathered_brown_planks

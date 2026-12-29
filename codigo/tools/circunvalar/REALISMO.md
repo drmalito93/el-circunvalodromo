@@ -73,6 +73,30 @@ python3 tools/circunvalar/dorso.py /tmp/ronda/vias.json arregla
 - `fachadas_tex.py` hace los dibujos y las ventanas encendidas de la noche. `python3 tools/circunvalar/fachadas_tex.py
   muestra.jpg` los pone todos en una hoja.
 
+### Materiales, relieve y volumen
+
+Se corre después de lo anterior y una sola vez, sobre el mapa de la ronda de fachadas (`1b83ca6`; en la copia pública, la
+versión anterior a la que trajo `volumen.py`):
+
+```sh
+python3 -c "import sys;sys.path.insert(0,'tools/circunvalar');import fachadas;fachadas.dibujos()"   # dibujos, luces y relieve
+python3 tools/circunvalar/volumen.py /tmp/ronda/vias.json            # la avenida
+python3 tools/circunvalar/volumen.py /tmp/ronda/vias.json cerros     # La Calera, El Verjón, Choachí y las demás vías
+python3 tools/circunvalar/dorso.py /tmp/ronda/vias.json arregla
+python3 tools/circunvalar/dorso.py /tmp/ronda/vias.json arregla cerros
+```
+
+- Las paredes salen de superficies escaneadas por Poly Haven (CC0): ladrillo en `tools/circunvalar/fotos`; pañete, concreto,
+  piedra y tablas en `public/ground`. Cada una se lleva al color que se vio en las fotos.
+- `public/circunvalar/pista/relieve.webp` dice, para cada tipo de fachada, qué tan hondo está cada punto y dónde hay vidrio.
+  `src/circunvalar/facades.js` lo usa para hundir los vanos según desde dónde se miran, darles la sombra del sol y reflejar el
+  cielo. Solo corre con texturas completas: en celulares y en las calidades bajas las fachadas quedan planas.
+- `volumen.py` agrega lo que se recorta contra el cielo: placas, columnas, remates, viseras, aleros, cuartos de máquinas y tanques.
+  En los cerros rehace los tejados y pone a cada casa el material de su foto.
+- `datos/fachadas_cerros.json` tiene las casas de los cerros clasificadas a ojo. Además de las clases de la avenida usa `cj` rojo,
+  `cg` pañete sin pintar, `cp` piedra y `cm` madera; una `t` al final es un local. Las que no se ven en ninguna foto se
+  reparten con esas mismas proporciones: su color es una suposición.
+
 ## Reglas para no dañar nada
 
 - Una diferencia cuenta solo si se repite en 30 m o más y la confirman al menos tres fotos (`FOTOS` en `ronda.py`).
