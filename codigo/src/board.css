@@ -16,6 +16,7 @@
 .boardCar nav{display:flex;gap:.3em}
 .boardCar nav button{font:800 italic 1.3em/1 var(--display);text-transform:uppercase;padding:.45em .8em;background:#1a2429cc;white-space:nowrap}
 .boardCar [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+.boardCar .boardWays{margin-left:1.4em}
 .boardCar span{display:flex;align-items:center;margin-left:auto}
 .boardCar b{min-width:11em;text-align:center;font:800 italic 1.25em/1.1 var(--display);text-transform:uppercase}
 .boardCar span button{width:2.3em;height:2.1em;font-size:1.1em}

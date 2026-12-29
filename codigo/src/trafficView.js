@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {assetBytes} from './assetBytes.js'
 import {models} from './traffic.js'
+import {SpeedCameras} from './speedCameras.js'
 
 // The bodies of the traffic: one mesh per model and distance, drawn as many
 // times as it is on the road. Lamps, wheels and paint are done in the shader.
@@ -102,10 +103,13 @@ export class TrafficView{
     this.contact=shadows(capacity)
     this.glow=glows(capacity*4)
     this.root.add(this.contact,this.glow)
+    this.cameras=new SpeedCameras(world,climate)
+    this.root.add(this.cameras.root)
   }
   update(traffic,camera,time){
     this.root.visible=!!traffic
     if(!traffic)return
+    this.cameras.update()
     for(const pair of this.meshes)for(const mesh of pair)mesh.count=0
     const blink=Math.sin(time*9.4)>-.1,{position,color}=this.glow.geometry.attributes
     let shades=0,lights=0
@@ -158,6 +162,7 @@ export class TrafficView{
   }
   dispose(){
     this.root.removeFromParent()
+    this.cameras.dispose()
     for(const o of this.root.children){o.geometry.dispose();o.dispose?.()}
     this.material.dispose();this.contact.material.dispose();this.glow.material.dispose()
   }

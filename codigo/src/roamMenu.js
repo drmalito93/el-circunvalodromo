@@ -11,6 +11,9 @@ const $=id=>document.getElementById(id)
 const header=(title,sub='')=>`<header>${badge}<h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</header>`
 const options=rows=>`<div class="options">${rows.map(([act,name,i])=>`<button data-act="${act}" data-option><span>${icon(i)}${name}</span>${icon('go')}</button>`).join('')}</div>`
 export const score=n=>Math.round(n).toLocaleString(current()==='es'?'es-CO':'en-US')
+// Speeds of the cameras are tenths of km/h.
+export const kmh=n=>(n/10).toLocaleString(current()==='es'?'es-CO':'en-US',{minimumFractionDigits:1,maximumFractionDigits:1})
+export const trapName='Ranking de los Valientes'
 export const skies=['stage','circunvalar','avenueDusk','avenueNight','avenueShower','avenueNightRain']
 export const levels=['low','normal','high']
 const levelName={low:'Light traffic',normal:'Normal traffic',high:'Rush hour'}
@@ -39,7 +42,8 @@ export function roamScreen({pick,track,car,best,last=0}){
     <p class="roamAbout">${choachi?onLegs:about[pick.mode]}</p>
     ${pick.mode==='hesi'?`<p class="roamBest"><span>Best score</span> <b>${best?.points?score(best.points):'—'}</b> ${best?.car?`<small lang="und">${best.car}</small>`:''}</p>`:''}
     <button class="gold" data-act="roamStart" data-option><span>Start driving ${icon('go')}</span></button>
-    ${pick.mode==='hesi'?`<button class="hint roamBoard" data-act="board">${icon('board')} See the board</button>`:''}</section>`
+    <p class="roamBoards">${pick.mode==='hesi'?`<button class="hint roamBoard" data-act="board">${icon('board')} See the board</button>`:''}
+      <button class="hint roamBoard" data-act="board:traps">${icon('camera')} <span lang="und">${trapName}</span></button></p></section>`
 }
 export function roamPause({mode,hesi},v,ready,driving=true){
   const broken=!!v?.retired,choachi=roadOf(v?.track)==='choachi'
@@ -98,3 +102,20 @@ export function drawRoamHud({mode,hesi},v){
   if(quiet&&performance.now()>quiet){quiet=0;$('hesiShout').className=''}
 }
 export const hideRoamHud=()=>{$('roamHud').hidden=$('radar').hidden=true}
+
+// The speed cameras: a word on the way in, then the reading.
+let trapTimer=0
+export function trapCall(html,{kind='',flash=false,time=5000}={}){
+  const box=$('trapCall'),light=$('trapFlash')
+  clearTimeout(trapTimer)
+  box.className=''
+  if(flash){light.className='';void light.offsetWidth;light.className='show'}
+  void box.offsetWidth
+  box.innerHTML=html
+  box.className='show '+kind
+  trapTimer=setTimeout(()=>{box.className=''},time)
+}
+export const trapAhead=metres=>`<small>${icon('camera')} Speed camera ahead</small><b lang="und">${metres} m</b>`
+export const trapReading=({speed},best,note='')=>`<small>${icon('camera')} Speed camera</small><b lang="und">${kmh(speed)} <i>km/h</i></b>
+  <span>${speed>best?'New record':`<span>Your best</span> <span lang="und">${kmh(best)} km/h</span>`}</span><span id="trapNote">${note}</span>`
+export const hideTrap=()=>{clearTimeout(trapTimer);$('trapCall').className='';$('trapFlash').className=''}

@@ -1,5 +1,6 @@
 import {recordKey,timesKey,lineKey} from './timing.js'
 import {leastPoints} from './hesiRules.js'
+import {leastSpeed} from './trapRules.js'
 import {roads} from './roads.js'
 
 // Online leaderboards. The site that serves the game answers under api/
@@ -121,6 +122,65 @@ export class Board{
     return next
   }
 
+  // Ranking de los Valientes. The fastest reading of each car at each camera
+  // waits here with its run-up, like the scores.
+  keepReading(car,{way,speed,log}){
+    const runs=this.get('trapRuns'),key=way+'/'+clockClass(car)
+    if(speed<leastSpeed||speed<=(runs[key]?.speed??0))return false
+    this.store('trapRuns',{...runs,[key]:{speed,log}})
+    return true
+  }
+  readings(){
+    return Object.entries(this.get('trapRuns')).map(([key,run])=>({key,way:key.split('/')[0],car:key.split('/')[1],...run})).filter(run=>this.carOf(run.car))
+  }
+  pendingReadings(){return this.readings().filter(run=>run.log)}
+  bestReading(car){return Math.max(0,...this.readings().filter(run=>run.car===clockClass(car)).map(run=>run.speed))}
+  async valiants(car,way=''){
+    const query=new URLSearchParams({...(way?{way}:{}),...(car==='each'?{by:'car'}:car?{car:clockClass(car)}:{}),
+      ...(Date.now()-this.sentAt<kept?{after:this.sentAt}:{})})
+    return (await this.call('valientes?'+query)).rows
+  }
+  async valiantPlace(car,way=''){
+    const {id}=this.pilot
+    if(!id)return null
+    const mine=await this.call('valiente?'+new URLSearchParams({player:id,...(way?{way}:{}),...(car?{car:clockClass(car)}:{})}))
+    return mine.place?mine:null
+  }
+  localValiants(car,way=''){
+    const best={}
+    for(const run of this.readings())
+      if((!car||run.car===clockClass(car))&&(!way||run.way===way)&&run.speed>(best[run.car]?.speed??0))best[run.car]={car:run.car,way:run.way,speed:run.speed}
+    return Object.values(best).sort((a,b)=>b.speed-a.speed)
+  }
+  // Returns the answer for the given car, if it had a new reading.
+  syncReadings(car){
+    const next=(this.busy??Promise.resolve()).catch(()=>{}).then(async()=>{
+      let answer=null
+      for(const run of this.pendingReadings()){
+        const {token,name,x}=this.pilot,first=car&&run.car===clockClass(car)
+        if(!token)throw new BoardError('pilot')
+        const done=()=>{
+          const runs=this.get('trapRuns')
+          // A faster one may have come in the meantime.
+          if(runs[run.key]?.speed===run.speed)this.store('trapRuns',{...runs,[run.key]:{speed:run.speed}})
+        }
+        try{
+          const result=await this.call('valientes',{token,name,x,way:run.way,car:run.car,speed:run.speed,log:run.log})
+          done()
+          this.sentAt=Date.now()
+          this.store('pilot',{token,name:result.name,x:result.x,id:result.id})
+          if(first)answer=result
+        }catch(error){
+          if(error.status===422)done()
+          if(first||error.status!==422)throw error
+        }
+      }
+      return answer
+    })
+    this.busy=next
+    return next
+  }
+
   // Best runs saved here that the board has not seen yet.
   pending(){
     const sent=this.get('sent'),refused=this.get('refused'),runs=[]
@@ -186,6 +246,7 @@ export class Board{
       }
       const answer=await this.sync(stage,car)
       await this.syncScores()
+      await this.syncReadings()
       return answer
     }catch(error){
       // Keep the previous name when the new one is taken or not valid.
@@ -199,6 +260,7 @@ export class Board{
     this.store('pilot',emptyPilot)
     this.store('sent',{})
     this.store('refused',{})
+    this.store('trapRuns',Object.fromEntries(Object.entries(this.get('trapRuns')).map(([key,{speed}])=>[key,{speed}])))
     for(const road of roads)this.store(runsOf(road),Object.fromEntries(Object.entries(this.get(runsOf(road))).map(([key,{points}])=>[key,{points}])))
   }
   // Without the service, compare this browser's own cars.

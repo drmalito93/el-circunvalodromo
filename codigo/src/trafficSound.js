@@ -40,3 +40,16 @@ export function horn({ctx,master},volume,deep,length){
     o.connect(soft);o.start(t);o.stop(t+length+.1)
   }
 }
+// The two clicks of a speed camera.
+export function shutter({ctx,master,muted},settings){
+  if(!ctx||!master||muted)return
+  for(const [after,hz,loud] of [[0,2600,.5],[.075,1700,.38]]){
+    const t=ctx.currentTime+after,source=ctx.createBufferSource(),band=ctx.createBiquadFilter(),level=ctx.createGain()
+    source.buffer=noise(ctx)
+    band.type='bandpass';band.Q.value=1.1;band.frequency.value=hz
+    level.gain.setValueAtTime(loud*(settings.roadVolume??1),t)
+    level.gain.exponentialRampToValueAtTime(.0008,t+.055)
+    source.connect(band).connect(level).connect(master)
+    source.start(t);source.stop(t+.07)
+  }
+}

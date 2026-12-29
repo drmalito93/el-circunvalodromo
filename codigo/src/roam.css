@@ -36,6 +36,28 @@ body.roam :is(.timing,#progress,#pace,#routelabel){display:none}
   .roamAbout{margin:.4em 0;min-height:0}
   .roamBest{margin:.2em 0 .5em}
 }
+.roamBoards{display:flex;flex-wrap:wrap;gap:.4em 1.4em;margin:.7em 0 0}
+.mapped .roamBoard{padding:.35em .6em;background:#0d141be6;border-radius:.3em}
+/* The speed cameras: the reading under the pause button, and their flash. */
+#trapCall{position:absolute;right:3.2vw;top:calc(4.7vh + clamp(38px,3.25vw,62px) + 14px);display:grid;justify-items:end;gap:.15em;padding:.6em .9em;background:#0d141bd9;border-right:3px solid var(--gold);
+  font-size:clamp(12px,2.1vh,23px);text-align:right;opacity:0;pointer-events:none;transition:opacity .3s}
+#trapCall.show{opacity:1}
+#trapCall small svg{vertical-align:-.15em}
+#trapCall b{font:italic 800 3em/1 var(--display)}
+#trapCall b i{font-size:.45em}
+#trapCall.record b{color:var(--gold)}
+#trapCall #trapNote{font-weight:700;color:var(--gold)}
+#trapCall #trapNote:empty{display:none}
+#trapFlash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#trapFlash.show{animation:trap .32s ease-out}
+@keyframes trap{0%{opacity:.62}100%{opacity:0}}
+body.phone #trapCall{right:max(3.2vw,env(safe-area-inset-right));top:calc(4.7vh + 56px)}
+@media(prefers-reduced-motion:reduce){#trapFlash.show{animation:none}}
+/* On its side, a phone has its buttons on the right: use the room beside the radar. */
+@media(min-aspect-ratio:1.05/1){
+  body.phone #trapCall{right:auto;left:calc(var(--hEdge) + 9.4em);top:4.7vh;justify-items:start;text-align:left;max-width:14em;padding:.4em .7em;border-right:0;border-left:3px solid var(--gold);font-size:clamp(11px,3.1vmin,18px)}
+  body.phone #trapCall b{font-size:2.3em}
+}
 /* A phone on its side: the choices on the left, the rest on the right. */
 @media(max-height:520px) and (min-aspect-ratio:1.05/1){
   .roamPage{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);column-gap:4vw;align-items:center;width:auto;right:max(4.1vw,env(safe-area-inset-right))}

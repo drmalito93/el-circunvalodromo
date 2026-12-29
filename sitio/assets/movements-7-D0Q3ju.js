@@ -1,4 +1,4 @@
-import{V as ge,r as xe,J as ye,cu as Pe,ck as he,cm as k,ce as qe}from"./index-DhXU2iUX.js";function Ce(t,a=!1,s=.228){const o=t.geometry,{position:r,normal:i}=o.attributes,n=new Float32Array(r.count);for(let e=0;e<r.count;e+=3){const c=r.getZ(e),d=Math.abs(i.getX(e))>.66,f=a&&c>1.111-.53*(r.getY(e)-.94),p=r.getX(e)<0,u=d?f?p?6:7:(p?1:3)+(c>s?1:0):c>0?5:0;n.fill(u,e,e+3)}o.setAttribute("paneSlot",new ye(n,1))}const Be=`
+import{V as ge,r as xe,J as ye,cv as Pe,cl as he,cn as k,cf as qe}from"./index-CkCoN6fI.js";function Ce(t,a=!1,s=.228){const o=t.geometry,{position:r,normal:i}=o.attributes,n=new Float32Array(r.count);for(let e=0;e<r.count;e+=3){const c=r.getZ(e),d=Math.abs(i.getX(e))>.66,f=a&&c>1.111-.53*(r.getY(e)-.94),p=r.getX(e)<0,u=d?f?p?6:7:(p?1:3)+(c>s?1:0):c>0?5:0;n.fill(u,e,e+3)}o.setAttribute("paneSlot",new ye(n,1))}const Be=`
 varying float paneIndex;
 uniform vec4 doorStrain;
 uniform vec2 tailStrain;

@@ -72,6 +72,13 @@ export const phrases={
   'Best score':'Mejor puntaje',Points:'Puntos','Start driving':'A conducir','Car out of action':'El carro no da más','Repair and return to the road':'Reparar y volver a la vía',
   'Turn around':'Dar la vuelta','Change mode':'Cambiar de modo','Car repaired':'Carro reparado','Crash!':'¡Choque!','New record':'Nuevo récord',
   'Shaved it!':'¡Rozando!','Close pass':'¡Cerquita!',Pass:'Pasada','Oncoming!':'¡De frente!',
+  // The speed cameras of Chapinero
+  'Speed camera':'Radar','Speed camera ahead':'Radar adelante','Your best':'Tu mejor marca','Sign up in the rankings to publish it':'Pon tu apodo en el ranking para publicarla',
+  Speed:'Velocidad','Both ways':'Los dos','Nobody has gone past the cameras yet. Be the first one.':'Nadie ha pasado por los radares todavía. Sé el primero.',
+  'Your speeds on this computer':'Tus velocidades en este computador','No speed yet':'Sin velocidad','No speed on this board yet':'Sin velocidad en esta tabla',
+  'Go past a speed camera on the long Chapinero straight, in NO VECI or Free Roam, to join the board.':'Pasa por un radar en la recta larga de Chapinero, en NO VECI o Vuelta libre, para entrar al ranking.',
+  'Loading speeds…':'Cargando velocidades…','Publish my speed':'Publicar mi velocidad',
+  'Everyone sees your nickname, X user, car, speed and date. Nobody checks X users.':'Todos ven tu apodo, usuario de X, carro, velocidad y fecha. Nadie verifica los usuarios de X.',
   // Split screen
   'Split screen':'Pantalla dividida','Two players on this computer':'Dos jugadores en este computador','Two players on this computer.':'Dos jugadores en este computador.','Play together':'Jugar juntos',
   Screen:'Pantalla','Side by side':'Lado a lado','Top and bottom':'Arriba y abajo','Player 1':'Jugador 1','Player 2':'Jugador 2','Player 1 wins!':'¡Gana el jugador 1!','Player 2 wins!':'¡Gana el jugador 2!',
@@ -217,6 +224,7 @@ const count=(n,one,many)=>n+' '+(n==='1'?one:many)
 export const forms=[
   [/^Place (\d+)$/,'Puesto $1'],
   [/^Place (\d+) in NO VECI$/,'Puesto $1 en NO VECI'],
+  [/^Place (\d+) among the Valientes$/,'Puesto $1 entre los Valientes'],
   [/^Place (\d+) overall$/,'Puesto $1 en general'],
   [/^This time would be place (\d+)$/,'Con este tiempo quedas de $1'],
   [/^Inspect (.+) in the garage$/,'Ver el $1 en el garaje'],

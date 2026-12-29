@@ -2,7 +2,7 @@ import {icon,badge} from './icons.js'
 import {stageNumber} from './itinerary.js'
 import {time,difference} from './timing.js'
 import {current} from './i18n.js'
-import {score} from './roamMenu.js'
+import {score,kmh,trapName} from './roamMenu.js'
 import {openRoads,boardName} from './roads.js'
 
 const home='juego.almanejo.com'
@@ -15,11 +15,24 @@ const day=at=>new Date(at).toLocaleDateString(current()==='es'?'es-CO':'en-GB',{
 // What a table compares: the clock of a stage, or the points of NO VECI.
 const clock={key:'ms',head:'Time',show:r=>time(r.ms/1000),gap:(r,best)=>difference((r.ms-best.ms)/1000),
   none:'No times yet. Set the first one.',own:'Your times on this computer',undriven:'No time yet',
-  absent:'No time on this board yet',join:'Finish a stage to join the board.',loading:'Loading times…'}
+  absent:'No time on this board yet',join:'Finish a stage to join the board.',loading:'Loading times…',
+  publish:'Publish my time',notice:'Everyone sees your nickname, X user, car, time and date. Nobody checks X users.',pending:board=>board.pending()}
 const tally={key:'points',head:'Points',show:r=>score(r.points),gap:(r,best)=>'−'+score(best.points-r.points),
   none:'No scores yet. Set the first one.',own:'Your scores on this computer',undriven:'No score yet',
-  absent:'No score on this board yet',join:'Score 100 points in NO VECI to join the board.',loading:'Loading scores…'}
-export const measure=hesi=>hesi?tally:clock
+  absent:'No score on this board yet',join:'Score 100 points in NO VECI to join the board.',loading:'Loading scores…',
+  publish:'Publish my score',notice:'Everyone sees your nickname, X user, car, points and date. Nobody checks X users.',pending:board=>board.pendingScores()}
+const bound={south:'Southbound',north:'Northbound'}
+const radar={key:'speed',head:'Speed',show:r=>`<span lang="und">${kmh(r.speed)} km/h</span> <small>${bound[r.way]}</small>`,
+  gap:(r,best)=>`<span lang="und">−${kmh(best.speed-r.speed)}</span>`,
+  none:'Nobody has gone past the cameras yet. Be the first one.',own:'Your speeds on this computer',undriven:'No speed yet',
+  absent:'No speed on this board yet',join:'Go past a speed camera on the long Chapinero straight, in NO VECI or Free Roam, to join the board.',loading:'Loading speeds…',
+  publish:'Publish my speed',notice:'Everyone sees your nickname, X user, car, speed and date. Nobody checks X users.',pending:board=>board.pendingReadings()}
+const measures={hesi:tally,traps:radar,stage:clock}
+export const measure=kind=>measures[kind]
+// Every table, in the order of the list: Juan wants NO VECI and the
+// Valientes before the stages.
+export const boardList=stages=>[...openRoads(stages).map(road=>({kind:'hesi',road,name:boardName[road]})),{kind:'traps',name:trapName},
+  ...stages.map((stage,i)=>({kind:'stage',name:stage.name,stage,number:stageNumber(i)}))]
 const refusals={
   taken:'That nickname is taken. Try another one.',
   name:'Use 2 to 20 letters or numbers.',
@@ -33,21 +46,23 @@ export const refusalText=error=>refusals[error?.code]??(error?.status===422?
 // Short and exact, to read out when somebody reports it.
 export const refusalMark=error=>error?.status===422?[error.code,...(error.s>0?[`km ${(error.s/1000).toFixed(2)}`]:[])].join(' · '):''
 
-export function pilotForm(pilot,{note='',edit=false,hesi=false}={}){
+export function pilotForm(pilot,{note='',edit=false,by=clock}={}){
   return `<form class="pilotForm" autocomplete="off">
     <label><span>Nickname</span><input name="name" maxlength="20" required value="${safe(pilot.name)}" spellcheck="false"></label>
     <label><span>X user · Optional</span><input name="x" maxlength="60" value="${safe(pilot.x&&'@'+pilot.x)}" spellcheck="false" autocapitalize="none"></label>
-    <button class="gold" type="submit"><span>${edit?'Save':hesi?'Publish my score':'Publish my time'}</span></button>
+    <button class="gold" type="submit"><span>${edit?'Save':by.publish}</span></button>
     ${edit?'<button type="button" class="hint" data-act="pilotEdit">Cancel</button>':''}
-    <p class="formNote" role="status">${note||(hesi?'Everyone sees your nickname, X user, car, points and date. Nobody checks X users.':'Everyone sees your nickname, X user, car, time and date. Nobody checks X users.')}</p>
+    <p class="formNote" role="status">${note||by.notice}</p>
   </form>`
 }
 
 // Everybody together, the best run of each car, or the table of one car.
-export function boardTabs(car){
+export function boardTabs(car,way=null){
   const one=car&&car!=='each'
   return `<nav aria-label="Leaderboards"><button data-act="boardCar:all" aria-pressed="${!car}">Overall</button>
       <button data-act="boardCar:each" aria-pressed="${!!car}">By car</button></nav>
+    ${way===null?'':`<nav class="boardWays" aria-label="Speed camera">${[['','Both ways'],['south','Southbound'],['north','Northbound']].map(([w,name])=>
+      `<button data-act="boardWay:${w}" aria-pressed="${way===w}">${name}</button>`).join('')}</nav>`}
     ${one?`<span><button data-act="boardCar:-1" aria-label="Previous car">${icon('left')}</button>
       <b>${car.name}</b><button data-act="boardCar:1" aria-label="Next car">${icon('right')}</button></span>`:''}`
 }
@@ -63,15 +78,13 @@ export function carRows(rows,board,by=clock){
     rest.map(car=>`<tr class="undriven"><td></td><th>${open(car)}</th><td class="boardModel">${by.undriven}</td><td></td><td class="boardGap"></td></tr>`).join('')}</tbody></table>`
 }
 
-export function boardScreen(stages,index,car){
+export function boardScreen(stages,index,car,way){
   return `<section class="boardPage">
     <header>${badge}<h2>Leaderboards</h2></header>
-    <nav class="boardStages" aria-label="Choose a stage">${stages.map((t,i)=>
-      `<button data-act="boardStage:${i}" data-option><small>${stageNumber(i)}</small><span>${t.name}</span></button>`).join('')}
-${openRoads(stages).map((road,i)=>`
-      <button data-act="boardStage:${stages.length+i}" data-option><small>${icon('road')}</small><span lang="und">${boardName[road]}</span></button>`).join('')}</nav>
+    <nav class="boardStages" aria-label="Choose a stage">${boardList(stages).map(({kind,name,number},i)=>
+      `<button data-act="boardStage:${i}" data-option><small>${number??icon(kind==='traps'?'camera':'road')}</small><span${number?'':' lang="und"'}>${name}</span></button>`).join('')}</nav>
     <div class="boardTable">
-      <div class="boardCar">${boardTabs(car)}</div>
+      <div class="boardCar">${boardTabs(car,way)}</div>
       <div class="boardRows" tabindex="0"><p class="boardNote">Loading times…</p></div>
       <div class="boardMine"></div>
     </div>
@@ -98,7 +111,7 @@ export function localRows(rows,board,by=clock){
 export function boardMine(board,mine,{editing=false,note='',sure=false}={},by=clock){
   const {pilot}=board
   if(editing)return pilotForm(pilot,{note,edit:true})
-  if(!pilot.id)return (by===tally?board.pendingScores():board.pending()).length?pilotForm(pilot,{note,hesi:by===tally}):`<p class="boardNote">${by.join}</p>`
+  if(!pilot.id)return by.pending(board).length?pilotForm(pilot,{note,by}):`<p class="boardNote">${by.join}</p>`
   return `<p><b lang="und">${safe(pilot.name)}</b> ${handle(pilot.x)}
       <span>${mine?`Place ${mine.place} · ${by.show(mine)}`:by.absent}</span></p>
     <button class="hint" data-act="pilotEdit">Edit</button>

@@ -506,8 +506,139 @@ async function submitScore(db, data, now, enter2) {
 }
 var forgetScores = (db, token) => roads.map((road) => db.prepare(`DELETE FROM ${tableOf(road)} WHERE player IN (SELECT id FROM players WHERE token=?1)`).bind(token));
 
-// server/worker.js
+// server/trapLimits.js
+var trapLimits = {
+  "south": {
+    "bmw-2002": 1720,
+    "chevrolet-aveo": 1478,
+    "chevrolet-captiva-sport": 1740,
+    "chevrolet-corsa": 1480,
+    "chevrolet-monza": 1592,
+    "chevrolet-npr-camabaja": 989,
+    "chevrolet-spark": 1446,
+    "chevrolet-sprint": 1334,
+    "chevrolet-swift-twincam": 1621,
+    "1300-17": 1348,
+    "1300-break": 1330,
+    "dodge-dart": 1450,
+    "dodge-dart-special-edition": 1656,
+    "fiat-147": 1423,
+    "fiat-750z": 1017,
+    "kia-picanto-taxi": 1405,
+    "mazda-323f": 1582,
+    "mazda-323-hatchback": 1473,
+    "mazda-mx5": 1724,
+    "mercedes-w123": 1476,
+    "renault-4-lider": 1370,
+    "renault-4-master": 1199,
+    "renault-12-gordini": 1627,
+    "renault-18": 1539,
+    "renault-logan": 1460,
+    "renault-twingo": 1485,
+    "subaru-leone": 1467,
+    "toyota-fj40": 1352,
+    "volkswagen-escarabajo": 1257
+  },
+  "north": {
+    "bmw-2002": 1889,
+    "chevrolet-aveo": 1745,
+    "chevrolet-captiva-sport": 1884,
+    "chevrolet-corsa": 1741,
+    "chevrolet-monza": 1827,
+    "chevrolet-npr-camabaja": 1243,
+    "chevrolet-spark": 1697,
+    "chevrolet-sprint": 1607,
+    "chevrolet-swift-twincam": 1857,
+    "1300-17": 1590,
+    "1300-break": 1580,
+    "dodge-dart": 1711,
+    "dodge-dart-special-edition": 1876,
+    "fiat-147": 1571,
+    "fiat-750z": 1183,
+    "kia-picanto-taxi": 1676,
+    "mazda-323f": 1838,
+    "mazda-323-hatchback": 1728,
+    "mazda-mx5": 1890,
+    "mercedes-w123": 1707,
+    "renault-4-lider": 1619,
+    "renault-4-master": 1473,
+    "renault-12-gordini": 1864,
+    "renault-18": 1701,
+    "renault-logan": 1726,
+    "renault-twingo": 1730,
+    "subaru-leone": 1710,
+    "toyota-fj40": 1576,
+    "volkswagen-escarabajo": 1493
+  }
+};
+
+// src/trapRules.js
+var ways = ["south", "north"];
+var leastSpeed = 600;
+var marks = Array.from({ length: 10 }, (_, i) => 400 - 40 * i);
+var markStep = 40;
+
+// server/traps.js
 var tables3 = [
+  `CREATE TABLE IF NOT EXISTS valientes(
+    way TEXT NOT NULL, car TEXT NOT NULL, player INTEGER NOT NULL, speed INTEGER NOT NULL, at INTEGER NOT NULL,
+    log TEXT NOT NULL, PRIMARY KEY(way,car,player))`,
+  "CREATE INDEX IF NOT EXISTS bravest ON valientes(speed DESC,at)"
+];
+var shown2 = 300;
+var push = 10;
+function refuseReading({ way, car, speed, log }) {
+  if (!Number.isInteger(speed) || speed < leastSpeed || speed > trapLimits[way][car]) return "speed";
+  if (!Array.isArray(log) || log.length !== marks.length || !log.every((v) => Number.isInteger(v) && v >= 0)) return "log";
+  const run = [...log, speed].map((v) => v / 36);
+  if (run.some((v, i) => i && v * v - run[i - 1] ** 2 > 2 * push * markStep)) return "log";
+}
+var visible2 = "player NOT IN (SELECT id FROM players WHERE hidden=1)";
+var best = `SELECT player,car,way,MAX(speed) AS speed,at FROM valientes`;
+var only = (way) => way ? ` AND way='${way}'` : "";
+async function place2(db, car, player, way = "") {
+  const mine2 = await db.prepare(`SELECT car,way,speed,at FROM valientes WHERE player=?1${only(way)}${car ? " AND car=?2" : ""} ORDER BY speed DESC,at LIMIT 1`).bind(...car ? [player, car] : [player]).first();
+  if (!mine2) return null;
+  const ahead = await db.prepare(`SELECT COUNT(*) AS n,COALESCE(SUM(car=?3),0) AS same FROM (${best} WHERE ${visible2}${only(way)} GROUP BY player,car)
+    WHERE speed>?1 OR speed=?1 AND at<?2`).bind(mine2.speed, mine2.at, mine2.car).first();
+  return { place: (car ? ahead.same : ahead.n) + 1, overall: ahead.n + 1, ...mine2 };
+}
+var carOf2 = (url) => {
+  const car = url.searchParams.get("car") || "";
+  if (car && !limits.cars.includes(car)) throw new Refusal(400, "car");
+  return car;
+};
+var wayOf = (url) => {
+  const way = url.searchParams.get("way") || "";
+  if (way && !ways.includes(way)) throw new Refusal(400, "way");
+  return way;
+};
+async function trapBoard(db, url) {
+  const car = carOf2(url), way = wayOf(url), each = url.searchParams.get("by") === "car";
+  return (await db.prepare(`SELECT p.id,p.name,p.x,t.car,t.way,MAX(t.speed) AS speed,t.at FROM valientes t JOIN players p ON p.id=t.player
+    WHERE p.hidden=0${only(way)}${car && !each ? " AND t.car=?1" : ""} GROUP BY ${each ? "" : "t.player,"}t.car ORDER BY speed DESC,t.at LIMIT ${shown2}`).bind(...car && !each ? [car] : []).all()).results;
+}
+async function trapPlace(db, url) {
+  const player = Number(url.searchParams.get("player"));
+  if (!Number.isInteger(player)) throw new Refusal(400, "player");
+  return await place2(db, carOf2(url), player, wayOf(url)) || {};
+}
+async function submitReading(db, data, now, enter2) {
+  await hash(data.token);
+  if (!limits.cars.includes(data.car) || !ways.includes(data.way)) throw new Refusal(400, "car");
+  const reason = refuseReading(data);
+  if (reason) throw new Refusal(422, reason);
+  const player = await enter2();
+  await db.prepare(`INSERT INTO valientes(way,car,player,speed,at,log) VALUES(?1,?2,?3,?4,?5,?6)
+    ON CONFLICT(way,car,player) DO UPDATE SET speed=excluded.speed,at=excluded.at,log=excluded.log
+    WHERE excluded.speed>valientes.speed`).bind(data.way, data.car, player.id, data.speed, now, JSON.stringify(data.log)).run();
+  const own = await place2(db, data.car, player.id);
+  return { id: player.id, name: player.name, x: player.x, all: { ...own, place: own.overall }, car: own };
+}
+var forgetReadings = (db, token) => db.prepare("DELETE FROM valientes WHERE player IN (SELECT id FROM players WHERE token=?1)").bind(token);
+
+// server/worker.js
+var tables4 = [
   `CREATE TABLE IF NOT EXISTS players(
     id INTEGER PRIMARY KEY, token TEXT NOT NULL UNIQUE, name TEXT NOT NULL, handle TEXT NOT NULL UNIQUE,
     x TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0,
@@ -522,9 +653,10 @@ var tables3 = [
     id INTEGER PRIMARY KEY, stage TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, reason TEXT NOT NULL,
     s INTEGER, at INTEGER NOT NULL, line TEXT NOT NULL)`,
   ...tables,
-  ...tables2
+  ...tables2,
+  ...tables3
 ];
-var shown2 = 300;
+var shown3 = 300;
 var newPerHour = 300;
 var runsPerWindow = 120;
 var span = 6e5;
@@ -556,12 +688,12 @@ async function body(request) {
   if (!data || typeof data !== "object") throw new Refusal(400, "body");
   return data;
 }
-var visible2 = "player NOT IN (SELECT id FROM players WHERE hidden=1)";
-async function place2(db, stage, car, player) {
+var visible3 = "player NOT IN (SELECT id FROM players WHERE hidden=1)";
+async function place3(db, stage, car, player) {
   const filter = car ? " AND car=?2" : "", args = car ? [stage, car] : [stage];
   const mine2 = await db.prepare(`SELECT car,ms,at FROM times WHERE stage=?1${filter} AND player=?${args.length + 1} ORDER BY ms LIMIT 1`).bind(...args, player).first();
   if (!mine2) return null;
-  const ahead = await db.prepare(`SELECT COUNT(*) AS n,COALESCE(SUM(car=?4),0) AS same FROM times WHERE stage=?1 AND ${visible2}
+  const ahead = await db.prepare(`SELECT COUNT(*) AS n,COALESCE(SUM(car=?4),0) AS same FROM times WHERE stage=?1 AND ${visible3}
     AND (ms<?2 OR ms=?2 AND at<?3)`).bind(stage, mine2.ms, mine2.at, mine2.car).first();
   return { place: (car ? ahead.same : ahead.n) + 1, overall: ahead.n + 1, ...mine2 };
 }
@@ -572,7 +704,7 @@ async function board(db, url) {
   if (each) return (await db.prepare(`SELECT p.id,p.name,p.x,t.car,MIN(t.ms) AS ms,t.at FROM times t JOIN players p ON p.id=t.player
     WHERE t.stage=?1 AND p.hidden=0 GROUP BY t.car ORDER BY ms,t.at`).bind(stage).all()).results;
   const { results } = await db.prepare(`SELECT p.id,p.name,p.x,t.car,t.ms,t.at FROM times t JOIN players p ON p.id=t.player
-    WHERE t.stage=?1${car ? " AND t.car=?2" : ""} AND p.hidden=0 ORDER BY t.ms,t.at LIMIT ${shown2}`).bind(...car ? [stage, car] : [stage]).all();
+    WHERE t.stage=?1${car ? " AND t.car=?2" : ""} AND p.hidden=0 ORDER BY t.ms,t.at LIMIT ${shown3}`).bind(...car ? [stage, car] : [stage]).all();
   return results;
 }
 async function register(db, token, data, now) {
@@ -621,13 +753,14 @@ async function submit(db, data, now) {
     db.prepare(`INSERT INTO times(stage,car,player,ms,at,line) VALUES(?1,?2,?3,?4,?5,?6)
       ON CONFLICT(stage,car,player) DO UPDATE SET ms=excluded.ms,at=excluded.at,line=excluded.line WHERE excluded.ms<times.ms`).bind(data.stage, data.car, player.id, data.ms, now, data.line)
   ]);
-  const own = await place2(db, data.stage, data.car, player.id);
+  const own = await place3(db, data.stage, data.car, player.id);
   return { id: player.id, name: player.name, x: player.x, all: { ...own, place: own.overall }, car: own };
 }
 async function forget(db, data) {
   const token = await hash(data.token);
   await db.batch([
     ...forgetScores(db, token),
+    forgetReadings(db, token),
     db.prepare("DELETE FROM times WHERE player IN (SELECT id FROM players WHERE token=?1)").bind(token),
     db.prepare("DELETE FROM players WHERE token=?1").bind(token)
   ]);
@@ -642,7 +775,7 @@ async function answer2(request, env, url, now) {
   if (route === "GET /api/place") {
     const player = Number(url.searchParams.get("player")), stage = url.searchParams.get("stage");
     if (!Number.isInteger(player) || !limits.stages[stage]) throw new Refusal(400, "stage");
-    return json(await place2(db, stage, url.searchParams.get("car") || "", player) || {});
+    return json(await place3(db, stage, url.searchParams.get("car") || "", player) || {});
   }
   if (route === "GET /api/refusals") {
     const id = Number(url.searchParams.get("id"));
@@ -654,6 +787,12 @@ async function answer2(request, env, url, now) {
   if (route === "POST /api/scores") {
     const data = await body(request);
     return json(await submitScore(db, data, now, async () => enter(db, await hash(data.token), data, now)));
+  }
+  if (route === "GET /api/valientes") return json({ rows: await trapBoard(db, url) }, 200, "public, max-age=15");
+  if (route === "GET /api/valiente") return json(await trapPlace(db, url));
+  if (route === "POST /api/valientes") {
+    const data = await body(request);
+    return json(await submitReading(db, data, now, async () => enter(db, await hash(data.token), data, now)));
   }
   if (route === "POST /api/times") return json(await submit(db, await body(request), now));
   if (route === "POST /api/player") {
@@ -670,7 +809,7 @@ var worker_default = {
   async fetch(request, env, context) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
-    const store = request.method === "GET" && ["/api/times", "/api/scores"].includes(url.pathname) ? globalThis.caches?.default : null;
+    const store = request.method === "GET" && ["/api/times", "/api/scores", "/api/valientes"].includes(url.pathname) ? globalThis.caches?.default : null;
     const kept = await store?.match(request);
     if (kept) return kept;
     for (let attempt = 0; ; attempt++) {
@@ -681,7 +820,7 @@ var worker_default = {
       } catch (error) {
         if (error instanceof Refusal) return json({ error: error.message, s: error.s }, error.status);
         if (!attempt && /no such table/.test(error.message)) {
-          await env.DB.batch(tables3.map((sql) => env.DB.prepare(sql)));
+          await env.DB.batch(tables4.map((sql) => env.DB.prepare(sql)));
           continue;
         }
         console.error(error);

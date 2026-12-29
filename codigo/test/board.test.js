@@ -265,7 +265,7 @@ test('NO VECI scores add up, rank and refuse invented ones',{skip:!own},async t=
   await t.test('one row per driver and car, highest first',async()=>{
     assert.deepEqual(await ana.board.scores(),[])
     assert(ana.board.keepScore(one,small));assert(ana.board.keepScore(one,good));assert(!ana.board.keepScore(one,small))
-    assert.match(boardMine(ana.board,null,{},measure(true)),/Publish my score/)
+    assert.match(boardMine(ana.board,null,{},measure('hesi')),/Publish my score/)
     await ana.board.signUp('Ana','')
     assert.equal(ana.board.pendingScores().length,0)
     leo.board.keepScore(one,small);leo.board.keepScore(two,plain)
@@ -276,7 +276,7 @@ test('NO VECI scores add up, rank and refuse invented ones',{skip:!own},async t=
     assert.equal((await leo.board.scores(one)).length,2)
     assert.equal((await leo.board.scores('each')).length,2)
     assert.equal((await leo.board.scorePlace(one)).place,2)
-    assert.match(boardRows(rows,leo.board,measure(true)),/class="mine"/)
+    assert.match(boardRows(rows,leo.board,measure('hesi')),/class="mine"/)
     leo.board.keepScore(one,{...good,points:good.points-1})
     assert.equal((await leo.board.syncScores(one)).car.place,2)
   })

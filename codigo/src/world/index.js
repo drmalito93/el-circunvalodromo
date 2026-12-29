@@ -75,7 +75,7 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
       blocked??=sightLines(w)
       return blocked(eye,target)
     },
-    ground:w.ground,
+    track,ground:w.ground,
     course:w.course,
     reflectionFar:survey?4200:165,
     prepare(renderer){w.prepareWoodland?.(renderer)},

@@ -40,7 +40,7 @@ import {phone,stopped,loadingStep} from './phone.js'
 import {TouchPads,steeringChoice} from './touch.js'
 import './touch.css'
 import {Board} from './board.js'
-import {boardScreen,boardTabs,carRows,boardRows,localRows,boardMine,measure,finishBoard,refusalText,refusalMark} from './boardMenu.js'
+import {boardScreen,boardList,boardTabs,carRows,boardRows,localRows,boardMine,measure,finishBoard,refusalText,refusalMark} from './boardMenu.js'
 import {Unlocks} from './unlocks.js'
 import './unlocks.css'
 import {Surprise} from './surprise.js'
@@ -61,13 +61,15 @@ import {splitScreen,splitPause,splitEnd,SplitHud} from './splitMenu.js'
 import {WheelFeedback} from './feedback.js'
 import './split.css'
 import {Traffic} from './traffic.js'
-import {wayBack,ways,legs,nextLeg,oncoming,roadOf,openRoads} from './roads.js'
+import {wayBack,ways,legs,nextLeg,oncoming,roadOf} from './roads.js'
 import {placesOf,placeOf} from './circunvalar/places.js'
 import {HesiScore} from './hesi.js'
 import {Shouter} from './shouts.js'
+import {SpeedTrap} from './speedTrap.js'
+import {marks,ways as cameraWays} from './trapRules.js'
 import {chooseWeather} from './climate.js'
-import {roamScreen,roamPause,roamArrival,showRoamHud,drawRoamHud,hideRoamHud,call,shout,score as points,modes,skies,levels} from './roamMenu.js'
-import {passing} from './trafficSound.js'
+import {trapCall,trapAhead,trapReading,hideTrap,roamScreen,roamPause,roamArrival,showRoamHud,drawRoamHud,hideRoamHud,call,shout,score as points,modes,skies,levels} from './roamMenu.js'
+import {passing,shutter} from './trafficSound.js'
 import './roam.css'
 import './modes.css'
 import './stageDeck.css'
@@ -134,7 +136,7 @@ let twoUp=null,duo=null,duoAudio=null
 // Free Roam and NO VECI: what the driver chose, and the drive itself.
 let roamPick=null,roam=null
 const shouter=new Shouter()
-let boardStage=0,boardCar=null,boardOrigin=null,boardTurn=0,boardOwn=null,pilotEdit=null,finishState=null
+let boardStage=0,boardCar=null,boardWay='',boardOrigin=null,boardTurn=0,boardOwn=null,pilotEdit=null,finishState=null
 const getCar=(base,paint=settings.liveries?.[base.id])=>inLivery(base,paint)
 // The garage shows locked cars, but never leaves with one.
 const chosenCar=()=>{
@@ -933,7 +935,7 @@ function startRoam(){
   goWide()
   const road=roadOf(roamTrack())
   roam={mode:roamPick.mode,road,hesi:new HesiScore(get(bestKey(road)).points||0),
-    at:roamPick.mode==='free'?placeOf(roamPick.way,roamPick.from).s:0}
+    at:roamPick.mode==='free'?placeOf(roamPick.way,roamPick.from).s:0,trap:new SpeedTrap()}
   // Turning around keeps the sky the drive began with.
   chooseWeather(roamPick.sky,roamTrack())
   stageIndex=stages.indexOf(roamTrack())
@@ -949,6 +951,7 @@ function setOffRoam(){
   vehicle.offset=vehicle.traffic.lane(0,roam.at,0)
   vehicle.traffic.populate(vehicle)
   roam.hesi.board(vehicle)
+  roam.trap.board(vehicle)
   tape=new RallyTape()
   view.spray.clear();view.world.paths?.clear()
   view.chaseHeading=null;view.frame=0
@@ -994,6 +997,7 @@ function mendRoam(){
   vehicle.offset=vehicle.traffic.lane(0,vehicle.s,0)
   vehicle.traffic.clear(vehicle)
   roam.hesi.board(vehicle)
+  roam.trap.board(vehicle)
   view.spray.clear();view.chaseHeading=null;view.frame=0
   tape.mark(vehicle)
   feedback('Car repaired')
@@ -1009,6 +1013,9 @@ function runRoam(){
   const {traffic}=vehicle,near=traffic.passes.filter(pass=>pass.id>(roam.heard??0))
   if(roam.traffic!==traffic){roam.traffic=traffic;roam.heard=traffic.serial}
   else for(const pass of near){roam.heard=pass.id;passing(audio,settings,pass)}
+  const seen=roam.trap.update(vehicle)
+  if(seen==='ahead')trapCall(trapAhead(marks[0]),{time:3200})
+  else if(seen)readTrap(seen)
   if(roam.mode!=='hesi')return
   for(const event of roam.hesi.update(vehicle)){
     if(event.kind==='crash'){
@@ -1024,12 +1031,24 @@ function runRoam(){
   }
   drawRoamHud(roam,vehicle)
 }
+// One of the two cameras of Chapinero took a picture.
+function readTrap(reading){
+  const best=board.bestReading(car),fresh=board.keepReading(car,reading)
+  view.city?.cameras.fire(reading.way)
+  shutter(audio,settings)
+  trapCall(trapReading(reading,best,fresh&&!board.pilot.id?'Sign up in the rankings to publish it':''),{kind:reading.speed>best?'record':'',flash:true,time:6000})
+  if(fresh&&board.pilot.id)board.syncReadings(car).then(answer=>{
+    const note=$('trapNote')
+    if(answer&&roam&&note)note.textContent=`Place ${answer.all.place} among the Valientes`
+  }).catch(()=>{})
+}
 function endRoam(){
   if(!roam)return
   keepHesi(roam.hesi.end())
   roam=null
   chooseWeather()
   hideRoamHud()
+  hideTrap()
   document.body.classList.remove('roam')
   view?.setTraffic()
 }
@@ -1208,20 +1227,25 @@ function runDuo(dt){
   }
 }
 
-function openBoard(){
+function openBoard(which){
+  const tables=boardList(stages),at=stage=>tables.findIndex(t=>t.stage===stage)
   boardOrigin={screen,selected,full}
-  if(screen==='results'){boardStage=stages.indexOf(vehicle.track);boardCar=null}
-  else if(screen==='stages')boardStage=stageIndex
-  // NO VECI comes after the stages.
-  else if(screen==='roam')boardStage=stages.length+openRoads(stages).indexOf(roadOf(roamTrack()))
-  else if(screen==='roamEnd'){boardStage=stages.length+openRoads(stages).indexOf('choachi');boardOrigin.html=ui.innerHTML}
+  const ofRoad=road=>tables.findIndex(t=>t.road===road)
+  if(screen==='results'){boardStage=at(vehicle.track);boardCar=null}
+  else if(screen==='stages')boardStage=at(stages[stageIndex])
+  else if(screen==='roam')boardStage=which==='traps'?tables.findIndex(t=>t.kind===which):ofRoad(roadOf(roamTrack()))
+  else if(screen==='roamEnd'){boardStage=ofRoad('choachi');boardOrigin.html=ui.innerHTML}
   pilotEdit=null
-  page('board',boardScreen(stages,boardStage,boardCar),boardStage)
+  page('board',boardScreen(stages,boardStage,boardCar,waysOf()),boardStage)
   document.querySelector('.boardStages .selected')?.scrollIntoView({block:'nearest'})
   loadBoard()
 }
+const boardNow=()=>boardList(stages)[boardStage]
+// Only the cameras have a table for each way.
+const waysOf=()=>boardNow().kind==='traps'?boardWay:null
 async function loadBoard(){
-  const turn=++boardTurn,stage=stages[boardStage],hesi=!stage,by=measure(hesi),road=openRoads(stages)[boardStage-stages.length]
+  const turn=++boardTurn,{kind,stage,road}=boardNow(),by=measure(kind)
+  ui.querySelector('.boardCar').innerHTML=boardTabs(boardCar,waysOf())
   const rows=html=>{
     if(turn!==boardTurn||screen!=='board')return false
     ui.querySelector('.boardRows').innerHTML=html
@@ -1233,29 +1257,30 @@ async function loadBoard(){
     // Runs finished without a connection go up first.
     if(board.pilot.id&&board.pending().length)await board.sync().catch(()=>{})
     if(board.pilot.id&&board.pendingScores().length)await board.syncScores().catch(()=>{})
+    if(board.pilot.id&&board.pendingReadings().length)await board.syncReadings().catch(()=>{})
     const each=boardCar==='each'
-    const [list,mine]=await Promise.all(hesi?[board.scores(boardCar,road),board.scorePlace(each?null:boardCar,road)]:
+    const [list,mine]=await Promise.all(kind==='hesi'?[board.scores(boardCar,road),board.scorePlace(each?null:boardCar,road)]:
+      kind==='traps'?[board.valiants(boardCar,boardWay),board.valiantPlace(each?null:boardCar,boardWay)]:
       [board.times(stage,boardCar),board.place(stage,each?null:boardCar)])
     if(!rows(each?carRows(list,board,by):boardRows(list,board,by)))return
     boardOwn=mine
     ui.querySelector('.mine')?.scrollIntoView({block:'nearest'})
   }catch{
     const one=boardCar==='each'?null:boardCar
-    if(!rows(localRows(hesi?board.localScores(one,road):board.local(stage,one),board,by)))return
+    if(!rows(localRows(kind==='hesi'?board.localScores(one,road):kind==='traps'?board.localValiants(one,boardWay):board.local(stage,one),board,by)))return
   }
   paintPilot()
 }
 function paintPilot(){
   if(newlyOpen())toast('Fast cars unlocked!')
   const panel=ui.querySelector('.boardMine')
-  if(panel)panel.innerHTML=board.online?boardMine(board,boardOwn,pilotEdit||{},measure(boardStage>=stages.length)):''
+  if(panel)panel.innerHTML=board.online?boardMine(board,boardOwn,pilotEdit||{},measure(boardNow().kind)):''
 }
 // A step along general, by car and each car, or the name of one of them.
 function turnBoardCar(to){
   const choices=[null,'each',...fleet()]
   boardCar=to==='all'?null:to==='each'?to:cars.find(c=>c.id===to)??
     choices[(choices.indexOf(boardCar)+Number(to)+choices.length)%choices.length]
-  ui.querySelector('.boardCar').innerHTML=boardTabs(boardCar)
   loadBoard()
 }
 function closeBoard(){
@@ -1264,7 +1289,7 @@ function closeBoard(){
   if(from==='results'&&finishPhoto){
     page('results',results,selected)
     finishPhoto.draw()
-  }else if(from==='stages')startMenu(boardOrigin.full,Math.min(boardStage,stages.length-1))
+  }else if(from==='stages')startMenu(boardOrigin.full,boardNow().stage?stages.indexOf(boardNow().stage):stageIndex)
   else if(from==='roam')paintRoam(selected)
   else if(from==='roamEnd')page('roamEnd',boardOrigin.html,selected)
   else home(menus.homeIndex('board'))
@@ -1621,8 +1646,9 @@ async function action(act){
     case 'splitAgain':startDuo();break
     case 'splitEnd':duo.race.end();page('duoEnd',splitEnd(duo.race));break
     case 'splitSetup':endSplit();openSplit();break
-    case 'board':if(own&&['home','stages','results','roam','roamEnd'].includes(screen))openBoard();break
+    case 'board':if(own&&['home','stages','results','roam','roamEnd'].includes(screen))openBoard(arg);break
     case 'boardStage':select(Number(arg));break
+    case 'boardWay':if(screen==='board'&&(!arg||cameraWays.includes(arg))){boardWay=arg||'';loadBoard()}break
     case 'boardCar':if(screen==='board')turnBoardCar(arg);break
     case 'pilotEdit':pilotEdit=pilotEdit?.editing?null:{editing:true};paintPilot();break
     case 'pilotForget':{

@@ -28,6 +28,13 @@ export class Course{
     return this.box({x:(a.x+b.x)/2,z:(a.z+b.z)/2,y:(a.y+b.y)*.5},
       Math.hypot(dx,dz),.158,h,Math.atan2(dz,dx),material,mass,work)
   }
+  // Takes back something added after the stage was built.
+  drop(o){
+    for(const list of this.cells.values()){
+      const i=list.indexOf(o)
+      if(i>=0)list.splice(i,1)
+    }
+  }
   add({x,y,z},width,length,h,heading,material,mass,work,radius){
     const id=this.objects.length
     const a=width*.5,b=length*.5,co=Math.cos(heading),si=Math.sin(heading)
