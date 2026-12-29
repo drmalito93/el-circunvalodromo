@@ -280,6 +280,15 @@ test('NO VECI scores add up, rank and refuse invented ones',{skip:!own},async t=
     leo.board.keepScore(one,{...good,points:good.points-1})
     assert.equal((await leo.board.syncScores(one)).car.place,2)
   })
+  await t.test('the road to Choachí has a board of its own',async()=>{
+    assert(ana.board.keepScore(two,plain,'choachi'))
+    assert.equal((await ana.board.syncScores(two,'choachi')).all.place,1)
+    assert.deepEqual((await ana.board.scores(null,'choachi')).map(r=>[r.name,r.points]),[['Ana',plain.points]])
+    assert.equal((await ana.board.scorePlace(two,'choachi')).place,1)
+    assert.equal(await ana.board.scorePlace(two),null)
+    assert.equal((await ana.board.scores()).length,3)
+    await assert.rejects(ana.board.scores(null,'scores; DROP TABLE'),error=>error.status===400)
+  })
   await t.test('an invented score is dropped and leaving takes the scores along',async()=>{
     leo.board.keepScore(two,{...plain,points:9e6})
     await assert.rejects(leo.board.syncScores(two),error=>error.status===422)

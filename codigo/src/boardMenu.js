@@ -2,7 +2,8 @@ import {icon,badge} from './icons.js'
 import {stageNumber} from './itinerary.js'
 import {time,difference} from './timing.js'
 import {current} from './i18n.js'
-import {score,modeName} from './roamMenu.js'
+import {score} from './roamMenu.js'
+import {openRoads,boardName} from './roads.js'
 
 const home='juego.almanejo.com'
 const escapes={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}
@@ -67,7 +68,8 @@ export function boardScreen(stages,index,car){
     <header>${badge}<h2>Leaderboards</h2></header>
     <nav class="boardStages" aria-label="Choose a stage">${stages.map((t,i)=>
       `<button data-act="boardStage:${i}" data-option><small>${stageNumber(i)}</small><span>${t.name}</span></button>`).join('')}
-      <button data-act="boardStage:${stages.length}" data-option><small>${icon('road')}</small><span lang="und">${modeName.hesi}</span></button></nav>
+${openRoads(stages).map((road,i)=>`
+      <button data-act="boardStage:${stages.length+i}" data-option><small>${icon('road')}</small><span lang="und">${boardName[road]}</span></button>`).join('')}</nav>
     <div class="boardTable">
       <div class="boardCar">${boardTabs(car)}</div>
       <div class="boardRows" tabindex="0"><p class="boardNote">Loading times…</p></div>

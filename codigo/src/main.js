@@ -60,11 +60,12 @@ import {Seat,SplitRace,firstSeats,keepSeats,seatChoices,takeSeat} from './split.
 import {splitScreen,splitPause,splitEnd,SplitHud} from './splitMenu.js'
 import {WheelFeedback} from './feedback.js'
 import './split.css'
-import {Traffic,wayBack} from './traffic.js'
+import {Traffic} from './traffic.js'
+import {wayBack,ways,legs,nextLeg,oncoming,roadOf,openRoads} from './roads.js'
 import {HesiScore} from './hesi.js'
 import {Shouter} from './shouts.js'
 import {chooseWeather} from './climate.js'
-import {roamScreen,roamPause,showRoamHud,drawRoamHud,hideRoamHud,call,shout,score as points,modes,skies,levels} from './roamMenu.js'
+import {roamScreen,roamPause,roamArrival,showRoamHud,drawRoamHud,hideRoamHud,call,shout,score as points,modes,skies,levels} from './roamMenu.js'
 import {passing} from './trafficSound.js'
 import './roam.css'
 import './modes.css'
@@ -232,7 +233,7 @@ function page(kind,html='',which=0){
   screen=kind
   titleReady=false
   const play=kind==='race'||kind==='count', film=kind==='film', both=kind==='duo'
-  const overlay=kind==='duoPause'||kind==='duoEnd'||kind==='pause'||kind==='results'||kind==='versus'||((kind==='settings'||kind==='graphics')&&previous==='pause')||
+  const overlay=kind==='roamEnd'||kind==='duoPause'||kind==='duoEnd'||kind==='pause'||kind==='results'||kind==='versus'||((kind==='settings'||kind==='graphics')&&previous==='pause')||
       (kind==='controls'&&(returnTo==='pause'||returnTo==='settings'&&previous==='pause'))
   document.body.dataset.screen=kind
   document.body.classList.toggle('render',play||film||both||overlay||kind==='garage'||kind==='brands'||kind==='photo'||kind==='replay'||kind==='prize')
@@ -476,7 +477,7 @@ function recover(){
   feedback('Road recovery   +5 s')
 }
 function finish(){
-  if(roam)return turnRoam()
+  if(roam)return roam.road==='choachi'?leaveLeg():turnRoam()
   const v=vehicle,t=v.track
   times.push(v.time)
   const score=classify(v,records,full,times,stages.length)
@@ -847,17 +848,19 @@ function openRoam(wanted){
   endDuel();endSplit();returnLocked()
   vehicle=tape=null;carry=null;full=false
   const saved=get('roam')
-  roamPick={way:wayBack[saved.way]?saved.way:'norte-sur',mode:modes.includes(wanted)?wanted:'free',
+  const mode=modes.includes(wanted)?wanted:'free'
+  roamPick={way:ways(stages,mode).includes(saved.way)?saved.way:'norte-sur',mode,
     sky:skies.includes(saved.sky)?saved.sky:'stage',level:levels.includes(saved.level)?saved.level:'normal'}
   paintRoam(4)
 }
+const bestKey=road=>road==='avenue'?'hesi':'hesi.'+road
 const roamTrack=()=>stages.find(t=>t.id===roamPick.way)
 function paintRoam(which=selected){
-  page('roam',roamScreen({pick:roamPick,track:roamTrack(),car,best:get('hesi')}),which)
+  page('roam',roamScreen({pick:roamPick,track:roamTrack(),car,best:get(bestKey(roadOf(roamTrack()))),last:legs(stages).length}),which)
 }
 function turnRoamPick(what,step){
   const next=(list,now)=>list[(list.indexOf(now)+step+list.length)%list.length]
-  if(what==='way')roamPick.way=wayBack[roamPick.way]
+  if(what==='way')roamPick.way=next(ways(stages,roamPick.mode),roamPick.way)
   else if(what==='car'){
     const open=fleet().filter(c=>!unlocks.locked(c)),at=open.findIndex(c=>c.id===car.id)
     car=getCar(open[(at+step+open.length)%open.length])
@@ -870,7 +873,8 @@ function turnRoamPick(what,step){
 function startRoam(){
   if(screen!=='roam')return
   goWide()
-  roam={mode:roamPick.mode,hesi:new HesiScore(get('hesi').points||0),at:0}
+  const road=roadOf(roamTrack())
+  roam={mode:roamPick.mode,road,hesi:new HesiScore(get(bestKey(road)).points||0),at:0}
   // Turning around keeps the sky the drive began with.
   chooseWeather(roamPick.sky,roamTrack())
   stageIndex=stages.indexOf(roamTrack())
@@ -881,7 +885,7 @@ function setOffRoam(){
   const track=stages[stageIndex]
   vehicle=new Vehicle(track,car.dynamics,view.climate,view.world.course,car.livery)
   vehicle.recover(roam.at)
-  vehicle.traffic=new Traffic(track,stages.find(t=>t.id===wayBack[track.id]),
+  vehicle.traffic=new Traffic(track,oncoming(stages,track),
     {density:roamPick.level,limit:phone?.6:1,seed:Math.floor(Math.random()*2**32),bikes:roam.mode==='hesi'})
   vehicle.offset=vehicle.traffic.lane(0,roam.at,0)
   vehicle.traffic.populate(vehicle)
@@ -908,10 +912,21 @@ function setOffRoam(){
 // driver's wish to turn around, continues on the other from the same place.
 function turnRoam(){
   if(!roam||!vehicle?.traffic)return
+  if(roam.road==='choachi')return
   const other=stages.findIndex(t=>t.id===wayBack[vehicle.track.id])
   roam.at=Math.max(0,Math.min(stages[other].length-60,vehicle.traffic.focus[1]))
   stageIndex=other
   load()
+}
+// The road to Choachí goes on with the next leg. In the town the run is over.
+function leaveLeg(){
+  const next=nextLeg(stages,vehicle.track)
+  if(next){roam.at=0;stageIndex=stages.indexOf(next);load();return}
+  const run=roam.hesi.end()
+  keepHesi(run)
+  raceState='pause'
+  hideRoamHud()
+  page('roamEnd',roamArrival({run,hesi:roam.hesi}))
 }
 function mendRoam(){
   if(!['pause','race'].includes(screen)||!vehicle?.traffic)return
@@ -927,9 +942,9 @@ function mendRoam(){
   if(screen!=='race'){audio.unlock();page('race')}
 }
 function keepHesi(run){
-  if(run&&roam.mode==='hesi'&&board.keepScore(car,run)&&board.pilot.id)board.syncScores(car)
+  if(run&&roam.mode==='hesi'&&board.keepScore(car,run,roam.road)&&board.pilot.id)board.syncScores(car,roam.road)
     .then(answer=>{if(answer)toast(say(`Place ${answer.all.place} in NO VECI`),2600)}).catch(()=>{})
-  if(run?.record&&roam.mode==='hesi')store('hesi',{points:run.points,car:car.name})
+  if(run?.record&&roam.mode==='hesi')store(bestKey(roam.road),{points:run.points,car:car.name})
 }
 function runRoam(){
   const {traffic}=vehicle,near=traffic.passes.filter(pass=>pass.id>(roam.heard??0))
@@ -948,7 +963,7 @@ function runRoam(){
       call(say(event.oncoming?'Oncoming!':event.name)+' +'+points(event.points),event.close?'close':'')
     }
   }
-  drawRoamHud(roam)
+  drawRoamHud(roam,vehicle)
 }
 function endRoam(){
   if(!roam)return
@@ -1139,13 +1154,14 @@ function openBoard(){
   if(screen==='results'){boardStage=stages.indexOf(vehicle.track);boardCar=null}
   else if(screen==='stages')boardStage=stageIndex
   // NO VECI comes after the stages.
-  else if(screen==='roam')boardStage=stages.length
+  else if(screen==='roam')boardStage=stages.length+openRoads(stages).indexOf(roadOf(roamTrack()))
+  else if(screen==='roamEnd'){boardStage=stages.length+openRoads(stages).indexOf('choachi');boardOrigin.html=ui.innerHTML}
   pilotEdit=null
   page('board',boardScreen(stages,boardStage,boardCar),boardStage)
   loadBoard()
 }
 async function loadBoard(){
-  const turn=++boardTurn,stage=stages[boardStage],hesi=!stage,by=measure(hesi)
+  const turn=++boardTurn,stage=stages[boardStage],hesi=!stage,by=measure(hesi),road=openRoads(stages)[boardStage-stages.length]
   const rows=html=>{
     if(turn!==boardTurn||screen!=='board')return false
     ui.querySelector('.boardRows').innerHTML=html
@@ -1158,21 +1174,21 @@ async function loadBoard(){
     if(board.pilot.id&&board.pending().length)await board.sync().catch(()=>{})
     if(board.pilot.id&&board.pendingScores().length)await board.syncScores().catch(()=>{})
     const each=boardCar==='each'
-    const [list,mine]=await Promise.all(hesi?[board.scores(boardCar),board.scorePlace(each?null:boardCar)]:
+    const [list,mine]=await Promise.all(hesi?[board.scores(boardCar,road),board.scorePlace(each?null:boardCar,road)]:
       [board.times(stage,boardCar),board.place(stage,each?null:boardCar)])
     if(!rows(each?carRows(list,board,by):boardRows(list,board,by)))return
     boardOwn=mine
     ui.querySelector('.mine')?.scrollIntoView({block:'nearest'})
   }catch{
     const one=boardCar==='each'?null:boardCar
-    if(!rows(localRows(hesi?board.localScores(one):board.local(stage,one),board,by)))return
+    if(!rows(localRows(hesi?board.localScores(one,road):board.local(stage,one),board,by)))return
   }
   paintPilot()
 }
 function paintPilot(){
   if(newlyOpen())toast('Fast cars unlocked!')
   const panel=ui.querySelector('.boardMine')
-  if(panel)panel.innerHTML=board.online?boardMine(board,boardOwn,pilotEdit||{},measure(boardStage===stages.length)):''
+  if(panel)panel.innerHTML=board.online?boardMine(board,boardOwn,pilotEdit||{},measure(boardStage>=stages.length)):''
 }
 // A step along general, by car and each car, or the name of one of them.
 function turnBoardCar(to){
@@ -1190,6 +1206,7 @@ function closeBoard(){
     finishPhoto.draw()
   }else if(from==='stages')startMenu(boardOrigin.full,Math.min(boardStage,stages.length-1))
   else if(from==='roam')paintRoam(selected)
+  else if(from==='roamEnd')page('roamEnd',boardOrigin.html,selected)
   else home(menus.homeIndex('board'))
 }
 // The coffee is offered in the menu and after a race. Either way the driver
@@ -1532,6 +1549,7 @@ async function action(act){
     case 'roamPick':{const [what,step]=arg.split(',');if(screen==='roam')turnRoamPick(what,Number(step));break}
     case 'roamStart':startRoam();break
     case 'roamTurn':turnRoam();break
+    case 'roamAgain':if(screen==='roamEnd'){roam.at=0;stageIndex=stages.indexOf(legs(stages)[0]);load()}break
     case 'split':openSplit();break
     case 'splitPick':{const [what,step]=arg.split(',');if(screen==='split')turnSplit(what,Number(step));break}
     case 'splitStart':loadSplit();break
@@ -1539,7 +1557,7 @@ async function action(act){
     case 'splitAgain':startDuo();break
     case 'splitEnd':duo.race.end();page('duoEnd',splitEnd(duo.race));break
     case 'splitSetup':endSplit();openSplit();break
-    case 'board':if(own&&['home','stages','results','roam'].includes(screen))openBoard();break
+    case 'board':if(own&&['home','stages','results','roam','roamEnd'].includes(screen))openBoard();break
     case 'boardStage':select(Number(arg));break
     case 'boardCar':if(screen==='board')turnBoardCar(arg);break
     case 'pilotEdit':pilotEdit=pilotEdit?.editing?null:{editing:true};paintPilot();break

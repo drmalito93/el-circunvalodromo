@@ -32,6 +32,8 @@ export const taxi=0xf2b705
 const buses=[0x1f5fa8,0x2f7d46,0xc8772a,0xb9322c]
 
 export const densities={low:.55,normal:1,high:1.6}
+// On a road with one lane each way, passing needs gaps in what comes.
+const rural=.4
 const ahead=480,behind=150,think=12
 // Half of a bike and half of a car, with a hand of air. Buses leave no room.
 const squeeze=1.48
@@ -48,8 +50,8 @@ export class Traffic{
     this.hits=0
     this.serial=0
     this.passes=[]
-    const count=Math.max(3,Math.round(11*densities[density]*limit))
-    const extra=bikes?Math.max(2,Math.round(4*densities[density]*limit)):0
+    const thin=densities[density]*limit*(opposite?.mirror?rural:1)
+    const count=Math.max(3,Math.round(11*thin)),extra=bikes?Math.max(2,Math.round(4*thin)):0
     this.cars=this.flows.flatMap((_,flow)=>[
       ...Array.from({length:count},()=>({flow,active:false,wait:0})),
       ...Array.from({length:extra},()=>({flow,bike:true,active:false,wait:0}))])
@@ -93,6 +95,7 @@ export class Traffic{
     this.focus[0]=v.s;this.across[0]=v.offset
     const other=this.flows[1]
     if(!other)return
+    if(other.mirror){this.focus[1]=other.length-v.s;this.across[1]=-v.offset;return}
     let best=Infinity,at=this.focus[1]
     const look=(from,to,step)=>{
       for(let s=from;s<=to;s+=step){
@@ -366,5 +369,4 @@ export class Traffic{
     }
   }
 }
-// The other carriageway of the avenue, for each of the two full runs.
-export const wayBack={'norte-sur':'sur-norte','sur-norte':'norte-sur'}
+export {wayBack} from './roads.js'

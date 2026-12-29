@@ -383,13 +383,17 @@ var leastPoints = 100;
 var passFields = 4;
 var mostPasses = 2e4;
 
+// src/roads.js
+var roads = ["avenue", "choachi"];
+
 // server/scores.js
-var tables2 = [
-  `CREATE TABLE IF NOT EXISTS scores(
+var tableOf = (road) => road === "avenue" ? "scores" : "scores_" + road;
+var tables2 = roads.map(tableOf).flatMap((name) => [
+  `CREATE TABLE IF NOT EXISTS ${name}(
     car TEXT NOT NULL, player INTEGER NOT NULL, points INTEGER NOT NULL, seconds INTEGER NOT NULL, at INTEGER NOT NULL,
     log TEXT NOT NULL, PRIMARY KEY(car,player))`,
-  "CREATE INDEX IF NOT EXISTS highest ON scores(points DESC,at)"
-];
+  `CREATE INDEX IF NOT EXISTS ${name === "scores" ? "highest" : "highest_" + name} ON ${name}(points DESC,at)`
+]);
 var shown = 300;
 var longest = 6 * 3600;
 var topSpeed2 = 234;
@@ -418,10 +422,10 @@ function refuseScore({ points, seconds, log }) {
   if (points > most + 1) return "points";
 }
 var visible = "player NOT IN (SELECT id FROM players WHERE hidden=1)";
-async function place(db, car, player) {
-  const mine2 = await db.prepare(`SELECT car,points,at FROM scores WHERE player=?1${car ? " AND car=?2" : ""} ORDER BY points DESC,at LIMIT 1`).bind(...car ? [player, car] : [player]).first();
+async function place(db, table, car, player) {
+  const mine2 = await db.prepare(`SELECT car,points,at FROM ${table} WHERE player=?1${car ? " AND car=?2" : ""} ORDER BY points DESC,at LIMIT 1`).bind(...car ? [player, car] : [player]).first();
   if (!mine2) return null;
-  const ahead = await db.prepare(`SELECT COUNT(*) AS n,COALESCE(SUM(car=?3),0) AS same FROM scores WHERE ${visible}
+  const ahead = await db.prepare(`SELECT COUNT(*) AS n,COALESCE(SUM(car=?3),0) AS same FROM ${table} WHERE ${visible}
     AND (points>?1 OR points=?1 AND at<?2)`).bind(mine2.points, mine2.at, mine2.car).first();
   return { place: (car ? ahead.same : ahead.n) + 1, overall: ahead.n + 1, ...mine2 };
 }
@@ -430,31 +434,35 @@ var carOf = (url) => {
   if (car && !limits.cars.includes(car)) throw new Refusal(400, "car");
   return car;
 };
+var roadTable = (road) => {
+  if (!roads.includes(road ||= "avenue")) throw new Refusal(400, "road");
+  return tableOf(road);
+};
 async function scoreBoard(db, url) {
-  const car = carOf(url);
+  const car = carOf(url), table = roadTable(url.searchParams.get("road"));
   if (url.searchParams.get("by") === "car") return (await db.prepare(`SELECT p.id,p.name,p.x,s.car,MAX(s.points) AS points,s.at
-    FROM scores s JOIN players p ON p.id=s.player WHERE p.hidden=0 GROUP BY s.car ORDER BY points DESC,s.at`).all()).results;
-  return (await db.prepare(`SELECT p.id,p.name,p.x,s.car,s.points,s.at FROM scores s JOIN players p ON p.id=s.player
+    FROM ${table} s JOIN players p ON p.id=s.player WHERE p.hidden=0 GROUP BY s.car ORDER BY points DESC,s.at`).all()).results;
+  return (await db.prepare(`SELECT p.id,p.name,p.x,s.car,s.points,s.at FROM ${table} s JOIN players p ON p.id=s.player
     WHERE p.hidden=0${car ? " AND s.car=?1" : ""} ORDER BY s.points DESC,s.at LIMIT ${shown}`).bind(...car ? [car] : []).all()).results;
 }
 async function scorePlace(db, url) {
   const player = Number(url.searchParams.get("player"));
   if (!Number.isInteger(player)) throw new Refusal(400, "player");
-  return await place(db, carOf(url), player) || {};
+  return await place(db, roadTable(url.searchParams.get("road")), carOf(url), player) || {};
 }
 async function submitScore(db, data, now, enter2) {
   await hash(data.token);
   if (!limits.cars.includes(data.car)) throw new Refusal(400, "car");
-  const reason = refuseScore(data);
+  const table = roadTable(data.road), reason = refuseScore(data);
   if (reason) throw new Refusal(422, reason);
   const player = await enter2();
-  await db.prepare(`INSERT INTO scores(car,player,points,seconds,at,log) VALUES(?1,?2,?3,?4,?5,?6)
+  await db.prepare(`INSERT INTO ${table}(car,player,points,seconds,at,log) VALUES(?1,?2,?3,?4,?5,?6)
     ON CONFLICT(car,player) DO UPDATE SET points=excluded.points,seconds=excluded.seconds,at=excluded.at,log=excluded.log
-    WHERE excluded.points>scores.points`).bind(data.car, player.id, data.points, data.seconds, now, JSON.stringify(data.log)).run();
-  const own = await place(db, data.car, player.id);
+    WHERE excluded.points>${table}.points`).bind(data.car, player.id, data.points, data.seconds, now, JSON.stringify(data.log)).run();
+  const own = await place(db, table, data.car, player.id);
   return { id: player.id, name: player.name, x: player.x, all: { ...own, place: own.overall }, car: own };
 }
-var forgetScores = (db, token) => db.prepare("DELETE FROM scores WHERE player IN (SELECT id FROM players WHERE token=?1)").bind(token);
+var forgetScores = (db, token) => roads.map((road) => db.prepare(`DELETE FROM ${tableOf(road)} WHERE player IN (SELECT id FROM players WHERE token=?1)`).bind(token));
 
 // server/worker.js
 var tables3 = [
@@ -577,7 +585,7 @@ async function submit(db, data, now) {
 async function forget(db, data) {
   const token = await hash(data.token);
   await db.batch([
-    forgetScores(db, token),
+    ...forgetScores(db, token),
     db.prepare("DELETE FROM times WHERE player IN (SELECT id FROM players WHERE token=?1)").bind(token),
     db.prepare("DELETE FROM players WHERE token=?1").bind(token)
   ]);

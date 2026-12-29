@@ -2,6 +2,8 @@ import {icon,badge} from './icons.js'
 import {current} from './i18n.js'
 import {localWeather,weatherProfiles} from './climate.js'
 import {setText} from './hud.js'
+import {roadOf,legOf} from './roads.js'
+import {drawRadar} from './radar.js'
 import {topMultiplier,patience} from './hesi.js'
 
 const $=id=>document.getElementById(id)
@@ -17,34 +19,43 @@ const about={
   free:'The whole avenue with traffic, no clock and no finish. At the end you carry on the other way.',
   hesi:'Points for driving fast and passing close to the traffic. Each pass raises the multiplier. If you crash, the points go back to zero.'
 }
+const onLegs='One lane each way: overtake when nobody comes. You keep your points from one leg to the next. A crash clears them.'
 function picker(what,label,value,own=false){
   return `<div class="setting" data-option data-pick="${what}"><span>${label}</span>
     <button aria-label="Previous ${label}" data-act="roamPick:${what},-1">${icon('left')}</button>
     <b${own?' lang="und"':''}>${value}</b><button aria-label="Next ${label}" data-act="roamPick:${what},1">${icon('right')}</button></div>`
 }
-export function roamScreen({pick,track,car,best}){
+export function roamScreen({pick,track,car,best,last=0}){
+  const choachi=roadOf(track)==='choachi'
   const sky=pick.sky==='stage'?localWeather(track):weatherProfiles[pick.sky]
-  return `<section class="pane roamPage">${header(modeName[pick.mode],'Avenida Circunvalar with traffic')}
-    ${picker('way','Route',track.region.split(' • ')[0]==='Whole avenue, north to south'?'North to south':'South to north')}
+  return `<section class="pane roamPage">${header(modeName[pick.mode],choachi?'From Bogotá to Choachí, by legs':'Avenida Circunvalar with traffic')}
+    ${choachi?picker('way','Road',`<small>${legOf(track)}/${last}</small> ${track.name}`):picker('way',pick.mode==='hesi'&&last?'Road':'Route',track.region.split(' • ')[0]==='Whole avenue, north to south'?pick.mode==='hesi'&&last?'Circunvalar, southbound':'North to south':pick.mode==='hesi'&&last?'Circunvalar, northbound':'South to north')}
     ${picker('sky','Weather',sky.name)}
     ${picker('level','Traffic',levelName[pick.level])}
     ${picker('car','Car',car.name,true)}
-    <p class="roamAbout">${about[pick.mode]}</p>
+    <p class="roamAbout">${choachi?onLegs:about[pick.mode]}</p>
     ${pick.mode==='hesi'?`<p class="roamBest"><span>Best score</span> <b>${best?.points?score(best.points):'—'}</b> ${best?.car?`<small lang="und">${best.car}</small>`:''}</p>`:''}
     <button class="gold" data-act="roamStart" data-option><span>Start driving ${icon('go')}</span></button>
     ${pick.mode==='hesi'?`<button class="hint roamBoard" data-act="board">${icon('board')} See the board</button>`:''}</section>`
 }
 export function roamPause({mode,hesi},v,ready,driving=true){
-  const broken=!!v?.retired
+  const broken=!!v?.retired,choachi=roadOf(v?.track)==='choachi'
   return `<section class="pane">${header(broken?'Car out of action':'Paused',broken?v.condition.failure:modeName[mode])}
     ${mode==='hesi'?`<p class="roamBest"><span>Points</span> <b>${score(hesi.points)}</b> <span>Best score</span> <b>${score(Math.max(hesi.best,hesi.points))}</b></p>`:''}
     ${options([...(broken?[]:[['resume','Resume','play']]),...(driving?[['recover','Repair and return to the road','wrench']]:[]),
       ['photo','Photo mode','camera'],...(ready?[['replay','Instant replay','movie']]:[]),
-      ['roamTurn','Turn around','return'],['local','Change mode','settings'],...(broken?[]:[['settings','Settings','settings']]),['home','Main menu','home']])}</section>`
+      ...(choachi?[]:[['roamTurn','Turn around','return']]),['local','Change mode','settings'],...(broken?[]:[['settings','Settings','settings']]),['home','Main menu','home']])}</section>`
+}
+// The end of the last leg.
+export function roamArrival({run,hesi}){
+  return `<section class="pane">${header('You made it to Choachí','NO VECI')}
+    <p class="roamBest"><span>Points</span> <b>${score(run?.points??0)}</b> <span>Best score</span> <b>${score(hesi.best)}</b></p>
+    ${options([['roamAgain','Drive it again','return'],['board','See the board','board'],['local','Change mode','settings'],['home','Main menu','home']])}</section>`
 }
 export function showRoamHud({mode,hesi}){
   const box=$('roamHud')
   box.hidden=false
+  $('radar').hidden=mode!=='hesi'
   box.className=mode
   box.innerHTML=mode==='hesi'?`<div class="hesiScore"><b id="hesiPoints" lang="und">0</b><span id="hesiTimes" lang="und">×1</span><i></i></div>
     <small><span>Best score</span> <b id="hesiBest" lang="und">${score(hesi.best)}</b></small><div id="hesiCall" aria-live="polite"></div><div id="hesiShout" lang="und"></div>`:''
@@ -72,8 +83,9 @@ export function shout(text,kind=''){
   el.className='show '+kind
   quiet=performance.now()+(kind==='wreck'?2600:1800)
 }
-export function drawRoamHud({mode,hesi}){
+export function drawRoamHud({mode,hesi},v){
   if(mode!=='hesi')return
+  if(v)drawRadar($('radar'),v)
   $('hesiPoints').textContent=score(hesi.points)
   $('hesiTimes').textContent='×'+hesi.multiplier.toFixed(hesi.multiplier%1?2:0).replace(/0$/,'')
   $('hesiTimes').style.setProperty('--heat',(hesi.multiplier-1)/(topMultiplier-1))
@@ -82,4 +94,4 @@ export function drawRoamHud({mode,hesi}){
   if(until&&performance.now()>until){until=0;$('hesiCall').className=''}
   if(quiet&&performance.now()>quiet){quiet=0;$('hesiShout').className=''}
 }
-export const hideRoamHud=()=>{$('roamHud').hidden=true}
+export const hideRoamHud=()=>{$('roamHud').hidden=$('radar').hidden=true}

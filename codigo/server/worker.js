@@ -130,7 +130,7 @@ async function submit(db,data,now){
 async function forget(db,data){
   const token=await hash(data.token)
   await db.batch([
-    forgetScores(db,token),
+    ...forgetScores(db,token),
     db.prepare('DELETE FROM times WHERE player IN (SELECT id FROM players WHERE token=?1)').bind(token),
     db.prepare('DELETE FROM players WHERE token=?1').bind(token)])
   await forgetDuels(db,token)

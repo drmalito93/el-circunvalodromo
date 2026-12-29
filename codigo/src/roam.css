@@ -11,6 +11,8 @@
 body.roam :is(.timing,#progress,#pace,#routelabel){display:none}
 #roamHud{position:absolute;top:4.7vh;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
 #roamHud.free{display:none}
+/* The radar takes the corner of the clock, which this mode does not show. */
+#radar{position:absolute;top:4.7vh;left:var(--hEdge);width:10em;height:13em;border-radius:.7em;background:#0b141cb8;box-shadow:0 0 0 1px #ffffff24;pointer-events:none}
 .hesiScore{position:relative;display:flex;align-items:baseline;gap:.7em;justify-content:center;min-width:13em;padding:.45em 1em .6em;background:linear-gradient(90deg,#0b141c00,#0b141ce0 18% 82%,#0b141c00)}
 .hesiScore b{font:italic 800 2.7em/1 var(--display)}
 #hesiTimes{font:italic 800 1.7em/1 var(--display);color:color-mix(in srgb,var(--gold),#ff4a2e calc(var(--heat,0)*100%))}
@@ -49,4 +51,8 @@ body.roam :is(.timing,#progress,#pace,#routelabel){display:none}
 .roamBoard{margin-top:1em}
 @media(max-height:520px) and (min-aspect-ratio:1.05/1){
   .roamPage .roamBoard{grid-area:4/2;justify-self:start;margin:0}
+}
+@media(max-height:520px) and (min-aspect-ratio:1.05/1){
+  #radar{width:8.6em;height:11.2em}
+  body.roam #hud:not(.quiet) #feedback{top:4.7vh;left:calc(var(--hEdge) + 9.4em);max-width:20vw}
 }

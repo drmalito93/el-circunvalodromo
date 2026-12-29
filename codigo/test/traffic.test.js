@@ -6,9 +6,11 @@ import {Vehicle,stepSize,neutralInput} from '../src/physics.js'
 import {cars} from '../src/cars/index.js'
 import {Traffic,models} from '../src/traffic.js'
 import {HesiScore} from '../src/hesi.js'
+import {blips,roadLines} from '../src/radar.js'
 import {shouts,Shouter} from '../src/shouts.js'
 import {RallyTape,TapeReader} from '../src/replay.js'
 import {driverInput} from '../tools/pilot.js'
+import {mirrored,legs,nextLeg,oncoming,ways,openRoads} from '../src/roads.js'
 
 // VITE_STAGE=circunvalar node --test test/traffic.test.js
 const only={skip:!own&&'Only the Bogotá build has traffic'}
@@ -154,4 +156,73 @@ test('a replay meets the same traffic',only,()=>{
   assert.notEqual(again.traffic,v.traffic)
   assert.equal(again.s,v.s)
   assert.deepEqual(again.traffic.cars,v.traffic.cars)
+})
+
+// A road like the one to Choachí: bends of 25 to 60 m, one lane each way.
+function hillRoad(id,length=5000){
+  const points=[];let x=0,z=0,heading=0
+  for(let i=-226;i<=length+226;i++){
+    const curvature=Math.sin(i/45)*(i%900<450?.035:.012)
+    points.push({x,y:i*.06,z,slope:.06,bank:-curvature,heading,curvature,left:3,right:3})
+    heading+=curvature;x+=Math.sin(heading);z-=Math.cos(heading)
+  }
+  const sample=s=>{
+    const at=Math.max(0,Math.min(points.length-1.001,s+226)),i=Math.floor(at),t=at-i,a=points[i],b=points[i+1],p={s}
+    for(const k in a)p[k]=a[k]+(b[k]-a[k])*t
+    return p
+  }
+  return {id,length,sample,datum:2700,width:6,twoWay:[-226,length+226]}
+}
+test('on a mountain road the traffic keeps to its side and leaves gaps to overtake',only,()=>{
+  const track=hillRoad('choachi-1')
+  let worst=Infinity,gaps=0,looks=0,moving=0,seen=0,t
+  for(const seed of [5,6,7,8]){
+    const v={track,s:800,offset:1.5,u:15,yaw:0,spec:{},excursion:{},speed:54}
+    t=new Traffic(track,mirrored(track),{seed,bikes:true})
+    t.populate(v)
+    for(let i=0;i<120*120;i++){
+      v.s+=12*stepSize;t.advance(v,stepSize)
+      if(i%60)continue
+      const on=t.cars.filter(c=>c.active)
+      for(const a of on){
+        seen++;moving+=a.u>3
+        assert(a.offset-models[a.model].halfWidth>.05,`${models[a.model].name} crosses the line, at ${a.offset}`)
+        for(const b of on)if(a.id<b.id&&a.flow===b.flow)worst=Math.min(worst,apart(a,b))
+      }
+      // Nobody comes in the next 100 m: enough to pass one car.
+      looks++;gaps+=!on.some(c=>c.flow&&c.s<t.focus[1]&&c.s>t.focus[1]-100)
+    }
+  }
+  assert(worst>0,`cars overlap by ${-worst}`)
+  assert(moving/seen>.9)
+  assert(gaps/looks>.2,`a gap only ${gaps/looks} of the time`)
+  // Both flows are on the same asphalt, facing each other.
+  const car=t.cars.find(c=>c.flow&&c.active),p=t.pose(car),q=track.sample(track.length-car.s)
+  assert(Math.hypot(p.x-q.x,p.z-q.z)<3.1&&Math.abs(p.y-q.y)<.3)
+  assert(Math.cos(p.heading-q.heading)<-.99)
+})
+test('the legs to Choachí follow each other and only NO VECI goes there',only,()=>{
+  const [two,one]=[hillRoad('choachi-2'),hillRoad('choachi-1')],all=[...stages.filter(t=>!/^choachi/.test(t.id)),two,one]
+  assert.deepEqual(legs(all),[one,two])
+  assert.equal(nextLeg(all,one),two)
+  assert.equal(nextLeg(all,two),undefined)
+  assert.deepEqual(ways(all,'hesi'),['norte-sur','sur-norte','choachi-1','choachi-2'])
+  assert.deepEqual(ways(all,'free'),['norte-sur','sur-norte'])
+  assert.deepEqual(openRoads(all),['avenue','choachi'])
+  assert(oncoming(all,one).mirror)
+  assert.equal(oncoming(all,road('norte-sur')).id,'sur-norte')
+})
+test('the radar places everybody around the driver and warns of who shares the road',only,()=>{
+  const v=setOff('norte-sur','sur-norte',6700,{bikes:true}),t=v.traffic
+  const [mine]=t.cars.filter(c=>!c.flow&&!c.bike),other=t.cars.find(c=>c.flow),bike=t.cars.find(c=>c.bike&&!c.flow)
+  for(const c of t.cars)c.active=false
+  Object.assign(mine,{active:true,s:v.s+40,offset:v.offset,yaw:0,lane:0})
+  Object.assign(bike,{active:true,s:v.s-12,offset:v.offset+1,yaw:0,lane:0,split:false})
+  Object.assign(other,{active:true,s:t.focus[1]-20,offset:1.5,yaw:0,lane:0})
+  const [a,b,c]=['same','same','oncoming'].map((kind,i)=>blips(v).filter(x=>x.kind===kind&&x.bike===(i===1))[0])
+  assert(a.ahead>30&&a.ahead<41,`ahead ${a.ahead}`)
+  assert(b.ahead<-10&&b.right>.5&&b.bike)
+  assert(c.ahead>10&&c.right<0&&Math.cos(c.turn)<-.7)
+  // The car itself is on the road that is drawn.
+  assert(Math.min(...roadLines(v)[0].map(p=>Math.hypot(p.right,p.ahead)))<6)
 })
