@@ -97,6 +97,11 @@ export async function createExterior(entry){
   if(spec.popups)for(const part of faros.children.filter(lens))part.material=part.material.clone()
   const lenses=spec.popups?faros.children.filter(lens).map(part=>part.material):of('lente')
   const lamps=of('faro')
+  // From the street a dark film hides the cabin. From the seats it only shades.
+  for(const m of of('polarizado')){
+    m.color.set(0x22262a)
+    m.opacity=.9
+  }
   if(spec.signals)shadeSignals(vidrios.children.filter(lens),carroceria.children.filter(o=>o.material.name==='Car direccional'))
   for(const m of [...lenses,...lamps]){
     m.emissive.set(0xfff0d2)

@@ -84,7 +84,7 @@ async function unpack(key){
 
 // Gloss, metalness and glow of each kind of piece.
 const looks={
-  pintura:{roughness:.28,metalness:.04},techo:{roughness:.34,metalness:.02},vidrio:{roughness:.07,metalness:.35},
+  pintura:{roughness:.28,metalness:.04},techo:{roughness:.34,metalness:.02},vidrio:{roughness:.07,metalness:.35},polarizado:{roughness:.3,metalness:0},
   lente:{roughness:.06,metalness:.1},stop:{roughness:.2,metalness:0},direccional:{roughness:.24,metalness:0},
   faro:{roughness:.12,metalness:.35},llanta:{roughness:.88,metalness:0},rin:{roughness:.36,metalness:.62},cromo:{roughness:.2,metalness:.9},
   espejo:{roughness:.05,metalness:1},negro:{roughness:.62,metalness:.05},interior:{roughness:.82,metalness:0},lustre:{roughness:.2,metalness:0}
@@ -147,11 +147,11 @@ function grain(name){
 }
 
 function materialFor(d,images,{colour,metallic},trim){
-  const {kind}=d,paint=kind==='pintura',window=kind==='vidrio',lens=kind==='lente',clear=window||lens
+  const {kind}=d,paint=kind==='pintura',window=kind==='vidrio',lens=kind==='lente',film=kind==='polarizado',clear=window||lens||film
   const m=new (paint||kind==='techo'?T.MeshPhysicalMaterial:T.MeshStandardMaterial)({
     name:'Car '+kind,color:new T.Color().setRGB(...(d.color.length?d.color:[d.color.r,d.color.g,d.color.b]),T.SRGBColorSpace),map:images[d.map]||null,...looks[kind],
     // Roofs, doors and pillars are single sheets seen from both sides.
-    side:T.DoubleSide,shadowSide:T.BackSide,transparent:clear,opacity:window?.24:lens?.2:1,depthWrite:!clear
+    side:T.DoubleSide,shadowSide:T.BackSide,transparent:clear,opacity:window?.24:lens?.2:film?.5:1,depthWrite:!clear
   })
   if(paint){
     m.color.set(colour)

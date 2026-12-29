@@ -41,10 +41,12 @@ export async function createCockpit(entry){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(60.5,16/9,.022,6)
   const cabin=group(scene),car=new T.Group()
   car.position.set(-origin[0],-origin[1],-origin[2])
-  const {carroceria,interior,volante,tapas,dados,retrovisor}=groups
+  const {carroceria,vidrios,interior,volante,tapas,dados,retrovisor}=groups
   if(retrovisor)retrovisor.visible=false
   const gauges=spec.dials.digital?display(spec.dials):dials(spec.dials,entry.redline)
   car.add(carroceria,interior,tapas,gauges.object)
+  // The windscreen is drawn apart, but a dark film on the glass stays in view.
+  car.add(...vidrios.children.filter(o=>o.material.name==='Car polarizado'))
   cabin.add(car)
   const popups=spec.popups&&new PopUps(spec.popups,tapas)
   // Hands reach for the wheel in cabin coordinates.

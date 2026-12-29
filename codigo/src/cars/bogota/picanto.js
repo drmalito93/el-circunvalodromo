@@ -114,7 +114,7 @@ function cabin(groups){
     cloth:cloth(weave('#2b2d31',[['#41454c',700,3],['#1d1e21',600,3]]),0x2b2d31),carpet:cloth(weave('#18191b',[['#27282b',500,2]]),0x18191b),roof:{color:0xa8a69e,roughness:.95}})
   furnish(groups,{half:.665,wheel:[-.325,.905,-.365],belt:.955,rearRise:.07,front:-.95,door:[-.80,.21],rear:1.14,lever:[0,.66,-.2],
     seat:{x:.33,z:-.05,y:.52,wide:.5,back:.58,lean:.24,bolster:.03,cross:5,rest:true},bench:{y:.56,z:.80,wide:1.16},shelf:[1.0,1.36,.42],shelfHalf:.6,post:[.6,1.26,.25],
-    visor:{x:.29,y:1.357,z:-.325,wide:.33,tilt:-.22},card:{strip:false,winder:false}},m,o=>{
+    visor:{x:.272,y:1.357,z:-.308,wide:.265,tilt:-.22},card:{strip:false,winder:false}},m,o=>{
     beam(o,m.dash,[[-1.08,.80],[-1.07,.975,.02],[-.86,1.0,.06],[-.62,.992,.05],[-.545,.955,.03],[-.56,.875,.02],[-.535,.845,.02],[-.545,.72,.03],[-.60,.66,.03],[-.74,.64]],-.67,.67,{bow:.05,ends:false,tuck:[-.74,-1.08]})
     hood(o,m.dash,{x:-.325,y:.975,z:-.50,width:.30,height:.118,wall:.014,depth:.18,tilt:-.14,rake:.05,round:.55,below:.95})
     // Pale strip in front of the passenger, and the glove box.

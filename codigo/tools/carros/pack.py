@@ -40,6 +40,8 @@ meshoptimizer.simplifier.lib.meshopt_simplifyWithAttributes.argtypes = [
 meshoptimizer.simplifier.lib.meshopt_simplifyWithAttributes.restype = long
 
 car, source, out = sys.argv[1:4]
+# Kinds that can be seen through.
+CLEAR = ['vidrio', 'lente', 'polarizado']
 C = CARS[car]
 prims, images, _ = load(source)
 for p in list(prims):
@@ -270,7 +272,7 @@ def scene(mask):
     return s
 
 
-solid, sealed = scene(fixed & (kinds != 'vidrio') & (kinds != 'lente')), scene(fixed)
+solid, sealed = scene(fixed & ~np.isin(kinds, CLEAR)), scene(fixed)
 front, back, outer = (np.zeros(len(P)) for _ in range(3))
 index = np.where(fixed)[0]
 for w in ((1 / 3, 1 / 3, 1 / 3), (.9, .05, .05), (.05, .9, .05), (.05, .05, .9)):
@@ -292,7 +294,7 @@ for w in ((1 / 3, 1 / 3, 1 / 3), (.9, .05, .05), (.05, .9, .05), (.05, .05, .9))
         free = (r['primID'] < 0) | (r['tfar'] > far - .01)
         front[index] += free & (e > .02)
         back[index] += free & (e < -.02)
-glass = np.isin(kinds, ['vidrio', 'lente'])
+glass = np.isin(kinds, CLEAR)
 seen = ~fixed | glass | (front + back > 0)
 flip = fixed & (front == 0) & (back > 0)
 P[flip], N[flip], UV[flip] = P[flip][:, ::-1], N[flip][:, ::-1], UV[flip][:, ::-1]

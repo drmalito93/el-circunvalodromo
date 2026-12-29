@@ -57,6 +57,7 @@ CARS = {
         ('pintura', 'pintura', 0), ('vidrio', 'vidrio', 0), ('lente', 'lente', None), ('espejo', 'espejo', 0),
         ('faro', 'faro', (226, 230, 234)), ('stop', 'stop', RED), ('llanta', 'llanta', D), (r'\|rin', 'rin', (150, 153, 157)),
         ('tuerca', 'rin', (92, 94, 97)), ('tambor', 'rin', (52, 50, 50)), ('cromo', 'cromo', CHROME),
+        ('polarizado', 'polarizado', (10, 12, 14)),
         ('forro', 'interior', (168, 166, 158)), ('alfombra', 'interior', (28, 28, 30)), ('interior', 'interior', (40, 41, 44)),
         ('', 'negro', (22, 22, 24))]),
     # From npr.py, which names each material by its kind. The eyes sit over the front axle.

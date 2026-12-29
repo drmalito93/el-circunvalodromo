@@ -117,8 +117,8 @@ for p in load(sys.argv[1])[0]:
         kind[:] = ''
         kind[high[:, 1] - low[:, 1] > 1.1] = 'interior'
         kind[(high[:, 2] - low[:, 2] > 2) & (high[:, 1] < 1.05)] = 'alfombra'
-        # Sun strip over the windscreen.
-        kind[(low[:, 1] > 1.25) & (high[:, 0] - low[:, 0] > .9)] = 'forro'
+        # Sun strip on the windscreen: a dark film that lets light through.
+        kind[(low[:, 1] > 1.25) & (high[:, 0] - low[:, 0] > .9)] = 'polarizado'
     faces = kind[label]
     if name == 'Interior':
         # The pale lining begins over the line of the windows, which climbs
