@@ -1,5 +1,6 @@
 import {contactSounds,splashSounds} from './impactSound.js'
 import {LoadBaySound,loadKnock,hatchGap,hatchContact} from './loadBaySound.js'
+import {AirBrakeSound} from './airBrakeSound.js'
 import {fetchRecordings,loadVoices} from './recordings.js'
 
 const clamp=x=>Math.max(0,Math.min(1,x))
@@ -322,6 +323,8 @@ export class Sound {
       this.hit(gear<this.lastGear?clips.lever:clips.shift,inside?.41:.184,1,0,.24,this.engineBus)
       this.hit(this.tyre,inside?.126:.088,1.24,.148,0,this.engineBus)
     }
+    if(profile.airBrakes)(this.airBrakes??=new AirBrakeSound(this)).update(set,vehicle,cam,field)
+    else this.airBrakes?.quiet(set)
     if(vehicle.bumpCount>this.lastBump){
       // Play each axle's own contact and preserve spacing when a slow video
       // frame straddles two or more strikes.

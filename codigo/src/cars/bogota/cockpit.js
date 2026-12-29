@@ -82,7 +82,9 @@ export async function createCockpit(entry){
   function shift(view){
     gate(view,motion)
     const across=view.gear?motion.horizontal:0,along=view.gear?motion.longitudinal:0
-    if(stick)stick.rotation.set(along*.13,0,-across*.12)
+    // A long lever needs less of an angle for the same travel at the knob.
+    const lever=spec.throw??1
+    if(stick)stick.rotation.set(along*.13*lever,0,-across*.12*lever)
     motion.knob.set(knob.x+(stick?.02*across:.006*across),knob.y+.03,knob.z+(stick?.022:.008)*along)
     return motion
   }

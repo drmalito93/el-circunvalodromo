@@ -1,5 +1,5 @@
 import {weigh} from '../../mass.js'
-import {hauler,compact,crossover,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard} from '../../runningGear.js'
+import {hauler,omnibus,compact,crossover,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
 // gearing follow the makers' figures for the versions sold here or their
@@ -438,4 +438,26 @@ const captiva=model('captiva',{
   },
   sound:{cylinders:4,exhaustHz:415,warmth:1.04},hood:{eye:[0,1.36,-.98],tilt:.083},chase:{height:2.1,distance:7.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,w123,bmw2002,twingo,picanto,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr]
+// The buseta that everybody in Bogotá rode in the eighties and nineties: a body
+// built over a Chevrolet truck chassis, with the driver on top of the front
+// axle. Colmotores put the 5.7 V8 of 175 hp in its Chevrolet trucks of the
+// eighties, and the P30 for busetas came from the same plant. The torque curve,
+// the SM465 box with its low first, the final drive and the weights are estimates.
+const buseta=model('buseta',{
+  id:'chevrolet-buseta',name:'Chevrolet Buseta',trim:'Buseta',number:'2304',era:'1985',engine:'5,733 cc',power:'175 hp',layout:'RWD',
+  registration:'SNC 355',city:'BOGOTA D.E.',headlights:[-.79,-.59,.59,.79].map(x=>[x,1,-2.72]),
+  rearLights:{stop:[.7,1.3,4.13],tail:[.7,1.0,4.13],reverse:[.62,1.0,4.13]},
+  finishes:[['universo','Promotora Universo','#0f4a3a',{metallic:true,publicService:true}],
+    ['connalmicros','Connalmicros','#4c8c60',{model3d:'busetaplana',publicService:true,number:'33',registration:'SDK 279',city:'BOGOTA D.C.'}]],
+  dynamics:{
+    suspension:omnibus,track:1.74,wheelRadius:.39,tyreWidth:.215,halfWidth:1.06,halfLength:3.47,driven:'rear',
+    ratios:[6.55,3.58,1.7,1],finalDrive:4.56,reverse:6.09,
+    idle:680,redline:4500,launchRise:1150,
+    torque:[[0,205],[700,306],[1200,350],[1800,370],[2400,373],[3000,357],[3500,335],[4000,watts(175*745.7,4000)],[4500,245],[4900,120]],
+    flywheelInertia:.42,wheelInertia:5.2,gearEfficiency:[.84,.86,.87,.92],clutchCapacity:560,
+    shift:{full:4000,part:2600,down:1000,light:900,spin:2400},
+    drag:2.15,maxSteer:.64,steeringRatio:23,brake:7.5,brakeBias:.6,frontStiffness:145000,rearStiffness:240000,asphalt:.81,gravel:.6
+  },
+  sound:{cylinders:8,exhaustHz:290,warmth:1.36,synth:'sbc350',airBrakes:true},hood:{eye:[0,1.9,-2.8],tilt:.12},chase:{height:3.6,distance:11.2}
+})
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,w123,bmw2002,twingo,picanto,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr,buseta]

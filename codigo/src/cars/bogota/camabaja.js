@@ -72,11 +72,11 @@ export async function camabajaCabin(groups,make,entry,spec){
   tail(groups,make)
 }
 
-// Two turning beacons on the roof. In each amber dome a mirror goes round
+// Turning beacons on the roof, two on a bar unless told otherwise. In each amber dome a mirror goes round
 // a bulb: the beam sweeps over the road, and flares when it meets the eye.
 const beaconTurns=1.6
-function beacons(shell){
-  const o=group(shell,0,ROOF,-2.86)
+export function beacons(shell,at=[0,ROOF,-2.86],spots=[-.5,.5],bar=true){
+  const o=group(shell,...at)
   o.name='licuadoras'
   const black=new T.MeshStandardMaterial({name:'Beacon base',color:0x151517,roughness:.6})
   const dome=new T.MeshStandardMaterial({name:'Beacon dome',color:0xff8a10,emissive:0xff6a00,emissiveIntensity:.35,roughness:.12,transparent:true,opacity:.62,depthWrite:false})
@@ -99,10 +99,12 @@ function beacons(shell){
   ray.setAttribute('position',new T.Float32BufferAttribute(points,3))
   ray.setAttribute('color',new T.Float32BufferAttribute(shades,3))
   ray.setIndex(faces)
-  block(o,black,1.36,.035,.16,0,.0175,0,.012)
-  for(const s of [-1,1])block(o,black,.05,.03,.20,s*.6,.005,0,.008)
-  const heads=[-1,1].map(s=>{
-    const head=group(o,s*.5,.035,0)
+  if(bar){
+    block(o,black,1.36,.035,.16,0,.0175,0,.012)
+    for(const s of [-1,1])block(o,black,.05,.03,.20,s*.6,.005,0,.008)
+  }
+  const heads=spots.map(s=>{
+    const head=group(o,s,.035,0)
     mesh(head,new T.CylinderGeometry(.088,.094,.03,32),black,0,.015,0)
     const profile=[[.082,0],[.082,.09],[.074,.128],[.05,.152],[0,.16]].map(([x,y])=>new T.Vector2(x,y))
     mesh(head,new T.LatheGeometry(profile,32),dome,0,.03,0).renderOrder=2

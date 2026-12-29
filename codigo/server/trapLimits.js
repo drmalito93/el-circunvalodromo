@@ -3,6 +3,7 @@ export const trapLimits={
  "south": {
   "bmw-2002": 1720,
   "chevrolet-aveo": 1478,
+  "chevrolet-buseta": 1264,
   "chevrolet-captiva-sport": 1740,
   "chevrolet-corsa": 1480,
   "chevrolet-monza": 1592,
@@ -34,6 +35,7 @@ export const trapLimits={
  "north": {
   "bmw-2002": 1889,
   "chevrolet-aveo": 1745,
+  "chevrolet-buseta": 1420,
   "chevrolet-captiva-sport": 1884,
   "chevrolet-corsa": 1741,
   "chevrolet-monza": 1827,

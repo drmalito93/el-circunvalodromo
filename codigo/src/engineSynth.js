@@ -113,6 +113,21 @@ export const engines={
     ticks:{count:16,level:.1},
     fan:{blades:7,level:.13},
     breath:[[76,.022,1],[158,.013,.95],[350,.006,.55],[820,.0022,.25]]
+  },
+  // Chevrolet small-block 350 in truck trim, 1-8-4-3-6-5-7-2. It has the same
+  // uneven banks as the Chrysler, but breathes through log manifolds and a long
+  // wide pipe that ends under the floor: deeper, rougher, with a big fan in the
+  // cabin beside the driver.
+  sbc350:{
+    fire:[0,90,180,270,360,450,540,630],bands:[660,960,1400,2050,2950,4100],
+    exhaust:[[.9,3.8],[1.2,0],[.82,.6],[.97,3.5],[1.13,.4],[1,4.2],[.66,4.7],[1.06,.5]],
+    pulse:{rise:.002,fall:.0104,scatter:.055,rough:.14},
+    pipe:[[37,.029,.7],[63,.022,1],[104,.015,1],[172,.01,.95],[295,.0062,.75],[500,.0034,.45]],
+    knock:{level:[1,.94,.9,1.05,.96,1,.9,1.03],scatter:.12,jitter:.55,burst:.0032,lead:0},
+    block:[[235,.006,.8],[570,.0033,.65],[1250,.0017,.45],[2550,.0009,.25]],
+    ticks:{count:16,level:.13},
+    fan:{blades:7,level:.2},
+    breath:[[70,.023,1],[147,.013,.9],[330,.006,.55],[780,.0023,.27]]
   }
 }
 

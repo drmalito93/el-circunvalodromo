@@ -12,9 +12,9 @@ const order=(a,cycles,k)=>{
   return Math.hypot(x,y)*2/a.length
 }
 
-test('the 300 D is a diesel five, the FJ40 a petrol six, the Leone and the Beetle flat fours, the NPR a diesel four and the Darts a six and a V8, and no other car changes engine',()=>{
+test('the 300 D is a diesel five, the FJ40 a petrol six, the Leone and the Beetle flat fours, the NPR a diesel four and the Darts a six and a V8, the buseta a V8, and no other car changes engine',()=>{
   const own=bogota.filter(c=>c.sound.synth)
-  assert.deepEqual(own.map(c=>c.id).sort(),['chevrolet-npr-camabaja','dodge-dart','dodge-dart-special-edition','mercedes-w123','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
+  assert.deepEqual(own.map(c=>c.id).sort(),['chevrolet-buseta','chevrolet-npr-camabaja','dodge-dart','dodge-dart-special-edition','mercedes-w123','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
   for(const car of own){
     const spec=engines[car.sound.synth]
     assert.equal(spec.fire.length,car.sound.cylinders)

@@ -111,7 +111,8 @@ elif C['turn'] == 'side':
 elif C['turn']:
     P, N = P * [-1, 1, -1], N * [-1, 1, -1]
 body = P[letter != 2]
-P = P * C['length'] / np.ptp(body[..., 2])
+if C['length']:
+    P = P * C['length'] / np.ptp(body[..., 2])
 paint = P[kinds == 'pintura']
 P[..., 0] -= (paint[..., 0].min() + paint[..., 0].max()) / 2
 P[..., 1] -= P[kinds == 'llanta'][..., 1].min()

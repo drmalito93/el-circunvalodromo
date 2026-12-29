@@ -167,7 +167,7 @@ test('each Bogotá car has its whole model, furnished and seen from both sides',
 
 test('the wheels drawn after real ones stay within the rim that the gloves hold',async()=>{
   const {steeringWheel}=await import('../src/cars/bogota/steeringWheel.js'),{Vector3}=await import('three')
-  for(const style of ['logan','spark','monza','fj40','fiat147','swift','corsa','dart','fiat750z','escarabajo','captiva']){
+  for(const style of ['logan','spark','monza','fj40','fiat147','swift','corsa','dart','fiat750z','escarabajo','captiva','squarebody']){
     const wheel=steeringWheel({style}),p=new Vector3(),names=new Set()
     let reach=0
     wheel.updateMatrixWorld(true)
@@ -202,6 +202,23 @@ test('the pop-up lamps of the 323F stay under the bonnet until the lights come o
   const down=at(0),up=at(1)
   assert.ok(down.max.y<.58,`closed at ${down.max.y}`)
   assert.ok(up.min.y>.57&&up.max.z-up.min.z<.06,`open: ${JSON.stringify(up)}`)
+})
+
+test('each livery of the buseta has its own roof, its route boards and the nodding dog',{skip:!cars.some(c=>c.id==='chevrolet-buseta')},async()=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Box3}=await import('three')
+  const {loadModel}=await import('../src/cars/bogota/model.js'),{fittings}=await import('../src/cars/bogota/fittings.js')
+  const {liveries}=cars.find(c=>c.id==='chevrolet-buseta'),roof={}
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  try{
+    for(const l of liveries){
+      const {groups}=await loadModel(l)
+      roof[l.id]=new Box3().setFromObject(groups.carroceria.getObjectByName('Car techo')??groups.carroceria).max.y
+      assert.ok(fittings[l.model3d].trinkets.dog,'the dog sits on the dash')
+    }
+    assert.equal(liveries.length,2)
+    assert.notEqual(liveries[0].registration,liveries[1].registration)
+    assert.notEqual(...Object.values(roof))
+  }finally{globalThis.fetch=fetched}
 })
 
 test('each special edition of the Twingo shows its own marks',{skip:!cars.some(c=>c.id==='renault-twingo')},async()=>{

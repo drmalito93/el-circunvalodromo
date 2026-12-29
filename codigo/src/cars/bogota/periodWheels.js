@@ -278,6 +278,21 @@ const wheels={
     column(part,dark,.042)
     return {tie:[.046,0,.012,.0118]}
   },
+  // Chevrolet and GMC trucks of 1978 to 1987: a round section all the way, two
+  // broad flat arms that widen towards a square horn cover, and the gold tie
+  // on a black plate with a bright edge.
+  squarebody(part,reach){
+    const skin=plastic('rim',0x1b1c1e,.6),cover=plastic('hub',0x222326,.68),dark=plastic('dark',0x09090a,.45),metal=plastic('plate',0xc9ccd0,.25,{metalness:.85})
+    rim(part,skin,reach,.0135)
+    for(const k of [.0045,-.0045])mesh(part,new T.TorusGeometry(reach-.0135+k,.0007,5,96),dark,0,0,.0129)
+    cushion(part,cover,outline(mirrored([[0,.030],[.060,.029],[.112,.017],[.181,.004],[.181,-.034],[.112,-.036],[.060,-.044],[0,-.045]]),.010,170),{front:.0015,back:-.030,crown:.004,soft:.008,flare:.002})
+    cushion(part,cover,outline(mirrored([[0,.034],[.060,.034],[.061,-.040],[0,-.040]]),.007,120),{front:.0125,back:-.020,crown:.002,soft:.004,flare:.002})
+    seam(part,dark,outline(mirrored([[0,.029],[.055,.029],[.056,-.034],[0,-.034]]),.006,120),.0132,.0006)
+    block(part,metal,.0440,.0158,.003,0,.010,.0142,.0014)
+    block(part,dark,.0415,.0133,.0034,0,.010,.0146,.0012)
+    column(part,dark,.036)
+    return {tie:[.029,0,.010,.0160]}
+  },
   // Dart, from the Aspen: a thin rim and one broad padded bar across it, in
   // the colour of the cabin, under a brow. In the Special Edition the brow is
   // of wood with a bright edge.

@@ -137,6 +137,14 @@ export const hauler={
   rollInertia:3300,pitchInertia:12600,tyreRate:640000,jounce:.095,droop:.11,beamInertia:165,
   antiDive:.05,tyreResponse:.46,trail:.036,scrubRadius:.045,camberGain:.2,compliance:.07
 }
+// The buseta: a truck chassis under a tall saloon, softer than the tow truck
+// and with a long tail behind the axle.
+export const omnibus={
+  ...hauler,
+  front:{mass:88,spring:66000,compression:3150,rebound:5200,bar:11500,centre:.27},
+  rear:{mass:175,spring:92000,compression:4500,rebound:7600,bar:5200,centre:.36,friction:360},
+  rollInertia:2700,pitchInertia:10400,tyreRate:470000,jounce:.10,droop:.11,beamInertia:120
+}
 // Reinforced front and live rear with a pair of longitudinal leaf packs.
 // The helper leaves pick up progressively beyond 45 mm bump travel.
 export const utility={

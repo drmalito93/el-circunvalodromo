@@ -51,7 +51,15 @@ function pit(cockpit,o={}){
   cockpit.scene.environment=scene.environment
   r.setSize(innerWidth,innerHeight)
   cockpit.update({aspect:innerWidth/innerHeight,rpm:1500,speed:40,...o})
-  r.render(cockpit.scene,cockpit.camera)
+  let eye=cockpit.camera
+  // `eye` and `at` look at the cabin from any point of it, in metres.
+  if(o.eye){
+    eye=new T.PerspectiveCamera(o.fov||60,innerWidth/innerHeight,.03,60);
+    const cab=cockpit.scene.getObjectByName('palanca').parent,point=p=>cab.localToWorld(new T.Vector3(...p))
+    cockpit.scene.updateMatrixWorld(true)
+    eye.position.copy(point(o.eye));eye.lookAt(point(o.at))
+  }
+  r.render(cockpit.scene,eye)
 }
 window.studio={show,frame,pit,get body(){return body}}
 await show()

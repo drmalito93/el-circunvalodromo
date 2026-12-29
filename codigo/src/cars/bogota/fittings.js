@@ -10,6 +10,7 @@ import {beetleCabin,beetleClock,beetleDial,beetleFace} from './escarabajo.js'
 import {picantoDials,picantoTaxi} from './picanto.js'
 import {dartCabin,dartDials} from './dart.js'
 import {camabajaCabin,equip,twin} from './camabaja.js'
+import {busetaCabin,busetaDials,busetaEquip,busetaTwin} from './buseta.js'
 import {captivaCabin,captivaDials} from './captiva.js'
 import {group,mesh,block,batch,tube,canvasMap} from '../dacia1300/cabParts.js'
 
@@ -44,6 +45,16 @@ function fangs(o,material,[x,y,z],length){
 // The one clock of the Dart fills the middle of the panel.
 const DART={at:[-.377,.8635,-.663],width:.194,height:.097,tilt:-.2,top:200,sweep:.6,face:dartDials,dials:[null,[0,-.008,.034]]}
 
+// Both bodies of the buseta share the front and the cabin.
+const BUSETA={
+  wheel:{at:[-.5,1.605,-2.12],tilt:-.95,style:'squarebody'},eye:[0,0,0],
+  screen:{low:[1.49,-2.71,.95],high:[2.20,-2.56,.93]},
+  dials:{at:[-.5,1.550,-2.335],width:.54,height:.15,tilt:-.30,top:160,sweep:.68,face:busetaDials,dials:[null,[.045,-.002,.058]]},
+  centre:[0,2.10,-2.42],glass:[-1.235,1.89,-2.59,1.35,3.2,.18],mirror:[-1.24,1.89,-2.62],knob:[-.15,1.36,-1.70],stick:[-.15,.90,-1.53],throw:.36,
+  furnish:busetaCabin,equip:busetaEquip,twin:busetaTwin,
+  trinkets:{dog:{at:[.06,1.60,-2.44],size:1.7},mirror:{at:[0,2.10,-2.42]}},
+  ride:.85,places:{front:[0,.665,-2.838],rear:[0,1.10,4.13]}
+}
 // Hard points of each car, in metres about the middle of the wheelbase, nose
 // at -Z. Measured on the packed models. The windscreen is given as [height, z,
 // half width] at its lower and upper edge on the centre line. Glass is the
@@ -92,6 +103,8 @@ export const fittings={
     badges:[{width:.25,colour:0xc9ccd0,at:[0,1.048,-3.503]},{text:'CHEVROLET',colour:'#2a2d31',width:.40,height:.045,at:[-.62,1.235,-3.495]},{text:'NPR',colour:'#2a2d31',width:.15,height:.045,at:[.72,1.235,-3.49]}],
     ride:.9,places:{front:[0,.575,-3.518],rear:[0,.70,3.995]}
   },
+  buseta:{...BUSETA,lining:0xbdb59c,badges:[{width:.19,at:[0,1.0,-2.790]}]},
+  busetaplana:{...BUSETA,lining:0xc9c4b0,badges:[{width:.19,at:[0,1.0,-2.790]}],places:{front:[0,.665,-2.838],rear:[0,.625,4.20]}},
   fj40:{
     wheel:{at:[-.417,1.392,.071],tilt:-.768,style:'fj40'},eye:[0,.02,0],
     screen:{low:[1.465,-.277,.625],high:[1.856,-.17,.629]},
