@@ -241,11 +241,11 @@ export async function loadModel(entry){
     }
   }
   // Pieces that the source lacks, in the same materials as the rest.
-  spec.furnish?.(groups,(kind,colour)=>{
+  await spec.furnish?.(groups,(kind,colour)=>{
     const o=materialFor({kind,color:new T.Color(colour).getRGB({},T.SRGBColorSpace),map:null},{},entry.colour)
     all.push(o)
     return o
-  },entry)
+  },entry,spec)
   if(spec.floor)floor(groups.interior,spec.floor,spec.floorHalf)
   groups.volante??=steeringWheel({...spec.wheel,trim:entry.cabin&&{colour:entry.cabin,wood:entry.edition==='se'}})
   groups.volante.position.set(...spec.wheel.at)
@@ -340,11 +340,12 @@ export function dials(spec,redline=6000){
   const spots=spec.dials||[-1,1].map(s=>[s*width*.255,0,h*.47]),r=(spots[0]||spots[1])[2]
   const o=new T.Group()
   o.name='tablero'
-  const map=typeof document==='undefined'?null:spec.face?spec.face(spec,redline):spec.style==='three'?three(spec):spec.dials?period(spec,redline):cluster(top,redline)
+  const map=typeof document==='undefined'||spec.bare?null:spec.face?spec.face(spec,redline):spec.style==='three'?three(spec):spec.dials?period(spec,redline):cluster(top,redline)
   const face=new T.Mesh(spec.shape?flat(spec.shape(),width,h):spec.corner?plate(width,h,spec.corner):new T.PlaneGeometry(width,h),new T.MeshStandardMaterial({name:'Car dials',map,roughness:.45,emissive:0xffffff,
     emissiveMap:map,emissiveIntensity:.32}))
   const red=new T.MeshBasicMaterial({name:'Car needle',color:0xf0502c,toneMapped:false}),cap=new T.MeshStandardMaterial({color:spec.hub??0x111113,roughness:.4})
-  o.add(face)
+  // Some cabins bring their own clocks, and only lack the needles.
+  if(!spec.bare)o.add(face)
   const needles=spots.map(spot=>{
     if(!spot)return null
     const [x,y]=spot

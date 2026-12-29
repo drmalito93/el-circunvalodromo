@@ -72,7 +72,7 @@ export async function createCockpit(entry){
 
   const motion={upright:false,knob:new T.Vector3(),handle:new T.Vector3(.24,-.62,-.12)}
   const knob=new T.Vector3(...(spec.lever||spec.knob)).add(car.position)
-  let stick
+  let stick=groups.palanca
   if(spec.lever){
     stick=group(cabin,knob.x,knob.y-.17,knob.z)
     mesh(stick,new T.CylinderGeometry(.007,.009,.16,12),m.graphite,0,.08,0)

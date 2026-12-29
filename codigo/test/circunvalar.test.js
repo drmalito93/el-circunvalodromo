@@ -259,6 +259,29 @@ test('the tow truck repeats its white plate on doors and roof, turns its beacons
   update()
   rotors.forEach((r,i)=>assert.notEqual(r.rotation.y,before[i]))
 })
+test('the cabin of the tow truck fits its body, and its needle, wheel and lever move',{skip:!cars.some(c=>c.id==='chevrolet-npr-camabaja')},async t=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Box3,Raycaster,Vector3}=await import('three')
+  const {loadModel,dials}=await import('../src/cars/bogota/model.js'),car=cars.find(c=>c.id==='chevrolet-npr-camabaja')
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  t.after(()=>{globalThis.fetch=fetched})
+  const {groups,spec}=await loadModel(car.livery)
+  for(const g of Object.values(groups))g.updateMatrixWorld(true)
+  const inside=new Box3().setFromObject(groups.interior,true),shell=new Box3().setFromObject(groups.carroceria,true)
+  assert.ok(inside.min.x>-1.02&&inside.max.x<1.02&&inside.max.y<shell.max.y&&inside.min.z>-3.5&&inside.max.z<-1.8,JSON.stringify(inside))
+  // The gloves close on a rim of .19, and the gear lever has a knob on top.
+  const rim=new Box3().setFromObject(groups.volante.children.find(o=>o.name==='volante grip'),true)
+  assert.ok(Math.abs((rim.max.x-rim.min.x)/2-.19)<.004)
+  const lever=new Box3().setFromObject(groups.palanca,true)
+  assert.ok(Math.abs(lever.max.y-spec.knob[1])<.05)
+  // The dancer stands on the dash, not in it.
+  const [x,y,z]=spec.trinkets.dancer.at,dash=new Raycaster(new Vector3(x,2,z),new Vector3(0,-1,0)).intersectObject(groups.interior,true)[0].point.y
+  assert.ok(Math.abs(dash-y)<.005,`dash at ${dash}`)
+  const clocks=dials(spec.dials),needle=()=>clocks.object.children.at(-1).rotation.z
+  clocks.set(0,0)
+  const rest=needle()
+  clocks.set(0,80)
+  assert.ok(Math.abs(needle())<1e-9&&rest>1.8,'80 km/h stands upright on a dial to 160')
+})
 test('the parked tow truck stands clear of the road, and a car can run into it',{skip:!own},()=>{
   const near=[]
   for(const track of stages.filter(s=>s.andes)){

@@ -1,74 +1,14 @@
 import * as T from 'three'
 import {DecalGeometry} from 'three/addons/geometries/DecalGeometry.js'
-import {group,mesh,block,batch,tube,canvasMap} from '../dacia1300/cabParts.js'
-import {headLining} from './cabins.js'
+import {group,mesh,block,batch,canvasMap} from '../dacia1300/cabParts.js'
 import {windscreenName} from './adornos.js'
-import {cloth,common} from './interior.js'
-import {finishes,weave,pad,beam,hood,ventSlats,knob,radio,seat,pedals,doorCard,belt,visors,gaiter} from './upholstery.js'
+import {nprCabin,nprExtras} from './nprCabin.js'
 
 // The flat-bed tow truck. tools/carros/npr.py joins the cab and the bed. Here
 // it gets its cabin, its signs and lamps, and the car that rides on the bed.
 const ROOF=2.517,TAIL=3.994,SIDE=1.131
 // The flat of the bed, and where its tail starts to slope down.
 const DECK=1.087,KNEE=2.12,FALL=.0635
-
-/** A left-hand cabin over the engine: flat dash, big wheel and a bench. */
-function cabin(groups){
-  const m=finishes({...common(),
-    dash:{color:0x3b3e43,roughness:.82},vinyl:{color:0x45484d,roughness:.8},
-    cloth:cloth(weave('#4b4f57',[['#6d737d',420,4],['#33363c',600,3]]),0x4b4f57),carpet:{color:0x1c1d1f,roughness:.95},roof:{color:0xb3b2ab,roughness:.95}})
-  const o=group(groups.interior)
-  beam(o,m.dash,[[-3.33,1.47],[-3.31,1.60,.02],[-3.10,1.635,.05],[-2.99,1.61,.03],[-2.905,1.41,.04],[-2.95,1.22,.04],[-3.16,1.13]],-.95,.95,{bow:.05,ends:false,tuck:[-3.12,-3.33]})
-  // The wall ahead of the feet, and a clean rubber edge around the windscreen.
-  block(o,m.vinyl,1.86,.60,.012,0,1.18,-3.235)
-  tube(o,m.rubber,.036,[[-.955,1.645,-3.335],[-.5,1.635,-3.375],[0,1.632,-3.385],[.5,1.635,-3.375],[.955,1.645,-3.335]],24,8)
-  for(const s of [-1,1])tube(o,m.rubber,.034,[[s*.952,1.64,-3.325],[s*.918,2.03,-3.10],[s*.872,2.39,-2.90]],12,8)
-  // Rubber mats on the step in the floor, and trim on the wall behind.
-  block(o,m.carpet,1.86,.012,.42,0,.911,-3.06)
-  block(o,m.carpet,1.86,.012,.86,0,1.199,-2.27)
-  block(o,m.carpet,1.86,.30,.012,0,1.05,-2.80,0,-.38)
-  pad(o,m.vinyl,[1.78,.62,.03],{r:.012,crown:0},0,1.51,-1.845)
-  hood(o,m.dash,{x:-.47,y:1.535,z:-2.895,width:.33,height:.125,wall:.016,depth:.15,tilt:-.39,rake:.04,round:.35,below:.95})
-  // Face of the middle: vents, heater, radio and the ashtray, all leaning back.
-  const face=(y,out=.004)=>-2.99+(1.61-y)*.425+out,lean=-.4
-  for(const s of [-1,1])ventSlats(o,m.black,m.black,s*.055,1.565,face(1.565,.012),.098,.05,lean,4)
-  block(o,m.black,.215,.062,.008,0,1.498,face(1.498),.004,lean)
-  for(let i=-1;i<2;i++)knob(o,m.rubber,m.clear,i*.066,1.498,face(1.498,.008),.018,.015,lean)
-  radio(o,m,0,1.436,face(1.436,.008),lean)
-  for(const s of [-1,1])ventSlats(o,m.black,m.black,s*.80,1.555,face(1.555,.012),.10,.05,lean,4)
-  // Switches of the beacons beside the clocks, with an amber lamp each.
-  const amber=new T.MeshStandardMaterial({name:'Car trim beacon lamp',color:0xff9a1c,emissive:0xff7a00,emissiveIntensity:.7})
-  for(let i=0;i<3;i++){
-    const x=-.235+.042*i-.02
-    block(o,m.black,.03,.042,.014,x,1.525,face(1.525,.006),.004,lean)
-    block(o,amber,.012,.005,.003,x,1.540,face(1.540,.015),.001,lean)
-  }
-  pad(o,m.vinyl,[.46,.15,.03],{r:.012,crown:0},.47,1.50,face(1.50,.002),lean)
-  block(o,m.black,.08,.02,.008,.47,1.55,face(1.55,.018),.004,lean)
-  // Steering column down to the floor, with its stalks.
-  tube(o,m.dash,.042,[[-.47,1.575,-2.70],[-.47,1.33,-2.86],[-.47,.93,-3.12]],14,16)
-  for(const [s,up] of [[-1,.012],[1,.004]]){
-    tube(o,m.black,.005,[[-.47+s*.035,1.57,-2.715],[-.47+s*.12,1.585+up,-2.70],[-.47+s*.165,1.592+up,-2.69]],8,8)
-    tube(o,m.black,.008,[[-.47+s*.135,1.587+up,-2.697],[-.47+s*.185,1.595+up,-2.686]],1,10)
-  }
-  pedals(o,m,-.47,1.02,-3.10)
-  // Long gear lever out of the engine cover.
-  gaiter(o,m,-.03,1.204,-2.60,.075,.09)
-  tube(o,m.metal,.009,[[-.03,1.27,-2.60],[-.03,1.33,-2.60]],1,10)
-  seat(o,m,{x:-.47,z:-2.30,y:1.31,wide:.54,back:.60,lean:.18,bolster:.028,cross:6,rest:true})
-  seat(o,m,{x:.42,z:-2.30,y:1.31,wide:.94,back:.60,lean:.18,bolster:.014,cross:6})
-  for(const s of [-1,1]){
-    doorCard(o,m,{s,x:.965,top:1.40,low:.98,from:-3.02,to:-1.93,lean:.02,strip:false})
-    belt(o,m,s,[.90,.90],1.24,2.12,-1.90)
-  }
-  visors(o,m,{x:.45,y:2.355,z:-2.84,wide:.52,tilt:.35})
-  headLining(o,m.roof,.84,[[-2.94,2.385],[-2.75,2.425],[-2.3,2.44],[-1.95,2.425],[-1.84,2.39]],x=>.05*(x/.84)**4)
-  batch(o)
-  for(const part of o.children){
-    part.name='interior '+(part.material.name??'')
-    part.castShadow=part.receiveShadow=true
-  }
-}
 
 function write(c,text,x,y,wide,tall){
   c.font='bold 200px "Liberation Sans Narrow","Arial Narrow",Arial,sans-serif'
@@ -124,8 +64,9 @@ function tail(groups,make){
   }
   groups.carroceria.remove(o)
 }
-export function camabajaCabin(groups,make,entry){
-  cabin(groups)
+export async function camabajaCabin(groups,make,entry,spec){
+  await nprCabin(groups,spec)
+  nprExtras(groups)
   signs(groups,entry)
   windscreenName(groups)
   tail(groups,make)

@@ -82,12 +82,12 @@ export const fittings={
     ride:.46,places:{front:[0,.42,-2.11],rear:[0,.62,2.194]}
   },
   npr:{
-    wheel:{at:[-.47,1.625,-2.66],tilt:-.88,style:'classic'},eye:[0,0,0],
+    wheel:{at:[-.46,1.795,-2.778],tilt:-1},eye:[0,0,0],
     screen:{low:[1.57,-3.44,.955],high:[2.39,-2.965,.90]},
-    dials:{at:[-.47,1.535,-2.935],width:.30,height:.115,tilt:-.39,top:140,revs:4000,dials:[[.074,0,.05],[-.074,0,.05]]},
-    centre:[0,2.27,-2.93],glass:[-1.205,1.90,-3.44,1.55,3.1,.12],mirror:[-1.21,1.9,-3.4],lever:[-.03,1.50,-2.60],
-    lining:0x55585d,furnish:camabajaCabin,equip,twin,
-    trinkets:{pine:{at:[0,2.23,-2.93]},dancer:{at:[.13,1.632,-3.07]},mirror:{at:[0,2.27,-2.93]}},
+    dials:{at:[-.5415,1.7426,-3.008],width:.32,tilt:-.19,top:160,sweep:.61,bare:true,dials:[null,[0,0,.072]]},
+    centre:[0,2.27,-2.93],glass:[-1.205,1.90,-3.44,1.55,3.1,.12],mirror:[-1.21,1.9,-3.4],knob:[0,1.64,-2.776],stick:[0,1.425,-2.776],
+    lining:0x8f8c84,furnish:camabajaCabin,equip,twin,
+    trinkets:{pine:{at:[0,2.23,-2.93]},dancer:{at:[.13,1.66,-3.07]},mirror:{at:[0,2.27,-2.93]}},
     badges:[{width:.25,colour:0xc9ccd0,at:[0,1.048,-3.503]},{text:'CHEVROLET',colour:'#2a2d31',width:.40,height:.045,at:[-.62,1.235,-3.495]},{text:'NPR',colour:'#2a2d31',width:.15,height:.045,at:[.72,1.235,-3.49]}],
     ride:.9,places:{front:[0,.575,-3.518],rear:[0,.70,3.995]}
   },
