@@ -76,7 +76,7 @@ test('the elevation cursor uses the real pace notes and clamps at timing gates',
 
 test('stage livery control follows the active entry without resetting the route preview',()=>{
   const number={}
-  const photos=stages.map(()=>({})),tiles=stages.map(()=>({}))
+  const photos=stages.map(t=>({dataset:{of:t.id}})),tiles=stages.map(t=>({dataset:{of:t.id}}))
   const ui={
     querySelectorAll(selector){assert.ok(['.stageShots img','.tileShot'].includes(selector));return selector==='.tileShot'?tiles:photos},
     querySelector(selector){assert.equal(selector,'.entryLine span:last-child');return number}

@@ -1,7 +1,8 @@
 import {routes} from './route.js'
 import {profiles} from './profiles.js'
+import {cuts} from './zones.js'
 
-// The seven runs along Avenida Circunvalar. Unlike the Romanian stages, the
+// The runs along Avenida Circunvalar. Unlike the Romanian stages, the
 // alignment isn't generated from bends. It follows the surveyed carriageway,
 // one sample per metre, and continues along the real avenue beyond both
 // timing lines. All of them share one map, centred on Parque Nacional.
@@ -24,9 +25,9 @@ const about={
 }
 // Times set before these stages had weather of their own don't compare.
 const revised=['javeriana-candelaria','candelaria-javeriana','calle92-javeriana','javeriana-calle92','sur-norte']
-// The running order mixes lengths, directions and weather, so the first rows
-// are not simply the shortest. It is also the order of the full rally.
-const order=['javeriana-calle92','candelaria-javeriana','norte-sur','calle92-javeriana',
+// The seven surveyed runs, in the order of the full rally. The time trial
+// sorts its stages by zone, see zones.js.
+export const order=['javeriana-calle92','candelaria-javeriana','norte-sur','calle92-javeriana',
   'circunvalar','javeriana-candelaria','sur-norte']
 // Where each stage stood while they were sorted by length, as in route.js.
 export const formerPlaces=order.map(id=>routes.findIndex(route=>route.id===id))
@@ -35,6 +36,13 @@ export const definitions=formerPlaces.map(i=>routes[i]).map(route=>({
   twoWay:route.twoWay,width:route.width,startAltitude:Math.round(route.altitude),datum:route.altitude,
   rails:[],views:route.views
 }))
+// Shorter stages driven over part of a run that is already surveyed. They
+// share its road, paint and walls, which are filed under `source`.
+for(const {from,to,of,...cut} of cuts){
+  const whole=definitions.find(def=>def.id===of)
+  definitions.push({...whole,signs:undefined,splits:undefined,recordsId:cut.id+'-r1',...cut,source:of,from,to})
+}
+export const sourceOf=track=>track.source??track.id
 
 // Stored as differences: x and z in centimetres, y in millimetres and the
 // heading in 1/100000 radian.
@@ -67,10 +75,28 @@ function measure(route){
   })
 }
 const fields=['x','y','z','slope','bank','heading','curvature','left','right']
+// Every cut of one run reads the same survey.
+const surveys=new Map()
+const surveyOf=route=>{
+  if(!surveys.has(route.id))surveys.set(route.id,measure(route))
+  return surveys.get(route.id)
+}
 export function surveyed({route,...def},index){
-  const {length}=route,survey=measure(route)
+  const {from=0,to=route.length}=def,length=to-from
+  // A cut counts its metres and its climb from its own start.
+  const rise=from?surveyOf(route)[before+from].y:0
+  const survey=from||to<route.length?surveyOf(route).slice(from,before+to+before+1).map(p=>({...p,s:p.s-from,y:p.y-rise})):surveyOf(route)
+  if(rise){
+    def.datum+=rise
+    def.startAltitude=Math.round(def.datum)
+  }
+  if(from){
+    def.twoWay=def.twoWay?.map(s=>s-from)
+    def.views=def.views.map(range=>range.map(s=>s-from)).filter(([a,b])=>b>0&&a<length)
+  }
   const points=survey.slice(before,before+length+1)
-  const corners=route.notes.map(([s,len,start,delta,,apex])=>{
+  const notes=route.notes.map(([s,...note])=>[s-from,...note]).filter(([s,len])=>s>=20&&s+len<=length)
+  const corners=(from||to<route.length?notes:route.notes).map(([s,len,start,delta,,apex])=>{
     // Rate the tight end of the surveyed curve, as the other stages do.
     const radius=1/Math.max(...points.slice(s,s+len+1).map(p=>Math.abs(p.curvature)))
     return {

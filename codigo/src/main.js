@@ -17,7 +17,7 @@ import './finish.css'
 import './hud.css'
 import {cars,firstCar,inLivery,stepLivery} from './cars/index.js'
 import {brandOf} from './brands.js'
-import {stages} from './stages.js'
+import {stages,rallyStages,unlockStages} from './stages.js'
 import {Vehicle,stepSize} from './physics.js'
 import {Controls} from './controls.js'
 import {StageGuide} from './stageGuide.js'
@@ -62,6 +62,7 @@ import {WheelFeedback} from './feedback.js'
 import './split.css'
 import {Traffic} from './traffic.js'
 import {wayBack,ways,legs,nextLeg,oncoming,roadOf,openRoads} from './roads.js'
+import {placesOf,placeOf} from './circunvalar/places.js'
 import {HesiScore} from './hesi.js'
 import {Shouter} from './shouts.js'
 import {chooseWeather} from './climate.js'
@@ -70,6 +71,7 @@ import {passing} from './trafficSound.js'
 import './roam.css'
 import './modes.css'
 import './stageDeck.css'
+import './stageMap.css'
 
 const $=id=>document.getElementById(id)
 const session=new Map()
@@ -113,7 +115,7 @@ const music=new Music(audio,own?tracks:[],track=>{
   songTimer=setTimeout(()=>label.classList.remove('show'),4600)
 })
 const board=new Board({get,store,cars,stages})
-const unlocks=new Unlocks({get,store,cars:own?cars:[],stages,board})
+const unlocks=new Unlocks({get,store,cars:own?cars:[],stages:unlockStages,board})
 // Whether the driver knows that the fast cars are open, and the run that
 // opened them.
 const surprise=new Surprise({get,store,cars:own?cars:[]})
@@ -163,7 +165,7 @@ function returnLocked(){
 let car=lightMode?firstCar:chosenCar(), records, recordsOf
 readTimes()
 let bench,carry,movie
-let repainting=false,paintTarget=null,fromGrid=false,previewIndex=0
+let repainting=false,paintTarget=null,fromGrid=false,previewIndex=0,zone=0
 if(own)document.body.classList.add('bogota')
 document.body.classList.toggle('phone',phone)
 const pads=phone?new TouchPads($('touch'),controls):null
@@ -211,9 +213,11 @@ function select(i,blip=false){
   selected=idx
   list.forEach((b,j)=>b.classList.toggle('selected',j===idx))
   if(screen==='stages'){
-    previewIndex=idx
-    if(!full)stageIndex=idx
-    menus.previewStage(ui,idx,full,records)
+    const t=menus.stageRows(full,zone)[idx]
+    previewIndex=stages.indexOf(t)
+    if(!full)stageIndex=previewIndex
+    menus.previewStage(ui,t,idx,full,records,car,s=>stageMap?.mark(s))
+    showOnMap(t)
   }
   if(screen==='board'&&moved&&boardStage!==idx){boardStage=idx;loadBoard()}
 }
@@ -237,6 +241,7 @@ function page(kind,html='',which=0){
       (kind==='controls'&&(returnTo==='pause'||returnTo==='settings'&&previous==='pause'))
   document.body.dataset.screen=kind
   document.body.classList.toggle('render',play||film||both||overlay||kind==='garage'||kind==='brands'||kind==='photo'||kind==='replay'||kind==='prize')
+  document.body.classList.remove('mapped')
   document.body.classList.toggle('shade',!film&&!['duo','race','count','garage','home','photo','replay','results','prize'].includes(kind))
   $('hud').hidden=!play
   // On the road only the song button stays, next to the pause button.
@@ -312,19 +317,58 @@ async function home(which=0){
     if(screen==='home')failed(e,phase)
   }
 }
-function startMenu(isRally=false,preview=isRally?0:stageIndex){
+// The leg of the rally being driven, or the place of the stage in the menus.
+const legOf=n=>stages.indexOf(rallyStages[n])
+const place=()=>full?rallyStages.indexOf(stages[stageIndex]):stageIndex
+// ---- The map behind the stage menus ----
+let stageMap=null,mapLoading=null
+// The part of the window that the menus leave free for the map.
+const mapWindow=()=>{
+  const {left,top,right,bottom}=(ui.querySelector('.mapWindow')??ui.querySelector('.mapLayer')).getBoundingClientRect()
+  return right-left>40&&bottom-top>40?{left,top,right,bottom}:{left:0,top:0,right:innerWidth,bottom:innerHeight}
+}
+async function openMap(track,pins){
+  if(!own)return
+  const from=screen
+  try{
+    mapLoading??=(async()=>{
+      await prepare(()=>{})
+      const {StageMap}=await import('./stageMap.js'),map=new StageMap(view.r,{phone})
+      await map.load()
+      return map
+    })()
+    const map=await mapLoading,layer=ui.querySelector('.mapLayer')
+    // The driver may have moved on while it loaded.
+    if(screen!==from||!layer)return
+    stageMap=map
+    view.scalePixels(1)
+    map.open(layer,mapWindow,pins?.())
+    map.show(from==='stages'?stages[previewIndex]:track(),{instant:true})
+    document.body.classList.add('render','mapped')
+  }catch(error){
+    // The photographs stay on screen without it.
+    console.error(error)
+    mapLoading=null
+  }
+}
+function showOnMap(track){
+  if(stageMap&&document.body.classList.contains('mapped'))stageMap.show(track)
+}
+function startMenu(isRally=false,preview=isRally?legOf(0):stageIndex){
   endDuel();endSplit();returnLocked()
   vehicle=tape=null;carry=null;results=''
   full=isRally;times=[]
-  if(full)stageIndex=0
-  page('stages',menus.stagesScreen(full,records,car),preview)
+  if(full)stageIndex=legOf(0)
+  else if(own)zone=Math.max(0,menus.zoneOf(stages[preview]))
+  page('stages',menus.stagesScreen(full,records,car,zone),Math.max(0,menus.stageRows(full,zone).indexOf(stages[preview])))
+  openMap()
 }
 const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 async function load(garage=false){
   if(garage)backFromEvent()
   else toTheStart()
   const track=garage?null:stages[stageIndex]
-  page('loading',menus.loadingScreen(track,stageIndex,hidden||car))
+  page('loading',menus.loadingScreen(track,place(),hidden||car))
   if(track){music.prepare('race');loadingStep('render')}
   await tick();await tick()
   let phase
@@ -356,6 +400,12 @@ async function load(garage=false){
     failed(e,phase)
   }
 }
+function turnZone(to,which=0){
+  const n=menus.zones.length
+  zone=(to+n)%n
+  const rows=menus.stageRows(false,zone)
+  startMenu(false,stages.indexOf(rows.at(which)))
+}
 function resetStage(showFilm=false){
   vehicle=new Vehicle(stages[stageIndex],car.dynamics,view.climate,view.world.course,car.livery)
   enterLeg(vehicle,carry)
@@ -370,7 +420,7 @@ function resetStage(showFilm=false){
   if(duel)reference=duel.rival.path
   if(live)reference=live
   const against=duel?.rival.name||live?.rival.name
-  showHUD(vehicle,stageIndex,best,against&&'vs '+against+(duel?' · '+menus.time(duel.rival.ms/1000):''))
+  showHUD(vehicle,place(),best,against&&'vs '+against+(duel?' · '+menus.time(duel.rival.ms/1000):''))
   if(carry&&serviceTime(vehicle.condition))feedback('Damage carried over   ·   Esc to service',4.5)
   controls.clear()
   if(showFilm&&settings.films==='both')return cinema('start')
@@ -390,7 +440,7 @@ function startCountdown(){
 }
 function cinema(kind,score){
   movie=new RaceFilm(kind,vehicle,tape)
-  page('film',menus.filmScreen(kind,vehicle,stageIndex,car,score))
+  page('film',menus.filmScreen(kind,vehicle,place(),car,score))
   movie.render(view,audio,ui,0)
   lastFrame=performance.now()
   if(document.hidden)pause()
@@ -426,7 +476,7 @@ function openReplay(){
   showReplay()
 }
 function showReplay(){
-  page('replay',replayScreen(replay,stageIndex,car))
+  page('replay',replayScreen(replay,place(),car))
   replay.bind(ui)
   replay.draw(0)
   lastFrame=performance.now()
@@ -451,7 +501,7 @@ function openPhoto(){
   const subject=replay?.vehicle??vehicle
   photo=new PhotoSession(view,subject,toast)
   if(replay?.previousShot)photo.camera.fromTripod(replay.previousShot,view.cam,view.ext.root)
-  page('photo',photoScreen(photo.camera,subject,stageIndex,car))
+  page('photo',photoScreen(photo.camera,subject,place(),car))
   photo.bind(ui)
 }
 function closePhoto(){
@@ -480,10 +530,10 @@ function finish(){
   if(roam)return roam.road==='choachi'?leaveLeg():turnRoam()
   const v=vehicle,t=v.track
   times.push(v.time)
-  const score=classify(v,records,full,times,stages.length)
+  const score=classify(v,records,full,times,rallyStages.length)
   if((score.best||score.rallyBest)&&!store(timesKey(car),records))toast('Times saved for this session only')
   if(score.best)store(lineKey(car,t),packLine(tape))
-  results=menus.resultsScreen(v,full,score,stageIndex,tape.topSpeed)
+  results=menus.resultsScreen(v,full,score,place(),tape.topSpeed)
   if(own)publish(t,car,v.time)
   if(live){
     live.finish(v.time)
@@ -850,17 +900,25 @@ function openRoam(wanted){
   const saved=get('roam')
   const mode=modes.includes(wanted)?wanted:'free'
   roamPick={way:ways(stages,mode).includes(saved.way)?saved.way:'norte-sur',mode,
-    sky:skies.includes(saved.sky)?saved.sky:'stage',level:levels.includes(saved.level)?saved.level:'normal'}
+    sky:skies.includes(saved.sky)?saved.sky:'stage',level:levels.includes(saved.level)?saved.level:'normal',from:saved.from}
   paintRoam(4)
 }
 const bestKey=road=>road==='avenue'?'hesi':'hesi.'+road
 const roamTrack=()=>stages.find(t=>t.id===roamPick.way)
 function paintRoam(which=selected){
   page('roam',roamScreen({pick:roamPick,track:roamTrack(),car,best:get(bestKey(roadOf(roamTrack()))),last:legs(stages).length}),which)
+  if(roamPick.mode==='free')openMap(roamTrack,()=>{
+    const from=placeOf(roamPick.way,roamPick.from).id
+    return placesOf(roamPick.way).map(({id,name,s})=>({name,s,on:id===from,act:'roamFrom:'+id}))
+  })
 }
 function turnRoamPick(what,step){
   const next=(list,now)=>list[(list.indexOf(now)+step+list.length)%list.length]
   if(what==='way')roamPick.way=next(ways(stages,roamPick.mode),roamPick.way)
+  else if(what==='from'){
+    const ids=placesOf(roamPick.way).map(place=>place.id)
+    roamPick.from=next(ids,placeOf(roamPick.way,roamPick.from).id)
+  }
   else if(what==='car'){
     const open=fleet().filter(c=>!unlocks.locked(c)),at=open.findIndex(c=>c.id===car.id)
     car=getCar(open[(at+step+open.length)%open.length])
@@ -874,7 +932,8 @@ function startRoam(){
   if(screen!=='roam')return
   goWide()
   const road=roadOf(roamTrack())
-  roam={mode:roamPick.mode,road,hesi:new HesiScore(get(bestKey(road)).points||0),at:0}
+  roam={mode:roamPick.mode,road,hesi:new HesiScore(get(bestKey(road)).points||0),
+    at:roamPick.mode==='free'?placeOf(roamPick.way,roamPick.from).s:0}
   // Turning around keeps the sky the drive began with.
   chooseWeather(roamPick.sky,roamTrack())
   stageIndex=stages.indexOf(roamTrack())
@@ -1158,6 +1217,7 @@ function openBoard(){
   else if(screen==='roamEnd'){boardStage=stages.length+openRoads(stages).indexOf('choachi');boardOrigin.html=ui.innerHTML}
   pilotEdit=null
   page('board',boardScreen(stages,boardStage,boardCar),boardStage)
+  document.querySelector('.boardStages .selected')?.scrollIntoView({block:'nearest'})
   loadBoard()
 }
 async function loadBoard(){
@@ -1416,11 +1476,12 @@ async function action(act){
     case 'rally':startMenu(true);break
     case 'select':startMenu(full);break
     case 'stage':select(Number(arg),true);break
+    case 'zone':if(screen==='stages'&&!full)turnZone(Number(arg));break
     case 'start':
       goWide()
-      if(full)stageIndex=0;times=[];load();break
-    case 'next':carry=legReport(vehicle);stageIndex++;load();break
-    case 'again':carry=null;duelCard=null;if(full)stageIndex=0;times=[];load();break
+      if(full)stageIndex=legOf(0);times=[];load();break
+    case 'next':carry=legReport(vehicle);stageIndex=legOf(times.length);load();break
+    case 'again':carry=null;duelCard=null;if(full)stageIndex=legOf(0);times=[];load();break
     case 'chooseCar':
     case 'garage':fromGrid=screen==='stages';load(true);break
     case 'brands':if(own&&screen==='garage')openBrands();break
@@ -1546,6 +1607,9 @@ async function action(act){
     case 'duelLeave':home(menus.homeIndex('duels'));break
     case 'local':if(own)openModes();break
     case 'roam':openRoam(arg);break
+    case 'roamFrom':
+      if(screen!=='roam')break
+      roamPick.from=arg;store('roam',roamPick);paintRoam();break
     case 'roamPick':{const [what,step]=arg.split(',');if(screen==='roam')turnRoamPick(what,Number(step));break}
     case 'roamStart':startRoam();break
     case 'roamTurn':turnRoam();break
@@ -1726,6 +1790,13 @@ function key(code){
       if(what)turnSplit(what,delta)
     }
     else if((screen==='settings'||screen==='graphics')&&(code==='ArrowLeft'||code==='ArrowRight'))adjust(menus.rowsOf(screen)[selected][0],delta)
+    else if(screen==='stages'&&own&&!full){
+      // Past either end of the list comes the next zone.
+      const rows=menus.stageRows(false,zone).length,next=selected+delta
+      if(code==='ArrowLeft'||code==='ArrowRight'){audio.ui('select');turnZone(zone+delta)}
+      else if(next<0||next>=rows){audio.ui('select');turnZone(zone+delta,delta<0?-1:0)}
+      else select(next,true)
+    }
     else select(selected+delta,true)
   }
 }
@@ -1742,6 +1813,20 @@ function hover(e){
   select([...ui.querySelectorAll('[data-option]')].indexOf(b),true)
 }
 ui.addEventListener('pointermove',hover);ui.addEventListener('focusin',hover)
+// Drag the map to turn it. It fills everything that is not a button.
+let grip=null
+ui.addEventListener('pointerdown',e=>{
+  if(document.body.classList.contains('mapped')&&!e.target.closest('button,a,.setting,.profilePlotInner,.stagesList'))grip=[e.pointerId,e.clientX,e.clientY]
+})
+window.addEventListener('pointermove',e=>{
+  if(grip?.[0]!==e.pointerId)return
+  stageMap.orbit(e.clientX-grip[1],e.clientY-grip[2])
+  grip=[e.pointerId,e.clientX,e.clientY]
+})
+for(const end of ['pointerup','pointercancel'])window.addEventListener(end,()=>{grip=null})
+ui.addEventListener('wheel',e=>{
+  if(document.body.classList.contains('mapped')&&!e.target.closest('.stagesList'))stageMap.closer(e.deltaY*.0008)
+},{passive:true})
 window.addEventListener('blur',()=>{pause();pauseDuo()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();pauseDuo()}})
 window.addEventListener('resize',()=>{
@@ -1787,6 +1872,7 @@ function renderFrame(now){
   lastFrame=now;controls.poll()
   if(live)runLive()
   if(titleReady)view.drawCover(dt)
+  else if(document.body.classList.contains('mapped'))stageMap.draw(dt)
   else if(screen==='duo')runDuo(dt)
   else if(screen==='split')watchPads()
   else if(screen==='photo')photo.draw(controls,dt)

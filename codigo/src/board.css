@@ -101,3 +101,12 @@
 /* One more row than the other version. Keep it clear of the footer. */
 body.bogota:not(.phone) .settingsPage .setting{min-height:min(3em,5.1vh)}
 body.bogota:not(.phone) .settingsPage header{margin-bottom:1.4vh}
+/* Fourteen stages do not fit on a phone, so the list scrolls. */
+@media(max-height:520px),(max-aspect-ratio:1.05/1){
+  .boardStages{overflow-y:auto;min-height:0;touch-action:pan-y;scrollbar-width:none}
+}
+@media(max-height:520px) and (min-aspect-ratio:1.05/1){
+  .boardStages{grid-auto-rows:38px;gap:3px;margin-bottom:44px}
+  .boardStages button{font-size:13px}
+}
+@media(max-aspect-ratio:1.05/1){.boardStages{max-height:36vh;grid-auto-rows:max(38px,4.4vh)}}

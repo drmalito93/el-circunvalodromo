@@ -15,7 +15,7 @@ import {crown} from '../src/surface.js'
 import {trackWalls} from '../src/circunvalar/scene.js'
 import {climb,inTheWay} from '../src/circunvalar/hills.js'
 
-// Run with VITE_STAGE=circunvalar to cover all seven stages and its garage.
+// Run with VITE_STAGE=circunvalar to cover every stage and its garage.
 for(const track of stages.filter(s=>s.andes))test(track.name,async t=>{
   const world=build(track)
 
@@ -77,7 +77,8 @@ for(const track of stages.filter(s=>s.andes))test(track.name,async t=>{
       assert.ok(v.gravel<.05,`loose ground at ${s}, ${spot}`)
       assert.ok(Math.abs(v.field.y-world.ground(v.field.x,v.field.z))<.1,`not on the ground at ${s}, ${spot}`)
     }
-    if(!['circunvalar'].includes(track.id))assert.ok(tried,'no second carriageway found')
+    // A short cut may run where the two are far apart. Its whole run is tried too.
+    if(track.id!=='circunvalar'&&!track.source)assert.ok(tried,'no second carriageway found')
   })
 
   await t.test('spectators keep off both carriageways',()=>{

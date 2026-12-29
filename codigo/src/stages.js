@@ -1,6 +1,7 @@
 import {liaison} from './liaison.js'
 import {own} from './variant.js'
-import {definitions,surveyed} from './circunvalar/stage.js'
+import {definitions,surveyed,order} from './circunvalar/stage.js'
+import {zones} from './circunvalar/zones.js'
 const rad = Math.PI / 180
 const fields = ['x','y','z','slope','bank','heading','curvature']
 export const clamp = (x, lo, hi) => Math.min(hi,Math.max(lo,x))
@@ -185,9 +186,21 @@ function compile(def,index) {
   const elevation=Math.round(height(length))
   return {...def,number:index+1,length,points,notes,sample,elevation,potholes:damage(def,length),splits:def.splits??[Math.round(length*.33), Math.round(length*.68)]}
 }
-// VITE_STAGE=circunvalar builds a version with only the Bogotá stages.
-export const stages=own?definitions.map((def,i)=>surveyed(def,i)):
+// VITE_STAGE=circunvalar builds a version with only the Bogotá stages. They
+// follow the zones of the time trial, and any stage outside them comes last.
+const place=def=>{
+  const at=zones.flatMap(zone=>zone.stages).indexOf(def.id)
+  return at<0?Infinity:at
+}
+export const stages=own?[...definitions].sort((a,b)=>place(a)-place(b)||0).map((def,i)=>surveyed(def,i)):
   [...data.map(compile),surveyed(definitions.find(def=>def.id==='circunvalar'),data.length)]
+const pickStages=ids=>ids.map(id=>stages.find(t=>t.id===id))
+// The legs of the full rally, one after another.
+export const rallyStages=own?pickStages(order):stages
+// The stages that open the fast cars. New ones don't move the goal.
+export const unlockStages=own?pickStages(order):stages
+// What each zone of the time trial lists. The rest of the game sees one list.
+export const zoneStages=zones.map(zone=>stages.filter(t=>zone.stages.includes(t.id)))
 export function stagePoint(track,s,offset=0,lift=0){
   const p=track.sample(s)
   p.x+=Math.cos(p.heading)*offset

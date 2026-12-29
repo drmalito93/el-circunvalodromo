@@ -2,6 +2,7 @@ import {icon,badge} from './icons.js'
 import {current} from './i18n.js'
 import {localWeather,weatherProfiles} from './climate.js'
 import {setText} from './hud.js'
+import {placeOf} from './circunvalar/places.js'
 import {roadOf,legOf} from './roads.js'
 import {drawRadar} from './radar.js'
 import {topMultiplier,patience} from './hesi.js'
@@ -16,7 +17,7 @@ const levelName={low:'Light traffic',normal:'Normal traffic',high:'Rush hour'}
 export const modes=['free','hesi']
 export const modeName={free:'Free Roam',hesi:'NO VECI'}
 const about={
-  free:'The whole avenue with traffic, no clock and no finish. At the end you carry on the other way.',
+  free:'The whole avenue with traffic, no clock and no finish. At the end you carry on the other way. Choose the checkpoint on the map.',
   hesi:'Points for driving fast and passing close to the traffic. Each pass raises the multiplier. If you crash, the points go back to zero.'
 }
 const onLegs='One lane each way: overtake when nobody comes. You keep your points from one leg to the next. A crash clears them.'
@@ -28,8 +29,10 @@ function picker(what,label,value,own=false){
 export function roamScreen({pick,track,car,best,last=0}){
   const choachi=roadOf(track)==='choachi'
   const sky=pick.sky==='stage'?localWeather(track):weatherProfiles[pick.sky]
-  return `<section class="pane roamPage">${header(modeName[pick.mode],choachi?'From Bogotá to Choachí, by legs':'Avenida Circunvalar with traffic')}
+  const free=pick.mode==='free'
+  return `<section class="pane roamPage${free?' mapped':''}">${free?'<div class="mapWindow"></div><div class="mapLayer"></div>':''}${header(modeName[pick.mode],choachi?'From Bogotá to Choachí, by legs':'Avenida Circunvalar with traffic')}
     ${choachi?picker('way','Road',`<small>${legOf(track)}/${last}</small> ${track.name}`):picker('way',pick.mode==='hesi'&&last?'Road':'Route',track.region.split(' • ')[0]==='Whole avenue, north to south'?pick.mode==='hesi'&&last?'Circunvalar, southbound':'North to south':pick.mode==='hesi'&&last?'Circunvalar, northbound':'South to north')}
+    ${free?picker('from','Start from',placeOf(pick.way,pick.from).name,true):''}
     ${picker('sky','Weather',sky.name)}
     ${picker('level','Traffic',levelName[pick.level])}
     ${picker('car','Car',car.name,true)}

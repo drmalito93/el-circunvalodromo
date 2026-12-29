@@ -1,0 +1,29 @@
+// The time trial, zone by zone. A stage that is in no zone stays out of it.
+// A new road adds its stages to `definitions` in stage.js, or as a cut of a
+// longer run below, and then gets a zone here.
+
+// Metres along the run named in `of`. Both ends lie on a straight.
+export const cuts=[
+  {id:'calle92-calle72',of:'norte-sur',from:0,to:2400,name:'Calle 92 – Calle 72',sign:'Calle 72',signs:['Calle 85','Calle 72'],
+    region:'Southbound • Rosales'},
+  {id:'calle72-calle92',of:'sur-norte',from:9340,to:11700,name:'Calle 72 – Calle 92',sign:'Calle 92',signs:['Calle 85','Calle 92'],
+    region:'Northbound • Rosales'},
+  {id:'calle72-javeriana',of:'norte-sur',from:2400,to:6320,name:'Calle 72 – Javeriana',sign:'Javeriana',signs:['Calle 53','Javeriana'],
+    region:'Southbound • Chapinero Alto'},
+  {id:'javeriana-calle72',of:'sur-norte',from:5340,to:9340,name:'Javeriana – Calle 72',sign:'Calle 72',signs:['Calle 53','Calle 72'],
+    region:'Northbound • Chapinero Alto'},
+  {id:'monserrate-candelaria',of:'norte-sur',from:9810,to:11770,name:'Monserrate – La Candelaria',sign:'La Candelaria',signs:['Externado','La Candelaria'],
+    region:'Southbound • Externado • Egipto'},
+  {id:'candelaria-monserrate',of:'sur-norte',from:0,to:1680,name:'La Candelaria – Monserrate',sign:'Monserrate',signs:['Externado','Monserrate'],
+    region:'Northbound • Externado • Egipto'},
+  {id:'monserrate-parque',of:'sur-norte',from:1700,to:5170,name:'Monserrate – Parque Nacional',sign:'Parque Nacional',signs:['Calle 26','Parque Nacional'],
+    region:'Northbound • Carrera 1 • Calle 26'}
+]
+export const zones=[
+  {id:'norte',name:'North',about:'Calle 92 · Calle 72 · Javeriana',
+    stages:['javeriana-calle92','calle92-javeriana','calle92-calle72','calle72-calle92','calle72-javeriana','javeriana-calle72']},
+  {id:'centro',name:'Downtown',about:'Parque Nacional · Monserrate · La Candelaria',
+    stages:['circunvalar','candelaria-javeriana','javeriana-candelaria','monserrate-parque','monserrate-candelaria','candelaria-monserrate']},
+  {id:'completa',name:'Whole avenue',about:'Calle 92 · La Candelaria',stages:['norte-sur','sur-norte']}
+]
+export const zoneOf=track=>zones.findIndex(zone=>zone.stages.includes(track.id))

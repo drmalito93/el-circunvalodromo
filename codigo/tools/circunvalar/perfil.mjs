@@ -30,7 +30,7 @@ function filled(list){
 }
 
 const packed={}
-for(const track of stages.filter(s=>s.andes)){
+for(const track of stages.filter(s=>s.andes&&!s.source)){
   const world=build(track,false),{ground,course}=world,{traffic}=course
   trackWalls(world)
   const rows=[]

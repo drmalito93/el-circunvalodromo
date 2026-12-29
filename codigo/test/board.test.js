@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {database} from './database.js'
 import {own} from '../src/variant.js'
 import {Board} from '../src/board.js'
-import {stages} from '../src/stages.js'
+import {stages,rallyStages} from '../src/stages.js'
 import {cars} from '../src/cars/index.js'
 import {Vehicle,neutralInput} from '../src/physics.js'
 import {RallyTape} from '../src/replay.js'
@@ -91,14 +91,14 @@ test('every song has its file, and gain levels it',()=>{
 
 test('a rally saved in the former order compares each time with its own stage',{skip:!own},()=>{
   const former=['circunvalar','javeriana-candelaria','candelaria-javeriana','calle92-javeriana','javeriana-calle92','norte-sur','sur-norte']
-  assert.deepEqual(stages.map(t=>t.id).sort(),[...former].sort())
+  assert.deepEqual(rallyStages.map(t=>t.id).sort(),[...former].sort())
   const records={[rallyKey]:{time:2800,splits:[100,200,300,400,500,600,700]}}
-  const moved=()=>stages.map((t,i)=>assert.equal(records[rallyKey].splits[i],100*(1+former.indexOf(t.id)),t.id))
+  const moved=()=>rallyStages.map((t,i)=>assert.equal(records[rallyKey].splits[i],100*(1+former.indexOf(t.id)),t.id))
   arrangeRally(records);moved()
   arrangeRally(records);moved()
   assert.equal(rallyTime(records[rallyKey]),2800)
   // A rally driven in the new order is left alone.
-  const times=[90,80,70,60,50,40,30],track=stages.at(-1)
+  const times=[90,80,70,60,50,40,30],track=rallyStages.at(-1)
   assert.ok(classify({track,time:30,splits:[10,20]},records,true,times,7).rallyBest)
   assert.deepEqual(arrangeRally(records)[rallyKey].splits,times)
 })

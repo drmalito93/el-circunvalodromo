@@ -4,7 +4,8 @@ import {inspection} from './service.js'
 import {serviceTime} from './damage.js'
 import {assetURL} from './assetBytes.js'
 import {icon,brandIcon,flag,colombia,badge,wordmark,ownMark} from './icons.js'
-import {stages} from './stages.js'
+import {stages,rallyStages,zoneStages} from './stages.js'
+import {zones,zoneOf} from './circunvalar/zones.js'
 import {eventPhoto,roadSurvey,bindSurvey,distance,stageNumber} from './itinerary.js'
 import {localWeather} from './climate.js'
 import {own} from './variant.js'
@@ -16,7 +17,7 @@ import {tracks} from './circunvalar/tracks.js'
 import {credits} from './circunvalar/credits.js'
 import {tipButton,modButton} from './circunvalar/tip.js'
 import {recordKey,rallyKey,rallyTime,difference,time} from './timing.js'
-export {time}
+export {time,zoneOf,zones}
 export const km=t=>distance(t.length)
 const options=rows=>`<div class="options">${rows.map(([act,name,i])=>`<button data-act="${act}" data-option><span>${icon(i)}${name}</span>${icon('go')}</button>`).join('')}</div>`
 const header=(name,sub='')=>`<header>${badge}<h2>${name}</h2>${sub?`<p>${sub}</p>`:''}</header>`
@@ -102,7 +103,7 @@ export function controlsFooter(kind,full,car){
     ${paintDial(car)}
     <span class="hint garageMouse">${icon('mouse')} Drag to rotate · Scroll to zoom</span>`
   }
-  if(kind==='stages')return `<aside>${back}<span class="hint"><kbd>↑</kbd><kbd>↓</kbd> ${full?'Preview':'Stage'}</span><span class="hint"><kbd>Enter</kbd> ${full?'Start rally':'Start stage'}</span></aside>${paintDial(car,true)}<aside>${own&&!full?`<button class="hint" data-act="board">${icon('board')} Leaderboards</button>`:''}${help}</aside>`
+  if(kind==='stages')return `<aside>${back}<span class="hint"><kbd>↑</kbd><kbd>↓</kbd> ${full?'Preview':'Stage'}</span>${own&&!full?'<span class="hint"><kbd>←</kbd><kbd>→</kbd> Zone</span>':''}${own&&!full?'':`<span class="hint"><kbd>Enter</kbd> ${full?'Start rally':'Start stage'}</span>`}</aside>${paintDial(car,true)}<aside>${own&&!full?`<button class="hint" data-act="board">${icon('board')} Leaderboards</button>`:''}${help}</aside>`
   if(kind==='duels')return `<aside>${back}${nav}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>${paintDial(car)}`
   if(kind==='duel')return `<aside>${back}${nav}</aside>`
   if(kind==='lobby')return `<aside><button class="hint" data-act="duelLeave"><kbd>Esc</kbd> Leave the race</button>${nav}</aside>`
@@ -154,14 +155,14 @@ export function creditsScreen(){
 }
 function photograph(t,car){
   const src=eventPhoto(t,car)
-  return src?`<img class="stagePhoto" draggable="false" alt="" src="${src}">`:'<div class="stagePhoto"></div>'
+  return src?`<img class="stagePhoto" data-of="${t.id}" draggable="false" alt="" src="${src}">`:`<div class="stagePhoto" data-of="${t.id}"></div>`
 }
 
 // Swap the in-game photos in place. Keep the driver's selected stage,
 // inspected corner, scroll position and current best on screen.
 export function previewLivery(ui,car){
-  for(const kind of ['.stageShots img','.tileShot'])ui.querySelectorAll(kind).forEach((photo,i)=>{
-    const src=eventPhoto(stages[i],car)
+  for(const kind of ['.stageShots img','.tileShot'])ui.querySelectorAll(kind).forEach(photo=>{
+    const src=eventPhoto(stages.find(t=>t.id===photo.dataset.of),car)
     if(src)photo.src=src
   })
   ui.querySelector('.entryLine span:last-child').textContent='#'+car.number
@@ -176,35 +177,42 @@ function stageFacts(t){
     <ul><li><b>${km(t)}</b></li><li>${icon('road')}<span>${t.notes.length} corners</span></li>
     <li>${icon(weather.rain>0?'rain':weather.night?'moon':'sun')}<span>${weather.name}</span></li></ul>`
 }
-export function previewStage(ui,idx,full,records){
-  const t=stages[idx],boxes=ui.querySelectorAll('.specialStage')
+export function previewStage(ui,t,idx,full,records,car,onMove){
+  const boxes=ui.querySelectorAll('.specialStage')
   const container=ui.querySelector('.roadSurvey')
   if(container.dataset.stage===t.id)return
   const behavior=container.dataset.stage?'smooth':'instant'
   container.dataset.stage=t.id
   boxes.forEach((b,j)=>b.setAttribute('aria-pressed',j===idx))
-  ui.querySelectorAll('.stagePhoto').forEach((el,i)=>el.classList.toggle('show',idx===i))
+  ui.querySelectorAll('.stagePhoto').forEach(el=>el.classList.toggle('show',el.dataset.of===t.id))
   container.classList.remove('inspectRoute')
   container.innerHTML=roadSurvey(t)
+  if(own)container.querySelector('.fieldNotes').insertAdjacentHTML('afterbegin',`<img class="stageThumb" alt="" draggable="false" src="${eventPhoto(t,car)}">`)
   ui.querySelector('.stageFacts').innerHTML=stageFacts(t)
   const list=ui.querySelector('.stagesList'),tile=boxes[idx]
   // Only the sideways strip of a phone has anywhere to slide.
   list.scrollTo({left:tile.offsetLeft-(list.clientWidth-tile.offsetWidth)/2,behavior})
-  bindSurvey(container,t)
+  bindSurvey(container,t,onMove)
   const best=records[full?rallyKey:recordKey(t)]
   ui.querySelector('.bestTime').textContent=best?time(full?rallyTime(best):best.time):'No time yet'
 }
 
-export function stagesScreen(full,records,car) {
-  const total=distance(stages.reduce((m,t)=>m+t.length,0))
-  const hint=full?`All ${stages.length} stages in order · ${total}`:'Choose a stage'
-  return `<section class="itinerary">
-    <div class="stageShots">${stages.map(t=>photograph(t,car)).join('')}</div>
+// The rows of the stage page: the legs of the rally, or one zone at a time.
+export const stageRows=(full,zone=0)=>full?rallyStages:own?zoneStages[zone]:stages
+export function stagesScreen(full,records,car,zone=0) {
+  const rows=stageRows(full,zone),total=distance(rows.reduce((m,t)=>m+t.length,0))
+  const hint=full?`All ${rows.length} stages in order · ${total}`:own?zones[zone].about:'Choose a stage'
+  const number=(t,i)=>String((own&&!full?stages.indexOf(t):i)+1).padStart(2,'0')
+  return `<section class="itinerary${own?' mapped':''}${full?' rally':''}" style="--rows:${rows.length}">
+    <div class="stageShots">${rows.map(t=>photograph(t,car)).join('')}</div>
+    ${own?'<div class="mapWindow"></div><div class="mapLayer"></div>':''}
     ${header(full?'Full rally':'Time trial',hint)}
+    ${own&&!full?`<nav class="zones" aria-label="Zone">${zones.map(({name},i)=>
+      `<button data-act="zone:${i}" aria-pressed="${i===zone}"><span>${name}</span><small lang="und">${zoneStages[i].length}</small></button>`).join('')}</nav>`:''}
     <nav class="stagesList" aria-label="${full?'Preview a stage':'Choose a stage'}">
-      ${stages.map((t,i)=>`<button class="specialStage" data-act="stage:${i}" data-option>
-        ${eventPhoto(t,car)?`<img class="tileShot" draggable="false" alt="" src="${eventPhoto(t,car)}">`:''}
-        <span class="serial"><small>SS</small>${String(i+1).padStart(2,'0')}</span>
+      ${rows.map((t,i)=>`<button class="specialStage" data-act="stage:${i}" data-option>
+        ${eventPhoto(t,car)?`<img class="tileShot" data-of="${t.id}" draggable="false" alt="" src="${eventPhoto(t,car)}">`:''}
+        <span class="serial"><small>SS</small>${number(t,i)}</span>
         <span class="stageLabel"><strong>${onTwoLines(t.name)}</strong><span>${t.region}</span></span>
         <b>${km(t)}</b>
       </button>`).join('')}
@@ -232,7 +240,7 @@ const listed=names=>new Intl.ListFormat(current(),{type:'conjunction'}).format(n
 // What a locked car asks for, and how far along the driver is.
 function lockNote({prizes,progress,offline}){
   return `<section class="lockNote" role="status"><h3>${icon('lock')} <span>Locked car</span></h3>
-    <p>${offline?'Finish every time trial stage to unlock it.':'To unlock it, finish every time trial stage and publish your times on the leaderboard.'}</p>
+    <p>${offline?'Finish these time trial stages to unlock it.':'To unlock it, finish these time trial stages and publish your times on the leaderboard.'}</p>
     <ol>${progress.map(({stage,done})=>`<li class="${done?'done':''}"><span>${stage.name}</span> ${done?icon('check'):'<small>Pending</small>'}</li>`).join('')}</ol>
     <p class="lockPrizes"><span>You unlock</span> <b lang="und">${listed(prizes.map(car=>car.name))}</b></p>
     <p>You can already drive it in Multiplayer.</p>
@@ -355,8 +363,8 @@ function splitTable(v,score,stagesShown){
   const times=stagesShown?score.times:score.sectors
   const compare=stagesShown?score.reference:score.previousSectors
   const boundaries=[0,...v.track.splits,v.track.length]
-  const labels=stagesShown?stages.map(t=>t.name):times.map((_,i)=>'Sector '+(i+1))
-  const numbers=stagesShown?stages.map((_,i)=>stageNumber(i)):times.map((_,i)=>distance(boundaries[i+1]-boundaries[i]))
+  const labels=stagesShown?rallyStages.map(t=>t.name):times.map((_,i)=>'Sector '+(i+1))
+  const numbers=stagesShown?rallyStages.map((_,i)=>stageNumber(i)):times.map((_,i)=>distance(boundaries[i+1]-boundaries[i]))
   const ref=compare.length>0
   let sum=0
   const rows=labels.map((label,i)=>{

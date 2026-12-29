@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {own} from '../src/variant.js'
-import {stages} from '../src/stages.js'
+import {stages,unlockStages} from '../src/stages.js'
 import {cars,firstCar,inLivery} from '../src/cars/index.js'
 import {Unlocks,fast} from '../src/unlocks.js'
 import {Surprise} from '../src/surprise.js'
@@ -16,7 +16,7 @@ function driver(online=true){
     return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}})
   }
   const board=new Board({get,store,cars,stages,fetcher,online})
-  return {get,store,board,answers,unlocks:new Unlocks({get,store,cars,stages,board})}
+  return {get,store,board,answers,unlocks:new Unlocks({get,store,cars,stages:unlockStages,board})}
 }
 const run=(car,stage)=>({key:timesKey(car).slice(6)+'/'+recordKey(stage),ms:200000,car,stage,line:'x'})
 
@@ -37,7 +37,8 @@ test('the fast cars wait for a time on every stage of the leaderboard',{skip:!ow
   await assert.rejects(board.send(run(firstCar,stages[0])))
   assert.ok(!unlocks.registered(stages[0]))
   // One stage missing keeps them shut.
-  for(const [i,stage] of stages.entries()){
+  assert.equal(unlockStages.length,7,'new stages don’t move the goal')
+  for(const [i,stage] of unlockStages.entries()){
     assert.ok(!unlocks.open)
     answers.push([200,{id:1,name:'Ana',x:''}])
     await board.send(run(cars.filter(car=>!fast.includes(car.id))[i%2],stage))

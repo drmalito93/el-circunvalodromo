@@ -118,7 +118,14 @@ const avenue={
   'calle92-javeriana':'/circunvalar/stages/calle92-javeriana.webp',
   'javeriana-calle92':'/circunvalar/stages/javeriana-calle92.webp',
   'norte-sur':'/circunvalar/stages/norte-sur.webp',
-  'sur-norte':'/circunvalar/stages/sur-norte.webp'
+  'sur-norte':'/circunvalar/stages/sur-norte.webp',
+  'calle92-calle72':'/circunvalar/stages/calle92-calle72.webp',
+  'calle72-calle92':'/circunvalar/stages/calle72-calle92.webp',
+  'calle72-javeriana':'/circunvalar/stages/calle72-javeriana.webp',
+  'javeriana-calle72':'/circunvalar/stages/javeriana-calle72.webp',
+  'monserrate-candelaria':'/circunvalar/stages/monserrate-candelaria.webp',
+  'candelaria-monserrate':'/circunvalar/stages/candelaria-monserrate.webp',
+  'monserrate-parque':'/circunvalar/stages/monserrate-parque.webp'
 }
 export function eventPhoto(t,car){
   if(t.andes)return assetURL(!own||!renault4&&withRenault4.includes(t.id)?'/circunvalar/photo.webp':avenue[t.id])
@@ -233,7 +240,7 @@ export function roadSurvey(track,weather=localWeather(track)){
   </div>`
 }
 
-export function bindSurvey(parent,track){
+export function bindSurvey(parent,track,onMove){
   const range=parent.querySelector('.profilePlotInner')
   const mapPoint=parent.querySelector('.cursorMap')
   const probe=parent.querySelector('.cursorProfile')
@@ -252,12 +259,13 @@ export function bindSurvey(parent,track){
     probe.setAttribute('cy',p.profile.y)
     line.setAttribute('transform',`translate(${p.profile.x} 0)`)
     parent.classList.add('inspectRoute')
+    onMove?.(p.s)
   }
   function pointer(e){
     const rect=range.getBoundingClientRect()
     move(track.length*(e.clientX-rect.left)/rect.width)
   }
-  const out=()=>parent.classList.remove('inspectRoute')
+  const out=()=>{parent.classList.remove('inspectRoute');onMove?.(null)}
   range.onpointermove=pointer
   range.onpointerdown=e=>{range.setPointerCapture(e.pointerId);pointer(e)}
   range.onpointerleave=()=>{if(!range.matches(':focus-visible'))out()}

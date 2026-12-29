@@ -3,6 +3,7 @@ import {time,difference} from './timing.js'
 import {clamp,paceNotes} from './stages.js'
 import {waterCall} from './hydrology.js'
 import {say} from './i18n.js'
+import {stageNumber} from './itinerary.js'
 const $=id=>document.getElementById(id)
 export function setText(el,txt){
   txt=say(String(txt))
@@ -21,7 +22,7 @@ export function noteHTML(n,water) {
   return `<div class="note" style="--note:${color}"><svg viewBox="0 0 42 42" style="transform:scaleX(${n.dir==='right'?1:-1})"><path d="${d}" stroke="currentColor" fill="none" stroke-width="5" stroke-linejoin="round"/></svg><b>${n.severity}</b>${change}${hazard}<small></small></div>`
 }
 export function showHUD(v,index,pb,rival=null){
-  $('routelabel').innerHTML=`<span>SS 0${index+1}</span> ${v.track.name}`
+  $('routelabel').innerHTML=`<span>${stageNumber(index)}</span> ${v.track.name}`
   setText($('timingSub'),pb?'Best  '+time(pb.time):'SS 0'+(index+1)+'   /   '+(v.track.length/1000).toFixed(2)+' km')
   $('progress').querySelectorAll('i').forEach((el,i)=>el.style.left=v.track.splits[i]*100/v.track.length+'%')
   // A name is never translated.

@@ -1,0 +1,106 @@
+/* The scale model of the city behind the stage menus, and its labels. */
+.mapLayer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;visibility:hidden}
+body.mapped .mapLayer{visibility:visible}
+.mapWindow{position:fixed;visibility:hidden;pointer-events:none}
+body.mapped :is(.itinerary,.roamPage){touch-action:none}
+body.mapped #layer{background:none;backdrop-filter:none}
+body.mapped .stageShots{background:none}
+body.mapped .stageShots .stagePhoto{display:none}
+body.mapped .stageShots:after{background:
+  linear-gradient(90deg,#070f14e8,#070f1494 27%,transparent 44%),
+  linear-gradient(0deg,#070f14 6%,#070f14e0 26%,transparent 41%)}
+.mapLabel{position:absolute;left:0;top:0;display:block;width:0;height:0;font:700 clamp(13px,min(1.12vw,2.1vh),24px)/1 'Barlow',sans-serif;color:#dfe7ea;transition:opacity .2s}
+.mapLabel i{position:absolute;left:-.3em;top:-.3em;width:.6em;height:.6em;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px #0a1014b0}
+.mapLabel b{position:absolute;left:.75em;top:-.5em;white-space:nowrap;font-weight:inherit;text-shadow:0 0 3px #0a1014,0 0 6px #0a1014,0 1px 2px #0a1014}
+.mapLabel.left b{left:auto;right:.75em}
+.mapLabel.away{opacity:0}
+.mapLabel.place{font-size:clamp(12px,min(.95vw,1.8vh),20px);opacity:.82}
+.mapLabel.place.away,.mapLabel.peak.away{opacity:0}
+.mapLabel.peak{font-size:clamp(12px,min(.95vw,1.8vh),20px);color:#cfe0cf}
+.mapLabel.peak i{border-radius:0;background:none;box-shadow:none;width:0;height:0;border:.42em solid transparent;border-top:0;border-bottom:.68em solid #cfe0cf;left:-.42em;top:-.68em}
+.mapLabel:is(.from,.to){color:#fff;z-index:2;font:italic 800 clamp(17px,min(1.6vw,3vh),34px)/1 var(--display);text-transform:uppercase}
+.mapLabel:is(.from,.to) i{width:.72em;height:.72em;left:-.36em;top:-.36em;background:var(--gold);box-shadow:0 0 0 .16em #0a1014}
+.mapLabel.to i{border-radius:.08em;background:repeating-conic-gradient(#0a1014 0 25%,#fff 0 50%) 0 0/.36em .36em;box-shadow:0 0 0 .12em #0a1014}
+.mapLabel.cursor{z-index:3;color:#fff}
+.mapLabel.cursor i{width:1em;height:1em;left:-.5em;top:-.5em;box-shadow:0 0 0 .2em #0a1014,0 0 0 .32em var(--gold)}
+
+/* Zones of the time trial, above their stages. */
+.zones{position:absolute;left:var(--offset);width:var(--span);top:20.4vh;height:4.7vh;display:flex;gap:.35vw}
+.zones button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:.5em;padding:0 .5em;background:#1a2429d9;transform:skewX(-11deg);border-bottom:3px solid #ffffff38;
+  font:italic 800 min(1.42vw,2.7vh)/1 var(--display);text-transform:uppercase;white-space:nowrap}
+.zones button>*{transform:skewX(11deg)}
+.zones small{font:700 .72em/1 'Barlow',sans-serif;color:#c3ccd2}
+.zones button:hover{background:#344449d9}
+.zones [aria-pressed=true]{color:var(--gold);border-bottom-color:var(--gold);background:#0c1419e6}
+.mapped .stagesList{top:26.4vh;grid-auto-rows:minmax(0,5.65vh);align-content:start}
+.mapped.rally .stagesList{top:20.9vh}
+.itinerary .mapWindow{left:calc(var(--offset) + var(--span) + 3vw);right:calc(var(--edge) + 1vw);top:13vh;bottom:39vh}
+/* The photograph sits beside the notes. */
+.mapped .fieldNotes{position:relative;padding-left:calc(17.65vh*1.45 + 1.4vw)}
+.stageThumb{position:absolute;left:0;top:0;width:calc(17.65vh*1.45);height:100%;object-fit:cover;object-position:62% 50%;border-radius:3px}
+@media(max-aspect-ratio:1.55/1){.mapped .fieldNotes{padding-left:0}.stageThumb{display:none}}
+
+/* Sideways phone: name and profile on the left, the map in the middle and
+   the strip of stages below. */
+@media(max-height:520px) and (min-aspect-ratio:1.001/1){
+  body[data-screen=stages].mapped .stageShots:after{background:linear-gradient(90deg,#050d12e0,#050d1299 26%,transparent 42%),linear-gradient(0deg,#050d12d9 8%,transparent 40%),linear-gradient(180deg,#050d12bf,transparent 24%)}
+  .mapped .fieldNotes,.stageThumb{display:none}
+  .mapped .stagesList,.mapped.rally .stagesList{top:auto}
+  .itinerary.mapped .stageFacts{width:31vw;bottom:calc(var(--foot) + var(--strip) + 68px)}
+  .itinerary.mapped .roadSurvey{left:var(--left);right:auto;width:27vw;top:auto;height:58px}
+  .itinerary .mapWindow{left:calc(var(--left) + 34vw);right:calc(var(--right) + var(--side) + 34px);top:78px;bottom:calc(var(--foot) + var(--strip) + 24px)}
+  .itinerary .zones{left:auto;right:calc(var(--right) + 284px);top:8px;width:auto;height:44px;gap:4px}
+  .zones button{min-width:44px;padding:0 10px;font-size:15px}
+  .zones small{display:none}
+}
+@media(max-height:340px) and (min-aspect-ratio:1.001/1){
+  .itinerary.mapped .roadSurvey{display:none}
+  .itinerary.mapped .stageFacts{bottom:calc(var(--foot) + var(--strip) + 10px)}
+}
+@media(max-height:520px) and (max-width:780px) and (min-aspect-ratio:1.001/1){
+  .itinerary.mapped:not(.rally) header{display:none}
+}
+/* Upright phone: the map on top, then the zones and their stages. */
+@media(max-aspect-ratio:1/1){
+  .itinerary .brand,.roamPage.mapped .brand,.itinerary.mapped header p,.roamPage.mapped header p{display:none}
+  .mapped .roadSurvey{display:none}
+  body.mapped .stageShots{bottom:0}
+  body.mapped .stageShots:after{background:linear-gradient(0deg,#081217 60%,transparent 70%),linear-gradient(180deg,#060d12d9,transparent 16%)}
+  .itinerary .mapWindow{left:9vw;right:9vw;top:16vh;bottom:67vh}
+  .itinerary .zones{left:var(--start);right:var(--start);width:auto;top:36vh;height:5.2vh;gap:1vw}
+  .zones button{font-size:min(4vw,2.2vh)}
+  .mapped .stagesList,.mapped.rally .stagesList{top:42.4vh;bottom:22.5vh;grid-auto-rows:minmax(0,5.6vh)}
+  .mapped.rally .stagesList{top:37vh}
+  .mapped .specialStage{height:auto}
+}
+
+/* Free Roam: the checkpoints of the avenue, to press on the map. */
+body.mapped[data-screen=roam] #ui:before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#070f14f0,#070f14cc 30%,transparent 58%),linear-gradient(0deg,#070f14d9,transparent 20%)}
+.roamPage{pointer-events:auto}
+#ui>.roamPage.mapped{animation:none}
+.roamPage.mapped>:not(.mapLayer,.mapWindow){position:relative;z-index:1}
+.roamPage .mapWindow{left:calc(var(--edge) + min(550px,60vw) + 7vw);right:calc(var(--edge) + 5vw);top:14vh;bottom:16vh}
+.mapLabel.pin{pointer-events:auto;color:#fff;overflow:visible;font:italic 800 clamp(16px,min(1.4vw,2.7vh),30px)/1 var(--display);text-transform:uppercase;z-index:2}
+.mapLabel.pin i{width:.8em;height:.8em;left:-.4em;top:-.4em;background:#fff;box-shadow:0 0 0 .18em #0a1014}
+.mapLabel.pin:after{content:'';position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%}
+.mapLabel.pin:hover{color:#ffe08a}
+.mapLabel.pin.on{color:var(--gold);z-index:3;font-size:clamp(20px,min(1.8vw,3.4vh),38px)}
+.mapLabel.pin.on i{background:var(--gold);box-shadow:0 0 0 .16em #0a1014,0 0 0 .3em var(--gold)}
+.mapLabel.bare b{opacity:0}
+@media(max-height:520px) and (min-aspect-ratio:1.05/1){
+  .roamPage.mapped .roamAbout{display:none}
+  .roamPage.mapped header{margin-bottom:0}
+  .roamPage.mapped .setting button{height:max(1.7em,min(12vh,44px))}
+  .roamPage.mapped .gold{grid-area:7/2;align-self:end}
+  .roamPage .mapWindow{left:62vw;right:9vw;top:70px;bottom:110px}
+  body.mapped[data-screen=roam] #ui:before{background:linear-gradient(90deg,#070f14f0,#070f14cc 46%,transparent 66%)}
+}
+@media(max-aspect-ratio:1.05/1){
+  body.mapped[data-screen=roam] #ui{align-items:end}
+  body.mapped[data-screen=roam] #ui:before{background:linear-gradient(0deg,#070f14 46%,transparent 62%),linear-gradient(180deg,#070f14b0,transparent 14%)}
+  .roamPage.mapped{width:auto;margin-bottom:10vh}
+  .roamPage.mapped .roamAbout{display:none}
+  .roamPage.mapped header{margin-bottom:1.5vh}
+  .roamPage.mapped .gold{margin-top:2vh}
+  .roamPage .mapWindow{left:10vw;right:22vw;top:13vh;bottom:62vh}
+}

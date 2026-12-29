@@ -6,6 +6,7 @@ import {unpackMeshes} from './meshes.js'
 import {localWeather} from '../climate.js'
 import {passesTruck,unpackTruck} from './camabaja.js'
 import {unpackHills} from './hills.js'
+import {sourceOf} from './stage.js'
 
 // The avenue itself comes from the Assetto Corsa track, cut into bands of
 // 1024 m from north to south. A 16 m model of the hills only answers height
@@ -83,12 +84,12 @@ const table=(buffer,columns)=>{
 
 export function readAvenue({hills,land,far,marks,walls,trees,truck,shrines,...near},track){
   // The stage's own origin sits a few centimetres off the track's.
-  const datum=track.datum+levels[track.id]
+  const datum=track.datum+levels[sourceOf(track)]
   const survey=wideRelief(hills,track.datum)
   survey.datum=datum
-  survey.stageIndex=Object.keys(levels).indexOf(track.id)
+  survey.stageIndex=Object.keys(levels).indexOf(sourceOf(track))
   survey.meshes=[...Object.values(near),far].flatMap(b=>unpackMeshes(b,datum))
-  survey.meshes.push(...unpackMeshes(marks,datum).filter(m=>m.stage===track.id))
+  survey.meshes.push(...unpackMeshes(marks,datum).filter(m=>m.stage===sourceOf(track)))
   survey.truck=truck&&unpackTruck(truck,datum)
   survey.hills=shrines&&unpackHills(shrines,datum)
   survey.walls=table(walls,8)

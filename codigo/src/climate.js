@@ -62,7 +62,12 @@ const avenue={
   'candelaria-javeriana':'avenueNightRain',
   'calle92-javeriana':'avenueShower',
   'javeriana-calle92':'avenueDusk',
-  'sur-norte':'avenueDusk'
+  'sur-norte':'avenueDusk',
+  'calle72-calle92':'avenueNight',
+  'calle72-javeriana':'avenueDusk',
+  'javeriana-calle72':'avenueShower',
+  'monserrate-candelaria':'avenueDusk',
+  'monserrate-parque':'avenueNight'
 }
 // Free Roam lets the driver pick the sky. Every other event has its own.
 let chosen=null

@@ -31,8 +31,8 @@ export const phrases={
   '4-speed':'4 marchas','3-speed automatic':'Automática de 3','6-speed automatic':'Automática de 6','5-speed':'5 marchas',FWD:'Delantera',RWD:'Trasera','1970s':'Años 70',
   'Could not load this livery':'No se pudo cargar esta pintura','Could not load this car':'No se pudo cargar este carro',
   'Carpathian ivory':'Marfil Cárpatos','Tour yellow':'Amarillo Tour','Carmin 1970':'Carmín 1970','Bleu Gordini':'Azul Gordini',
-  'Locked car':'Carro bloqueado','Finish every time trial stage to unlock it.':'Para desbloquearlo, completa todos los tramos de contrarreloj.',
-  'To unlock it, finish every time trial stage and publish your times on the leaderboard.':'Para desbloquearlo, completa todos los tramos de contrarreloj y registra tus tiempos en el ranking.',
+  'Locked car':'Carro bloqueado','Finish these time trial stages to unlock it.':'Para desbloquearlo, completa estos tramos de contrarreloj.',
+  'To unlock it, finish these time trial stages and publish your times on the leaderboard.':'Para desbloquearlo, completa estos tramos de contrarreloj y registra tus tiempos en el ranking.',
   Pending:'Pendiente','You unlock':'Desbloqueas','You can already drive it in Multiplayer.':'En Multijugador ya lo puedes usar.','Congratulations!':'¡Felicitaciones!',Continue:'Continuar','You completed the rally':'Completaste el rally','Take a Captiva, you earned it.':'Toma una Captiva, te la ganaste.',
   'Fast cars unlocked!':'¡Carros rápidos desbloqueados!',
   // Pause and results
@@ -67,7 +67,7 @@ export const phrases={
   'One lane each way: overtake when nobody comes. You keep your points from one leg to the next. A crash clears them.':'Un carril por sentido: adelanta si no viene nadie. Los puntos pasan de un tramo a otro. Un choque los borra.',
   'You made it to Choachí':'Llegaste a Choachí','Drive it again':'Volver a empezar',
   'North to south':'De norte a sur','South to north':'De sur a norte','Light traffic':'Poco tráfico','Normal traffic':'Tráfico normal','Rush hour':'Hora pico',
-  'The whole avenue with traffic, no clock and no finish. At the end you carry on the other way.':'La avenida completa con tráfico, sin reloj ni meta. Al llegar al final sigues en el otro sentido.',
+  'The whole avenue with traffic, no clock and no finish. At the end you carry on the other way. Choose the checkpoint on the map.':'La avenida completa con tráfico, sin reloj ni meta. Al llegar al final sigues en el otro sentido. Escoge en el mapa desde dónde sales.',
   'Points for driving fast and passing close to the traffic. Each pass raises the multiplier. If you crash, the points go back to zero.':'Puntos por ir rápido y pasar cerca del tráfico. Cada pasada sube el multiplicador. Si te chocas, los puntos vuelven a cero.',
   'Best score':'Mejor puntaje',Points:'Puntos','Start driving':'A conducir','Car out of action':'El carro no da más','Repair and return to the road':'Reparar y volver a la vía',
   'Turn around':'Dar la vuelta','Change mode':'Cambiar de modo','Car repaired':'Carro reparado','Crash!':'¡Choque!','New record':'Nuevo récord',
@@ -192,6 +192,7 @@ export const phrases={
   // Stages and cars
   Southbound:'Hacia el sur',Northbound:'Hacia el norte','Whole avenue, north to south':'Avenida completa, de norte a sur',
   'Whole avenue, south to north':'Avenida completa, de sur a norte',
+  Zone:'Zona',North:'Norte',Downtown:'Centro','Whole avenue':'Avenida completa','Start from':'Salida',
   // Photo mode
   'Save photo (K)':'Guardar foto (K)','Drag to orbit':'Arrastra para girar','Drag to frame':'Arrastra para encuadrar',Reset:'Restablecer',Save:'Guardar',
   Profile:'Perfil',Overhead:'Desde arriba','Close-up':'Primer plano',Lens:'Lente',Aperture:'Apertura','All in focus':'Todo enfocado',
