@@ -36,7 +36,7 @@ function vergeMaterial(w,field=false){
     Object.assign(shader.uniforms,{
       vergeTime:w.lampUniforms.rainClock,
       breeze:{value:w.climate.wind},
-      leafChance:{value:field?.032:w.forest?.35:w.alpine?.064:.18}
+      leafChance:{value:field?.032:w.andes&&!w.track.hills?.03:w.forest?.35:w.alpine?.064:.18}
     })
     shader.vertexShader=`
       uniform float vergeTime,breeze,leafChance;
