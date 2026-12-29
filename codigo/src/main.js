@@ -62,6 +62,8 @@ import {WheelFeedback} from './feedback.js'
 import {WheelPanel} from './wheelPanel.js'
 import './split.css'
 import {Traffic} from './traffic.js'
+import {Headset,headsetReady,requestHeadset} from './vr.js'
+import './vr.css'
 import {wayBack,ways,legs,nextLeg,oncoming,roadOf} from './roads.js'
 import {placesOf,placeOf} from './circunvalar/places.js'
 import {HesiScore} from './hesi.js'
@@ -188,6 +190,8 @@ let screen='', selected=0, stageIndex=0, mode=phone?2:0, full=false, times=[], p
 // Offer a road that this player has not finished yet, in any car.
 if(own)stageIndex=Math.max(0,stages.findIndex(t=>!cars.some(c=>get(timesKey(c))[recordKey(t)])))
 let raceState='count', menuBeforePause=0
+// The headset, while the game is being played in it.
+let vr=null,vrBusy=false
 let view, vehicle, countdown, stepBank=0, lastFrame=0, lastSplit=0, cueEnd=0
 let toastTimer
 function toast(message,ms=1250){
@@ -207,6 +211,7 @@ function updateButtons(){
   $('full').innerHTML=icon(document.fullscreenElement?'exit':'full')
   $('full').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Fullscreen')
   $('pause').innerHTML=icon('pause')
+  $('vr').innerHTML=icon('headset')
 }
 updateButtons()
 document.addEventListener('fullscreenchange',updateButtons)
@@ -265,6 +270,7 @@ function page(kind,html='',which=0){
     clearTimeout(settled)
     settled=setTimeout(()=>loadingStep(null),6000)
   }else if(!['loading','race'].includes(kind))loadingStep(null)
+  if(vr)headsetMenu(kind)
   select(which)
   if(kind==='results')paintFinishBoard()
   if(kind==='loading')music.play(html.includes('loadingShot')?null:'menu')
@@ -311,7 +317,7 @@ async function home(which=0){
   let phase
   try{
     await prepare(key=>phase=key)
-    if(screen!=='home')return
+    if(screen!=='home'||vr)return
     phase='title'
     await view.cover()
     if(screen!=='home')return
@@ -334,7 +340,7 @@ const mapWindow=()=>{
   return right-left>40&&bottom-top>40?{left,top,right,bottom}:{left:0,top:0,right:innerWidth,bottom:innerHeight}
 }
 async function openMap(track,pins,options){
-  if(!own)return
+  if(!own||vr)return
   const from=screen
   try{
     mapLoading??=(async()=>{
@@ -345,7 +351,7 @@ async function openMap(track,pins,options){
     })()
     const map=await mapLoading,layer=ui.querySelector('.mapLayer')
     // The driver may have moved on while it loaded.
-    if(screen!==from||!layer)return
+    if(screen!==from||!layer||vr)return
     stageMap=map
     view.scalePixels(1)
     map.open(layer,mapWindow,pins?.(),options?.())
@@ -430,7 +436,7 @@ function resetStage(showFilm=false){
   showHUD(vehicle,place(),best,against&&'vs '+against+(duel?' · '+menus.time(duel.rival.ms/1000):''))
   if(carry&&serviceTime(vehicle.condition))feedback('Damage carried over   ·   Esc to service',4.5)
   controls.clear()
-  if(showFilm&&settings.films==='both')return cinema('start')
+  if(showFilm&&settings.films==='both'&&!vr)return cinema('start')
   startCountdown()
 }
 function startCountdown(){
@@ -443,7 +449,7 @@ function startCountdown(){
   lastFrame=performance.now()
   if(live)$('cue').textContent=''
   else countCue(3)
-  if(document.hidden)pause()
+  if(away())pause()
 }
 function cinema(kind,score){
   movie=new RaceFilm(kind,vehicle,tape)
@@ -474,7 +480,7 @@ function pause(){
   page('pause',pauseMenu())
 }
 function openReplay(){
-  if(live)return
+  if(live||vr)return
   if(screen==='race')pause()
   if(!['pause','results'].includes(screen)||!view)return
   if(tape.available<1){toast('Drive for a second to start a replay');return}
@@ -497,7 +503,7 @@ function closeReplay(){
   page(origin,origin==='pause'?pauseMenu():results,selected)
 }
 function openPhoto(){
-  if(live)return
+  if(live||vr)return
   if(screen==='race'||screen==='count')pause()
   if(!['pause','replay'].includes(screen)||!view)return
   if(replay){
@@ -549,7 +555,7 @@ function finish(){
   }
   if(own&&!full)settleDuel()
   if(own&&score.complete&&surprise.win())prizeDue=true
-  if(settings.films!=='off'&&tape.available>.2)return cinema('finish',score)
+  if(settings.films!=='off'&&tape.available>.2&&!vr)return cinema('finish',score)
   showResults()
 }
 // The car won in the full rally, before the times.
@@ -557,6 +563,7 @@ async function showPrize(){
   prizeDue=false
   page('prize',menus.prizeScreen(surprise.prize))
   audio.ui('watch')
+  if(vr)return
   let show
   try{
     const {PrizeShow}=await import('./prizeShow.js')
@@ -578,9 +585,9 @@ function closePrize(){
 }
 function showResults(){
   if(prizeDue)return showPrize()
-  finishPhoto=new FinishPhoto(view,vehicle,tape,toast)
+  if(!vr)finishPhoto=new FinishPhoto(view,vehicle,tape,toast)
   page('results',results)
-  finishPhoto.draw()
+  finishPhoto?.draw()
   audio.ui('watch')
 }
 // Show where the run lands. Drivers with a nickname publish on their own.
@@ -987,7 +994,7 @@ function setOffRoam(){
   page('race')
   loadingStep(null)
   lastFrame=performance.now()
-  if(document.hidden)pause()
+  if(away())pause()
 }
 // The world is built around one carriageway. The end of the avenue, or the
 // driver's wish to turn around, continues on the other from the same place.
@@ -1305,9 +1312,9 @@ function turnBoardCar(to){
 function closeBoard(){
   const {screen:from,selected}=boardOrigin
   boardTurn++
-  if(from==='results'&&finishPhoto){
+  if(from==='results'&&(finishPhoto||vr)){
     page('results',results,selected)
-    finishPhoto.draw()
+    finishPhoto?.draw()
   }else if(from==='stages')startMenu(boardOrigin.full,boardNow().stage?stages.indexOf(boardNow().stage):stageIndex)
   else if(from==='roam')paintRoam(selected)
   else if(from==='roamEnd')page('roamEnd',boardOrigin.html,selected)
@@ -1318,9 +1325,9 @@ function closeBoard(){
 let tipOrigin=null
 function closeTip(){
   const {screen:from,selected}=tipOrigin
-  if(from==='results'&&finishPhoto){
+  if(from==='results'&&(finishPhoto||vr)){
     page('results',results,selected)
-    finishPhoto.draw()
+    finishPhoto?.draw()
   }else if(from==='duoEnd'&&duo){
     page('duoEnd',splitEnd(duo.race),selected)
     drawDuo(0)
@@ -1469,7 +1476,8 @@ function brandCar(name){
 // Up and down move between the rows on screen, however many columns fit.
 function stepGrid(code){
   const list=[...ui.querySelectorAll('[data-option]')],across=code==='ArrowLeft'||code==='ArrowRight'
-  const columns=list.filter(b=>b.offsetTop===list[0].offsetTop).length
+  // The headset lists them one under the other.
+  const columns=vr?1:list.filter(b=>b.offsetTop===list[0].offsetTop).length
   const step=(code==='ArrowDown'||code==='ArrowRight'?1:-1)*(across?1:columns)
   document.activeElement?.blur()
   if(!across&&!list[selected+step])return
@@ -1682,6 +1690,8 @@ async function action(act){
       if(screen==='board')loadBoard()
       break
     }
+    case 'vr':vr?vr.end():enterHeadset();break
+    case 'vrCentre':vr?.centre();break
     case 'credits':page('credits',menus.creditsScreen());break
     case 'tip':tipOrigin={screen,selected};page('tip',tipScreen(current()));break
     case 'language':
@@ -1716,6 +1726,7 @@ function key(code){
   }
   if(repainting)return
   if(screen==='duo'&&duoKey(code))return
+  if(code==='Centre'||code==='KeyZ'&&vr)return vr?.centre()
   if(code==='KeyF')return action('fullscreen')
   if(code==='KeyI'){
     settings.fps=settings.fps==='on'?'off':'on'
@@ -1876,17 +1887,17 @@ for(const end of ['pointerup','pointercancel'])window.addEventListener(end,()=>{
 ui.addEventListener('wheel',e=>{
   if(document.body.classList.contains('mapped')&&!e.target.closest('.stagesList'))stageMap.closer(e.deltaY*.0008)
 },{passive:true})
-window.addEventListener('blur',()=>{pause();pauseDuo()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();pauseDuo()}})
+window.addEventListener('blur',()=>{if(!vr){pause();pauseDuo()}})
+document.addEventListener('visibilitychange',()=>{if(away()){pause();pauseDuo()}})
 window.addEventListener('resize',()=>{
-  if(screen==='error'||replay?.desk?.working)return
+  if(vr||screen==='error'||replay?.desk?.working)return
   if(photo)return photo.resize()
   if(view){
     fitView()
     if(screen==='prize')return
     if(movie){movie.render(view,audio,ui,0);return}
     if(replay){replay.dirty=true;replay.draw(0);return}
-    if(screen==='results'){finishPhoto.compose();finishPhoto.draw();return}
+    if(screen==='results'&&finishPhoto){finishPhoto.compose();finishPhoto.draw();return}
     if(duo&&['duo','duoPause','duoEnd'].includes(screen))return drawDuo(0)
     if(vehicle&&document.body.classList.contains('render'))view.draw(vehicle,mode,0,settings.shake)
   }
@@ -1902,8 +1913,88 @@ $('view').addEventListener('webglcontextlost',e=>{
 })
 $('fps').hidden=settings.fps!=='on'
 let sampleStart=0,frames=0
+
+// ---- Virtual reality ----
+// Taking the headset out of the browser hides nothing: the page stays open.
+function offerHeadset(){
+  if(own&&!phone&&!lightMode)headsetReady().then(ready=>{$('vr').hidden=!ready&&!vr})
+}
+offerHeadset()
+navigator.xr?.addEventListener?.('devicechange',offerHeadset)
+async function enterHeadset(){
+  if(vrBusy||vr)return
+  vrBusy=true
+  let next
+  try{
+    const session=await requestHeadset()
+    if(screen==='photo')closePhoto()
+    if(screen==='replay')closeReplay()
+    if(screen==='race'||screen==='count')pause()
+    if(twoUp||duo)home()
+    await prepare(()=>{})
+    next=new Headset(view,ui,controls)
+    await next.start(session,{onEnd:()=>leaveHeadset(next),onAway:()=>{if(vr===next)pause()},
+      onFrame:now=>{
+        try{renderFrame(now)}catch(error){next.end();failed(error,'frame')}
+      }})
+    if(next.closed)return
+    vr=next
+    titleReady=false
+    stageMap&&document.body.classList.remove('mapped')
+    document.body.classList.add('headset')
+    $('vr').setAttribute('aria-pressed','true')
+    mode=0
+    fitView()
+    headsetMenu(screen)
+    select(selected)
+    // The road needs other shaders here. Build them before showing it.
+    if(vehicle){vr.warming=true;await view.warm();next.warming=false}
+  }catch(error){
+    console.error(error)
+    if(next&&!next.closed)next.close()
+    toast(error.name==='NotAllowedError'?'The browser did not allow virtual reality':
+      'The headset did not start. Check that its link to the computer is on.',5200)
+  }finally{vrBusy=false}
+}
+// Back to the monitor, on the same screen.
+function leaveHeadset(from){
+  if(vr!==from)return
+  vr=null
+  document.body.classList.remove('headset')
+  $('vr').setAttribute('aria-pressed','false')
+  fitView()
+  lastFrame=performance.now()
+  if(screen==='race'||screen==='count')pause()
+  else if(screen==='home')home(selected)
+  else if(screen==='garage')load(true)
+  else if(screen==='stages')startMenu(full,previewIndex)
+  else if(screen==='roam')paintRoam()
+  else if(screen==='results')showResults()
+  else if(screen==='pause')page('pause',pauseMenu())
+  if(vehicle&&screen==='pause')view.draw(vehicle,mode,0,settings.shake)
+}
+// What a headset can't show leaves the menus.
+function headsetMenu(kind){
+  ui.querySelectorAll('[data-act=photo],[data-act=replay],[data-act=split]').forEach(button=>button.remove())
+  if(kind==='pause')ui.querySelector('.options [data-act=home]')?.insertAdjacentHTML('beforebegin',
+    menus.optionRow('vrCentre','Centre the view','headset')+menus.optionRow('vr','Leave virtual reality','exit'))
+}
+const away=()=>document.hidden&&!vr
+function headsetFrame(now,dt){
+  vr.ahead=screen==='race'?stepBank:0
+  if(screen==='race')vr.watch(dt)
+  for(const code of vr.keys(screen==='race'||screen==='count',now))controls.emit(code)
+}
+function drawHeadsetMenu(now){
+  const waiting=screen==='loading'||screen==='wait'||vr.warming
+  // Behind a menu the road waits as the driver left it.
+  if(vehicle&&!waiting&&vehicle.track===view.track&&view.ext.root.parent===view.scene)view.draw(vehicle,mode,0,0,null,0)
+  else vr.workshop(waiting)
+  vr.words(now,screen,false)
+}
 function frame(now){
-  try{if(pacer.ready(now))renderFrame(now)}catch(error){failed(error,'frame')}
+  // The headset asks for its own frames.
+  try{if(!vr&&pacer.ready(now))renderFrame(now)}catch(error){failed(error,'frame')}
   requestAnimationFrame(frame)
 }
 function renderFrame(now){
@@ -1922,7 +2013,9 @@ function renderFrame(now){
   controls.push(screen==='race'&&vehicle&&!vehicle.finished&&!vehicle.retired?vehicle:null,settings,now/1000,dt)
   if(wheelPanel)wheelPanel.draw(toast)
   if(live)runLive()
-  if(titleReady)view.drawCover(dt)
+  if(vr)headsetFrame(now,dt)
+  if(vr&&!['race','count'].includes(screen))drawHeadsetMenu(now)
+  else if(titleReady)view.drawCover(dt)
   else if(document.body.classList.contains('mapped'))stageMap.draw(dt)
   else if(screen==='duo')runDuo(dt)
   else if(screen==='split')watchPads()
@@ -1932,7 +2025,7 @@ function renderFrame(now){
     if(movie.render(view,audio,ui,dt))endFilm()
   }
   else if(screen==='prize')prizeShow?.draw(dt)
-  else if(screen==='results')finishPhoto.draw()
+  else if(screen==='results')finishPhoto?.draw()
   else if(screen==='versus'){if($('rivalShare'))$('rivalShare').textContent=Math.round(live.rivalShare*100)+'%'}
   else if(screen==='garage'||screen==='brands'){
     if(view.fixed===6||view.fixed===7){
@@ -1987,15 +2080,17 @@ function renderFrame(now){
     if(screen==='race')controls.feedback.input(controls.pad,vehicle,settings.vibration,performance.now())
     audio.update(vehicle,car.sound,vehicle.excursion&&!own?2:insideMode(mode))
     const showLine=(settings.comparison==='ghost'||duel)&&screen==='race'&&!takePhoto&&!$('hud').classList.contains('quiet')
-    const glance=controls.lookingBack?lookBack(mode):null
-    view.draw(vehicle,glance?2:mode,dt,settings.shake,glance,dt,showLine&&!live?reference?.pose(vehicle.time):null,{duel:!!duel,rival:live?.rivalPose()})
+    const glance=controls.lookingBack&&!vr?lookBack(mode):null
+    view.draw(vehicle,glance?2:mode,dt,vr?0:settings.shake,glance,dt,showLine&&!live?reference?.pose(vehicle.time):null,{duel:!!duel,rival:live?.rivalPose()})
     drawHUD(vehicle,settings.comparison!=='off'||duel||live?reference:null)
+    vr?.words(now,screen,true,mode===1||mode===2)
     if(vehicle.retired&&live)retireLive()
     else if(vehicle.retired)pause()
     else if(vehicle.finished)finish()
   }
   if(takePhoto){
     takePhoto=false
+    if(vr)return
     const label=screen==='home'?'Cover':screen==='garage'||screen==='brands'?'Garage':
       vehicle?vehicle.track.name+' '+Math.round(vehicle.s)+'m':''
     if(label)saveFrame($('view'),label,ok=>toast(ok?'Photo captured':'Capture unavailable'))

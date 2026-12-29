@@ -37,6 +37,7 @@ import { Ghost,ghostLayer } from './ghost.js'
 import { RivalCar } from './rivalCar.js'
 import { TrafficView,trafficLibrary } from './trafficView.js'
 import { SplitView,splitDetail } from './splitView.js'
+import {headsetDetail,carryOn} from './vr.js'
 import {RoadsideProbe,reflectionLayer} from './world/probe.js'
 
 const V=T.Vector3
@@ -199,9 +200,16 @@ export class RallyRenderer {
     this.share=1
     let detail=detailFor(preset,this.custom,this.strain)
     if(this.split)detail=splitDetail(detail)
+    if(this.vr)detail=headsetDetail(detail,preset==='auto')
     this.base=detail
     const quality=detail.effects
     this.easeScenery()
+    // The headset owns the size of its picture until it is taken off.
+    if(this.vr){
+      this.quality=quality
+      this.r.shadowMap.enabled=detail.shadows!=='off'
+      return this.fitShadow()
+    }
     const width=frame?.width??innerWidth,height=frame?.height??innerHeight
     this.quality=quality
     this.aspect=this.split?this.split.fit(Math.max(1,width),Math.max(1,height)):Math.max(1,width)/Math.max(1,height)
@@ -215,11 +223,12 @@ export class RallyRenderer {
   }
   // Under strain Auto thins out the scenery without touching any shader.
   easeScenery(){
-    if(this.split)this.detail=splitDetail(this.base,this.split.strain)
+    if(this.vr)this.detail=headsetDetail(this.base,this.preset==='auto',this.vr.strain)
+    else if(this.split)this.detail=splitDetail(this.base,this.split.strain)
     else this.detail=strained(this.base,this.preset==='auto'?Math.min(2,this.strain):0)
   }
   scalePixels(share){
-    if(share===this.share)return
+    if(share===this.share||this.vr)return
     this.share=share
     this.r.setPixelRatio(this.pixelRatio*share)
   }
@@ -230,7 +239,7 @@ export class RallyRenderer {
   // Without the effects pass the whole picture changes size, before anything
   // is drawn. Looking back keeps the size, and photos and films use it all.
   fitPixels(realTime,shot){
-    if(this.split||this.quality==='high')return
+    if(this.vr||this.split||this.quality==='high')return
     if(!this.adapts||shot?.film)return this.scalePixels(1)
     const step=shot&&!shot.broadcast?this.budget.step:this.budget.observe(realTime,this.frameLimit,true)
     const w=innerWidth*this.pixelRatio,h=innerHeight*this.pixelRatio
@@ -382,6 +391,7 @@ export class RallyRenderer {
     document.querySelectorAll('.angles button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.act==='angle:'+angle)))
   }
   studioFrame(cam){
+    if(this.vr)return
     this.r.clear()
     if(this.optics&&this.quality==='high')this.optics.drawInterior(this.r,this.studio,cam,true)
     else this.r.render(this.studio,cam)
@@ -430,6 +440,7 @@ export class RallyRenderer {
     this.studioFrame(cam)
   }
   drawGarage(dt,state=null){
+    if(this.vr)return
     this.scalePixels(1)
     const moving=this.panels.advance(dt,this.garageSound)
     const {key,rim,lift,photo,room,neutral}=this.studio.userData
@@ -637,6 +648,9 @@ export class RallyRenderer {
     }
   }
   draw(vehicle,requested,dt,shake=1,shot=null,realTime=dt,pace=null,{duel=false,rival=null}={}){
+    const {vr}=this
+    // Between two of its frames there is nowhere to draw for a headset.
+    if(vr&&!vr.live)return
     this.fitPixels(realTime,shot)
     const falling=!!vehicle.excursion
     // Our version stays in the chosen view when the car leaves the road.
@@ -644,15 +658,21 @@ export class RallyRenderer {
     const shoulder=requested===shoulderView,mode=insideMode(requested)
     const cut=shoulder!==this.lastShoulder||!own&&this.wasFalling!==falling
     this.wasFalling=falling
-    const {track,s,yaw}=vehicle,{cam:c,r,split}=this,canvas=split?.pane??r.domElement
-    const car=this.ext.root,p=placeCar(car,vehicle),root=car.position
+    const {track,s,yaw}=vehicle,{cam:c,r,split}=this,canvas=vr?.pane??split?.pane??r.domElement
+    const car=this.ext.root,root=car.position
+    let p=placeCar(car,vehicle),drift=0
+    if(vr){
+      const {x,y,z}=root
+      drift=carryOn(car,vehicle,vr.ahead)
+      p={...p,x:p.x+root.x-x,y:p.y+root.y-y,z:p.z+root.z-z}
+    }
     if(pace&&!this.ghost&&this.ext.silhouette){
       this.ghost=new Ghost(this.ext,this.car.dynamics)
       this.scene.add(this.ghost.root)
     }
     this.ghost?.update(vehicle,!duel&&(falling||vehicle.field)?null:pace,duel,mode!==2)
     this.rival?.update(vehicle,rival,dt,this.climate.wetness,mode!==2)
-    const heading=p.heading+yaw
+    const heading=p.heading+yaw+drift
     const slope=car.rotation.x,roll=car.rotation.z
     const view=vehicle.view, lamps=vehicle.lights??true
     const vel=clamp(vehicle.speed/130,0,1)
@@ -741,7 +761,7 @@ export class RallyRenderer {
     this.ext.update(view,!!rearPass)
     this.crash?.update(vehicle,car,film?shot.ray.time:0)
     this.drizzle?.update(c,dt,this.quality,r,car,vehicle,lamps,film?shot.ray:null,shot?.broadcast,this.world.lamps)
-    if(split)this.drizzle?.uniforms.screen.value.set(canvas.width,canvas.height)
+    if(split||vr)this.drizzle?.uniforms.screen.value.set(canvas.width,canvas.height)
     this.halos?.update(car,c,this.climate.wetness,view,mode,lamps)
     split?.aside(c)
     const post=!!this.optics&&this.quality==='high'
@@ -773,6 +793,7 @@ export class RallyRenderer {
       this.spray.draw(r,c,this.optics.frames.before.texture)
       if(film)film.add(r,c)
     }
+    else if(vr)vr.road(mode,shoulder,c.layers.mask)
     else { r.clear();r.render(this.scene,c) }
     r.shadowMap.autoUpdate=true
     if(!mode){
@@ -788,9 +809,10 @@ export class RallyRenderer {
         this.cockpit.scene.environmentRotation.y=heading
       }
       this.cockpit.update({...view,track,s,shoulder,occupied:shoulder||this.hands!==false,
-        aspect:this.aspect,shake,lateral:vehicle.ay,forward:vehicle.ax,shakeSpeed:vehicle.shake,look:glance,
+        aspect:vr?16/9:this.aspect,shake,lateral:vehicle.ay,forward:vehicle.ax,shakeSpeed:vehicle.shake,look:glance,
         background:this.quality==='high'?this.optics?.frames.before:null})
-      if(this.optics&&this.quality==='high')this.optics.drawInterior(r,this.cockpit.scene,this.cockpit.camera)
+      if(vr)vr.cabin()
+      else if(this.optics&&this.quality==='high')this.optics.drawInterior(r,this.cockpit.scene,this.cockpit.camera)
       else{r.clearDepth();r.render(this.cockpit.scene,this.cockpit.camera)}
     }
     this.lastShoulder=shoulder;this.lastMode=mode;this.lastShot=shot;this.frame++

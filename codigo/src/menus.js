@@ -21,7 +21,8 @@ import {tipButton,modButton} from './circunvalar/tip.js'
 import {recordKey,rallyKey,rallyTime,difference,time} from './timing.js'
 export {time,zoneOf,zones}
 export const km=t=>distance(t.length)
-const options=rows=>`<div class="options">${rows.map(([act,name,i])=>`<button data-act="${act}" data-option><span>${icon(i)}${name}</span>${icon('go')}</button>`).join('')}</div>`
+export const optionRow=(act,name,i)=>`<button data-act="${act}" data-option><span>${icon(i)}${name}</span>${icon('go')}</button>`
+const options=rows=>`<div class="options">${rows.map(row=>optionRow(...row)).join('')}</div>`
 const header=(name,sub='')=>`<header>${badge}<h2>${name}</h2>${sub?`<p>${sub}</p>`:''}</header>`
 const rallyName=own?'Rally Frailejones':'Full rally'
 const events=[...(own?[['local','Play locally','play'],['duels','Multiplayer','duel']]:

@@ -14,6 +14,7 @@ const paths={
   on:'<path d="M3 9h4l5-4v14l-5-4H3zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
   off:'<path d="M3 9h4l5-4v14l-5-4H3zm13 1 5 5m0-5-5 5"/>',
   full:'<path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>',
+  headset:'<path d="M4 7h16a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-4l-2.4-3.2a2 2 0 0 0-3.2 0L8 18H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM6 7V5h12v2"/>',
   share:'<path d="M12 15V2.5M8 6l4-3.5L16 6M8 10H5v11.5h14V10h-3"/>',
   plus:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8m-4-4h8"/>',
   exit:'<path d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/>',

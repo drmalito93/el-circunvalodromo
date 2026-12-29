@@ -1,0 +1,5 @@
+/* While the headset is on, its picture is not on the monitor. */
+body.headset #view{visibility:hidden}
+body.headset #cover{visibility:visible!important}
+body.headset :is(#hud,#footer){display:none!important}
+#vr[aria-pressed=true]{background:var(--gold);color:var(--ink)}

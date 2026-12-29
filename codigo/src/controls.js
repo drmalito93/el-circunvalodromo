@@ -168,6 +168,12 @@ export class Controls {
       a.hand||=w.hand
       if(!a.turn){a.turn=w.turn;a.analog=a.wheel=true}
     }
+    if(this.headset){
+      const h=this.headset
+      a.gas=Math.max(a.gas,h.gas);a.brake=Math.max(a.brake,h.brake)
+      a.hand||=h.hand
+      if(!a.turn&&h.turn){a.turn=h.turn;a.analog=true}
+    }
     if(this.touch){
       a.gas=Math.max(a.gas,this.touch.gas);a.brake=Math.max(a.brake,this.touch.brake)
       a.hand||=this.touch.hand
