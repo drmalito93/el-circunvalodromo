@@ -55,7 +55,7 @@ function pit(cockpit,o={}){
   // `eye` and `at` look at the cabin from any point of it, in metres.
   if(o.eye){
     eye=new T.PerspectiveCamera(o.fov||60,innerWidth/innerHeight,.03,60);
-    const cab=cockpit.scene.getObjectByName('palanca').parent,point=p=>cab.localToWorld(new T.Vector3(...p))
+    const cab=(cockpit.scene.getObjectByName('palanca')??cockpit.scene.getObjectByName('interior dash')).parent,point=p=>cab.localToWorld(new T.Vector3(...p))
     cockpit.scene.updateMatrixWorld(true)
     eye.position.copy(point(o.eye));eye.lookAt(point(o.at))
   }

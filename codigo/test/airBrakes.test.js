@@ -9,8 +9,8 @@ const run=(air,state,seconds)=>{
   return cues.map(([cue])=>cue)
 }
 
-test('only the buseta has air brakes',()=>{
-  assert.deepEqual(bogota.filter(c=>c.sound.airBrakes).map(c=>c.id),['chevrolet-buseta'])
+test('only the busetas have air brakes',()=>{
+  assert.deepEqual(bogota.filter(c=>c.sound.airBrakes).map(c=>c.id),['chevrolet-buseta','dodge-p300'])
 })
 
 test('each press of the pedal fills the line once and lets it out once',()=>{

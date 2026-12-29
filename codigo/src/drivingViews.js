@@ -38,6 +38,7 @@ const perches={
   fiat147:{driver:[.09,-.084,-.071],rear:[1.22,.75],deck:[1.2,1.85]},
   npr:{driver:[-.12,.795,-2.43],rear:[1.95,4.1],deck:[1.15,4.1],rail:{...mount,z:.446}},
   buseta:{driver:[-.16,.605,-1.772],rear:[1.75,4.05],deck:[1.25,4.2],rail:{...mount,z:.60}},
+  busetap300:{driver:[-.16,.605,-1.772],rear:[1.75,4.05],deck:[1.25,4.2],rail:{...mount,z:.60}},
   fj40:{driver:[-.077,.433,.499],rear:[1.72,1.1],deck:[1.62,2.2]},
   r18:{driver:[-.03,-.095,.125],rear:[1.16,.85],deck:[1.1,2.15]},
   leone:{driver:[-.015,-.1,.14],rear:[1.16,.9],deck:[1.3,2.12]},

@@ -42,6 +42,7 @@ export const installations={
   // 3,400 kg of truck and bed, and a car of 1,680 kg on top of it.
   npr:street(5080,.49,1.1,4.4745,1.72,{z:-.1,y:.62,capacity:100},-2.3,1.75,{block:390,gearbox:95,blockZ:-2.35,gearZ:-1.55}),
   // C-30 chassis with its body, a full tank and nobody on the seats.
+  p300:street(3580,.42,.98,3.65,1.78,{z:.6,y:.62,capacity:95},-1.5,1.45,{block:248,gearbox:65,blockZ:-1.75,gearZ:-1.0}),
   buseta:street(3650,.42,.98,3.65,1.78,{z:.6,y:.62,capacity:95},-1.5,1.45,{block:265,gearbox:80,blockZ:-1.75,gearZ:-1.0}),
   // Longitudinal engines ahead of the front axle, gearbox behind it.
   r18:street(940,.6,.52,2.438,1.12,{z:1.02,y:.33,capacity:53},.2,.7,{block:125,gearbox:38,blockZ:-1.55,gearZ:-1.02}),

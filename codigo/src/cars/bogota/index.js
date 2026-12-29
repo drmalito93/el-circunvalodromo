@@ -447,8 +447,7 @@ const buseta=model('buseta',{
   id:'chevrolet-buseta',name:'Chevrolet Buseta',trim:'Buseta',number:'2304',era:'1985',engine:'5,733 cc',power:'175 hp',layout:'RWD',
   registration:'SNC 355',city:'BOGOTA D.E.',headlights:[-.79,-.59,.59,.79].map(x=>[x,1,-2.72]),
   rearLights:{stop:[.7,1.3,4.13],tail:[.7,1.0,4.13],reverse:[.62,1.0,4.13]},
-  finishes:[['universo','Promotora Universo','#0f4a3a',{metallic:true,publicService:true}],
-    ['connalmicros','Connalmicros','#4c8c60',{model3d:'busetaplana',publicService:true,number:'33',registration:'SDK 279',city:'BOGOTA D.C.'}]],
+  finishes:[['universo','Promotora Universo','#0f4a3a',{metallic:true,publicService:true}]],
   dynamics:{
     suspension:omnibus,track:1.74,wheelRadius:.39,tyreWidth:.215,halfWidth:1.06,halfLength:3.47,driven:'rear',
     ratios:[6.55,3.58,1.7,1],finalDrive:4.56,reverse:6.09,
@@ -460,4 +459,27 @@ const buseta=model('buseta',{
   },
   sound:{cylinders:8,exhaustHz:290,warmth:1.36,synth:'sbc350',airBrakes:true},hood:{eye:[0,1.9,-2.8],tilt:.12},chase:{height:3.6,distance:11.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,w123,bmw2002,twingo,picanto,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr,buseta]
+// The same bus on the chassis that Chrysler Colmotores sold: a Dodge P300 with
+// the cross in its grille. The 318 V8 and its 150 hp are taken from the Dart of
+// the same plant. The torque in truck trim, the NP435 box, the final drive and
+// the weights are estimates.
+const p300=model('p300',{
+  shape:'busetap300',
+  id:'dodge-p300',name:'Dodge P300',trim:'Buseta',number:'318',era:'1978',engine:'5,211 cc',power:'150 hp',layout:'RWD',
+  registration:'SBD 318',city:'BOGOTA D.E.',headlights:[-.79,-.59,.59,.79].map(x=>[x,1,-2.72]),
+  rearLights:{stop:[.7,1.08,4.13],tail:[.7,1.08,4.13],reverse:[.35,1.05,4.13]},
+  finishes:[['universal','Universal de Trans.','#f2c313',{publicService:true,cabin:'#3a0b0e'}],
+    ['pajaro','Colcar “Pájaro Azul”','#eeece4',{model3d:'busetapajaro',publicService:true,cabin:'#3a0b0e',number:'300',registration:'SFA 300'}],
+    ['connalmicros','Connalmicros','#4c8c60',{model3d:'busetaplana',publicService:true,cabin:'#242322',number:'33',registration:'SDK 279',city:'BOGOTA D.C.'}]],
+  dynamics:{
+    suspension:omnibus,track:1.74,wheelRadius:.39,tyreWidth:.215,halfWidth:1.06,halfLength:3.47,driven:'rear',
+    ratios:[6.68,3.34,1.66,1],finalDrive:4.88,reverse:8.26,
+    idle:680,redline:4500,launchRise:1150,
+    torque:[[0,180],[700,272],[1200,314],[1800,336],[2400,338],[3000,322],[3500,298],[4000,watts(150*745.7,4000)],[4500,208],[4900,104]],
+    flywheelInertia:.38,wheelInertia:5.2,gearEfficiency:[.84,.86,.87,.92],clutchCapacity:520,
+    shift:{full:4000,part:2600,down:1000,light:900,spin:2400},
+    drag:2.15,maxSteer:.64,steeringRatio:23,brake:7.5,brakeBias:.6,frontStiffness:145000,rearStiffness:240000,asphalt:.81,gravel:.6
+  },
+  sound:{cylinders:8,exhaustHz:300,warmth:1.36,synth:'la318',airBrakes:true},hood:{eye:[0,1.9,-2.8],tilt:.12},chase:{height:3.6,distance:11.2}
+})
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,w123,bmw2002,twingo,picanto,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr,buseta,p300]

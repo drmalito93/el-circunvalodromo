@@ -1,10 +1,13 @@
 """Classic Bogotá buseta on a Chevrolet chassis, drawn after Juan's pictures.
 
-usage: python3 buseta.py salida.glb [plana]
+usage: python3 buseta.py salida.glb [plana | p300 | pajaro]
 
-Two bodies share this file. The first has the raised saloon of the Promotora
-Universo bus, with a step in the roof and in the belt. `plana` is the one of
-Connalmicros, with one level from end to end. The pictures give proportions
+The bodies share this file. The first is the Chevrolet, with the raised saloon
+of the Promotora Universo bus and a step in the roof and in the belt. The low
+roof, with one level from end to end, belongs to the Dodge P300, which has the
+cross in its grille. `plana` is the one of Connalmicros, `p300` follows a
+scale model in the colours of Universal de Trans., and `pajaro` the Colcar
+"Pájaro Azul", whose windows lean. The pictures give proportions
 only: 6.85 m long, 2.10 wide, 3.65 between axles and 2.71 high are estimates.
 
 The whole wall is one surface: u runs round the plan from the middle of the
@@ -20,7 +23,10 @@ from shapely.geometry import LineString, Point, Polygon
 
 from malla import Car, arch, curve, line, rounded
 
-FLAT = 'plana' in sys.argv[2:]
+PAJARO = 'pajaro' in sys.argv[2:]
+UNIV = 'p300' in sys.argv[2:]
+DODGE = PAJARO or UNIV
+FLAT = DODGE or 'plana' in sys.argv[2:]  # every Dodge has the low roof
 WB, R, TRACK = 3.65, .39, .87
 XF, XR, W = -.91, 5.94, 1.05
 AF, NF, AR, NR = .40, 3.4, .32, 4.4
@@ -107,17 +113,22 @@ ZA, RA, RB = .39, .50, .485
 FA, BA = (arch(float(us(x)), ZA, RA, RB, 41, 2.1) for x in (0, WB))
 LEFT = [(-.47, .43, 0), (.545, 1.335, 0), (1.70, 2.86, 1), (2.98, 4.30, 1), (4.42, 5.46, 1)]
 GLASS = [UX(a, b, LOW[k], HIGH[k], .075) for a, b, k in LEFT]
+if PAJARO:
+    # The windows lean: their feet stand further back than their heads.
+    LEFT = [(-.47, .50, .01, .10), (.70, 1.42, .06, .06), (1.72, 2.86, .06, .06), (3.12, 4.22, .06, .06), (4.46, 5.48, .05, 0)]
+    GLASS = [Polygon(rounded([(float(us(a + f)), 1.545), (float(us(b + g)), 1.545), (float(us(b - g)), 2.27), (float(us(a - f)), 2.27)], .085)) for a, b, f, g in LEFT]
 LIMIT = float(uf(.965))
 brow = np.linspace(.026, LIMIT, 25)
 SCREEN = Polygon(np.r_[[(LIMIT, 1.50), (.026, 1.50)], np.c_[brow, brim(brow) - .046]]).buffer(-.085, 12).buffer(.085, 12)
 BACK = box(float(ur(.955)), END - .035, 1.60 if not FLAT else 1.50, 2.31 if not FLAT else 2.28, .10)
-DOOR = UX(.55, 1.35, .47, 2.24 if not FLAT else 2.31, .02)
+DTOP = 2.24 if not FLAT else 2.31 if not UNIV else 2.13
+DOOR = UX(.55, 1.35, .47, DTOP, .02)
 if FLAT:
-    PANES = [UX(a, b, .78, 2.17, .05) for a, b in ((.645, .855), (1.045, 1.255))]
+    PANES = [UX(a, b, .78, 2.17 if not UNIV else 2.02, .05 if not UNIV else .08) for a, b in ((.645, .855), (1.045, 1.255))]
 else:
     PANES = [UX(a, b, z0, z1, .05) for a, b in ((.625, .885), (1.015, 1.275)) for z0, z1 in ((.62, 1.28), (1.42, 2.13))]
 BEZEL = box(-1, float(uf(.985)), .835, 1.165, .03)
-GRILLE = box(-1, .395, .855, 1.145, .012)
+GRILLE = box(-1, .395, .855, 1.145, .012 if not FLAT else .035)
 LAMPS = [(float(uf(y)), 1.0) for y in (.60, .80)]
 
 FLOORLINE = .44
@@ -140,10 +151,10 @@ for s in (1, -1):
     cuts += [dict(at=line([(END - .50, .88), (END - .50, 1.46), (END, 1.46)], .006), mat='hueco', depth=.008, wall='hueco')]
     if door:
         cuts += [dict(at=DOOR.buffer(.010), mat='negro', depth=.004, wall='negro'), dict(at=DOOR, mat='pintura', depth=.018, wall='negro'),
-                 dict(at=UX(.944, .956, .47, 2.31 if FLAT else 2.24, .001), mat='hueco', depth=.030, wall='hueco')]
+                 dict(at=UX(.944, .956, .47, DTOP, .001), mat='hueco', depth=.030, wall='hueco')]
         cuts += [dict(at=g.buffer(.020), mat='negro', depth=.010, wall='negro') for g in PANES] + [dict(at=g, mat=None, wall='negro', deep=.034) for g in PANES]
     for g in glass + [SCREEN, BACK]:
-        cuts += [dict(at=g.buffer(.034 if g is not SCREEN else .017), mat='negro', depth=-.007, wall='negro'), dict(at=g, mat=None, wall='negro', deep=.022)]
+        cuts += [dict(at=g.buffer((.034 if not UNIV else .046) if g is not SCREEN else .017), mat='negro', depth=-.007, wall='negro'), dict(at=g, mat=None, wall='negro', deep=.022)]
     cuts += [dict(at=GRILLE, mat=None, wall='hueco', deep=.075)]
     cuts += [dict(at=Point(*p).buffer(.082, 24), mat=None, wall='cromo', deep=.045) for p in LAMPS]
     folds = [[(0, h - k * .008), (float(us(-.42)), h - k * .008)] for h, _ in STEPS for k in range(5)]
@@ -154,14 +165,18 @@ for s in (1, -1):
     # ---- aluminium frames of the sliding windows
     for g in glass:
         a, z0, b, z1 = g.bounds
+        # Where the frame stands at a height, for the ones that lean.
+        at = lambda z: LineString([(-9, z), (99, z)]).intersection(g).bounds[::2]
         ring = np.array(g.buffer(-.012).exterior.coords)
         S.strip('marco', 'cromo', ring[:, 0], ring[:, 1], .0075, -.006, 6)
         m = z0 + .30 * (z1 - z0) if not FLAT else z0 + .42 * (z1 - z0)
+        a, b = at(m)
         S.strip('marco', 'cromo', np.linspace(a + .01, b - .01, 5), m, .0085, -.008, 6)
-        S.strip('marco', 'cromo', (a + b) / 2, np.array([m, z1 - .012]), .0085, -.008, 6)
+        mid = lambda z: sum(at(z)) / 2
+        S.strip('marco', 'cromo', np.array([mid(m), mid(z1 - .1) + (mid(z1 - .1) - mid(m)) * .088 / (z1 - .1 - m)]), np.array([m, z1 - .012]), .0085, -.008, 6)
         # catches of the sliding leaf
         for k in (-1, 1):
-            p = on((a + b) / 2 + k * .32 * (b - a), z0 + .72 * (z1 - z0), .001, s)[0]
+            p = on(mid(z0 + .72 * (z1 - z0)) + k * .32 * (b - a), z0 + .72 * (z1 - z0), .001, s)[0]
             c.box('marco', 'negro', p, (.022, .016, .075), .004, cells=1, mirror=False)
     # chrome rod round the screens
     for g in (SCREEN, BACK):
@@ -175,6 +190,7 @@ for s in (1, -1):
     g = np.linspace(0, us(-.49), 40)
     S.strip('ceja', 'pintura', g, brim(g), .011, .013, 8)
 
+
     # ---- bezel, grille and twin lamps
     S.panel('careta', 'pintura', BEZEL.intersection(box(0, 3, 0, 3, 0)).difference(GRILLE).difference(Point(*LAMPS[0]).buffer(.095).union(Point(*LAMPS[1]).buffer(.095))),
             [], .04, .014)
@@ -182,16 +198,28 @@ for s in (1, -1):
     ring = ring[ring[:, 0] > 0]
     ring = ring[np.argsort(np.arctan2(ring[:, 1] - 1, ring[:, 0] - .01))]
     ring = np.array(segmentize(LineString(np.r_[[(0, ring[0, 1])], ring, [(0, ring[-1, 1])]]), .03).coords)
-    S.strip('careta', 'cromo', ring[:, 0], ring[:, 1], .011, .012, 8)
-    # big openings: seven across and three high
-    G0, G1, GU = .855, 1.145, .395
-    for z in np.linspace(G0, G1, 4):
-        c.sweep('rejilla', 'cromo', on(np.linspace(0, GU, 7), z, -.004, s), [(-.020, -.0045), (.020, -.0045), (.020, .0045), (-.020, .0045)], caps=False, mirror=False)
-    for u in GU / 3.5 * np.array([.5, 1.5, 2.5, 3.5]):
-        c.sweep('rejilla', 'cromo', on(np.full(2, u), np.array([G0, G1]), -.004, s), [(-.0045, -.020), (.0045, -.020), (.0045, .020), (-.0045, .020)], up=(-1, 0, 0), caps=False, mirror=False)
-    # a raised frame round each pair of lamps
-    ring = np.array(segmentize(box(LAMPS[0][0] - .125, LAMPS[1][0] + .118, .868, 1.132, .035), .03).exterior.coords)
-    S.strip('careta', 'cromo', ring[:, 0], ring[:, 1], .008, .015, 8)
+    S.strip('careta', 'cromo' if not UNIV else 'pintura', ring[:, 0], ring[:, 1], .011 if not PAJARO else .007, .012, 8)
+    if FLAT:
+        # The cross of the Dodge: four arms that taper to the frame. Behind it
+        # the game lays the mesh.
+        cross = Polygon([(0, .857), (.013, .857), (.030, .970), (.395, .986), (.395, 1.014), (.030, 1.030), (.013, 1.143), (0, 1.143)])
+        S.plate('rejilla', 'cromo', cross, .016, .05, .03)
+        S.panel('rejilla', 'hueco', GRILLE.intersection(box(0, 3, 0, 3, 0)).buffer(-.001), step=.06, offset=-.055)
+        ring = np.array(segmentize(GRILLE.exterior, .03).coords)
+        ring = ring[ring[:, 0] > 0]
+        ring = ring[np.argsort(np.arctan2(ring[:, 1] - 1, ring[:, 0] - .01))]
+        ring = np.r_[[(0, ring[0, 1])], ring, [(0, ring[-1, 1])]]
+        S.strip('rejilla', 'cromo', ring[:, 0], ring[:, 1], .007, .014, 8)
+    else:
+        # big openings: seven across and three high
+        G0, G1, GU = .855, 1.145, .395
+        for z in np.linspace(G0, G1, 4):
+            c.sweep('rejilla', 'cromo', on(np.linspace(0, GU, 7), z, -.004, s), [(-.020, -.0045), (.020, -.0045), (.020, .0045), (-.020, .0045)], caps=False, mirror=False)
+        for u in GU / 3.5 * np.array([.5, 1.5, 2.5, 3.5]):
+            c.sweep('rejilla', 'cromo', on(np.full(2, u), np.array([G0, G1]), -.004, s), [(-.0045, -.020), (.0045, -.020), (.0045, .020), (-.0045, .020)], up=(-1, 0, 0), caps=False, mirror=False)
+        # a raised frame round each pair of lamps
+        ring = np.array(segmentize(box(LAMPS[0][0] - .125, LAMPS[1][0] + .118, .868, 1.132, .035), .03).exterior.coords)
+        S.strip('careta', 'cromo', ring[:, 0], ring[:, 1], .008, .015, 8)
     for u, z in LAMPS:
         p, n = c.frame(wall, np.array([[u, z]]), (0, 1, 0))
         n = n[0]
@@ -213,8 +241,14 @@ for s in (1, -1):
     bump = lambda z: np.minimum(.055, .5)
     e = float(us(-.515))
     g = Polygon(rounded([(0, .405), (e, .405), (e, .795), (0, .795)], [0, .02, .02, 0]))
-    S.panel('defensa', 'pintura', g, [dict(at=g.buffer(-.0005), mat='pintura', depth=0, wall='pintura', deep=.05)], .05, .040)
-    for z in (.780, .560 if not FLAT else .47):
+    slots = [dict(at=box(float(uf(a)), float(uf(b)), .570, .665, .035), mat='hueco', depth=.030, wall='negro') for a, b in ((.245, .385), (.475, .615))] if FLAT else []
+    S.panel('defensa', 'pintura', g, [dict(at=g.buffer(-.0005), mat='pintura', depth=0, wall='pintura', deep=.05)] + slots, .05, .040)
+    if PAJARO:
+        c.box('defensa', 'cromo', on(float(uf(.43)), .625, .070, s)[0], (.055, .045, .25), .012, mirror=False)
+        c.box('defensa', 'negro', on(float(uf(.43)), .625, .098, s)[0], (.012, .028, .23), .005, mirror=False)
+        c.box('defensa', 'cromo', on(float(uf(.66)), .425, .048, s)[0], (.05, .15, .075), .014, mirror=False)
+        c.box('defensa', 'direccional', on(float(uf(.66)), .425, .070, s)[0], (.022, .125, .052), .008, mirror=False)
+    for z in (.780, .560 if not FLAT else .47) if not DODGE else ():
         S.strip('defensa', 'cromo', np.linspace(0, e - .01, 40), z, .010, .044)
     # ---- rear bumper
     e = float(us(5.52))
@@ -223,11 +257,11 @@ for s in (1, -1):
     S.panel('defensa', m, g, [dict(at=g.buffer(-.0005), mat=m, depth=0, wall=m, deep=.07)] + ([] if FLAT else
             [dict(at=line([(e, .625), (END, .625)], .03), mat='cromo', depth=.012, wall='cromo')]), .05, .070)
     if FLAT:
-        for z in (.725, .52):
+        for z in (.725, .52) if not DODGE else ():
             S.strip('defensa', 'cromo', np.linspace(e + .02, END, 30), z, .009, .073)
         c.box('defensa', 'negro', on(float(ur(.42)), .625, .095, s)[0], (.055, .06, .15), .012, mirror=False)
         # corner guards
-        S.plate('defensa', 'cromo', box(e - .02, e + .055, .47, .80, .004), .078, .03)
+        S.plate('defensa', 'cromo' if not DODGE else 'pintura', box(e - .02, e + .055, .47, .80, .004), .078, .03)
 
     # ---- tail lamps
     def lamp(y0, y1, z0, z1, cells):
@@ -249,7 +283,11 @@ for s in (1, -1):
             # square flare over the rear wheel
             a, b = float(us(x0 - .52)), float(us(x0 + .52))
             e2 = np.array([(a - .10, .50), (a, .52), (a + .16, .95), (b - .16, .95), (b, .52), (b + .10, .50)])
-            S.strip('arco', 'cromo', *np.array(rounded(np.r_[e2, [(b, .4), (a, .4)]], .05))[7:35].T, .012, .008)
+            if PAJARO:
+                e2 = arch(float(us(x0)), ZA, RA + .10, RB + .10, 41, 2.1)
+                S.strip('arco', 'pintura', *e2[e2[:, 1] > .50].T, .010, .004)
+            else:
+                S.strip('arco', 'cromo' if not DODGE else 'pintura', *np.array(rounded(np.r_[e2, [(b, .4), (a, .4)]], .05))[7:35].T, .012, .008)
         elif not FLAT:
             S.panel('arco', 'cromo', Polygon(np.r_[arch(float(us(x0)), ZA, RA + .035, RB + .035, 41, 2.1), arch(float(us(x0)), ZA, RA, RB, 41, 2.1)[::-1]]).intersection(box(0, 99, .44, 3, 0)), step=.05, offset=.008)
         edge = on(e[:, 0], e[:, 1], .008, s)
@@ -266,10 +304,35 @@ for s in (1, -1):
     spans = [(d1 if door else a0, a1), (b0, b1)]
     for z, r in ((.835, .012), (.600, .012)) if not FLAT else ((.555, .012), (1.005, .009)):
         for a, b in spans:
-            if FLAT and z > .9:
+            if DODGE or FLAT and z > .9:
                 continue
             S.strip('bocel', 'cromo', np.linspace(a, b, 12), z, r, .006)
-    if not FLAT:
+    if DODGE:
+        def sheeting(a, b, z0, z1, ribs, out=.007, high=.007):
+            """Bright sheet pressed into ribs, with a groove between them."""
+            u, h = np.linspace(a, b, max(2, int((b - a) / .10))), (z1 - z0) / ribs
+            zs = np.array([z0] + [z0 + (k + t) * h for k in range(ribs) for t in (.02, .14, .5, .86, .98)] + [z1])
+            off = np.array([0] + [out + high * q for k in range(ribs) for q in (-.6, .72, 1, .72, -.6)] + [0])
+            c.sheet('lamina', 'cromo', np.array([on(u, z, o, s) for z, o in zip(zs, off)]), (0, s, 0), False)
+            for e in (u[0], u[-1]):
+                S.strip('lamina', 'cromo', np.full(2, e), np.array([z0, z1]), .006, .004, 6)
+        lo, ribs = (1.135, 4) if UNIV else (1.205, 5)
+        ends = (us(-.46), us(5.42 if UNIV else 5.60))
+        for a, b in ((ends[0], us(.50)), (us(1.42), ends[1])) if door else (ends,):
+            sheeting(a, b, lo, 1.475, ribs)
+        for a, b in spans:
+            sheeting(a + .02, b - .02, .505, .575 if UNIV else .625, 1 if UNIV else 3, high=.005)
+        # one more across the nose, between the glass and the lamps
+        sheeting(0, float(us(-.49)), 1.325, 1.395, 1 if UNIV else 3, .005, .005)
+        if UNIV:
+            S.strip('bocel', 'cromo', np.linspace(ends[1], END, 20), 1.475, .009, .004, 6)
+            wing = [(.955, 2.170), (.985, 2.176), (1.075, 2.205), (1.085, 2.222), (.985, 2.218), (.970, 2.250), (.955, 2.262)]
+            if door:
+                S.plate('ala', 'cromo', Polygon([(float(us(x)), z) for x, z in wing] + [(float(us(1.9 - x)), z) for x, z in wing[::-1]]).buffer(0), .012)
+        else:
+            S.plate('luz lateral', 'stop', box(float(us(-.49)), float(us(-.45)), 1.322, 1.398, .006), .016)
+            S.plate('luz lateral', 'negro', Polygon([(float(us(a)), z) for a, z in ((-.445, 1.17), (-.415, 1.17), (-.445, 1.30), (-.475, 1.30))]), .008)
+    elif not FLAT:
         # the ribbed sheet of the band: fine beads that catch the light
         for a, b in ((us(-.50), d0 if door else us(5.60)), (d1, us(5.60))) if door else ((us(-.50), us(5.60)),):
             u = np.linspace(a, b, 60)
@@ -281,10 +344,14 @@ for s in (1, -1):
             S.strip('bocel', 'cromo', np.linspace(a, b, 40), 1.475, .009, .004, 6)
             S.strip('bocel', 'cromo', np.linspace(max(a, us(.62)), b, 40) if b > us(1) else np.linspace(a, b, 8), 1.005, .008, .004, 6)
 
+    # the shield over the grille
+    if FLAT and not PAJARO:
+        S.plate('escudo', 'cromo', Polygon([(0, 1.304), (.080, 1.304), (.087, 1.284), (.074, 1.236), (0, 1.214)]), .024, .02)
+
     # ---- markers and small fittings
-    for x, z, mat in ((-.44, 1.02, 'direccional'), (2.85, .73, 'direccional')) if not FLAT else ((1.50, 1.19, 'direccional'), (-.30, 1.19, 'direccional'), (3.65, 1.075, 'direccional')):
-        S.plate('luz lateral', 'cromo', UX(x - .052, x + .052, z - .030, z + .030, .008), .010)
-        S.plate('luz lateral', mat, UX(x - .044, x + .044, z - .022, z + .022, .006), .020, .010, .03)
+    for x, z, mat in ((-.44, 1.02, 'direccional'), (2.85, .73, 'direccional')) if not FLAT else ((1.62, .565, 'direccional'), (2.86, .565, 'direccional'), (5.20, .565, 'direccional')) if PAJARO else () if UNIV else ((1.50, 1.19, 'direccional'), (-.30, 1.19, 'direccional'), (3.65, 1.075, 'direccional')):
+        S.plate('luz lateral', 'cromo', UX(x - .052, x + .052, z - .030, z + .030, .008), .010 + .008 * PAJARO)
+        S.plate('luz lateral', mat, UX(x - .044, x + .044, z - .022, z + .022, .006), .020 + .008 * PAJARO, .010, .03)
     for x, z in (((1.98, .73), (5.42, .93)) if not FLAT else ()):
         g = Point(float(us(x)), z)
         S.plate('ojo de gato', 'cromo', g.buffer(.032), .007, step=.03)
@@ -306,7 +373,7 @@ for s in (1, -1):
     c.rod('brazo', 'cromo', [base[0], base[0] * .4 + out[0] * .6 + [0, 0, .03], out[0], out[0] - [0, 0, .06], out[1] + [0, 0, .06], out[1], base[1] * .4 + out[1] * .6 - [0, 0, .02], base[1]], .010, 8, False)
     face = np.array([[np.cos(.18 * s), -np.sin(.18 * s), 0], [np.sin(.18 * s), np.cos(.18 * s), 0], [0, 0, 1]])
     for z, tall in ((1.905, .34), (1.56, .20)) if not FLAT else ((1.86, .36), (1.56, .17)):
-        c.box('espejo ext', 'cromo' if not FLAT else 'negro', out[0] * [1, 1, 0] + [0, 0, z], (.060, .20, tall), .024, face, 2, False)
+        c.box('espejo ext', 'lima' if UNIV else 'cromo' if not FLAT or PAJARO else 'negro', out[0] * [1, 1, 0] + [0, 0, z], (.060, .20, tall), .024, face, 2, False)
         c.box('espejo luna', 'espejo', out[0] * [1, 1, 0] + [0, 0, z] + face @ [.031, 0, 0], (.003, .172, tall - .03), .001, face, 1, False)
     # ---- wipers, parked over the lower rubber
     foot, tip = (.62, .30) if s > 0 else (.20, .52)
@@ -327,7 +394,8 @@ for u, z0, z1 in ((0, 1.47, 2.22), (END, 1.57 if not FLAT else 1.47, 2.34 if not
     pass
 # ---- badge on the nose
 p = on(0., 1.315, 0)[0]
-c.lathe('escudo', 'cromo', [(.066, 0), (.066, -.012), (.058, -.014), (.056, -.008)], p, 32, axis=0)
+if not FLAT:
+    c.lathe('escudo', 'cromo', [(.066, 0), (.066, -.012), (.058, -.014), (.056, -.008)], p, 32, axis=0)
 
 # ---- roof: from the gutter up to a spine along the middle
 half = np.unique(np.r_[np.linspace(0, END, 120), us(np.linspace(.9, 1.7, 30))])
@@ -358,7 +426,7 @@ for x in ((2.2, 3.2, 4.2, 5.0) if not FLAT else (.2, 1.1, 2.0, 2.9, 3.8, 4.7)):
     y = np.linspace(-.93, .93, 25)
     c.sweep('costura', 'techo', np.stack([np.full(25, x), y, [zc(x, a) for a in y]], 1), [(-.008, -.002), (.008, -.002), (.004, .004), (-.004, .004)], caps=False, mirror=False)
 # hatches
-for x, wide in ((2.05, .62), (4.35, .62)) if not FLAT else ((1.25, .58), (4.55, .64)):
+for x, wide in ((2.05, .62), (4.35, .62)) if not FLAT else ((.30, .60), (1.75, .50)) if UNIV else ((1.25, .58), (4.55, .64)):
     z = zc(x)
     c.box('claraboya', 'techo', (x, 0, z + .022), (wide, .60, .055), .018, cells=1, mirror=False)
     c.box('claraboya', 'techo', (x, 0, z + .052), (wide - .07, .53, .030), .012, cells=1, mirror=False)
@@ -370,7 +438,16 @@ for x, y, mat in [(-.42, 0, 'direccional'), (-.40, .27, 'direccional'), (-.33, .
     for s in ((1, -1) if y else (1,)):
         c.box('luz techo', 'cromo', (x, y * s, z + .010), (.15, .062, .030), .014, cells=1, mirror=False)
         c.box('luz techo', mat, (x - .012, y * s, z + .028), (.085, .048, .034), .016, cells=1, mirror=False)
-if FLAT:
+if UNIV:
+    # two white rails on green feet over the saloon
+    for s in (1, -1):
+        ends = []
+        for x in (3.05, 5.15):
+            z = zc(x, .62)
+            c.box('parrilla techo', 'verdin', (x, s * .62, z + .045), (.26, .085, .10), .014, cells=1, mirror=False)
+            ends.append((x, s * .62, z + .105))
+        c.rod('parrilla techo', 'blanco', [ends[0], ends[1]], .024, 10, False)
+elif FLAT:
     # air horns and the aerial
     for s in (1, -1):
         a = np.array([-.02, s * .16, zc(-.02, .16) + .055])
@@ -399,10 +476,18 @@ for x0 in (0, WB):
         tyre += [(R, g - .010), (.380, g - .005), (.380, g + .005), (R, g + .010)]
     tyre += [(.386, .066), (.378, .080), (.355, .094), (.32, .104), (.27, .107), (.225, .100), (.205, .088)]
     c.lathe('rueda', 'llanta', tyre, at, 60, 32, mirror=True)
-    c.lathe('rueda', 'rin', [(.205, -.090), (.196, -.05), (.192, .02), (.196, .070), (.206, .092), (.219, .098), (.223, .092)], at, 60, 40, mirror=True)
-    c.lathe('rueda', 'rin', [(.194, .030), (.178, .050), (.160, .066), (.128, .074), (.098, .070)], at, 60, 40, mirror=True)
+    c.lathe('rueda', 'rin' if not PAJARO else 'aro', [(.205, -.090), (.196, -.05), (.192, .02), (.196, .070), (.206, .092), (.219, .098), (.223, .092)], at, 60, 40, mirror=True)
+    c.lathe('rueda', 'rin' if not UNIV else 'verdin', [(.194, .030), (.178, .050), (.160, .066), (.128, .074), (.098, .070)], at, 60, 40, mirror=True)
     c.lathe('rueda', 'rin', [(.098, .070), (.092, .098), (.070, .108), (.066, .128), (.050, .138), (0, .140)], at, 40, 32, mirror=True)
-    for i in range(8):
+    if UNIV:
+        # five polished spokes over a green disc
+        for i in range(5):
+            a = i * 2 * np.pi / 5 + np.pi / 2
+            turn = np.array([[np.cos(a), 0, -np.sin(a)], [0, 1, 0], [np.sin(a), 0, np.cos(a)]])
+            c.box('rueda', 'cromo', np.array(at) + [np.cos(a) * .125, .070, np.sin(a) * .125], (.145, .034, .042), .010, turn, 1, True)
+            a += np.pi / 5
+            c.lathe('rueda', 'cromo', [(0, .010), (.0075, .008), (.010, -.010)], np.array(at) + [np.cos(a) * .140, .072, np.sin(a) * .140], 8, mirror=True)
+    for i in range(8 if not UNIV else 0):
         a = i * np.pi / 4 + np.pi / 8
         c.lathe('rueda', 'hueco', [(0, .0015), (.020, .001), (.021, -.004)], np.array(at) + [np.cos(a) * .150, .0725, np.sin(a) * .150], 16, mirror=True)
         a += np.pi / 8

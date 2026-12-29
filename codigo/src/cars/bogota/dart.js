@@ -96,7 +96,7 @@ function across(o){
 // From the axes of the source model, where the dash was measured, to ours.
 const scale=5.11/5.626,place=(x,y,z)=>[x*scale,(y+.76)*scale-.035,(z+.2)*scale]
 // The black faces of the instrument panel, each with a bright line around it.
-function pods(o,chrome){
+export function pods(o,chrome){
   const face=(w,h,at,yaw,pitch,draw)=>{
     const px=3000
     const map=typeof document==='undefined'?null:canvasMap(Math.round(w*px),Math.round(h*px),(c,W,H)=>{

@@ -45,7 +45,7 @@ function fangs(o,material,[x,y,z],length){
 // The one clock of the Dart fills the middle of the panel.
 const DART={at:[-.377,.8635,-.663],width:.194,height:.097,tilt:-.2,top:200,sweep:.6,face:dartDials,dials:[null,[0,-.008,.034]]}
 
-// Both bodies of the buseta share the front and the cabin.
+// All the busetas share the front and the cabin.
 const BUSETA={
   wheel:{at:[-.5,1.605,-2.12],tilt:-.95,style:'squarebody'},eye:[0,0,0],
   screen:{low:[1.49,-2.71,.95],high:[2.20,-2.56,.93]},
@@ -54,6 +54,13 @@ const BUSETA={
   furnish:busetaCabin,equip:busetaEquip,twin:busetaTwin,
   trinkets:{dog:{at:[.06,1.60,-2.44],size:1.7},mirror:{at:[0,2.10,-2.42]}},
   ride:.85,places:{front:[0,.665,-2.838],rear:[0,1.10,4.13]}
+}
+// The Dodge P300 has the same body on another chassis, with the clock and the
+// wheel of the Dart before the driver.
+const P300={
+  wheel:{at:[-.5,1.605,-2.12],tilt:-.95,style:'dart'},lining:0xcfc6b2,badges:[],
+  dials:{...DART,at:[-.49,1.585,-2.345],tilt:-.26,top:160},
+  places:{front:[0,.615,-2.850],rear:[0,.625,4.20]}
 }
 // Hard points of each car, in metres about the middle of the wheelbase, nose
 // at -Z. Measured on the packed models. The windscreen is given as [height, z,
@@ -104,7 +111,8 @@ export const fittings={
     ride:.9,places:{front:[0,.575,-3.518],rear:[0,.70,3.995]}
   },
   buseta:{...BUSETA,lining:0xbdb59c,badges:[{width:.19,at:[0,1.0,-2.790]}]},
-  busetaplana:{...BUSETA,lining:0xc9c4b0,badges:[{width:.19,at:[0,1.0,-2.790]}],places:{front:[0,.665,-2.838],rear:[0,.625,4.20]}},
+  busetap300:{...BUSETA,...P300},busetapajaro:{...BUSETA,...P300},
+  busetaplana:{...BUSETA,...P300,lining:0xc9c4b0},
   fj40:{
     wheel:{at:[-.417,1.392,.071],tilt:-.768,style:'fj40'},eye:[0,.02,0],
     screen:{low:[1.465,-.277,.625],high:[1.856,-.17,.629]},

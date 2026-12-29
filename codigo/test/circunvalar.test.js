@@ -204,20 +204,30 @@ test('the pop-up lamps of the 323F stay under the bonnet until the lights come o
   assert.ok(up.min.y>.57&&up.max.z-up.min.z<.06,`open: ${JSON.stringify(up)}`)
 })
 
-test('each livery of the buseta has its own roof, its route boards and the nodding dog',{skip:!cars.some(c=>c.id==='chevrolet-buseta')},async()=>{
+test('the Dodge P300 has the low roof, the cross in the grille and the wheel of the Dart, and the Chevrolet the raised one',{skip:!cars.some(c=>c.id==='dodge-p300')},async()=>{
   const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Box3}=await import('three')
   const {loadModel}=await import('../src/cars/bogota/model.js'),{fittings}=await import('../src/cars/bogota/fittings.js')
-  const {liveries}=cars.find(c=>c.id==='chevrolet-buseta'),roof={}
+  const {liveries}=cars.find(c=>c.id==='dodge-p300')
   globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
   try{
+    assert.deepEqual(liveries.map(l=>l.model3d),['busetap300','busetapajaro','busetaplana'])
+    const height=g=>new Box3().setFromObject(g.carroceria.getObjectByName('Car techo')??g.carroceria).max.y
+    const bus=cars.find(c=>c.id==='chevrolet-buseta')
+    assert.deepEqual(bus.liveries.map(l=>l.model3d),['buseta'])
+    const chevrolet=(await loadModel(bus.livery)).groups
+    assert.equal(chevrolet.carroceria.getObjectByName('malla'),undefined)
+    assert.ok(chevrolet.interior.getObjectByName('tablas')&&fittings.buseta.trinkets.dog)
+    assert.equal(new Set(liveries.map(l=>l.registration)).size,3)
+    const roof=height(chevrolet)
     for(const l of liveries){
       const {groups}=await loadModel(l)
-      roof[l.id]=new Box3().setFromObject(groups.carroceria.getObjectByName('Car techo')??groups.carroceria).max.y
-      assert.ok(fittings[l.model3d].trinkets.dog,'the dog sits on the dash')
+      assert.notEqual(height(groups),roof)
+      assert.ok(groups.carroceria.getObjectByName('malla'),'the mesh behind the cross')
+      assert.ok(groups.interior.getObjectByName('tablas'),'the route boards')
+      assert.equal(groups.carroceria.children.filter(o=>o.name==='letrero').length,2,'Servicio Ejecutivo')
+      assert.equal(fittings[l.model3d].wheel.style,'dart')
+      assert.ok(fittings[l.model3d].trinkets.dog)
     }
-    assert.equal(liveries.length,2)
-    assert.notEqual(liveries[0].registration,liveries[1].registration)
-    assert.notEqual(...Object.values(roof))
   }finally{globalThis.fetch=fetched}
 })
 

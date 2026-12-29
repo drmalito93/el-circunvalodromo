@@ -197,6 +197,7 @@ export const limits={
   "1300-break",
   "dodge-dart",
   "dodge-dart-special-edition",
+  "dodge-p300",
   "fiat-147",
   "fiat-750z",
   "kia-picanto-taxi",

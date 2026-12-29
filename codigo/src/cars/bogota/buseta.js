@@ -5,11 +5,14 @@ import {common} from './interior.js'
 import {beacons} from './camabaja.js'
 import {lettering} from './busetaLetters.js'
 import {stencils} from './busetaStencils.js'
+import {pods} from './dart.js'
 
 // The classic buseta of Bogotá. tools/carros/modelar/buseta.py draws the two
 // bodies. Here they get their paint, signs, lamps and cabin: dash and wheel of
 // a Chevrolet square body truck, the long lever behind the driver's hip, the
 // turnstile, rows of vinyl seats and the route boards in the screen.
+// The Dodge P300 is the same bus on another chassis: its grille has a cross,
+// and the driver gets the dash and the wheel of the Dodge Dart, all in red.
 const {PI,sin,cos,abs,min,max,atan2}=Math
 const ease=t=>{t=min(1,max(0,t));return t*t*(3-2*t)}
 
@@ -234,6 +237,53 @@ function connalmicros(c,side){
   c.fillStyle=DARK;c.beginPath();c.roundRect(-1,.838,1.985,.325,.03);c.fill()
   figures(c,side,'33',.72,1.385,.075,.11,CREAM,'#5c0a10')
 }
+// One word in heavy condensed letters, centred, with room between them.
+function plain(c,side,text,u,y,wide,tall,ink){
+  c.save();c.translate(u,y);c.scale(side?-1:1,-1)
+  const step=wide/text.length
+  ;[...text].forEach((ch,i)=>stretched(c,ch,-wide/2+i*step+step*.1,-tall/2,step*.8,tall,ink,'block'))
+  c.restore()
+}
+const SUN='#f2c313',LIME='#8bb548',PINE='#0d4b3c',IVORY='#eeece4'
+/** Universal de Trans.: yellow over two greens, after a scale model. */
+function universal(c,side){
+  c.fillStyle=LIME;c.fillRect(-1,0,END+2,3)
+  c.fillStyle=SUN;c.fillRect(-1,1.475,END+2,2)
+  // The dark green rolls along the side and falls away behind the wheel.
+  c.fillStyle=PINE;c.beginPath();c.moveTo(-1,0);c.lineTo(-1,1.262);c.lineTo(us(-.55),1.262)
+  c.bezierCurveTo(us(-.10),1.20,us(.25),.90,us(1.10),.80)
+  c.bezierCurveTo(us(1.90),.73,us(2.50),.90,us(3.20),1.0)
+  c.lineTo(us(3.4),1.03);c.lineTo(us(4.9),.99)
+  c.bezierCurveTo(us(4.98),.93,us(4.58),.86,us(4.36),.36);c.lineTo(us(4.3),0);c.closePath();c.fill()
+  // White field for the name, with a long point in front.
+  c.fillStyle=IVORY;c.beginPath();c.moveTo(us(5.62),1.09);c.lineTo(us(3.02),1.09)
+  c.bezierCurveTo(us(3.12),1.03,us(3.22),.985,us(3.50),.975);c.lineTo(us(4.6),.955)
+  c.bezierCurveTo(us(4.95),.95,us(5.2),.93,us(5.36),.885);c.bezierCurveTo(us(5.42),.96,us(5.50),1.03,us(5.62),1.09);c.closePath();c.fill()
+  words(c,side,'universal',us(4.40),1.004,.062,{fill:'#17181b',edge:'#17181b',lineWidth:16,squeeze:1.12})
+  // Green bezel with white plates round the lamps, and white bumpers.
+  c.fillStyle=LIME;c.beginPath();c.roundRect(-1,.838,1.985,.325,.03);c.fill()
+  c.fillStyle=IVORY;c.beginPath();c.roundRect(.462,.872,.485,.256,.035);c.fill()
+  bumpers(c,IVORY)
+}
+function bumpers(c,tone){
+  c.fillStyle=tone;c.fillRect(-1,.40,1+us(-.51),.40);c.fillRect(us(5.45),.45,END+1-us(5.45),.36)
+}
+const COFFEE='#6b3a2c'
+/** The Colcar "Pájaro Azul": white, with a brown wing under the bright sheet. */
+function pajaro(c,side){
+  c.fillStyle=IVORY;c.fillRect(-1,0,END+2,3)
+  const end=us(5.67)
+  c.fillStyle=COFFEE;c.beginPath();c.moveTo(us(-.44),1.215);c.lineTo(end,1.215);c.lineTo(end,.63);c.lineTo(us(5.05),.645)
+  c.bezierCurveTo(us(4.92),.80,us(4.55),.93,us(4.10),.955);c.bezierCurveTo(us(3.0),1.0,us(1.2),1.085,us(-.42),1.10)
+  c.quadraticCurveTo(us(-.31),1.15,us(-.44),1.215);c.closePath();c.fill()
+  c.fillStyle=IVORY;c.fillRect(us(5.495),.45,1,.36)
+  stroke(c,'rgba(40,40,42,.55)',.005,[[us(-.50),.80],[us(-.50),1.45]])
+  stroke(c,'rgba(40,40,42,.55)',.006,[[-1,.533],[us(-.51),.533]])
+  // Lettering of the maker of the body and of the chassis.
+  plain(c,side,'COLCAR',0,1.4225,.86,.032,'#23252a')
+  plain(c,side,'DODGE',0,1.262,.20,.036,'#23252a')
+  plain(c,side,'DODGE',us(-.33),1.052,.12,.028,'#23252a');plain(c,side,'P300',us(-.33),1.014,.12,.028,'#23252a')
+}
 /** Roof seen from above, nose up. Metres: x to the right, z back. */
 const roofs={
   universo(c){
@@ -249,11 +299,42 @@ const roofs={
     }
   }
 }
-const sides={universo,connalmicros}
-export const liveryOf=entry=>entry.model3d==='busetaplana'?'connalmicros':'universo'
+Object.assign(roofs,{
+  universal(c){
+    c.fillStyle='#a3a59d';c.fillRect(-2,-4,4,9)
+    c.fillStyle=PINE;c.fillRect(-.36,.30-HALF-.36,.72,.72)
+  },
+  pajaro(c){c.fillStyle='#e9e7df';c.fillRect(-2,-4,4,9)}
+})
+const sides={universo,connalmicros,universal,pajaro}
+export const liveryOf=entry=>({busetaplana:'connalmicros',busetap300:'universal',busetapajaro:'pajaro'})[entry.model3d]??'universo'
+// Every body with the low roof is a Dodge. Two of them wear the bright sheet.
+const isDodge=name=>name!=='universo',sheeted=name=>name==='universal'||name==='pajaro'
+/** What fills the grille behind the cross: silver mesh, or plain dark bars. */
+function mesh300(groups,name){
+  const map=sized(1)&&canvasMap(1024,372,(c,w,h)=>{
+    c.fillStyle='#0b0c0d';c.fillRect(0,0,w,h)
+    if(name==='universal'){
+      c.strokeStyle='#8f9496';c.lineWidth=5;const s=17
+      for(let y=-1;y<h/s/1.0;y++)for(let x=-1;x<w/s/1.9;x++){const X=(x+(y%2?.5:0))*s*1.9,Y=y*s;c.beginPath();c.moveTo(X,Y);c.lineTo(X+s*.95,Y+s);c.lineTo(X+s*1.9,Y);c.stroke()}
+    }else for(let y=14;y<h;y+=26){c.fillStyle='#2c2e31';c.fillRect(0,y,w,7)}
+  })
+  const m=new T.MeshStandardMaterial({name:'Car malla',color:0xffffff,map:map||null,roughness:.45,metalness:name==='universal'?.5:0,side:T.DoubleSide})
+  const o=surface(groups.carroceria,m,24,2,(a,b)=>{const x=(a-.5)*.80;return wall(abs(x),.852+.296*b,x<0?1:-1,-.022)})
+  o.name='malla'
+}
+// The enamel of the Dodge shield: red, parted by a bright cross.
+function crest300(groups){
+  const p=wall(0,1.26,1,.030),red=new T.MeshStandardMaterial({name:'Car esmalte',color:0xb3161c,roughness:.3})
+  for(const s of [-1,1])for(const [low,high,a,b] of [[1.264,1.293,.070,.070],[1.227,1.256,.052,.066]]){
+    const g=new T.Shape([[.004,low],[a,low],[b,high],[.004,high]].map(([x,y])=>new T.Vector2(x*s,y-1.26))),o=mesh(groups.carroceria,new T.ShapeGeometry(g),red,...p,0,PI)
+    o.name='escudo esmalte'
+  }
+}
 // The enamel inside the ring on the nose, one half over the other.
 function enamel(groups,name){
-  const p=wall(0,1.315,1,.020),[top,low]=name==='universo'?[0x2f7a4a,0xd8a942]:[0xefe2bd,0xb8161d]
+  if(isDodge(name)){mesh300(groups,name);if(name!=='pajaro')crest300(groups);return}
+  const p=wall(0,1.315,1,.020),[top,low]=[0x2f7a4a,0xd8a942]
   for(const [from,tone] of [[0,top],[PI,low]]){
     const o=mesh(groups.carroceria,new T.CircleGeometry(.057,24,from,PI),new T.MeshStandardMaterial({name:'Car esmalte',color:tone,roughness:.35}),...p,0,PI)
     o.name='escudo esmalte'
@@ -286,7 +367,7 @@ function paint(groups,entry,spec){
       for(let i=0;i<p.count;i++)uv.set([(p.getX(i)+1.1)/2.2,1-(p.getZ(i)+2.9)/7.2],i*2)
       o.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
       o.material.map=sized(1)&&canvasMap(512,1024,(c,w,h)=>{c.scale(w/2.2,h/7.2);c.translate(1.1,2.9);roofs[name](c)})
-      if(!o.material.map)o.material.color.set(RED)
+      if(!o.material.map)o.material.color.set(sheeted(name)?0xa3a59d:RED)
       // The sheet shows its own lining at the edges of the ceiling.
       const under=new T.Mesh(o.geometry,new T.MeshStandardMaterial({name:'Car lining',color:spec.lining,roughness:.9,side:T.BackSide}))
       under.name='interior lining'
@@ -330,6 +411,9 @@ const boards={
       [.75,['LA PERSEVERANCIA',B,'block']],[.95,['EL CHORRO','#0f8a3c'],['USME',R]]]},
     small:{ground:K,rows:[[1,['CHOACHI',Y]],[1,['EL VERJON',L]]]},top:{ground:'#0f8a3c',rows:[[1,['PATIOS',W]],[1,['LA CALERA',Y]]]}}
 }
+// The other Dodges carry the same boards, with the number of each bus.
+boards.universal={...boards.connalmicros,main:{...boards.connalmicros.main,number:['318',R]}}
+boards.pajaro={...boards.universo,main:{...boards.universo.main,number:['300',Y]}}
 // A word stretched to fill its box, as the cutters of these boards do.
 function stretched(c,text,x,y,w,h,ink,letter='stencil'){
   const set=stencils[letter],gap=letter==='block'?26:12
@@ -464,6 +548,30 @@ function dash(o,m,entry){
   block(o,m.wall,1.62,.66,.02,0,1.19,-2.64,.004)
   for(const s of [-1,1])block(o,m.wall,.02,.66,.34,s*.90,1.19,-2.45,.004,0,-s*.42)
 }
+/** Dash of the Dodge Dart, widened to the bus: its four black pods round the
+ * clock under a padded brow, with the vent and the glove box on the right. */
+function dartDash(o,m){
+  beam(o,m.dash,[[-2.655,1.44],[-2.65,1.575,.02],[-2.44,1.600,.05],[-2.33,1.585,.03],[-2.318,1.52,.03],[-2.335,1.40,.03],[-2.38,1.375]],-.13,.985,{tuck:[-2.36,-3.0]})
+  beam(o,m.dash,[[-2.655,1.44],[-2.65,1.60,.02],[-2.44,1.690,.05],[-2.286,1.696,.018],[-2.280,1.676,.01],[-2.352,1.668,.01],[-2.385,1.41]],-.985,-.12,{tuck:[-2.36,-3.0]})
+  beam(o,m.lower,[[-2.39,1.42],[-2.325,1.40,.02],[-2.300,1.345,.05],[-2.330,1.25,.05],[-2.42,1.19]],-.945,.945)
+  // The half with the heater and the radio turns towards the driver.
+  block(o,m.black,.262,.258,.07,-.252,1.552,-2.357,.008,.09,-.17)
+  block(o,m.black,.215,.10,.03,-.49,1.585,-2.368,.006,-.12)
+  block(o,m.black,.205,.225,.02,-.713,1.552,-2.366,.006,-.09,.02)
+  const carry=group(o,-.113,.7215,-1.682)
+  carry.name='interior pods'
+  pods(carry,m.chrome)
+  for(const [x,y] of [[-.315,1.502],[-.285,1.502]])knob(o,m.rubber,m.metal,x,y,-2.303,.0095,.018)
+  const right=group(o,.40,1.475,-2.312,-.06)
+  block(right,m.black,.085,.115,.010,-.40,.020,.002,.012)
+  block(right,m.dash,.52,.108,.014,-.01,.012,.004,.010)
+  for(const [w,h,x,y] of [[.51,.0035,-.01,.063],[.51,.0035,-.01,-.039]])block(right,m.metal,w,h,.004,x,y,.012,.001)
+  mesh(right,new T.CylinderGeometry(.015,.015,.010,28),m.chrome,-.01,.030,.014,PI/2)
+  ventSlats(o,m.metal,m.black,-.885,1.545,-2.338,.075,.05,-.2,4)
+  for(let i=0;i<4;i++){block(o,m.black,.022,.034,.012,.02+.032*i,1.335,-2.292,.003,.1);block(o,i%2?m.red:m.amber,.010,.006,.003,.02+.032*i,1.345,-2.285,.001,.1)}
+  block(o,m.wall,1.62,.66,.02,0,1.19,-2.64,.004)
+  for(const s of [-1,1])block(o,m.wall,.02,.66,.34,s*.90,1.19,-2.45,.004,0,-s*.42)
+}
 function driversPlace(o,m,skin){
   const floor=.86
   block(o,m.floor,1.98,.03,1.62,0,floor-.015,-1.86,.004)
@@ -554,7 +662,7 @@ function saloon(o,m,skin,raised){
     block(o,m.lamp,.125,.022,.062,s*.50,(z<0&&raised?2.408:raised?2.578:2.558),z,.008)
   }
 }
-const seats={universo:{vinyl:0x4a2b20,cover:0xb9a78c},connalmicros:{vinyl:0x1d4a3a,cover:0xd8d4cb}}
+const seats={universo:{vinyl:0x4a2b20,cover:0xb9a78c},connalmicros:{vinyl:0x1d4a3a,cover:0xd8d4cb},universal:{vinyl:0xa8161c,cover:0xe9e5dc},pajaro:{vinyl:0xa8161c,cover:0xe9e5dc}}
 function plateMap(){
   if(!sized(1))return null
   const map=canvasMap(256,256,(c,w)=>{
@@ -566,15 +674,21 @@ function plateMap(){
   return map
 }
 export function busetaCabin(groups,make,entry,spec){
-  const name=liveryOf(entry)
+  const name=liveryOf(entry),dodge=isDodge(name),red=sheeted(name)
   paint(groups,entry,spec)
-  const m=finishes({...common(),dash:{color:0x17181a,roughness:.72},lower:{color:0xc9c0a4,roughness:.55},wall:{color:0x24282a,roughness:.9},floor:{color:0x33302b,roughness:.95},
-    runner:{color:name==='universo'?0x5b4630:0xb8691b,roughness:.8},plate:{color:0xffffff,map:plateMap(),roughness:.45,metalness:.45},chrome:{color:0xd5d8da,roughness:.16,metalness:.92},
+  const m=finishes({...common(),dash:{color:red?0x5e1015:0x17181a,roughness:.72},lower:{color:red?0x8c151b:0xc9c0a4,roughness:.55},wall:{color:0x24282a,roughness:.9},floor:{color:0x33302b,roughness:.95},
+    runner:{color:red?0x6d1218:name==='universo'?0x5b4630:0xb8691b,roughness:.8},plate:{color:0xffffff,map:plateMap(),roughness:.45,metalness:.45},chrome:{color:0xd5d8da,roughness:.16,metalness:.92},
     teal:{color:0x1d7a86,roughness:.4},copper:{color:0xb5713c,roughness:.32,metalness:.65},ivory:{color:0xe6dfc8,roughness:.5},face:{color:0x2b2c2e,roughness:.4},
     amber:{color:0xff9a1c,emissive:0xff7a00,emissiveIntensity:.7},red:{color:0xd2251c,emissive:0xc01208,emissiveIntensity:.4},lamp:{color:0xffc46a,emissive:0xff9a30,emissiveIntensity:.55}})
   const skin=finishes({vinyl:{color:seats[name].vinyl,roughness:.42},cover:{color:seats[name].cover,roughness:.6}})
   const o=group(groups.interior)
-  dash(o,m,entry)
+  if(dodge){
+    dartDash(o,m)
+    // Trim on the inside of the wall, behind the bright sheet of the band.
+    const trim=new T.MeshStandardMaterial({name:'Car lining',color:spec.lining,roughness:.9,side:T.DoubleSide})
+    if(red)for(const [s,a,b] of [[-1,-.50,5.66],[1,-.50,.50],[1,1.42,5.66]])surface(o,trim,40,1,(u,v)=>wall(us(a+(b-a)*u),1.08+.425*v,s,-.016))
+  }
+  else dash(o,m,entry)
   driversPlace(o,m,skin)
   turnstile(o,m,.20,.87,-1.02)
   saloon(o,m,skin,name==='universo')
@@ -594,7 +708,7 @@ export function busetaCabin(groups,make,entry,spec){
 
 /** Beacon and marker lamps, for the outside only. */
 export function busetaEquip(shell,entry){
-  const spin=liveryOf(entry)==='universo'?beacons(shell,[0,2.52,-1.96],[0],false):null,lamps=new Set()
+  const top={universo:2.52,pajaro:2.66}[liveryOf(entry)],spin=top?beacons(shell,[0,top,-1.96],[0],false):null,lamps=new Set()
   shell.traverse(o=>{if(o.material?.name==='Car direccional')lamps.add(o.material)})
   return (view,lit)=>{
     spin?.(view.rainClock??performance.now()/1000,min(1,lit))
@@ -603,10 +717,11 @@ export function busetaEquip(shell,entry){
 }
 /** Twin tyres behind. The outer rim there is dished, not domed. */
 export function busetaTwin(rolling,wheel){
+  const tone=hex=>wheel.children.find(o=>o.material.name==='Car rin'&&o.material.color.getHex()===hex)?.material
   const inner=wheel.clone()
   inner.position.x-=.235
   rolling.add(inner)
-  const steel=wheel.children.find(o=>o.material.name==='Car rin')?.material
+  const steel=tone(0xced0d3)??wheel.children.find(o=>o.material.name==='Car rin')?.material,green=tone(0x0e4a3a),lip=tone(0xe8dec8)
   for(const o of [...rolling.children])if(o.material?.name==='Car rin')o.visible=false
   const lathe=(points,material,n=48)=>{
     const g=new T.LatheGeometry(points.map(([r,x])=>new T.Vector2(r,x)),n).rotateZ(-PI/2),o=mesh(rolling,g,material)
@@ -614,8 +729,10 @@ export function busetaTwin(rolling,wheel){
   }
   if(!steel)return
   const skin=dished??=Object.assign(steel.clone(),{side:T.DoubleSide}),dark=hole??=new T.MeshStandardMaterial({name:'Car rin',color:0x101011,roughness:.7})
-  lathe([[.205,-.09],[.196,-.05],[.192,.05],[.206,.092],[.219,.098],[.223,.092]],skin)
-  lathe([[.194,.030],[.185,-.012],[.165,-.034],[.105,-.040],[.092,-.028],[.086,.030],[.070,.046],[0,.050]],skin)
+  lathe([[.205,-.09],[.196,-.05],[.192,.05],[.206,.092],[.219,.098],[.223,.092]],lip??skin)
+  lathe([[.194,.030],[.185,-.012],[.165,-.034],[.105,-.040],[.092,-.028],[.086,.030],[.070,.046],[0,.050]],green??skin)
+  // Five polished spokes on the green disc of the first Dodge.
+  if(green)for(let i=0;i<5;i++){const a=i*2*PI/5;mesh(rolling,new T.BoxGeometry(.022,.10,.040),skin,-.030,cos(a)*.138,sin(a)*.138,a)}
   for(let i=0;i<8;i++){
     const a=i*PI/4
     mesh(rolling,new T.CircleGeometry(.018,16),dark,-.0345,cos(a)*.142,sin(a)*.142,0,PI/2)
