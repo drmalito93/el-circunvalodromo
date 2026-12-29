@@ -53,7 +53,7 @@ export class Vehicle {
   recover(s){
     this.film.surges=[]
     this.film.splash=0
-    Object.assign(this,{s,field:null,excursion:null,offset:0,yaw:0,u:0,v:0,rate:0,steer:0,aim:0,rackRate:0,handAngle:0,handRate:0,ease:1,feedback:0,gas:0,brake:0,
+    Object.assign(this,{s,field:null,excursion:null,offset:0,yaw:0,u:0,v:0,rate:0,steer:0,aim:0,rackRate:0,handAngle:0,handRate:0,ease:1,feedback:0,handLoad:0,gas:0,brake:0,
       drive:{coupled:!!this.spec.centreDiff},shaftForce:0,limiting:false,gear:1,rpm:this.condition.failure?0:this.spec.idle,roll:0,pitch:0,heave:0,spin:0,revWait:0,
       shiftWait:0,oldGear:1,brakeReach:0,shiftQueue:0,clutch:0,ax:0,ay:0,impact:0,slip:0,gravel:0,shake:0,wheelSlip:0,
       bump:0,bumpSide:0,bumpCount:0,bumpLevel:0,knocks:Array(8),wheelDrop:[0,0,0,0],
@@ -105,7 +105,9 @@ export class Vehicle {
     const c=this.spec, track=this.track, centre=track.sample(this.s)
     const a=Math.abs(this.u)
     this.elapsed+=dt
-    this.handbrake=!!input.hand
+    // A lever on an axis pulls in proportion. A key or a button is `true`.
+    const hand=+(input.hand||0)
+    this.handbrake=hand>.1
     this.brakeReach=clamp(this.brakeReach+(this.handbrake?6.5:-5.2)*dt,0,1)
     this.wiper.step(dt,this.u,this.cover)
     conditionStep(this,dt)
@@ -173,16 +175,16 @@ export class Vehicle {
     }
     steerRack(this,input,settings,dt)
     turnHands(this,dt)
-    const {acc,lat,yaw}=tyreForces(this,input.hand,p,dt)
+    const {acc,lat,yaw}=tyreForces(this,hand,p,dt)
     rackLoad(this,dt)
     const prevU=this.u
     this.u=clamp(this.u+dt*(acc+this.v*this.rate),-11,c.maxVelocity??49)
-    const stopForce=this.brake*c.mass*c.brake+(input.hand?c.mass*4.4:0)
+    const stopForce=this.brake*c.mass*c.brake+c.mass*4.4*hand
     if((prevU*this.u<=0||a<.09)&&Math.abs(this.shaftForce)<stopForce+80){
       this.u=0
       if(a<.09)for(const t of this.tyres)t.speed=0
     }
-    this.rate+=dt*(yaw/c.inertia-this.rate*(input.hand?.06:.49))
+    this.rate+=dt*(yaw/c.inertia-this.rate*(hand===1?.06:.49-.43*hand))
     this.v+=dt*(lat-this.u*this.rate)
     const kinetic=clamp((Math.hypot(a,this.v)-1.5)/3,0,1)
     const slowRate=Math.tan(this.steer)*this.u/c.wheelbase

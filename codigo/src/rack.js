@@ -54,6 +54,17 @@ export function turnHands(v,dt){
 // the sliding limit, so effort builds and then falls away understeering.
 // Scrub radius also feeds split braking and one-sided water drag back
 // through the hands. Units at the driver end of the column are N m.
+//
+// `feedback` is the bare load, which bends the column and stops at 16. A
+// steering wheel with a motor gets `handLoad` instead: buses and lorries have
+// power steering, and without it they pinned the motor in every bend.
+const heaviest=18,assisted=11
+export function powerSteering(v){
+  // From the standing weight, so a crest never switches the assistance.
+  const c=v.spec,k=c.suspension||touring
+  const effort=.5*c.mass*9.81*c.frontShare*(k.trail+.032)/(c.steeringRatio||steeringRatio)
+  return effort>heaviest?assisted/effort:1
+}
 export function rackLoad(v,dt){
   const k=v.spec.suspension||touring
   let torque=0
@@ -66,6 +77,8 @@ export function rackLoad(v,dt){
     t.aligning=loaded?-t.fy*(k.trail+trail)-t.side*((t.fx-t.waterDrag*Math.sign(t.vx))*k.scrubRadius+kick):0
     torque+=t.aligning
   }
-  torque=clamp(torque/(v.spec.steeringRatio||steeringRatio),-16,16)*smooth(.32,4.2,Math.abs(v.u))
-  v.feedback+=(torque-v.feedback)*(1-Math.exp(-dt*38))
+  torque/=v.spec.steeringRatio||steeringRatio
+  const rolling=smooth(.32,4.2,Math.abs(v.u)),ease=1-Math.exp(-dt*38)
+  v.feedback+=(clamp(torque,-16,16)*rolling-v.feedback)*ease
+  v.handLoad+=(clamp(torque*powerSteering(v),-16,16)*rolling-v.handLoad)*ease
 }

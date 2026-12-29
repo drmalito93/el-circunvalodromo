@@ -351,6 +351,7 @@ export const graphicsRows=[
 // The last three only matter to a wheel whose motor the game drives.
 export const wheelRows=[
   ['wheelSetup','Set up wheel, pedals & buttons'],
+  ['wheelHand','Assign handbrake'],
   ['wheelConnect','Turn on Force Feedback'],
   ['wheelForce','Force Feedback strength',levels],
   ['wheelRoad','Road feel & impacts',levels],

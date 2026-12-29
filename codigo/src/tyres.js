@@ -44,7 +44,7 @@ export function tyreForces(v,hand,p,dt){
   const a=Math.abs(v.u)
   const wheelMass=(c.wheelInertia??.83)/(c.wheelRadius*c.wheelRadius)
   const foot=v.brake*c.mass*c.brake*v.ease
-  const drive=selectDrive(v,hand,dt),all=drive==='4x4',rear=drive==='rear'
+  const drive=selectDrive(v,hand>.1,dt),all=drive==='4x4',rear=drive==='rear'
   const frontBrake=c.brakeBias==null?.34:.5*c.brakeBias
   const rearBrake=c.brakeBias==null?.16:.5*(1-c.brakeBias)
   let steps=2
@@ -95,7 +95,7 @@ export function tyreForces(v,hand,p,dt){
       t.lateral=t.shear=t.flex=0
     }
     // A torn hydraulic hose leaves the cable-operated rear brake usable.
-    t.brake=((front?frontBrake:rearBrake)*foot*(1-(t.hose||0))+(!front&&hand?.32*down:0))*(1-t.fade)
+    t.brake=((front?frontBrake:rearBrake)*foot*(1-(t.hose||0))+(front?0:.32*down*hand))*(1-t.fade)
     t.dig=t.brake>0?t.ground.bite*(1-t.shoulder)*smooth(1,4,a):0
     t.brakeWork=t.slipWork=0
     t.fx=t.fy=t.slip=0

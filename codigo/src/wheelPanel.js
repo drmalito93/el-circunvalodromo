@@ -6,7 +6,8 @@ const asks={
   turn:['Turn the wheel to the right','A quarter turn is enough.'],
   gas:['Press the accelerator','All the way down, then let go.'],
   brake:['Press the brake','All the way down, then let go.'],
-  ...Object.fromEntries(buttonJobs.map(([job,,name])=>[job,[name,'Press the button or paddle that you want to use.']]))
+  ...Object.fromEntries(buttonJobs.map(([job,,name])=>[job,[name,'Press the button or paddle that you want to use.']])),
+  hand:['Handbrake','Pull the lever all the way and let go, or press a button. It can be a separate USB device.']
 }
 const notes={
   none:'No wheel was chosen. If yours is not on the list, check its power adapter. On a G29, set the switch to PS3. On a PXN, hold the mode button for three seconds to change to D-input.',
@@ -49,6 +50,7 @@ export class WheelPanel{
     this.root.hidden=false
     this.note=''
     if(what==='setup')this.teach()
+    else if(what==='hand')this.teachHand()
     else this.go(this.controls.force.ready?this.afterForce():'force')
   }
   close(){
@@ -62,6 +64,14 @@ export class WheelPanel{
   teach(){
     this.setup=null
     this.go(this.controls.odd.length?'setup':'waiting')
+  }
+  // Only the handbrake, for a layout that already works.
+  teachHand(){
+    const {odd}=this.controls,known=this.controls.profileFor(odd)
+    if(!known){this.teach();return}
+    this.state='setup'
+    this.setup=new WheelSetup(odd,known,'hand')
+    this.paint()
   }
   // The test reads the wheel's position, so the layout has to be known first.
   afterForce(){
@@ -83,7 +93,7 @@ export class WheelPanel{
       keys=button('close','Cancel')+(optional(setup.step)?button('skip','Skip',1):'')
     }else if(state==='check'){
       title='Ready to drive';text='Turn the wheel and press the pedals. The bars should follow you.';bars=true
-      keys=button('again','Repeat')+(canForce()&&!controls.force.trusted?button('force','Turn on Force Feedback'):'')+button('close','Done',1)
+      keys=button('again','Repeat')+button('hand','Handbrake')+(canForce()&&!controls.force.trusted?button('force','Turn on Force Feedback'):'')+button('close','Done',1)
     }else if(state==='force'){
       title='Force Feedback'
       if(canForce()){
@@ -104,10 +114,10 @@ export class WheelPanel{
       title='Force Feedback is on';text=controls.force.turns?'Change its strength in Settings, Steering wheel & pedals.':
         'Set Wheel rotation in Settings to the same degrees as on your wheel. Start with a low strength and raise it little by little.';bars=true;keys=button('close','Done',1)
     }
-    const at=state==='setup'?`<small>${setup.index+1} / ${setupSteps.length}</small>`:''
+    const at=state==='setup'&&!setup.only?`<small>${setup.index+1} / ${setupSteps.length}</small>`:''
     this.root.innerHTML=`<div>${at}<h2 id="wheelTitle">${title}</h2><p>${text}</p>
       ${note?`<p class="wheelNote" role="alert">${notes[note]}</p>`:''}
-      ${bars?`<div class="wheelBars">${[['turn','Steering'],['gas','Accelerate'],['brake','Brake']]
+      ${bars?`<div class="wheelBars">${[['turn','Steering'],['gas','Accelerate'],['brake','Brake'],['hand','Handbrake']]
         .map(([name,label])=>`<span>${label}</span><i data-bar="${name}"><b></b></i>`).join('')}</div>`:''}
       <nav>${keys}</nav></div>`
     this.root.querySelector('.main')?.focus()
@@ -118,6 +128,7 @@ export class WheelPanel{
     this.note=''
     if(what==='close')this.close()
     else if(what==='again')this.teach()
+    else if(what==='hand')this.teachHand()
     else if(what==='skip'){this.setup.next(this.controls.odd);this.advance()}
     else if(what==='force')this.go(force.ready?this.afterForce():'force')
     else if(what==='ask'){
@@ -146,7 +157,7 @@ export class WheelPanel{
     settings.wheels[profile.turn.pad]=profile
     controls.device='wheel'
     this.save()
-    this.go(controls.force.ready&&!controls.force.trusted?'test':'check')
+    this.go(!this.setup.only&&controls.force.ready&&!controls.force.trusted?'test':'check')
   }
   // Once per frame. `tell` shows a passing message.
   draw(tell){
@@ -166,7 +177,7 @@ export class WheelPanel{
       if(!controls.odd.length)this.go('waiting')
       else if(this.setup.watch(controls.odd))this.advance()
     }else for(const bar of this.root.querySelectorAll('[data-bar]')){
-      const value=controls.wheel?.[bar.dataset.bar]||0,b=bar.firstElementChild
+      const value=+(controls.wheel?.[bar.dataset.bar]||0),b=bar.firstElementChild
       b.style.transform=bar.dataset.bar==='turn'?`translateX(${value*50}%) scaleX(.04)`:`translateX(${(value-1)*50}%) scaleX(${value})`
     }
   }

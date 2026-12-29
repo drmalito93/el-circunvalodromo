@@ -150,6 +150,8 @@ export const phrases={
   'Press the accelerator':'Pisa el acelerador','Press the brake':'Pisa el freno','All the way down, then let go.':'Hasta el fondo y luego suéltalo.',
   'Shift up':'Subir cambio','Shift down':'Bajar cambio',Select:'Aceptar','Pause and back':'Pausa y volver',
   'Press the button or paddle that you want to use.':'Oprime el botón o la leva que quieras usar.',
+  'Assign handbrake':'Asignar freno de mano','Pull the lever all the way and let go, or press a button. It can be a separate USB device.':
+    'Hala la palanca hasta el fondo y suéltala, u oprime un botón. Puede ser un aparato USB aparte.',
   'Connect your wheel':'Conecta el timón','Plug it in and press any of its buttons.':'Conéctalo y oprime cualquiera de sus botones.',
   'Ready to drive':'Listo para manejar','Turn the wheel and press the pedals. The bars should follow you.':'Mueve el timón y los pedales. Las barras deben seguirte.',
   Repeat:'Repetir',Done:'Listo',Test:'Probar','Choose wheel':'Elegir timón',

@@ -124,7 +124,7 @@ export class Controls {
       return
     }
     this.force.push(this.hands.next(v,{turn:this.wheel.turn,degrees:this.force.degrees,
-      strength:settings.wheelForce,road:settings.wheelRoad},time,dt))
+      strength:settings.wheelForce,road:settings.wheelRoad,strong:!this.force.turns},time,dt))
     this.force.revs(v.rpm/v.spec.redline)
   }
   // For two drivers, every gamepad counts, not only the first one.

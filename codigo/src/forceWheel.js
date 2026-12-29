@@ -203,25 +203,44 @@ const fullTorque=8
 // a loose wheel swing wider each time. Looking slightly ahead and resisting
 // quick movement stops that, as the friction of a real column does.
 const lead=.03,damping=.12
+// A direct drive motor is far stronger and has no gears to hold it back. It
+// needs no help with small forces, so it gets a straighter curve, and it is
+// slowed down sooner. Otherwise the wheel swings from side to side by itself.
+const direct={full:15,limit:.8,quick:60},geared={full:fullTorque,limit:.5,quick:28}
+// Whatever the motor, a wheel that swings back and forth on its own has more
+// force than its delay allows. Three quick swings in a row ease the pull.
+const swing=2.5,swift=.45,least=.35
 export class HandForce{
   constructor(){this.reset()}
-  reset(){this.angle=null;this.torque=null;this.rate=0;this.hit=0;this.knocks=null}
-  next(v,{turn,degrees=900,strength=.7,road=.5},time,dt){
+  reset(){this.angle=null;this.torque=null;this.rate=0;this.hit=0;this.knocks=null;this.ease=1;this.swings=0;this.side=0;this.since=0}
+  settle(dt){
+    this.since+=dt
+    this.ease=Math.min(1,this.ease+dt*.06)
+    const side=Math.abs(this.rate)>swing?Math.sign(this.rate):0
+    if(side&&side!==this.side){
+      this.swings=this.side&&this.since<swift?this.swings+1:0
+      this.side=side;this.since=0
+      if(this.swings>=3)this.ease=Math.max(least,this.ease*.8)
+    }
+    return this.ease
+  }
+  next(v,{turn,degrees=900,strength=.7,road=.5,strong=false},time,dt){
+    const motor=strong?direct:geared
     const angle=turn*degrees*Math.PI/360
-    if(this.angle!==null&&dt>0)this.rate+=((angle-this.angle)/dt-this.rate)*(1-Math.exp(-dt*28))
+    if(this.angle!==null&&dt>0)this.rate+=((angle-this.angle)/dt-this.rate)*(1-Math.exp(-dt*motor.quick))
     this.angle=angle
     if(this.knocks!==null&&v.impactCount>this.knocks)this.hit=clamp(v.impact,.15,1)*(v.hitSide||(v.impactCount%2?1:-1))
     this.knocks=v.impactCount
     this.hit*=Math.exp(-dt*9)
-    const rising=this.torque===null||!(dt>0)?0:clamp((v.feedback-this.torque)/dt*lead,-3,3)
-    this.torque=v.feedback
-    const pull=Math.tanh((v.feedback+rising)/fullTorque)
+    const rising=this.torque===null||!(dt>0)?0:clamp((v.handLoad-this.torque)/dt*lead,-3,3)
+    this.torque=v.handLoad
+    const pull=this.settle(dt)*Math.tanh((v.handLoad+rising)/motor.full)
     const rolling=smooth(.5,8,Math.abs(v.u))
     const rough=clamp((v.gravel||0)*.1+(v.scrape||0)*.12+(v.lockup||0)*.09+(v.scrub||0)*.05,0,.22)*rolling
     const texture=rough*Math.sin(time*2*Math.PI*13)*(.6+.4*Math.sin(time*2*Math.PI*3.7))
-    const drag=clamp(this.rate*damping,-.5,.5)
+    const drag=clamp(this.rate*damping,-motor.limit,motor.limit)
     const force=strength*(pull-drag)+road*strength*(texture+.6*this.hit)
     // The gears of a small wheel swallow the faintest forces.
-    return clamp(force+.03*Math.tanh(force/.12)*(strength>0),-1,1)
+    return clamp(force+(strong?0:.03*Math.tanh(force/.12)*(strength>0)),-1,1)
   }
 }

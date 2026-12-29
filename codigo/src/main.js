@@ -1653,7 +1653,7 @@ async function action(act){
       previous=screen;menuBeforePause=selected;page('settings',menus.settingsScreen(sessionSettings()));break
     case 'graphics':page('graphics',menus.settingsScreen(sessionSettings(),'graphics'));break
     case 'wheel':page('wheel',menus.settingsScreen(sessionSettings(),'wheel'));break
-    case 'wheelSetup':case 'wheelConnect':wheelPanel?.open(type==='wheelSetup'?'setup':'force');break
+    case 'wheelSetup':case 'wheelHand':case 'wheelConnect':wheelPanel?.open({wheelSetup:'setup',wheelHand:'hand'}[type]||'force');break
     case 'controls':returnTo=screen==='graphics'||screen==='wheel'?'settings':screen;page('controls',menus.controlsScreen());break
     case 'duels':duelOrigin='duels';openDuels();break
     case 'duelPick':{const [what,step]=arg.split(',');if(screen==='duels')turnPick(what,Number(step));break}

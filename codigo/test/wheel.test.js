@@ -151,6 +151,69 @@ test('the road pulls the wheel back to centre and a loose wheel settles',()=>{
   }
 })
 
+test('a handbrake can be a lever on its own USB device and pulls in proportion',()=>{
+  const lever=pad('USB Handbrake (Vendor: 1209 Product: 0001)',[0,-1,0],2),wheel=pad(gt),pads=[wheel,lever]
+  const known={turn:{pad:gt,axis:0,sign:1},gas:{pad:gt,axis:3,rest:1,full:-1},brake:{pad:gt,axis:1,rest:1,full:-1},buttons:{up:{pad:gt,button:4},hand:{pad:gt,button:1}}}
+  const setup=new WheelSetup(pads,known,'hand')
+  const move=(...values)=>values.forEach(v=>{lever.axes[1]=v;setup.watch(pads)})
+  wheel.axes[0]=.6;setup.watch(pads);assert.equal(setup.done,false,'the wheel does not count')
+  move(-.5,.2)
+  // Some levers click at the end of their travel.
+  lever.buttons[0].pressed=true;move(.9);lever.buttons[0].pressed=false
+  assert.equal(setup.done,false)
+  move(0,-.98)
+  assert.equal(setup.done,true)
+  assert.deepEqual(setup.profile.buttons,{up:{pad:gt,button:4},hand:{pad:lever.id,axis:1,rest:-1,full:.9}})
+  assert.equal(known.buttons.hand.button,1)
+  const reader=new WheelReader(),at=v=>{lever.axes[1]=v;return reader.read(pads,setup.profile).hand}
+  assert.deepEqual([at(-1),at(.9)],[0,1]);assert.ok(Math.abs(at(-.05)-.5)<.01)
+  // A button still works, and a load cell that uses little of its scale too.
+  const again=new WheelSetup(pads,known,'hand');lever.buttons[1].pressed=true
+  assert.equal(again.watch(pads),true);assert.deepEqual(again.profile.buttons.hand,{pad:lever.id,button:1})
+  lever.buttons[1].pressed=false;lever.axes[1]=0
+  const cell=new WheelSetup(pads,known,'hand')
+  for(const v of [.1,.3,.1,.01]){lever.axes[1]=v;cell.watch(pads)}
+  assert.deepEqual(cell.profile.buttons.hand,{pad:lever.id,axis:1,rest:0,full:.3})
+  const stop=hand=>{
+    const v=new Vehicle(road,dynamics);v.u=20
+    for(let i=0;i<120;i++)v.advance({...neutralInput(),hand},{})
+    return v.u
+  }
+  assert.equal(stop(true),stop(1));assert.equal(stop(false),stop(0))
+  assert.ok(stop(1)<stop(.25)&&stop(.25)<stop(0))
+})
+test('a strong motor with some delay does not swing the wheel from side to side',()=>{
+  for(const car of cars.filter(c=>c.dynamics.mass>1700||c===cars[0])){
+    const v=new Vehicle(road,car.dynamics),hands=new HandForce(),queue=[0,0]
+    for(let i=0;i<120*40&&v.u<15.7;i++)v.advance(driverInput(v,16),{})
+    const lock=450*Math.PI/180,h=stepSize/8
+    let angle=.4,rate=0,force=0,most=0
+    for(let i=0;i<120*5;i++){
+      if(i%2===0){force=queue.shift();queue.push(hands.next(v,{turn:angle/lock,strength:.7,road:0,strong:true},i*stepSize,1/60))}
+      for(let n=0;n<8;n++){
+        rate+=(4.5*force-.02*rate)/.04*h
+        rate=Math.sign(rate)*Math.max(0,Math.abs(rate)-.06/.04*h)
+        angle+=rate*h
+      }
+      v.advance({...neutralInput(),turn:angle/lock,gas:.2,analog:true,wheel:true},{})
+      if(i>400)most=Math.max(most,Math.abs(rate))
+    }
+    assert.ok(most<1.5,car.id+' '+most)
+  }
+})
+test('no bus or lorry pins the motor, and the cars keep their own weight',()=>{
+  for(const car of cars){
+    const v=new Vehicle(road,car.dynamics),forces=[],loads=[]
+    for(let i=0;i<120*25;i++){
+      v.advance(driverInput(v,16),{})
+      forces.push(Math.abs(v.handLoad));loads.push(Math.abs(v.feedback))
+    }
+    const high=a=>a.sort((x,y)=>x-y)[Math.floor(.99*a.length)]
+    assert.ok(high(forces)<15.9,car.id+' '+high(forces))
+    if(car.dynamics.mass<1800)assert.equal(high(forces),high(loads),car.id)
+  }
+})
+
 // A wheel that follows the USB standard, with a memory of what it was told.
 const u=n=>0x0f0000+n
 const item=(usages,reportSize,logicalMaximum,o={})=>({usages,reportSize,reportCount:1,logicalMinimum:0,logicalMaximum,isArray:false,isConstant:false,...o})

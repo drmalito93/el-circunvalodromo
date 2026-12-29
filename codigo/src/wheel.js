@@ -59,7 +59,9 @@ export class WheelReader{
   read(pads,profile){
     const {buttons={}}=profile
     return {turn:clamp((this.axis(pads,profile.turn)||0)*profile.turn.sign,-1,1),
-      gas:this.pedal(pads,profile.gas),brake:this.pedal(pads,profile.brake),hand:this.pressed(pads,buttons.hand)}
+      gas:this.pedal(pads,profile.gas),brake:this.pedal(pads,profile.brake),
+      // A lever on an axis answers in proportion, a button is all or nothing.
+      hand:buttons.hand?.rest===undefined?this.pressed(pads,buttons.hand):this.pedal(pads,buttons.hand)}
   }
   // Key codes for the buttons that went down since the last call.
   presses(pads,profile){
@@ -89,15 +91,19 @@ export function hatWay(pad){
 // button of every wheel, pedal box and shifter that is plugged in.
 export const setupSteps=['turn','gas','brake',...buttonJobs.map(([job])=>job)]
 export const optional=step=>!['turn','gas','brake'].includes(step)
-const travel=.45,settle=.07
+// A handbrake with a load cell may use only a part of its scale.
+const travel=.45,short=.25,settle=.07
 export class WheelSetup{
-  constructor(pads){
-    this.index=0
-    this.profile={buttons:{}}
+  // With `only`, one step is taught again and the rest of the layout stays.
+  constructor(pads,known=null,only=null){
+    this.index=only?setupSteps.indexOf(only):0
+    this.only=only
+    this.profile=known?{...known,buttons:{...known.buttons}}:{buttons:{}}
+    if(only)delete this.profile.buttons[only]
     this.begin(pads)
   }
   get step(){return setupSteps[this.index]}
-  get done(){return this.index>=setupSteps.length}
+  get done(){return this.index>=setupSteps.length||!!this.only&&this.step!==this.only}
   begin(pads){
     this.moved=null
     this.start=new Map(pads.map(p=>[p.id,{axes:[...p.axes],low:[...p.axes],high:[...p.axes],buttons:p.buttons.map(b=>b.pressed)}]))
@@ -126,9 +132,10 @@ export class WheelSetup{
         // A button held from before counts again once it is let go.
         pad.buttons.forEach((b,i)=>{if(!b.pressed)was.buttons[i]=false})
         const used=Object.values(this.profile.buttons).some(b=>b.pad===pad.id&&b.button===n)
-        if(n>=0&&optional(this.step)&&!used)return this.next(pads,{pad:pad.id,button:n})
+        // Many levers also press a button at the end of their travel.
+        if(n>=0&&optional(this.step)&&!used&&!this.moved)return this.next(pads,{pad:pad.id,button:n})
       }
-      if(optional(this.step))continue
+      if(optional(this.step)&&this.step!=='hand')continue
       for(let i=0;i<pad.axes.length;i++){
         const value=pad.axes[i]
         // A first report of a pedal that rests at one end is not a movement.
@@ -145,7 +152,7 @@ export class WheelSetup{
           continue
         }
         const range=was.high[i]-was.low[i]
-        if(range>travel&&(!this.moved||range>this.moved.range))this.moved={pad:pad.id,axis:i,range}
+        if(range>(this.step==='hand'?short:travel)&&(!this.moved||range>this.moved.range))this.moved={pad:pad.id,axis:i,range}
       }
     }
     // A pedal counts once it has gone down and come back up.
@@ -154,7 +161,7 @@ export class WheelSetup{
       const was=this.start.get(moved.pad),value=pads.find(p=>p.id===moved.pad)?.axes[moved.axis]
       const low=was.low[moved.axis],high=was.high[moved.axis],from=was.axes[moved.axis]
       const rest=from-low<high-from?low:high,full=rest===low?high:low
-      if(Math.abs(value-rest)<settle*2){
+      if(Math.abs(value-rest)<Math.min(settle*2,(high-low)*.3)){
         return this.next(pads,{pad:moved.pad,axis:moved.axis,rest,full})
       }
     }

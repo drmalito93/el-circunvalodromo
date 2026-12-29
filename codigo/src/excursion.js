@@ -47,7 +47,7 @@ export function leaveRoad(v,side){
   }
   v.field=null
   v.ride.velocity=v.rollRate=v.pitchRate=v.roll=v.pitch=v.heave=v.kickRoll=v.kickPitch=0
-  v.puddle=v.shoulder=v.scrub=v.gravel=v.slip=v.lockup=v.wheelSlip=v.feedback=v.shake=0
+  v.puddle=v.shoulder=v.scrub=v.gravel=v.slip=v.lockup=v.wheelSlip=v.feedback=v.handLoad=v.shake=0
   v.ax=v.ay=0
   v.drive={}
   v.waterByWheel.fill(0)
