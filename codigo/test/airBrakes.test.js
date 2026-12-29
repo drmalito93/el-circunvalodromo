@@ -56,6 +56,35 @@ test('the hand valve blows once while it is held',()=>{
   assert.deepEqual(run(air,{handbrake:true},4),['park'])
 })
 
+test('each change of gear empties the clutch servo once, as the pedal comes up',()=>{
+  const air=new AirSystem()
+  air.filling=false
+  const before=air.tank,change=()=>{
+    const cues=[]
+    for(let left=.23;left>-.3;left-=1/60)cues.push(...air.step({clutch:Math.max(0,left),rpm:1500},1/60).map(([cue])=>[cue,left]))
+    return cues
+  }
+  const [first,...rest]=change()
+  assert.equal(first[0],'clutch');assert.ok(first[1]>0&&first[1]<.12);assert.equal(rest.length,0)
+  assert.equal(change().length,1)
+  assert.ok(air.tank<before)
+})
+
+test('the dryer spits hard and then blows softly for a while',()=>{
+  const {purge}=airClips(),rms=(a,b)=>Math.sqrt(purge.slice(a*32000,b*32000).reduce((s,v)=>s+v*v,0)/((b-a)*32000))
+  const burst=rms(0,.15),tail=rms(1,1.5)
+  assert.ok(tail<.3*burst&&tail>.02*burst,`${burst} ${tail}`)
+})
+
+test('the clutch servo whistles high, for about half a second',()=>{
+  const {clutch}=airClips(),rms=(a,b)=>Math.sqrt(clutch.slice(a*32000,b*32000).reduce((s,v)=>s+v*v,0)/((b-a)*32000))
+  // Crossings of zero give the pitch that stands out.
+  let turns=0
+  for(let i=1;i<32000*.3;i++)if(clutch[i-1]<0&&clutch[i]>=0)turns++
+  assert.ok(turns/.3>4000&&turns/.3<6500,`${turns/.3} Hz`)
+  assert.ok(rms(.3,.4)>.1*rms(.02,.12)&&rms(.7,.8)<.05*rms(.02,.12))
+})
+
 test('the clips are clean and silent at their ends',()=>{
   for(const [name,clip] of Object.entries(airClips())){
     const peak=clip.reduce((a,v)=>Math.max(a,Math.abs(v)),0)
@@ -72,5 +101,10 @@ test('a jump in a replay moves no valve',()=>{
   assert.equal(hits.length,1)
   air.update(set,{elapsed:9,rpm:900,brake:0},0,{source:1})
   air.update(set,{elapsed:9.02,rpm:900,brake:0},0,{source:1})
+  assert.equal(hits.length,1)
+  // Nor does a change of gear that was cut short by the jump.
+  air.update(set,{elapsed:9.04,rpm:900,clutch:.2},0,{source:1})
+  air.update(set,{elapsed:20,rpm:900,clutch:0},0,{source:1})
+  air.update(set,{elapsed:20.02,rpm:900,clutch:0},0,{source:1})
   assert.equal(hits.length,1)
 })

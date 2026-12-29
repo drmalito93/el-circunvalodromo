@@ -3,7 +3,10 @@
 // sound comes when the real valve would open.
 //  - apply: the foot valve lets air into the line, a short low hiss.
 //  - release: the line empties through the valve, longer after a hard stop.
-//  - purge: at 125 psi the governor stops the compressor and the dryer spits.
+//  - purge: at 125 psi the governor stops the compressor. The dryer spits its
+//    water at once and then dry air blows back through it for a few seconds.
+//  - clutch: the servo that helps the pedal empties as the pedal comes up, a
+//    high whistling hiss right after each change of gear.
 //  - park: the hand valve empties the spring brakes at once.
 //  - pump: the compressor on the engine, heard while the tank fills.
 // `airBrakes` in the sound of a car is how loud they are: 1.45 for a bus, 2
@@ -41,6 +44,20 @@ function hiss(seconds,seed,hz,level,{q=1.1,rush=.5,clack=0}={}){
   return out.map(v=>v*.82/peak)
 }
 const open=(t,rise)=>1-Math.exp(-t/rise)
+// The narrow port of the clutch servo sings over its own hiss: a high tone
+// that drops with the pressure and wavers with the flow.
+function whistle(clip,hz,level){
+  const next=random(83)
+  let phase=0,drift=0,breath=0,peak=0
+  const out=clip.map((v,i)=>{
+    const t=i/rate
+    drift+=.004*(next()-drift);breath+=.02*(next()-breath)
+    phase+=tau*hz(t)*(1+1.2*drift)/rate
+    return v+.42*level(t)*(1+3*breath)*Math.sin(phase)*Math.min(1,(clip.length-i)/(.012*rate))
+  })
+  for(const v of out)peak=Math.max(peak,Math.abs(v))
+  return out.map(v=>v*.82/peak)
+}
 export function airClips(){
   // A single cylinder that draws and pushes once per turn, eight turns long.
   const turns=8,n=Math.round(turns*rate/12.5),pump=new Float32Array(n),next=random(77)
@@ -54,7 +71,10 @@ export function airClips(){
   return {
     apply:hiss(.24,11,t=>1250+900*t,t=>open(t,.022)*Math.exp(-t/.07),{q:1.3,rush:.22}),
     release:hiss(.95,23,t=>1500+2300*Math.exp(-t/.16),t=>open(t,.004)*(Math.exp(-t/.13)+.16*Math.exp(-t/.34)),{q:1.2,rush:.62,clack:.35}),
-    purge:hiss(.75,37,t=>950+2500*Math.exp(-t/.09),t=>open(t,.002)*(Math.exp(-t/.085)+.13*Math.exp(-t/.26)),{q:1.6,rush:.8,clack:1.1}),
+    purge:hiss(3.2,37,t=>1000+2300*Math.exp(-t/.12)+900*open(t,.5),
+      t=>open(t,.002)*(Math.exp(-t/.13)+.3*Math.exp(-t/.42)+.11*open(t,.2)*Math.exp(-t/1.1)*(1+.18*Math.sin(tau*23*t))),{q:1.4,rush:.75,clack:1.1}),
+    clutch:whistle(hiss(.8,61,t=>3300+1700*Math.exp(-t/.16),t=>open(t,.008)*(Math.exp(-t/.15)+.12*Math.exp(-t/.3)),{q:1.6,rush:.7,clack:.06}),
+      t=>4300+1500*Math.exp(-t/.2),t=>open(t,.02)*Math.exp(-t/.19)),
     park:hiss(1.7,53,t=>1150+2700*Math.exp(-t/.3),t=>open(t,.003)*(Math.exp(-t/.3)+.12*Math.exp(-t/.6)),{q:1.1,rush:.75,clack:1.5}),
     pump:pump.map(v=>v*.7/peak)
   }
@@ -62,8 +82,8 @@ export function airClips(){
 
 /** What the valves do between two moments. Returns [cue, force] pairs. */
 export class AirSystem{
-  constructor(){this.tank=112;this.filling=true;this.line=0;this.peak=0;this.low=0;this.held=false;this.rest=0}
-  step({brake=0,rpm=0,handbrake=false},dt){
+  constructor(){this.tank=112;this.filling=true;this.line=0;this.peak=0;this.low=0;this.held=false;this.rest=0;this.pressed=false}
+  step({brake=0,rpm=0,handbrake=false,clutch=0},dt){
     const cues=[]
     this.rest=Math.max(0,this.rest-dt)
     // A new press, or one that goes clearly deeper than before.
@@ -84,6 +104,13 @@ export class AirSystem{
         this.peak=0
         this.low=brake
       }
+    }
+    // `clutch` counts down the seconds left of a change of gear.
+    if(clutch>.15)this.pressed=true
+    else if(this.pressed&&clutch<.1){
+      this.pressed=false
+      this.tank-=.8
+      cues.push(['clutch',1])
     }
     if(handbrake&&!this.held&&!this.rest){
       cues.push(['park',1])
@@ -119,11 +146,11 @@ export class AirBrakeSound{
     const dt=this.time===null?0:now-this.time
     this.time=now
     // After a jump in a replay the pedal is wherever it is: no valve moved.
-    if(dt<0||dt>.5){system.peak=0;system.held=!!vehicle.handbrake;return}
+    if(dt<0||dt>.5){system.peak=0;system.pressed=false;system.held=!!vehicle.handbrake;return}
     const place=(inside?.62:cam===1?.8:1),big=loud>1?+loud:1
     for(const [cue,force] of system.step(vehicle,dt)){
-      const level={apply:.22,release:.88,purge:.92,park:1.1}[cue]
-      sound.hit(this.clips[cue],level*force*place*big,(cue==='release'?1.06-.12*force:1)*(1-.125*Math.min(.8,big-1)),0,cue==='purge'?.2:-.12,big>1?sound.valveBus:undefined)
+      const level={apply:.22,release:.88,purge:1,park:1.1,clutch:.6}[cue]
+      sound.hit(this.clips[cue],level*force*place*big,(cue==='release'?1.06-.12*force:1)*(1-.125*Math.min(.8,big-1)),0,cue==='purge'?.2:cue==='clutch'?-.05:-.12,big>1?sound.valveBus:undefined)
     }
     // The compressor turns at half the speed of the engine.
     set(this.pump.rate,Math.max(.3,vehicle.rpm/120/12.5)*(field?.source??1),.03)
