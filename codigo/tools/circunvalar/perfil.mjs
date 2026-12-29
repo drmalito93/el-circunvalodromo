@@ -8,6 +8,7 @@ const {stages}=await import('../../src/stages.js')
 const {build}=await import('../../test/stageWorld.js')
 const {trackWalls}=await import('../../src/circunvalar/scene.js')
 const {crown}=await import('../../src/surface.js')
+const {routes}=await import('../../src/circunvalar/route.js')
 
 const smoothed=(list,span)=>list.map((_,i)=>{
   let sum=0,weight=0
@@ -30,7 +31,8 @@ function filled(list){
 }
 
 const packed={}
-for(const track of stages.filter(s=>s.andes&&!s.source)){
+// Hill stages are strung from these roads and carry no profile of their own.
+for(const track of stages.filter(s=>routes.some(r=>r.id===s.id))){
   const world=build(track,false),{ground,course}=world,{traffic}=course
   trackWalls(world)
   const rows=[]

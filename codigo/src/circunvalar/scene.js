@@ -2,7 +2,7 @@ import * as T from 'three'
 import {reflectionLayer} from '../world/probe.js'
 import {color} from '../world/core.js'
 import {carriageway,sheets} from './sheets.js'
-import {trackBed} from './bed.js'
+import {lawn,trackBed} from './bed.js'
 import {trackMaterials} from './materials.js'
 import {streetLamps} from './streetLamps.js'
 import {parkTruck,truckWalls,underTruck} from './camabaja.js'
@@ -71,9 +71,10 @@ export function makeTrackGround(w,nearest){
   w.ground=bed.height
   w.nearest=nearest
   w.farFromRoad=()=>false
-  survey.paved=(x,z)=>bed.kind(x,z)>0
-  survey.traffic=(x,z)=>bed.kind(x,z)>1
-  survey.green=(x,z)=>bed.kind(x,z)===0&&!(survey.truck&&underTruck(survey.truck,x,z))
+  survey.paved=(x,z)=>[1,2].includes(bed.kind(x,z))
+  survey.traffic=(x,z)=>bed.kind(x,z)===2
+  survey.lawn=(x,z)=>bed.kind(x,z)===lawn
+  survey.green=(x,z)=>[0,lawn].includes(bed.kind(x,z))&&!(survey.truck&&underTruck(survey.truck,x,z))
   if(globalThis.document?.createElementNS||w.drawTrack)drawTrack(w)
 }
 
@@ -174,7 +175,7 @@ export function trackTrees(w,plant,r,noise){
     const pine=row===2
     const kind=type>31?(pick<.5?14:7):pine?(column<2?0:column<3?1:2):row===3?11:[4,6,12,4][(column+row)%4]
     const tone=.6*noise(x*.031,z*.037)+.4*r()
-    const tint=pine?0x53694d:type>31?(tone>.6?0x85a035:0x6a8a32):tone>.68?0x7d9147:tone>.5?0x62803e:tone>.33?0x4f7038:0x5a7650
+    const tint=pine?0x4a5d45:type>31?(tone>.6?0x6f8038:0x5a7033):tone>.68?0x717e47:tone>.5?0x5b6d3d:tone>.33?0x495e37:0x53674a
     plant({x,z},kind,h,widths[i]*.05*(.9+.2*r()),color(tint,.72+.56*r()))
   }
 }

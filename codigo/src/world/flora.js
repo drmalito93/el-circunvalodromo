@@ -307,6 +307,7 @@ function undergrowth(w){
         const rx=r()*.27-.13,rz=r()*.25-.12,tone=.71+r()*.77;
         const grade=Math.hypot(w.ground(q.x+.52,q.z)-h,w.ground(q.x,q.z+.52)-h);
         if(grade>.46)continue;
+        if(w.survey?.lawn?.(q.x,q.z))continue;
         (f?ferns:herbs).add(q.x,h-(.075+.31*grade)*v,q.z,rx,angle,rz,
           breadth,v,breadth,tint.clone().multiplyScalar(tone));
         if(v>.41){

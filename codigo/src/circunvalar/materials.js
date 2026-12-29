@@ -71,7 +71,7 @@ function textureArray(w,name){
   return map
 }
 
-const turfs=['pasto','bosque','tierra','monte','paramo','hojarasca']
+const turfs=['pasto','prado','bosque','tierra','monte','paramo','hojarasca']
 
 // Two light veils soften where the city ends. Blocks stop being drawn past
 // w.edge, so a little haze gathers on them before that line. And the plain

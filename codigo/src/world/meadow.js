@@ -161,7 +161,7 @@ export function vergePlants(w) {
         const ledge=1-smooth(.24,.57,slope)*.68
         const size=.49+.47*noise(q.x*.32,q.z*.32)+.49*r()
         const short=smooth(.41,1.36,d-half)
-        const height=(.22+patch*.47+.23*r()**2)*size*(.51+short*.63)*ledge*(w.steppe?.81:forest?.88:1)
+        const height=(.22+patch*.47+.23*r()**2)*size*(.51+short*.63)*ledge*(w.steppe?.81:forest?.88:1)*(w.survey?.lawn?.(q.x,q.z)?.42:1)
         const width=height*(.73+r()*.68)
         const warm=clamp(noise(q.x*.21,q.z*.21)*1.43+r()*.49-(w.steppe?.254:w.gorge||w.andes?.98:forest?.73:.51))
         const c=green.clone().lerp(dry,warm).lerp(shadow,.54*verge*bare)
