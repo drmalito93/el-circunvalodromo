@@ -63,6 +63,11 @@ Hyundai Tucson: "2015 Hyundai Tucson" by razor24, https://sketchfab.com/3d-model
 Volkswagen Golf: "Volkswagen Golf II" by ardmation, https://sketchfab.com/3d-models/volkswagen-golf-ii-740500f10bc94e7a91c2290e445fcb39
 Mercedes-Benz Sprinter: "Mercedes Sprinter Passenger" by kuwalol93, https://sketchfab.com/3d-models/mercedes-sprinter-passenger-d3029b62317c4956bd0a28140ffef83d
 Buseta: "Colombian Public Transport Transmilenio SITP Bus" by MatClark740, https://sketchfab.com/3d-models/colombian-public-transport-transmilenio-sitp-bus-99af515f3e2d4af39e9c558549b98fb3
+Motorcycles (NO VECI), from Bogotown, https://github.com/juliannunezbarrero/bogotown, meshes CC BY 4.0. Changes: fewer triangles, other colours.
+Yamaha YBR 125: by drydoctoregg, https://sketchfab.com/3d-models/c8c2a4c00c464c99969b1fc7503b14d2
+Yamaha FZ16: by Javier.Herrera, https://sketchfab.com/3d-models/c522b1bae9c2425db12d435ecb5e8783
+Honda PCX 160: by DevanirGrau, https://sketchfab.com/3d-models/cb4b2c153e204b88bd3848af1157eb47
+Their riders and the orange delivery box follow Bogotown's own, (c) 2026 Julian Nunez and Bogotown contributors, MIT licence.
 
 logo.webp and thumb.jpg: El Circunvalodromo by Dr Malito (@isjuanma). Not covered by the licenses above.
 toreto.webp: frame from a Citytv interview. volqueta.webp: source unknown, caption edited. Neither is covered by the licenses above.

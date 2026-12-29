@@ -592,7 +592,7 @@ export class RallyRenderer {
     }
     this.rival?.addTo(this.scene)
     if(this.cityLibrary){
-      this.city??=new TrafficView(this.cityLibrary,this.world,climate,48,!phone)
+      this.city??=new TrafficView(this.cityLibrary,this.world,climate,64,!phone)
       this.scene.add(this.city.root)
     }
     this.split?.prepare()

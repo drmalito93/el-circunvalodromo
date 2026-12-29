@@ -22,7 +22,7 @@ export function unpack(buffer){
   })
 }
 
-const nearby=46,seen=560
+const nearby=46,seen=560,both=[-1,1],single=[1]
 const vertex=`
   attribute vec4 skin;
   attribute vec2 hub;
@@ -51,7 +51,8 @@ function bodywork(receive){
         vec3 shade=pow(skin.rgb,vec3(2.2));
         vSkin=vKind<.5?tint*shade:shade;
         // state: brake, turn signal, wheel angle and lamps.
-        float flash=step(.5,state.y*sign(position.x));
+        // The lone lamps of a bike sit in the middle and never flash.
+        float flash=step(.5,state.y*sign(position.x))*step(.09,abs(position.x));
         vGlow=vec3(0.);
         if(vKind>3.5&&vKind<4.5)vGlow=vec3(1.,.9,.72)*state.w*2.4;
         else if(vKind>4.5&&vKind<5.5)vGlow=vec3(1.,.02,.008)*(state.w*.42+state.x*2.6);
@@ -125,9 +126,9 @@ export class TrafficView{
       m.compose(at,q,one)
       if(shades<this.contact.instanceMatrix.count&&away<200){
         const s=models[car.model]
-        this.contact.setMatrixAt(shades++,shadeAt.copy(m).multiply(grow.makeScale(s.halfWidth*2.5,1,s.halfLength*2.3)))
+        this.contact.setMatrixAt(shades++,shadeAt.copy(m).multiply(grow.makeScale(s.halfWidth*(s.bike?1.7:2.5),1,s.halfLength*2.3)))
       }
-      if(lean){turn.x+=lean;q.setFromEuler(turn);m.compose(at,q,one)}
+      if(lean||car.lean){turn.x+=lean;turn.z-=car.lean??0;q.setFromEuler(turn);m.compose(at,q,one)}
       const pair=this.meshes[car.model],mesh=away<(this.rich?nearby:26)&&pair[0].count<pair[0].instanceMatrix.count?pair[0]:pair[1],i=mesh.count
       if(i>=mesh.instanceMatrix.count)continue
       mesh.count++
@@ -139,10 +140,10 @@ export class TrafficView{
       // Lamps seen from the front or from behind, never through the car.
       const facing=((camera.position.x-p.x)*Math.sin(p.bearing)-(camera.position.z-p.z)*Math.cos(p.bearing))/Math.max(1,away)
       if(lights+2>position.count)continue
-      if(facing>.05&&this.dark&&entry.head)for(const side of [-1,1])lamp(entry.head,side,...[1,.9,.7].map(c=>c*this.dark*Math.min(1,facing*1.5)))
+      if(facing>.05&&this.dark&&entry.head)for(const side of entry.head[0]?both:single)lamp(entry.head,side,...[1,.9,.7].map(c=>c*this.dark*Math.min(1,facing*1.5)))
       else if(facing<-.05&&entry.tail&&(this.dark||car.brake)){
         const power=Math.min(1,.3*this.dark+.75*car.brake)
-        for(const side of [-1,1])lamp(entry.tail,side,power,.03*power,.01*power)
+        for(const side of entry.tail[0]?both:single)lamp(entry.tail,side,power,.03*power,.01*power)
       }
     }
     for(const mesh of this.meshes.flat())if(mesh.count){

@@ -1,7 +1,8 @@
 // Arma public/circunvalar/trafico.bin: los carros del tráfico, livianos y en una sola malla cada uno.
 //
-// Uso: node tools/circunvalar/trafico.mjs <curva-ciega-piezas>/models/cars <carpeta con node_modules/meshoptimizer>
-// Los modelos salen de https://github.com/anabelle/curva-ciega-piezas (CC BY 4.0, ver ASSETS.md).
+// Uso: node tools/circunvalar/trafico.mjs <curva-ciega-piezas>/models/cars <carpeta con node_modules/meshoptimizer> <bogotown>/dist/autos
+// Los carros salen de https://github.com/anabelle/curva-ciega-piezas (CC BY 4.0, ver ASSETS.md) y las
+// motos, de https://github.com/juliannunezbarrero/bogotown (ver motos.mjs).
 //
 // Formato: uint32 con el largo del encabezado, encabezado JSON (con espacios hasta un múltiplo
 // de 4) y los datos. Por vértice: posición int16x3 en 1/4000 m, normal int8x3, color uint8x3,
@@ -9,16 +10,19 @@
 import {readFile,writeFile} from 'node:fs/promises'
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {motos,names as bikes} from './motos.mjs'
 
-const [source,modules]=process.argv.slice(2)
+const [source,modules,bogotown]=process.argv.slice(2)
 const {MeshoptSimplifier:meshopt}=await import(pathToFileURL(resolve(modules,'node_modules/meshoptimizer/index.js')))
 await meshopt.ready
 
 // Triángulos de cerca y de lejos.
 const models=[
   ['renault-logan',5600,900],['renault-9',5000,900],['renault-4-light',5600,900],['volkswagen-escarabajo-light',5600,900],
-  ['renault-duster',5600,900],['hyundai-tucson',5600,900],['volkswagen-golf',5000,900],['mercedes-sprinter',4600,900],['buseta',6500,1000]
+  ['renault-duster',5600,900],['hyundai-tucson',5600,900],['volkswagen-golf',5000,900],['mercedes-sprinter',4600,900],['buseta',6500,1000],
+  ...bikes.map(name=>[name,5200,620])
 ]
+const ready=await motos(bogotown)
 export const kinds={paint:0,matte:1,glass:2,metal:3,head:4,tail:5,amber:6}
 const kindOf=name=>name==='paint'?0:name==='glass'?2:/chrome|alloy|steel|rim/.test(name)?3:
   name==='headlamp'?4:name==='red lens'?5:name==='amber lens'?6:1
@@ -99,7 +103,7 @@ function reduce(list,target,loose){
   const total=list.reduce((n,p)=>n+p.index.length/3,0),share=Math.min(1,target/total)
   return list.map(part=>{
     const positions=new Float32Array(part.vertices.flatMap(v=>v.p)),index=new Uint32Array(part.index)
-    if(!index.length)return part
+    if(!index.length||part.exact)return part
     // Las luces y las latas mandan en la forma; el resto cede más.
     const keep=Math.max(loose?12:36,Math.ceil(index.length/3*Math.min(1,share*(part.kind===0?1.25:part.kind>=4?1.5:.8))))*3
     let [out]=meshopt.simplify(index,positions,3,Math.min(index.length,keep),loose?.2:.05,loose?['Prune']:[])
@@ -123,7 +127,7 @@ const push=array=>{
   return at
 }
 for(const [name,near,far] of models){
-  const whole=parts(read(await readFile(join(source,name+'.glb'))),name).map(weld),box=[[9,9,9],[-9,-9,-9]]
+  const whole=(ready[name]??parts(read(await readFile(join(source,name+'.glb'))),name)).map(weld),box=[[9,9,9],[-9,-9,-9]]
   for(const part of whole)for(const v of part.vertices)for(let k=0;k<3;k++){
     box[0][k]=Math.min(box[0][k],v.p[k]);box[1][k]=Math.max(box[1][k],v.p[k])
   }
@@ -149,6 +153,11 @@ for(const [name,near,far] of models){
   // Las lámparas, para el resplandor de noche: el centro de cada lado.
   const lamp=kind=>{
     const v=whole.filter(p=>p.kind===kind).flatMap(p=>p.vertices).filter(v=>v.p[0]>.2&&(kind===4?v.p[2]<centre:v.p[2]>centre))
+    // Las motos tienen un solo faro, en el centro.
+    if(ready[name]){
+      const own=whole.filter(p=>p.kind===kind).flatMap(p=>p.vertices)
+      return [0,own.reduce((n,q)=>n+q.p[1],0)/own.length,(kind===4?Math.min:Math.max)(...own.map(q=>q.p[2]))-centre].map(x=>+x.toFixed(3))
+    }
     if(!v.length)return null
     const mean=[0,1].map(k=>v.reduce((n,q)=>n+q.p[k],0)/v.length)
     return [...mean,(kind===4?Math.min:Math.max)(...v.map(q=>q.p[2]))-centre].map(x=>+x.toFixed(3))

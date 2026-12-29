@@ -1,3 +1,5 @@
+import {models} from './traffic.js'
+
 // The rush of air beside a passed car, and the horn of whoever got a fright.
 let air
 function noise(ctx){
@@ -22,7 +24,7 @@ export function passing(sound,settings,{gap,speed,oncoming,model}){
   level.gain.exponentialRampToValueAtTime(.0008,t+long)
   source.connect(band).connect(level).connect(master)
   source.start(t);source.stop(t+long+.05)
-  if(gap<.6&&(oncoming||Math.random()<.6))horn(sound,volume,model>=7,oncoming?.7:.4)
+  if(gap<.6&&(oncoming||Math.random()<.6))horn(sound,volume,models[model].mass>2000,oncoming?.7:.4)
 }
 export function horn({ctx,master},volume,deep,length){
   const level=ctx.createGain(),soft=ctx.createBiquadFilter(),t=ctx.currentTime+.12

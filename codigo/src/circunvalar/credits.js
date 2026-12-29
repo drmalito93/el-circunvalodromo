@@ -59,6 +59,12 @@ const traffic=[
   ['Mercedes-Benz Sprinter','Mercedes Sprinter Passenger','kuwalol93','mercedes-sprinter-passenger-d3029b62317c4956bd0a28140ffef83d'],
   ['Buseta','Colombian Public Transport Transmilenio SITP Bus','MatClark740','colombian-public-transport-transmilenio-sitp-bus-99af515f3e2d4af39e9c558549b98fb3']
 ]
+// Its motorcycles, from Bogotown.
+const bikes=[
+  ['Yamaha YBR','Yamaha YBR 125','drydoctoregg','c8c2a4c00c464c99969b1fc7503b14d2'],
+  ['Yamaha FZ','Yamaha FZ16','Javier.Herrera','c522b1bae9c2425db12d435ecb5e8783'],
+  ['Honda PCX','Honda PCX 160','DevanirGrau','cb4b2c153e204b88bd3848af1157eb47']
+]
 const lots=(word,list=models)=>list.map(([car,name,author,page])=>
   `${car}: <a href="https://sketchfab.com/3d-models/${page}" target="_blank" rel="noopener noreferrer">${name}</a>, ${word} ${author}`).join('. ')
 const texts={
@@ -84,6 +90,7 @@ const texts={
         `El Fiat 750Z parte de ${l.fiat600}, de FreshCanidae1571 (Sketchfab), ${l.by}. Se separaron sus paneles y se hicieron nuevos los vidrios, luces, bumpers, llantas, emblemas e interior, según avisos colombianos de 1977 y fotos. Los datos de motor y peso son aproximados.`,
         `Otros trece carros parten de modelos de Sketchfab ${l.by}, simplificados y con volante, tablero, colores y placas nuevos. ${lots('de')}. El Monza original es de dos puertas; aquí se convirtió en sedán de cuatro. La cabina del BMW es nueva. El Dart es el Aspen que ensambló Colmotores, con timón, relojes y acabados nuevos. La Captiva Sport es la gemela mexicana del Antara; el frente, las luces, los emblemas y la cabina son nuevos. Los datos de motor y peso de los trece son aproximados.`,
         `Los carros del tráfico de Vuelta libre y NO VECI vienen de ${l.pieces}, las piezas abiertas de ${l.curve}, de Anabelle Handoek, ${l.by}, con menos triángulos y otros colores. Los modelos originales están en Sketchfab, también ${l.by}. ${lots('de',traffic)}.`,
+        `Las motos de NO VECI vienen de ${l.townCode}, con menos triángulos; las mallas originales están en Sketchfab, ${l.by}. ${lots('de',bikes)}. Los conductores y la maleta de domicilios siguen los de Bogotown, © 2026 Julián Núñez y colaboradores, con licencia MIT.`,
         `Los perfiles de la carrocería y las farolas se adaptaron de ${l.r12}, de boitaloran, ${l.by}. Se cambió la escala y la forma para el Dacia.`,
         'Renault, Gordini, Dacia, Dodge, Chevrolet, Isuzu, Fiat, Subaru, Suzuki, Opel, Toyota, Mazda, Mercedes-Benz, BMW, SoHo, Xbox y Kenwood son marcas de sus dueños. Este juego no tiene relación con ellas.'],
       ['Av. Circunvalar',`La pista es la del mod de Dr Malito para Assetto Corsa, versión 5.7.3: calzadas, andenes, puentes, semáforos, señales, edificios y árboles. Se redujeron las texturas y se adaptó al navegador.`,
@@ -119,6 +126,7 @@ const texts={
         `The Fiat 750Z starts from ${l.fiat600} by FreshCanidae1571 (Sketchfab), ${l.by}. Its panels were separated, and the glass, lamps, bumpers, wheels, badges and cabin are new, after Colombian advertisements of 1977 and photos. Engine and weight figures are estimates.`,
         `Another thirteen cars start from Sketchfab models ${l.by}, simplified, with new steering wheels, dials, colours and plates. ${lots('by')}. The original Monza has two doors; here it became a four-door saloon. The cabin of the BMW is new. The Dart is the Aspen that Colmotores assembled in Bogotá, with a new steering wheel, dials and trim. The Captiva Sport is the Mexican twin of the Antara; its nose, lamps, badges and cabin are new. Engine and weight figures for all thirteen are estimates.`,
         `The traffic in Free Roam and NO VECI comes from ${l.pieces}, the open pieces of ${l.curve} by Anabelle Handoek, ${l.by}, with fewer triangles and other colours. The original models are on Sketchfab, also ${l.by}. ${lots('by',traffic)}.`,
+        `The motorcycles in NO VECI come from ${l.townCode}, with fewer triangles; the original meshes are on Sketchfab, ${l.by}. ${lots('by',bikes)}. Their riders and the delivery box follow those of Bogotown, © 2026 Julián Núñez and contributors, under the MIT licence.`,
         `Body and headlamp profiles adapted from ${l.r12} by boitaloran, ${l.by}. The sections were rescaled and reshaped for the Dacia.`,
         'Renault, Gordini, Dacia, Dodge, Chevrolet, Isuzu, Fiat, Subaru, Suzuki, Opel, Toyota, Mazda, Mercedes-Benz, BMW, SoHo, Xbox and Kenwood are trademarks of their owners. This game is not affiliated with them.'],
       ['Av. Circunvalar',`The track is Dr Malito’s mod for Assetto Corsa, version 5.7.3: carriageways, pavements, bridges, traffic lights, signs, buildings and trees. Textures were reduced and it was adapted for the browser.`,

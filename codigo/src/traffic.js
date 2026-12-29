@@ -16,10 +16,15 @@ export const models=[
   {name:'hyundai-tucson',mass:1500,share:11,pace:15},
   {name:'volkswagen-golf',mass:950,share:9,pace:14.5},
   {name:'mercedes-sprinter',mass:2300,share:8,pace:13},
-  {name:'buseta',mass:5200,share:10,pace:11.5}
+  {name:'buseta',mass:5200,share:10,pace:11.5},
+  // Motorcycles, with the weight of their riders. They have places of their own.
+  {name:'moto-domicilios',mass:210,share:42,pace:16,bike:true},
+  {name:'moto-trabajo',mass:200,share:24,pace:15,bike:true},
+  {name:'moto-naked',mass:215,share:18,pace:17,bike:true},
+  {name:'moto-scooter',mass:205,share:16,pace:15,bike:true}
 ]
 // Outer size without the mirrors, as measured by tools/circunvalar/trafico.mjs.
-const sizes=[[1.74,4.29],[1.64,4.06],[1.46,3.66],[1.53,4.07],[1.8,4.32],[1.82,4.48],[1.68,3.99],[2,5.9],[2.45,8.6]]
+const sizes=[[1.74,4.29],[1.64,4.06],[1.46,3.66],[1.53,4.07],[1.8,4.32],[1.82,4.48],[1.68,3.99],[2,5.9],[2.45,8.6],[.71,2.12],[.71,1.96],[.7,2],[.75,1.93]]
 models.forEach((m,i)=>{[m.halfWidth,m.halfLength]=sizes[i].map(x=>x/2)})
 // Bogotá drives white, grey, black and red, and its taxis are yellow.
 export const paints=[0xe9e9e6,0xe9e9e6,0x9ba0a4,0x55595d,0x1b1d20,0x8e1d1f,0x24406b,0x6d7a5a,0xc7b48c]
@@ -28,10 +33,12 @@ const buses=[0x1f5fa8,0x2f7d46,0xc8772a,0xb9322c]
 
 export const densities={low:.55,normal:1,high:1.6}
 const ahead=480,behind=150,think=12
-const total=models.reduce((sum,m)=>sum+m.share,0)
+// Half of a bike and half of a car, with a hand of air. Buses leave no room.
+const squeeze=1.48
+const choices=[false,true].map(bike=>models.map((m,model)=>({model,share:m.share,bike:!!m.bike})).filter(m=>m.bike===bike))
 
 export class Traffic{
-  constructor(track,opposite=null,{density='normal',seed=1,limit=1}={}){
+  constructor(track,opposite=null,{density='normal',seed=1,limit=1,bikes=false}={}){
     this.flows=[track,opposite].filter(Boolean)
     this.seed=seed>>>0||1
     this.tick=0
@@ -42,7 +49,10 @@ export class Traffic{
     this.serial=0
     this.passes=[]
     const count=Math.max(3,Math.round(11*densities[density]*limit))
-    this.cars=this.flows.flatMap((_,flow)=>Array.from({length:count},()=>({flow,active:false,wait:0})))
+    const extra=bikes?Math.max(2,Math.round(4*densities[density]*limit)):0
+    this.cars=this.flows.flatMap((_,flow)=>[
+      ...Array.from({length:count},()=>({flow,active:false,wait:0})),
+      ...Array.from({length:extra},()=>({flow,bike:true,active:false,wait:0}))])
   }
   fork(){
     const copy=Object.assign(Object.create(Traffic.prototype),this)
@@ -64,6 +74,17 @@ export class Traffic{
   lane(flow,s,lane){
     const p=this.flows[flow].sample(s)
     return lane?-clamp(p.left??4,2.4,4.6)*.5:clamp(p.right??4,2.4,4.6)*.5
+  }
+  // The line a car keeps to. Bikes ride off the middle of their lane, and
+  // between the two lanes when they slip past a queue.
+  line(car,lane=car.lane){
+    if(car.split)return 0
+    return this.lane(car.flow,car.s,lane)+(car.bike?car.aside*(lane?-1:1):0)
+  }
+  // Whether both lanes leave a bike room between them, here and further on.
+  between(flow,s){
+    for(const d of [-10,0,30,60,90,120])if(this.shared(flow,s+d)||this.lane(flow,s+d,0)<squeeze||this.lane(flow,s+d,1)>-squeeze)return false
+    return true
   }
   // Where the driver is along each flow, and how far to its right.
   locate(v){
@@ -90,19 +111,21 @@ export class Traffic{
   }
   // Put a car on the road at the first try that leaves room around it.
   place(car,from,to){
-    const {flow}=car,track=this.flows[flow],r=()=>this.random()
+    const {flow}=car,track=this.flows[flow],r=()=>this.random(),list=choices[+!!car.bike],total=list.reduce((sum,m)=>sum+m.share,0)
     for(let tries=0;tries<5;tries++){
       const s=from+(to-from)*r()
       if(s<-190||s>track.length+190)continue
-      let pick=r()*total,model=0
-      while((pick-=models[model].share)>0&&model<models.length-1)model++
-      const slow=model>=7,lane=this.shared(flow,s)||r()<(slow?.85:.55)?0:1,length=models[model].halfLength
+      let pick=r()*total,which=0
+      while((pick-=list[which].share)>0&&which<list.length-1)which++
+      const {model}=list[which],slow=models[model].mass>2000,lane=this.shared(flow,s)||r()<(slow?.85:.55)?0:1,length=models[model].halfLength
       if(this.cars.some(o=>o!==car&&o.active&&o.flow===flow&&o.lane===lane&&Math.abs(o.s-s)<length+models[o.model].halfLength+11))continue
-      const offset=this.lane(flow,s,lane),pace=models[model].pace*(.85+.35*r())*(lane?1.12:1)
+      const aside=car.bike?.9*r()-.25:0
+      const offset=this.lane(flow,s,lane)+aside*(lane?-1:1),pace=models[model].pace*(.85+.35*r())*(lane?1.12:1)
       const cab=model===0&&r()<.55
       Object.assign(car,{active:true,id:++this.serial,s,lane,offset,model,pace,u:Math.min(pace,this.bend(track,s)),w:0,yaw:0,spin:0,
         paint:model===8?buses[Math.floor(r()*buses.length)]:cab?taxi:paints[Math.floor(r()*paints.length)],
-        brake:0,signal:0,turnIn:0,hurt:0,turn:0,passed:false,gap:Infinity,met:s>this.focus[flow],patience:r()*6})
+        brake:0,signal:0,turnIn:0,hurt:0,turn:0,passed:false,gap:Infinity,met:s>this.focus[flow],patience:r()*6,
+        ...car.bike&&{aside,split:false,lean:0}})
       return true
     }
     car.active=false
@@ -133,7 +156,7 @@ export class Traffic{
     // Before the two-way road both lanes queue as one, so they can close up.
     const zip=!this.shared(flow,car.s)&&narrow>0&&narrow<240
     const front=(lane,width)=>{
-      const middle=lane===null?car.offset:this.lane(flow,car.s,lane)
+      const middle=lane===null?car.offset:lane===2?0:this.line({...car,split:false},lane)
       let gap=Infinity,speed=Infinity,back=Infinity,backSpeed=0
       const see=(s,offset,u,half,wide)=>{
         if(Math.abs(offset-middle)>size.halfWidth+wide+width)return
@@ -142,7 +165,11 @@ export class Traffic{
         if(d<=0&&-d-half-size.halfLength<back){back=-d-half-size.halfLength;backSpeed=u}
       }
       for(const o of this.cars)if(o!==car&&o.active&&o.flow===flow&&Math.abs(o.s-car.s)<90)
-        see(o.s,zip&&lane===null||lane===o.lane?middle:o.offset,o.u,models[o.model].halfLength,models[o.model].halfWidth)
+        {
+        // A bike between the lanes counts for whoever wants to cross over.
+        const there=zip&&lane===null||(o.split?lane!==null:lane===o.lane)
+        see(o.s,there?middle:o.offset,o.u,models[o.model].halfLength,models[o.model].halfWidth)
+      }
       if(!v.excursion)see(this.focus[flow],this.across[flow],flow?-v.u:v.u,v.spec.halfLength??2.1,v.spec.halfWidth??.81)
       return {gap,speed,back,backSpeed}
     }
@@ -154,6 +181,7 @@ export class Traffic{
     if(car.lane===1&&narrow>0&&narrow<45)pull=Math.min(pull,-.12*car.u*car.u/Math.max(4,narrow-6)*4)
     car.pull=clamp(pull,-7.5,1.5)
     car.brake=car.pull<-.7||car.u<.4?clamp(-car.pull/4,.3,1):0
+    if(car.bike&&this.filter(car,now,want,front))return
     // Changing lanes: signal first, look again, then go.
     car.patience-=.1
     if(car.signal){
@@ -162,7 +190,7 @@ export class Traffic{
         const lane=1-car.lane,side=front(lane,.25)
         if(side.gap>7+3*Math.max(0,car.u-side.speed)&&side.back>Math.max(5,1.6*(side.backSpeed-car.u)+4))car.lane=lane
         else{car.signal=0;car.patience=1+3*this.random()}
-      }else if(car.turnIn<=-.15&&Math.abs(car.offset-this.lane(flow,car.s,car.lane))<.3){car.signal=0;car.patience=4+8*this.random()}
+      }else if(car.turnIn<=-.15&&Math.abs(car.offset-this.line(car))<.3){car.signal=0;car.patience=4+8*this.random()}
       return
     }
     const must=car.lane===1&&narrow>0&&narrow<230,shared=this.shared(flow,car.s)
@@ -174,6 +202,31 @@ export class Traffic{
       car.signal=lane?-1:1
       car.turnIn=must?.4:.9
     }else car.patience=.6
+  }
+  // Bikes slip between the lanes past slower cars, and go back to a lane once
+  // there is room in it. True while the bike has no lane of its own to change.
+  filter(car,now,want,front){
+    const free=this.between(car.flow,car.s)
+    if(!car.split){
+      if(car.signal||!free||now.gap>25||now.speed>want-1.5)return false
+      const way=front(2,.15)
+      if(way.gap<now.gap+6||way.back<Math.max(6,1.6*(way.backSpeed-car.u)+5))return false
+      car.split=true
+      car.patience=2.5
+      return true
+    }
+    car.patience-=.1
+    if(free&&car.patience>0)return true
+    for(const lane of [0,1]){
+      const side=front(lane,.2)
+      if(side.gap>(free?22:5)+3*Math.max(0,car.u-side.speed)&&side.back>Math.max(4,1.6*(side.backSpeed-car.u)+4)){
+        car.split=false;car.lane=lane;car.patience=3
+        return true
+      }
+    }
+    // The gap closes ahead: ease off until a place opens up.
+    if(!free)car.pull=Math.min(car.pull,car.u>5?-2:0)
+    return true
   }
   advance(v,dt){
     this.clock+=dt
@@ -219,11 +272,16 @@ export class Traffic{
       if(car.hurt<=0){car.hurt=0;car.w=0;car.patience=4}
     }else{
       car.u=Math.max(0,car.u+(car.pull??0)*dt)
-      const goal=this.lane(car.flow,car.s,car.lane)-car.offset
+      const goal=this.line(car)-car.offset
       const reach=clamp(goal*1.1,-1.5,1.5)*Math.min(1,car.u/4)
       car.w+=(reach-car.w)*(1-Math.exp(-5*dt))
       car.offset+=car.w*dt
       car.yaw+=(Math.atan2(car.w,Math.max(3,car.u))-car.yaw)*(1-Math.exp(-6*dt))
+    }
+    if(car.bike){
+      // Bikes lean into bends and lane changes, and wobble when they are hit.
+      const tilt=car.hurt>0?clamp(car.turn*.8+car.w*.1,-.6,.6):clamp(Math.atan(car.u*car.u*track.sample(car.s).curvature/9.81)+(this.line(car)-car.offset)*.09*Math.min(1,car.u/6),-.6,.6)
+      car.lean+=(tilt-car.lean)*(1-Math.exp(-5*dt))
     }
     car.s+=car.u*dt
     car.spin+=car.u*dt

@@ -41,6 +41,40 @@ test('traffic keeps moving without running into itself, in both directions',only
     assert(moving/samples>.85,`only ${moving/samples} of the traffic moves from ${at}`)
   }
 })
+test('bikes slip past the cars without touching them, some with a delivery box',only,()=>{
+  const ridden=new Set
+  let between=0,worst=Infinity,moving=0,samples=0
+  for(const [at,seed] of [[300,7],[2500,3],[5000,11],[5600,5],[6500,9]]){
+    const v=setOff('norte-sur','sur-norte',at,{density:'high',bikes:true,seed}),t=v.traffic
+    for(let i=0;i<120*90;i++){
+      v.s+=11*stepSize;v.excursion??={}
+      t.advance(v,stepSize)
+      if(i%30)continue
+      const on=t.cars.filter(c=>c.active)
+      assert(on.every(c=>!!models[c.model].bike===!!c.bike))
+      for(const a of on){
+        if(a.bike){ridden.add(models[a.model].name);between+=a.split&&Math.abs(a.offset)<.3;samples++;moving+=a.u>3}
+        for(const b of on)if((a.bike||b.bike)&&a.id<b.id&&a.flow===b.flow&&Math.abs(a.offset-b.offset)<models[a.model].halfWidth+models[b.model].halfWidth)worst=Math.min(worst,apart(a,b))
+      }
+    }
+  }
+  assert.equal(ridden.size,4)
+  assert(between>50,`only ${between} looks at a bike between the lanes`)
+  assert(moving/samples>.85,`only ${moving/samples} of the bikes move`)
+  assert(worst>-.05,`a bike runs ${-worst} m into its neighbour`)
+})
+test('a bike that is hit loses the points, wobbles and rides on',only,()=>{
+  const v=setOff('norte-sur','sur-norte',300,{bikes:true}),t=v.traffic,bike=t.cars.find(c=>c.bike&&!c.flow)
+  for(const c of t.cars)if(c!==bike){c.active=false;c.wait=1e3}
+  Object.assign(bike,{active:true,s:v.s+9,u:3,lane:0,split:false,offset:v.offset,passed:false})
+  v.u=16
+  for(let i=0;i<120*3&&!t.hits;i++)v.advance(neutralInput())
+  assert.equal(t.hits,1)
+  assert(v.u>10&&bike.hurt>0)
+  v.u=0
+  for(let i=0;i<120*12;i++)t.advance(Object.assign(v,{u:0}),stepSize)
+  assert(!bike.hurt&&Math.abs(bike.lean)<.3,`still at ${bike.lean}`)
+})
 test('on the shared two-way road each flow keeps to its own right',only,()=>{
   const v=setOff('norte-sur','sur-norte',6700),t=v.traffic
   for(let i=0;i<120*40;i++){v.s+=10*stepSize;v.u=10;v.offset=t.lane(0,v.s,0);t.advance(v,stepSize)}
