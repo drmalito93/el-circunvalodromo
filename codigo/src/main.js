@@ -948,7 +948,7 @@ function setOffRoam(){
   vehicle=new Vehicle(track,car.dynamics,view.climate,view.world.course,car.livery)
   vehicle.recover(roam.at)
   vehicle.traffic=new Traffic(track,oncoming(stages,track),
-    {density:roamPick.level,limit:phone?.6:1,seed:Math.floor(Math.random()*2**32),bikes:roam.mode==='hesi'})
+    {density:roamPick.level,limit:phone?.6:1,seed:Math.floor(Math.random()*2**32),bikes:roam.mode==='hesi',tow:roam.mode==='hesi'})
   vehicle.offset=vehicle.traffic.lane(0,roam.at,0)
   vehicle.traffic.populate(vehicle)
   roam.hesi.board(vehicle)

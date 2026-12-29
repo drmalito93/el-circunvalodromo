@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
 import {own} from '../src/variant.js'
 import {stages} from '../src/stages.js'
 import {Vehicle,stepSize,neutralInput} from '../src/physics.js'
 import {cars} from '../src/cars/index.js'
 import {Traffic,models} from '../src/traffic.js'
+import {unpack} from '../src/trafficView.js'
 import {HesiScore} from '../src/hesi.js'
 import {blips,roadLines} from '../src/radar.js'
 import {shouts,Shouter} from '../src/shouts.js'
@@ -225,4 +227,74 @@ test('the radar places everybody around the driver and warns of who shares the r
   assert(c.ahead>10&&c.right<0&&Math.cos(c.turn)<-.7)
   // The car itself is on the road that is drawn.
   assert(Math.min(...roadLines(v)[0].map(p=>Math.hypot(p.right,p.ahead)))<6)
+})
+
+test('a tow truck with the Captiva drives in NO VECI, one at a time, and leaves the rest alone',only,()=>{
+  const tow=models.findIndex(m=>m.tow)
+  assert.equal(setOff().traffic.cars.filter(c=>c.model===tow).length,0)
+  const met=new Set()
+  let worst=Infinity,moving=0,samples=0
+  for(const seed of [3,8]){
+    const v=setOff('norte-sur','sur-norte',300,{seed,bikes:true,tow:true}),t=v.traffic
+    for(let i=0;i<120*150;i++){
+      v.s+=22*stepSize;v.excursion??={}
+      t.advance(v,stepSize)
+      if(i%60)continue
+      const on=t.cars.filter(c=>c.active),trucks=on.filter(c=>c.model===tow)
+      assert(trucks.length<2)
+      for(const a of trucks){
+        met.add(seed+'/'+a.id);samples++;moving+=a.u>3
+        for(const b of on)if(a!==b&&a.flow===b.flow&&Math.abs(a.offset-b.offset)<models[a.model].halfWidth+models[b.model].halfWidth)worst=Math.min(worst,apart(a,b))
+      }
+    }
+  }
+  assert(met.size>=3,`only ${met.size} tow trucks in five minutes`)
+  assert(worst>0,`the tow truck overlaps by ${-worst} m`)
+  assert(moving/samples>.8,`it moves only ${moving/samples} of the time`)
+})
+
+test('every bus wears the blue and yellow of the SITP',only,async()=>{
+  const file=await readFile(new URL('../public/circunvalar/trafico.bin',import.meta.url))
+  const bus=unpack(file.buffer.slice(file.byteOffset,file.byteOffset+file.length))[models.findIndex(m=>m.name==='buseta')]
+  for(const {color} of bus.lods){
+    let blue=0,yellow=0
+    for(let i=0;i<color.length;i+=4)if(!color[i+3]){
+      if(color[i+2]>color[i])blue++
+      else{assert(color[i]>=color[i+1]);yellow++}
+    }
+    assert(blue>200&&yellow>20,`${blue} blue and ${yellow} yellow`)
+  }
+  for(const seed of [1,2,3])for(const c of setOff('norte-sur','sur-norte',20,{seed,density:'high'}).traffic.cars)
+    if(c.active&&models[c.model].name==='buseta')assert.equal(c.paint,0xffffff)
+})
+
+test('traffic flows both ways on the five legs to Choachí',only,()=>{
+  const five=legs(stages)
+  assert.deepEqual(five.map(t=>t.id),[1,2,3,4,5].map(n=>'choachi-'+n))
+  five.forEach((track,i)=>{
+    // A leg begins where the last one ended.
+    if(i){
+      const a=five[i-1].sample(five[i-1].length),b=track.sample(0),rise=five[i-1].datum+a.y-track.datum-b.y
+      assert(Math.hypot(a.x-b.x,a.z-b.z)<3&&Math.abs(rise)<1,`${track.id} begins ${Math.hypot(a.x-b.x,a.z-b.z)} m away and ${rise} m off`)
+    }
+    const v=new Vehicle(track,cars[0].dynamics)
+    v.recover(0)
+    const t=v.traffic=new Traffic(track,oncoming(stages,track),{seed:3+i,bikes:true,tow:true})
+    t.populate(v)
+    let worst=Infinity,moving=0,seen=0,tight=Infinity
+    for(let k=0;k<120*60;k++){
+      if(k%1200===0&&k)v.s=track.length*k/7200,t.populate(v)
+      v.s+=12*stepSize;v.excursion??={};t.advance(v,stepSize)
+      if(k%60||k%1200<240)continue
+      const on=t.cars.filter(c=>c.active)
+      for(const a of on){
+        seen++;moving+=a.u>2.5
+        tight=Math.min(tight,a.offset-models[a.model].halfWidth)
+        for(const b of on)if(a.id<b.id&&a.flow===b.flow)worst=Math.min(worst,apart(a,b))
+      }
+    }
+    assert(worst>0,`${track.id}: cars overlap by ${-worst}`)
+    assert(tight>-.15,`${track.id}: ${-tight} m over the line`)
+    assert(moving/seen>.9,`${track.id}: only ${moving/seen} moves`)
+  })
 })

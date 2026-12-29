@@ -21,15 +21,18 @@ export const models=[
   {name:'moto-domicilios',mass:210,share:42,pace:16,bike:true},
   {name:'moto-trabajo',mass:200,share:24,pace:15,bike:true},
   {name:'moto-naked',mass:215,share:18,pace:17,bike:true},
-  {name:'moto-scooter',mass:205,share:16,pace:15,bike:true}
+  {name:'moto-scooter',mass:205,share:16,pace:15,bike:true},
+  // The tow truck with the stranded Captiva on its bed. One at a time, in NO VECI.
+  {name:'camabaja',mass:6100,share:1,pace:12,tow:true}
 ]
 // Outer size without the mirrors, as measured by tools/circunvalar/trafico.mjs.
-const sizes=[[1.74,4.29],[1.64,4.06],[1.46,3.66],[1.53,4.07],[1.8,4.32],[1.82,4.48],[1.68,3.99],[2,5.9],[2.45,8.6],[.71,2.12],[.71,1.96],[.7,2],[.75,1.93]]
+const sizes=[[1.74,4.29],[1.64,4.06],[1.46,3.66],[1.53,4.07],[1.8,4.32],[1.82,4.48],[1.68,3.99],[2,5.9],[2.45,8.6],[.71,2.12],[.71,1.96],[.7,2],[.75,1.93],[2.28,7.64]]
 models.forEach((m,i)=>{[m.halfWidth,m.halfLength]=sizes[i].map(x=>x/2)})
 // Bogotá drives white, grey, black and red, and its taxis are yellow.
 export const paints=[0xe9e9e6,0xe9e9e6,0x9ba0a4,0x55595d,0x1b1d20,0x8e1d1f,0x24406b,0x6d7a5a,0xc7b48c]
 export const taxi=0xf2b705
-const buses=[0x1f5fa8,0x2f7d46,0xc8772a,0xb9322c]
+// These bring their colours in the mesh: the buses, in the blue and yellow of the SITP, and the tow truck.
+const painted=0xffffff
 
 export const densities={low:.55,normal:1,high:1.6}
 // On a road with one lane each way, passing needs gaps in what comes.
@@ -37,10 +40,13 @@ const rural=.4
 const ahead=480,behind=150,think=12
 // Half of a bike and half of a car, with a hand of air. Buses leave no room.
 const squeeze=1.48
-const choices=[false,true].map(bike=>models.map((m,model)=>({model,share:m.share,bike:!!m.bike})).filter(m=>m.bike===bike))
+// Seconds without a tow truck once one is left behind.
+const rest=40
+const kind=m=>m.tow?2:m.bike?1:0
+const choices=[0,1,2].map(k=>models.map((m,model)=>({model,share:m.share,kind:kind(m)})).filter(m=>m.kind===k))
 
 export class Traffic{
-  constructor(track,opposite=null,{density='normal',seed=1,limit=1,bikes=false}={}){
+  constructor(track,opposite=null,{density='normal',seed=1,limit=1,bikes=false,tow=false}={}){
     this.flows=[track,opposite].filter(Boolean)
     this.seed=seed>>>0||1
     this.tick=0
@@ -55,6 +61,7 @@ export class Traffic{
     this.cars=this.flows.flatMap((_,flow)=>[
       ...Array.from({length:count},()=>({flow,active:false,wait:0})),
       ...Array.from({length:extra},()=>({flow,bike:true,active:false,wait:0}))])
+    if(tow)this.cars.push({flow:0,tow:true,active:false,wait:0})
   }
   fork(){
     const copy=Object.assign(Object.create(Traffic.prototype),this)
@@ -114,7 +121,7 @@ export class Traffic{
   }
   // Put a car on the road at the first try that leaves room around it.
   place(car,from,to){
-    const {flow}=car,track=this.flows[flow],r=()=>this.random(),list=choices[+!!car.bike],total=list.reduce((sum,m)=>sum+m.share,0)
+    const {flow}=car,track=this.flows[flow],r=()=>this.random(),list=choices[kind(car)],total=list.reduce((sum,m)=>sum+m.share,0)
     for(let tries=0;tries<5;tries++){
       const s=from+(to-from)*r()
       if(s<-190||s>track.length+190)continue
@@ -126,7 +133,7 @@ export class Traffic{
       const offset=this.lane(flow,s,lane)+aside*(lane?-1:1),pace=models[model].pace*(.85+.35*r())*(lane?1.12:1)
       const cab=model===0&&r()<.55
       Object.assign(car,{active:true,id:++this.serial,s,lane,offset,model,pace,u:Math.min(pace,this.bend(track,s)),w:0,yaw:0,spin:0,
-        paint:model===8?buses[Math.floor(r()*buses.length)]:cab?taxi:paints[Math.floor(r()*paints.length)],
+        paint:cab?taxi:slow&&model!==7?(r(),painted):paints[Math.floor(r()*paints.length)],
         brake:0,signal:0,turnIn:0,hurt:0,turn:0,passed:false,gap:Infinity,met:s>this.focus[flow],patience:r()*6,
         ...car.bike&&{aside,split:false,lean:0}})
       return true
@@ -237,7 +244,7 @@ export class Traffic{
       this.locate(v)
       for(const car of this.cars){
         const f=this.focus[car.flow]
-        if(car.active&&(car.s>f+(car.flow?behind+20:ahead+60)||car.s<f-(car.flow?ahead+60:behind+20)||car.s>this.flows[car.flow].length+200))car.active=false
+        if(car.active&&(car.s>f+(car.flow?behind+20:ahead+60)||car.s<f-(car.flow?ahead+60:behind+20)||car.s>this.flows[car.flow].length+200)){car.active=false;if(car.tow)car.wait=rest}
         if(!car.active){
           if((car.wait-=dt*think)>0)continue
           // New cars start far down the road, or behind a driver who dawdles.

@@ -1,8 +1,8 @@
 // Arma public/circunvalar/trafico.bin: los carros del tráfico, livianos y en una sola malla cada uno.
 //
-// Uso: node tools/circunvalar/trafico.mjs <curva-ciega-piezas>/models/cars <carpeta con node_modules/meshoptimizer> <bogotown>/dist/autos
+// Uso: node tools/circunvalar/trafico.mjs <curva-ciega-piezas>/models/cars <carpeta con node_modules/meshoptimizer> <bogotown>/dist/autos <toma.json de la camabaja>
 // Los carros salen de https://github.com/anabelle/curva-ciega-piezas (CC BY 4.0, ver ASSETS.md) y las
-// motos, de https://github.com/juliannunezbarrero/bogotown (ver motos.mjs).
+// motos, de https://github.com/juliannunezbarrero/bogotown (ver motos.mjs). La camabaja es la nuestra (ver grua.mjs).
 //
 // Formato: uint32 con el largo del encabezado, encabezado JSON (con espacios hasta un múltiplo
 // de 4) y los datos. Por vértice: posición int16x3 en 1/4000 m, normal int8x3, color uint8x3,
@@ -11,8 +11,9 @@ import {readFile,writeFile} from 'node:fs/promises'
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {motos,names as bikes} from './motos.mjs'
+import {towTruck} from './grua.mjs'
 
-const [source,modules,bogotown]=process.argv.slice(2)
+const [source,modules,bogotown,take]=process.argv.slice(2)
 const {MeshoptSimplifier:meshopt}=await import(pathToFileURL(resolve(modules,'node_modules/meshoptimizer/index.js')))
 await meshopt.ready
 
@@ -20,10 +21,10 @@ await meshopt.ready
 const models=[
   ['renault-logan',5600,900],['renault-9',5000,900],['renault-4-light',5600,900],['volkswagen-escarabajo-light',5600,900],
   ['renault-duster',5600,900],['hyundai-tucson',5600,900],['volkswagen-golf',5000,900],['mercedes-sprinter',4600,900],['buseta',6500,1000],
-  ...bikes.map(name=>[name,5200,620])
+  ...bikes.map(name=>[name,5200,620]),['camabaja',11000,1500]
 ]
-const ready=await motos(bogotown)
-export const kinds={paint:0,matte:1,glass:2,metal:3,head:4,tail:5,amber:6}
+const ready={...await motos(bogotown),camabaja:await towTruck(take,meshopt)}
+export const kinds={paint:0,matte:1,glass:2,metal:3,head:4,tail:5,amber:6,beacon:7}
 const kindOf=name=>name==='paint'?0:name==='glass'?2:/chrome|alloy|steel|rim/.test(name)?3:
   name==='headlamp'?4:name==='red lens'?5:name==='amber lens'?6:1
 const unseen=/cabin/
@@ -67,7 +68,7 @@ function parts({json,accessor},name){
     const node=json.nodes[i],m=multiply(parent,local(node))
     if(node.mesh!==undefined)for(const p of json.meshes[node.mesh].primitives){
       const material=json.materials[p.material]
-      if(unseen.test(material.name))continue
+      if(unseen.test(material.name)&&name!=='buseta')continue
       const position=accessor(p.attributes.POSITION),normal=accessor(p.attributes.NORMAL),shade=accessor(p.attributes.COLOR_0)
       const base=name==='mercedes-sprinter'&&material.name==='number plate'?grille:material.pbrMetallicRoughness.baseColorFactor||[1,1,1,1],kind=kindOf(material.name),count=position.count
       const vertices=[]
@@ -86,9 +87,9 @@ function parts({json,accessor},name){
   for(const root of json.scenes[json.scene||0].nodes)visit(root,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])
   return list
 }
-function weld(part){
+function weld(part,colors){
   const seen=new Map(),vertices=[],map=part.vertices.map(v=>{
-    const key=[...v.p.map(x=>Math.round(x*2000)),...v.n.map(x=>Math.round(x*6))].join()
+    const key=[...v.p.map(x=>Math.round(x*2000)),...v.n.map(x=>Math.round(x*6)),...colors?v.c:[]].join()
     if(!seen.has(key)){seen.set(key,vertices.length);vertices.push(v)}
     return seen.get(key)
   })
@@ -99,11 +100,12 @@ function weld(part){
   }
   return {...part,vertices,index}
 }
-function reduce(list,target,loose){
+function reduce(list,target,loose,name){
   const total=list.reduce((n,p)=>n+p.index.length/3,0),share=Math.min(1,target/total)
   return list.map(part=>{
     const positions=new Float32Array(part.vertices.flatMap(v=>v.p)),index=new Uint32Array(part.index)
-    if(!index.length||part.exact)return part
+    // Los vidrios de la buseta y sus piezas chicas se rompen al simplificarlos.
+    if(!index.length||part.exact||name==='buseta'&&!loose&&!part.hub[0]&&(part.kind===2||index.length<3*120))return part
     // Las luces y las latas mandan en la forma; el resto cede más.
     const keep=Math.max(loose?12:36,Math.ceil(index.length/3*Math.min(1,share*(part.kind===0?1.25:part.kind>=4?1.5:.8))))*3
     let [out]=meshopt.simplify(index,positions,3,Math.min(index.length,keep),loose?.2:.05,loose?['Prune']:[])
@@ -117,6 +119,38 @@ function reduce(list,target,loose){
   })
 }
 
+// La buseta va como las del SITP: azul con una franja amarilla bajo las ventanas. Los colores
+// quedan en la malla y los triángulos se cortan en los bordes de la franja.
+const sitp={blue:[0,112,205],yellow:[255,205,0],from:1.0,to:1.22}
+function livery(name,list){
+  if(name!=='buseta')return list
+  const {blue,yellow,from,to}=sitp
+  return list.map(part=>{
+    if(part.kind)return part
+    const vertices=[],index=[]
+    const add=(polygon,color)=>{
+      const start=vertices.length
+      for(const v of polygon)vertices.push({p:v.p,n:v.n,c:v.c.map((x,k)=>Math.round(x*color[k]/255))})
+      for(let k=2;k<polygon.length;k++)index.push(start,start+k-1,start+k)
+    }
+    for(let i=0;i<part.index.length;i+=3){
+      const [below,rest]=split(part.index.slice(i,i+3).map(k=>part.vertices[k]),from),[band,above]=split(rest,to)
+      add(below,blue);add(band,yellow);add(above,blue)
+    }
+    return weld({...part,vertices,index},true)
+  })
+}
+function split(polygon,y){
+  const low=[],high=[]
+  polygon.forEach((a,i)=>{
+    const b=polygon[(i+1)%polygon.length],up=a.p[1]>y;(up?high:low).push(a)
+    if(up===b.p[1]>y)return
+    const t=(y-a.p[1])/(b.p[1]-a.p[1]),mix=k=>a[k].map((v,j)=>v+(b[k][j]-v)*t),cut={p:mix('p'),n:mix('n'),c:mix('c')}
+    low.push(cut);high.push(cut)
+  })
+  return [low,high]
+}
+
 const header={scale,models:[]},chunks=[]
 let offset=0
 const push=array=>{
@@ -127,13 +161,13 @@ const push=array=>{
   return at
 }
 for(const [name,near,far] of models){
-  const whole=(ready[name]??parts(read(await readFile(join(source,name+'.glb'))),name)).map(weld),box=[[9,9,9],[-9,-9,-9]]
+  const whole=(ready[name]??parts(read(await readFile(join(source,name+'.glb'))),name)).map(p=>weld(p)),box=[[9,9,9],[-9,-9,-9]]
   for(const part of whole)for(const v of part.vertices)for(let k=0;k<3;k++){
     box[0][k]=Math.min(box[0][k],v.p[k]);box[1][k]=Math.max(box[1][k],v.p[k])
   }
   const centre=(box[0][2]+box[1][2])/2,lods=[]
   for(const [target,loose] of [[near,false],[far,true]]){
-    const list=reduce(whole,target,loose),count=list.reduce((n,p)=>n+p.vertices.length,0)
+    const list=livery(name,reduce(whole,target,loose,name)),count=list.reduce((n,p)=>n+p.vertices.length,0)
     if(count>65535)throw Error(name+': demasiados vértices')
     const position=new Int16Array(count*3),normal=new Int8Array(count*3),color=new Uint8Array(count*4),hub=new Int16Array(count*2),index=[]
     let i=0
@@ -154,7 +188,7 @@ for(const [name,near,far] of models){
   const lamp=kind=>{
     const v=whole.filter(p=>p.kind===kind).flatMap(p=>p.vertices).filter(v=>v.p[0]>.2&&(kind===4?v.p[2]<centre:v.p[2]>centre))
     // Las motos tienen un solo faro, en el centro.
-    if(ready[name]){
+    if(bikes.includes(name)){
       const own=whole.filter(p=>p.kind===kind).flatMap(p=>p.vertices)
       return [0,own.reduce((n,q)=>n+q.p[1],0)/own.length,(kind===4?Math.min:Math.max)(...own.map(q=>q.p[2]))-centre].map(x=>+x.toFixed(3))
     }
@@ -162,7 +196,9 @@ for(const [name,near,far] of models){
     const mean=[0,1].map(k=>v.reduce((n,q)=>n+q.p[k],0)/v.length)
     return [...mean,(kind===4?Math.min:Math.max)(...v.map(q=>q.p[2]))-centre].map(x=>+x.toFixed(3))
   }
-  header.models.push({name,width:size(0),height:size(1),length:size(2),radius:+Math.min(...wheels).toFixed(3),head:lamp(4),tail:lamp(5),lods})
+  // Las licuadoras: el centro de cada una.
+  const beacon=whole.some(p=>p.kind===7)&&(v=>[0,1,2].map(k=>+(v.reduce((n,q)=>n+Math.abs(q.p[k])*Math.sign(k?q.p[k]:1),0)/v.length-(k===2?centre:0)).toFixed(3)))(whole.filter(p=>p.kind===7).flatMap(p=>p.vertices))
+  header.models.push({name,width:size(0),height:size(1),length:size(2),radius:+Math.min(...wheels).toFixed(3),head:lamp(4),tail:lamp(5),...beacon&&{beacon},lods})
   console.log(name,'ancho',size(0),'alto',size(1),'largo',size(2),'rueda',Math.min(...wheels).toFixed(3),lods.map(l=>l.triangles+' tri '+l.count+' vert').join(' / '),lamp(4),lamp(5))
 }
 let json=JSON.stringify(header)

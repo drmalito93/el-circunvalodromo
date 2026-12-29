@@ -55,6 +55,7 @@ function bodywork(receive){
         // The lone lamps of a bike sit in the middle and never flash.
         float flash=step(.5,state.y*sign(position.x))*step(.09,abs(position.x));
         vGlow=vec3(0.);
+        if(vKind>6.5)vGlow=vec3(1.,.36,.02)*(.35+state.w*.5);
         if(vKind>3.5&&vKind<4.5)vGlow=vec3(1.,.9,.72)*state.w*2.4;
         else if(vKind>4.5&&vKind<5.5)vGlow=vec3(1.,.02,.008)*(state.w*.42+state.x*2.6);
         if(vKind>3.5&&flash>0.)vGlow=vec3(1.,.3,.01)*2.6;`)
@@ -101,7 +102,7 @@ export class TrafficView{
       return mesh
     }))
     this.contact=shadows(capacity)
-    this.glow=glows(capacity*4)
+    this.glow=glows(capacity*4+4)
     this.root.add(this.contact,this.glow)
     this.cameras=new SpeedCameras(world,climate)
     this.root.add(this.cameras.root)
@@ -142,6 +143,11 @@ export class TrafficView{
       tint.setXYZ(i,hue.r,hue.g,hue.b)
       state.setXYZW(i,car.brake,signal,-car.spin/entry.radius%(Math.PI*2),this.dark)
       // Lamps seen from the front or from behind, never through the car.
+      // The beacons on the tow truck turn: each one flares as it comes round.
+      if(entry.beacon&&lights+2<=position.count)for(const side of both){
+        const flare=Math.max(0,Math.cos(time*8.5+side*1.1))**5
+        lamp(entry.beacon,side,1.5*flare,.62*flare,.06*flare)
+      }
       const facing=((camera.position.x-p.x)*Math.sin(p.bearing)-(camera.position.z-p.z)*Math.cos(p.bearing))/Math.max(1,away)
       if(lights+2>position.count)continue
       if(facing>.05&&this.dark&&entry.head)for(const side of entry.head[0]?both:single)lamp(entry.head,side,...[1,.9,.7].map(c=>c*this.dark*Math.min(1,facing*1.5)))
