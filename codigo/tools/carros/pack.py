@@ -160,7 +160,7 @@ for side in (-1, 1):
     for end in (-1, 1):
         q = tyre[(tyre[:, 0] * side > 0) & ((tyre[:, 2] - middle) * end > 0)]
         z = np.median(q[q[:, 1] < q[:, 1].min() + .012][:, 2])
-        best = max(np.arange(.24, .46, .002), key=lambda r: (lambda d: (abs(d - r) < .006).sum() - 3 * ((d > r + .006) & (d < r + .05)).sum())(
+        best = max(np.arange(.24, C.get('tyre', .46), .002), key=lambda r: (lambda d: (abs(d - r) < .006).sum() - 3 * ((d > r + .006) & (d < r + .05)).sum())(
             np.hypot(q[:, 2] - z, q[:, 1] - q[:, 1].min() - r)))
         w = q[np.hypot(q[:, 2] - z, q[:, 1] - q[:, 1].min() - best) < best * 1.03]
         lo, hi = w.min(0), w.max(0)

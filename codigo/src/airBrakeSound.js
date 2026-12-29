@@ -6,6 +6,8 @@
 //  - purge: at 125 psi the governor stops the compressor and the dryer spits.
 //  - park: the hand valve empties the spring brakes at once.
 //  - pump: the compressor on the engine, heard while the tank fills.
+// `airBrakes` in the sound of a car is how loud they are: 1.45 for a bus, 2
+// for a heavy truck, which blows bigger chambers through bare pipes.
 const rate=32000,tau=Math.PI*2
 export const cutIn=100,cutOut=125
 const clamp=x=>Math.max(0,Math.min(1,x))
@@ -112,19 +114,19 @@ export class AirBrakeSound{
   }
   quiet(set){set(this.pump.gain,0,.02);this.time=null}
   // The valves hang under the floor by the front axle, and the dryer further back.
-  update(set,vehicle,cam,field){
+  update(set,vehicle,cam,field,loud=1){
     const {sound,system}=this,inside=cam===0,now=vehicle.elapsed??0
     const dt=this.time===null?0:now-this.time
     this.time=now
     // After a jump in a replay the pedal is wherever it is: no valve moved.
     if(dt<0||dt>.5){system.peak=0;system.held=!!vehicle.handbrake;return}
-    const place=(inside?.62:cam===1?.8:1)
+    const place=(inside?.62:cam===1?.8:1),big=loud>1?+loud:1
     for(const [cue,force] of system.step(vehicle,dt)){
       const level={apply:.22,release:.88,purge:.92,park:1.1}[cue]
-      sound.hit(this.clips[cue],level*force*place,cue==='release'?1.06-.12*force:1,0,cue==='purge'?.2:-.12)
+      sound.hit(this.clips[cue],level*force*place*big,(cue==='release'?1.06-.12*force:1)*(1-.125*Math.min(.8,big-1)),0,cue==='purge'?.2:-.12,big>1?sound.valveBus:undefined)
     }
     // The compressor turns at half the speed of the engine.
     set(this.pump.rate,Math.max(.3,vehicle.rpm/120/12.5)*(field?.source??1),.03)
-    set(this.pump.gain,system.filling&&!vehicle.condition?.failure?(inside?.085:.06):0,.06)
+    set(this.pump.gain,system.filling&&!vehicle.condition?.failure?(inside?.085:.06)*Math.sqrt(big):0,.06)
   }
 }

@@ -190,4 +190,8 @@ CARS = {
         (r'techo\|techo|claraboya|costura', 'techo', (255, 255, 255)), ('techo_int', 'interior', (208, 200, 178)), (r'rueda\|(rin|cromo)', 'rin', (206, 208, 211)),
         (r'rueda\|hueco', 'rin', (16, 16, 17)), (r'rueda\|aro', 'rin', (232, 222, 200)), (r'rueda\|verdin', 'rin', (14, 74, 58)),
         ('lima', 'negro', (122, 166, 66)), ('verdin', 'negro', (12, 66, 52)), ('blanco', 'negro', (236, 234, 226)), *OURS]) for name in ('buseta', 'busetaplana', 'busetap300', 'busetapajaro')},
+    # Our own dump truck, from modelar/volqueta.py. Its tyres are taller than any other.
+    'volqueta': dict(length=None, turn=False, tyre=.56, budget=0, paint=0, error=.0006, sheen=.0002, wipers='^escobilla', eyes=(-.3, .72, -.35), rules=[
+        ('techo_int', 'interior', (196, 188, 168)), ('madera', 'negro', (150, 103, 60)), ('dorado', 'cromo', (226, 172, 52)),
+        (r'rueda\|hueco', 'rin', (14, 14, 15)), *OURS]),
 }

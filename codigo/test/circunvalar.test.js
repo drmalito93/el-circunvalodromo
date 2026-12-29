@@ -294,6 +294,26 @@ test('only the Special Edition of the Dart wears vinyl, velour and wood, and its
   }
   assert.ok(reach(v8.dynamics)>reach({...v8.dynamics,converter:undefined})+.3)
 })
+test('the C70 dump truck is white from the start, with its two signs, a tall stack and twin tyres',{skip:!cars.some(c=>c.id==='chevrolet-c70')},async t=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Box3}=await import('three')
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  t.after(()=>{globalThis.fetch=fetched})
+  const {createExterior}=await import('../src/cars/bogota/exterior.js'),{sticker,tailgate}=await import('../src/cars/bogota/volquetaLetters.js')
+  const car=cars.find(c=>c.id==='chevrolet-c70')
+  assert.equal(car.livery.id,'volqueta-blanco')
+  assert.ok(car.liveries.every(l=>l.publicService))
+  // One outline or more for each letter of the two signs.
+  assert.ok(sticker.path.length>1000&&tailgate.path.split('M').length>'UNPEDAGOGORE-EDUCATIVO'.length)
+  const body=await createExterior(car.livery),gate=body.root.getObjectByName('letrero compuerta'),tyre=body.root.getObjectByName('Rear left')
+  const {loadModel}=await import('../src/cars/bogota/model.js'),{groups}=await loadModel(car.livery)
+  const has=name=>Object.values(groups).some(g=>g.getObjectByName(name))
+  assert.ok(has('dados')||body.root.getObjectByName('dados'))
+  assert.ok(has('estampita')||body.root.getObjectByName('estampita'))
+  assert.ok(gate&&gate.position.z>2.9&&gate.position.y<1.5)
+  assert.ok(body.root.getObjectByName('licuadoras'))
+  assert.equal(tyre.children[0].children.filter(o=>o.isGroup).length,1)
+  assert.ok(new Box3().setFromObject(body.root).max.y>2.95)
+})
 test('the tow truck repeats its white plate on doors and roof, turns its beacons and carries a car',{skip:!cars.some(c=>c.id==='chevrolet-npr-camabaja')},async t=>{
   const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Box3,Vector3}=await import('three')
   const {createExterior}=await import('../src/cars/bogota/exterior.js'),car=cars.find(c=>c.id==='chevrolet-npr-camabaja')

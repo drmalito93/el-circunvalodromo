@@ -145,6 +145,14 @@ export const omnibus={
   rear:{mass:175,spring:92000,compression:4500,rebound:7600,bar:5200,centre:.36,friction:360},
   rollInertia:2700,pitchInertia:10400,tyreRate:470000,jounce:.10,droop:.11,beamInertia:120
 }
+// The C70 dump truck: the heaviest axles of all, sprung for a full bed, so it
+// rides hard with an empty one.
+export const tipper={
+  ...hauler,
+  front:{mass:165,spring:112000,compression:5000,rebound:8300,bar:16000,centre:.32},
+  rear:{mass:330,spring:175000,compression:8300,rebound:13800,bar:0,centre:.42,friction:480},
+  rollInertia:3500,pitchInertia:11800,tyreRate:760000,jounce:.095,droop:.11,beamInertia:230
+}
 // Reinforced front and live rear with a pair of longitudinal leaf packs.
 // The helper leaves pick up progressively beyond 45 mm bump travel.
 export const utility={

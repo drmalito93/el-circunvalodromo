@@ -9,8 +9,18 @@ const run=(air,state,seconds)=>{
   return cues.map(([cue])=>cue)
 }
 
-test('only the busetas have air brakes',()=>{
-  assert.deepEqual(bogota.filter(c=>c.sound.airBrakes).map(c=>c.id),['chevrolet-buseta','dodge-p300'])
+test('only the busetas and the dump truck have air brakes, and the truck blows louder',()=>{
+  assert.deepEqual(bogota.filter(c=>c.sound.airBrakes).map(c=>c.id),['chevrolet-buseta','dodge-p300','chevrolet-c70'])
+  const level=loud=>{
+    const hits=[],sound={ctx:{currentTime:0,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)})},engineBus:{},valveBus:'valves',loop:()=>({gain:{},rate:{}}),hit:(...a)=>hits.push(a)}
+    const air=new AirBrakeSound(sound)
+    air.update(()=>{},{elapsed:1,rpm:900,brake:1},0,{source:1},loud)
+    return hits[0]
+  }
+  const bus=level(bogota.find(c=>c.id==='chevrolet-buseta').sound.airBrakes),plain=level(1),truck=level(bogota.find(c=>c.id==='chevrolet-c70').sound.airBrakes)
+  assert.ok(bus[1]>1.2*plain[1]&&truck[1]>1.3*bus[1])
+  // The loud ones go round the limiter.
+  assert.equal(truck[5],'valves');assert.equal(bus[5],'valves');assert.equal(plain[5],undefined)
 })
 
 test('each press of the pedal fills the line once and lets it out once',()=>{

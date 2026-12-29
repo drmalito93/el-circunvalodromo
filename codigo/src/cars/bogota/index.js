@@ -1,5 +1,5 @@
 import {weigh} from '../../mass.js'
-import {hauler,omnibus,compact,crossover,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard} from '../../runningGear.js'
+import {hauler,omnibus,tipper,compact,crossover,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
 // gearing follow the makers' figures for the versions sold here or their
@@ -457,7 +457,7 @@ const buseta=model('buseta',{
     shift:{full:4000,part:2600,down:1000,light:900,spin:2400},
     drag:2.15,maxSteer:.64,steeringRatio:23,brake:7.5,brakeBias:.6,frontStiffness:145000,rearStiffness:240000,asphalt:.81,gravel:.6
   },
-  sound:{cylinders:8,exhaustHz:290,warmth:1.36,synth:'sbc350',airBrakes:true},hood:{eye:[0,1.9,-2.8],tilt:.12},chase:{height:3.6,distance:11.2}
+  sound:{cylinders:8,exhaustHz:290,warmth:1.36,synth:'sbc350',airBrakes:1.45},hood:{eye:[0,1.9,-2.8],tilt:.12},chase:{height:3.6,distance:11.2}
 })
 // The same bus on the chassis that Chrysler Colmotores sold: a Dodge P300 with
 // the cross in its grille. The 318 V8 and its 150 hp are taken from the Dart of
@@ -480,6 +480,27 @@ const p300=model('p300',{
     shift:{full:4000,part:2600,down:1000,light:900,spin:2400},
     drag:2.15,maxSteer:.64,steeringRatio:23,brake:7.5,brakeBias:.6,frontStiffness:145000,rearStiffness:240000,asphalt:.81,gravel:.6
   },
-  sound:{cylinders:8,exhaustHz:300,warmth:1.36,synth:'la318',airBrakes:true},hood:{eye:[0,1.9,-2.8],tilt:.12},chase:{height:3.6,distance:11.2}
+  sound:{cylinders:8,exhaustHz:300,warmth:1.36,synth:'la318',airBrakes:1.45},hood:{eye:[0,1.9,-2.8],tilt:.12},chase:{height:3.6,distance:11.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,w123,bmw2002,twingo,picanto,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr,buseta,p300]
+// Dump truck of 1981, in homage to Toreto. Colmotores put the C-70 together
+// from late 1980. This one has had its petrol V8 changed for a Detroit Diesel
+// 8.2, the "Fuel Pincher", in its turbo version: 205 hp at 3,000 rpm and 430
+// lb-ft at 1,700 by its published figures. The rest of the curve, the
+// five-speed box, the axle, the weights and the springs are estimates.
+const volqueta=model('volqueta',{
+  id:'chevrolet-c70',name:'Chevrolet C70',trim:'Volqueta',number:'70',era:'1981',engine:'8,200 cc',power:'205 hp',layout:'RWD',
+  registration:'SGA 481',city:'BOGOTA D.E.',headlights:pair(.622,1.31,-2.42),
+  rearLights:{stop:[.79,.878,2.78],tail:[.79,.878,2.78],reverse:[.455,.878,2.78]},
+  finishes:[['blanco','Blanco','#eceae4','#b3141a'],['azul','Azul','#1f4a86'],['rojo','Rojo','#a3161c'],['verde','Verde','#23603f'],['amarillo','Amarillo','#e3ab17','#17181a']].map(([id,name,colour,letters])=>[id,name,colour,{publicService:true,letters}]),
+  dynamics:{
+    suspension:tipper,track:1.93,wheelRadius:.505,tyreWidth:.27,halfWidth:1.165,halfLength:2.77,driven:'rear',
+    ratios:[6,3.5,2.15,1.46,1],finalDrive:5.29,reverse:5.9,
+    idle:700,redline:3150,launchRise:750,
+    torque:[[0,240],[700,380],[1000,475],[1300,548],[1700,583],[2100,572],[2500,540],[3000,watts(205*745.7,3000)],[3150,330],[3300,120],[3600,0]],
+    flywheelInertia:.95,wheelInertia:13,gearEfficiency:[.84,.85,.86,.87,.91],clutchCapacity:800,
+    shift:{full:2880,part:2150,down:1330,light:1020,spin:2100},
+    drag:2.6,maxSteer:.62,steeringRatio:24,brake:7,brakeBias:.56,frontStiffness:215000,rearStiffness:270000,asphalt:.78,gravel:.66
+  },
+  sound:{cylinders:8,exhaustHz:270,warmth:1.38,synth:'detroit82',diesel:true,airBrakes:2},hood:{eye:[0,1.98,-1.55],tilt:.12},chase:{height:3.5,distance:10.8}
+})
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,w123,bmw2002,twingo,picanto,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr,buseta,p300,volqueta]

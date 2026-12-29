@@ -27,7 +27,7 @@ function param(){
 function build(){
   const s=new Sound(),events=[],sources=[]
   const channel=()=>({rate:param(),freq:param(),frequency:param(),gain:param()})
-  for(const name of ['engineBus','weatherBus','roadBus','inlet','pipe','bus','cabin'])s[name]=channel()
+  for(const name of ['engineBus','weatherBus','roadBus','valveBus','inlet','pipe','bus','cabin'])s[name]=channel()
   Object.assign(s,{ctx,tyre:'thump',clunk:'rattle',hit:(...args)=>events.push(args),
     loop(clip,dest,start,offset){
       const ch=channel();ch.rate.value=1
@@ -97,6 +97,7 @@ test('motor layers stay synchronised through shifts, weather and wipers use a se
   assert.equal(sources.filter(e=>(e.clip===clips.rain||e.clip===clips.rainR)&&e.dest===s.weatherBus).length,2)
   s.mix({engineVolume:.8,roadVolume:0,weatherVolume:.5})
   assert.deepEqual([s.engineBus,s.roadBus,s.weatherBus].map(x=>x.gain.value),[.8,0,.5])
+  assert.equal(s.valveBus.gain.value,0,'the air valves follow the volume of the road')
 })
 test('only the wheels entering water throw a splash and supported tyres quieten',()=>{
   const {s}=build(),v=new Vehicle(stages[0],cars[0].dynamics)

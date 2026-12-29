@@ -12,9 +12,9 @@ const order=(a,cycles,k)=>{
   return Math.hypot(x,y)*2/a.length
 }
 
-test('the 300 D is a diesel five, the FJ40 a petrol six, the Leone and the Beetle flat fours, the NPR a diesel four and the Darts a six and a V8, the busetas V8s, and no other car changes engine',()=>{
+test('the 300 D is a diesel five, the FJ40 a petrol six, the Leone and the Beetle flat fours, the NPR a diesel four and the Darts a six and a V8, the busetas V8s, the C70 a turbo diesel V8, and no other car changes engine',()=>{
   const own=bogota.filter(c=>c.sound.synth)
-  assert.deepEqual(own.map(c=>c.id).sort(),['chevrolet-buseta','chevrolet-npr-camabaja','dodge-dart','dodge-dart-special-edition','dodge-p300','mercedes-w123','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
+  assert.deepEqual(own.map(c=>c.id).sort(),['chevrolet-buseta','chevrolet-c70','chevrolet-npr-camabaja','dodge-dart','dodge-dart-special-edition','dodge-p300','mercedes-w123','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
   for(const car of own){
     const spec=engines[car.sound.synth]
     assert.equal(spec.fire.length,car.sound.cylinders)
@@ -61,4 +61,18 @@ test('bands crossfade at constant power and the diesel knock fades on the overru
   assert.ok(total(3000,0,'block')<.4*total(3000,1,'block'))
   engine.quiet(set)
   assert.ok(engine.voices.every(v=>v.gain.value===0))
+})
+
+test('the Detroit of the C70 whistles with the load, and falls silent with the engine',()=>{
+  const param=()=>({value:0}),set=(p,x)=>{assert.ok(Number.isFinite(x)&&x>=0);p.value=x}
+  const sound={renderTime:0,pipe:1,inlet:2,engineBus:3,
+    ctx:{currentTime:0,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)})},
+    loop:()=>({gain:param(),rate:param()})}
+  const field={front:0,pipe:1,inlet:1,source:1},engine=new SynthEngine(sound,'detroit82')
+  engine.drive(set,750,0,0,2,0,field,1)
+  const idle={gain:engine.whistle.gain.value,rate:engine.whistle.rate.value}
+  engine.drive(set,2000,1,1,2,0,field,1)
+  assert.ok(engine.whistle.gain.value>8*idle.gain&&engine.whistle.rate.value>2*idle.rate)
+  engine.quiet(set)
+  assert.equal(engine.whistle.gain.value,0)
 })

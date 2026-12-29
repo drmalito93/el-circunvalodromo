@@ -520,7 +520,7 @@ export function busetaDials({width,height,top,sweep}){
 }
 
 // ---- cabin
-function dash(o,m,entry){
+export function dash(o,m){
   // Black padded top over a pale metal lower half, as in the truck.
   beam(o,m.dash,[[-2.655,1.44],[-2.65,1.575,.02],[-2.44,1.600,.05],[-2.33,1.585,.03],[-2.318,1.52,.03],[-2.335,1.40,.03],[-2.38,1.375]],-.17,.985,{tuck:[-2.36,-3.0]})
   beam(o,m.dash,[[-2.655,1.44],[-2.65,1.575,.02],[-2.44,1.655,.05],[-2.322,1.664,.018],[-2.318,1.646,.01],[-2.385,1.640,.01],[-2.415,1.40]],-.985,-.17,{tuck:[-2.36,-3.0]})
@@ -597,7 +597,7 @@ function driversPlace(o,m,skin){
   block(o,m.metal,.24,.008,.24,-.15,floor+.002,-1.53,.003)
 }
 /** The long lever: a copper tube with a bend and a worn black grip. */
-function lever(groups,m,{knob:[kx,ky,kz],stick:[x,y,z]}){
+export function lever(groups,m,{knob:[kx,ky,kz],stick:[x,y,z]}){
   const o=groups.palanca=group(groups.interior,x,y,z),at=[kx-x,ky-y,kz-z],grip=t=>at.map((v,i)=>v*t+(i===2?.035*sin(t*PI):0))
   o.name='palanca'
   const parts=group(o)
@@ -689,7 +689,7 @@ export function busetaCabin(groups,make,entry,spec){
     const trim=new T.MeshStandardMaterial({name:'Car lining',color:spec.lining,roughness:.9,side:T.DoubleSide})
     if(red)for(const [s,a,b] of [[-1,-.50,5.66],[1,-.50,.50],[1,1.42,5.66]])surface(o,trim,40,1,(u,v)=>wall(us(a+(b-a)*u),1.08+.425*v,s,-.016))
   }
-  else dash(o,m,entry)
+  else dash(o,m)
   driversPlace(o,m,skin)
   turnstile(o,m,.20,.87,-1.02)
   saloon(o,m,skin,name==='universo')

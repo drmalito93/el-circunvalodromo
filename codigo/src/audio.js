@@ -112,6 +112,9 @@ export class Sound {
       this.engineBus=ctx.createGain()
       this.engineBus.connect(this.ignition).connect(this.direct)
       this.roadBus=ctx.createGain();this.roadBus.connect(this.direct)
+      // Loud air valves join after the limiter, which would hold them down and
+      // duck the engine with them. They still follow the volume of the road.
+      this.valveBus=ctx.createGain();this.valveBus.connect(this.bus)
       this.weatherBus=ctx.createGain()
       const ambient=ctx.createGain()
       ambient.gain.value=1.42
@@ -176,9 +179,9 @@ export class Sound {
   }
 
   mix(settings={}){
-    for(const channel of ['engine','road','weather']){
+    for(const channel of ['engine','road','weather','valve']){
       const gain=this[channel+'Bus'].gain
-      const value=settings[channel+'Volume']??1
+      const value=settings[(channel==='valve'?'road':channel)+'Volume']??1
       if(this.running)gain.setTargetAtTime(value,this.ctx.currentTime,.018)
       else {
         gain.cancelScheduledValues?.(this.ctx.currentTime)
@@ -323,7 +326,7 @@ export class Sound {
       this.hit(gear<this.lastGear?clips.lever:clips.shift,inside?.41:.184,1,0,.24,this.engineBus)
       this.hit(this.tyre,inside?.126:.088,1.24,.148,0,this.engineBus)
     }
-    if(profile.airBrakes)(this.airBrakes??=new AirBrakeSound(this)).update(set,vehicle,cam,field)
+    if(profile.airBrakes)(this.airBrakes??=new AirBrakeSound(this)).update(set,vehicle,cam,field,profile.airBrakes)
     else this.airBrakes?.quiet(set)
     if(vehicle.bumpCount>this.lastBump){
       // Play each axle's own contact and preserve spacing when a slow video

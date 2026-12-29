@@ -10,6 +10,7 @@ import {beetleCabin,beetleClock,beetleDial,beetleFace} from './escarabajo.js'
 import {picantoDials,picantoTaxi} from './picanto.js'
 import {dartCabin,dartDials} from './dart.js'
 import {camabajaCabin,equip,twin} from './camabaja.js'
+import {volquetaCabin,volquetaEquip,volquetaTwin} from './volqueta.js'
 import {busetaCabin,busetaDials,busetaEquip,busetaTwin} from './buseta.js'
 import {captivaCabin,captivaDials} from './captiva.js'
 import {group,mesh,block,batch,tube,canvasMap} from '../dacia1300/cabParts.js'
@@ -115,6 +116,16 @@ export const fittings={
   buseta:{...BUSETA,...DICE,lining:0xbdb59c,badges:[{width:.19,at:[0,1.0,-2.790]}]},
   busetap300:{...BUSETA,...P300,...DICE},busetapajaro:{...BUSETA,...P300},
   busetaplana:{...BUSETA,...P300,lining:0xc9c4b0},
+  volqueta:{
+    wheel:{at:[-.475,1.605,-.78],tilt:-.95,style:'squarebody'},eye:[0,0,0],
+    screen:{low:[1.715,-1.32,.86],high:[2.205,-.935,.70]},
+    dials:{at:[-.475,1.550,-.995],width:.513,height:.1425,tilt:-.30,top:160,sweep:.68,face:busetaDials,dials:[null,[.045,-.002,.055]]},
+    centre:[0,2.16,-.80],glass:[-1.283,1.890,-1.116,1.05,4.6,.05],mirror:[-1.29,1.900,-1.13],knob:[-.10,1.40,-.55],stick:[-.04,.90,-.81],throw:.36,
+    lining:0xb3ab98,furnish:volquetaCabin,equip:volquetaEquip,twin:volquetaTwin,
+    trinkets:{mirror:{at:[0,2.16,-.80],stalk:.10},dice:{at:[0,2.115,-.775]}},
+    badges:[{width:.24,at:[0,1.31,-2.438]}],
+    ride:.95,places:{front:[0,.7275,-2.562],rear:[0,.878,2.765]}
+  },
   fj40:{
     wheel:{at:[-.417,1.392,.071],tilt:-.768,style:'fj40'},eye:[0,.02,0],
     screen:{low:[1.465,-.277,.625],high:[1.856,-.17,.629]},

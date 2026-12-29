@@ -40,6 +40,24 @@ export const engines={
     fan:{blades:9,level:.2},
     breath:[[96,.018,.8],[240,.008,.7],[640,.0026,.5]]
   },
+  // Detroit Diesel 8.2 "Fuel Pincher": a four-stroke diesel V8 with a turbo,
+  // 1-8-4-3-6-5-7-2. Its order is that of the small-block, so the banks
+  // still come unevenly, but the turbine rounds them into a tight, gruff roll.
+  // It has no pump line: the camshaft works an injector on every cylinder
+  // through rockers, for a quick, dry clatter that the iron passes on. The
+  // stack drones low, and the turbo whistles over it when the engine pulls.
+  detroit82:{
+    diesel:true,fire:[0,90,180,270,360,450,540,630],bands:[690,930,1260,1700,2280,3000],
+    exhaust:[[.95,2.2],[1.14,.1],[.84,.5],[.98,2],[1.09,.3],[1,2.5],[.76,2.8],[1.04,.4]],
+    pulse:{rise:.0014,fall:.0082,scatter:.06,rough:.2},
+    pipe:[[38,.029,.75],[72,.022,1],[119,.015,1],[196,.0095,.95],[335,.0058,.75],[575,.003,.45]],
+    knock:{level:[1,.86,1.1,.93,1.05,.9,1.12,.88],scatter:.22,jitter:1.1,burst:.0016,lead:10},
+    block:[[270,.0056,.45],[520,.0042,.75],[900,.0028,1],[1520,.0018,1],[2350,.0011,.9],[3500,.0007,.65],[5000,.0005,.32]],
+    ticks:{count:16,level:.24},
+    fan:{blades:7,level:.17},
+    breath:[[84,.02,.8],[210,.009,.75],[580,.003,.55],[1500,.001,.3]],
+    turbo:{hz:2050,level:.065}
+  },
   // Toyota 2F: a long-stroke petrol six, 1-5-3-6-2-4. Front and rear trios
   // fire alternately into one cast manifold, for a slow, even throb with a
   // soft three-beat under it. Solid tappets and a fixed fan sit on top.
@@ -211,6 +229,19 @@ export function engineBand(spec,band){
   return {rpm,pipe:level(pipe,spec.pipe,.23),block:level(block,spec.block,spec.diesel?.17:.15),breath:level(breath,spec.breath,.2)}
 }
 
+// The whistle of a compressor: a thin tone that shimmers, over a hiss. It turns
+// at its own speed, so it is one loop apart from the bands of the engine.
+export function turboClip({hz}){
+  const n=synthRate,next=random(8303),a=new Float32Array(n)
+  let near=0,far=0
+  for(let lap=0;lap<2;lap++)for(let i=0;i<n;i++){
+    const x=next()*2-1,t=tau*i/n
+    near+=.55*(x-near);far+=.2*(near-far)
+    a[i]=(.5+.1*Math.sin(5*t))*Math.sin(hz*t+.5*Math.sin(3*t))+.16*Math.sin((hz+37)*t)+.12*Math.sin(2*hz*t)+.3*(near-far)
+  }
+  return a
+}
+
 const ready=new Map()
 // One band per call keeps a phone from dropping a run of frames on the first
 // use of an engine. An offline render asks for all of them at once.
@@ -266,9 +297,17 @@ export class SynthEngine{
       voice.rate.value=875/band.rpm
       return {...voice,rpm:band.rpm,index,stem}
     }))
+    if(this.spec.turbo){
+      const clip=ctx.createBuffer(1,synthRate,synthRate)
+      clip.getChannelData(0).set(turboClip(this.spec.turbo))
+      this.whistle=sound.loop(clip,sound.engineBus,at)
+    }
   }
 
-  quiet(set){for(const voice of this.voices||[])set(voice.gain,0,.02)}
+  quiet(set){
+    for(const voice of this.voices||[])set(voice.gain,0,.02)
+    if(this.whistle)set(this.whistle.gain,0,.02)
+  }
 
   drive(set,rpm,gas,load,cam,shift,field,startFade,exhaust=0){
     if(!this.voices)this.start()
@@ -294,6 +333,12 @@ export class SynthEngine{
       breath:(hood?1.2:interior?.8:.5+.35*field.front)*field.inlet
     }
     const volume=startFade*(1-.26*shift)
+    if(this.whistle){
+      // The turbine takes its time to spin up, and longer to run down.
+      const spool=(.12+.88*Math.max(load,gas*.5))*(.3+.7*span)
+      set(this.whistle.rate,field.source*(.72+1.75*spool),.42)
+      set(this.whistle.gain,spec.turbo.level*spool*place.breath*volume,.34)
+    }
     for(const voice of this.voices){
       set(voice.rate,field.source*rpm/voice.rpm,.018)
       set(voice.gain,weights[voice.index]*levels[voice.stem]*place[voice.stem]*volume,.028)

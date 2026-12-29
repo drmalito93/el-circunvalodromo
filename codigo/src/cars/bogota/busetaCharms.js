@@ -128,6 +128,8 @@ function holyCard(c,w,h){
   for(const s of [-1,1])shape('#4a2a18',()=>c.arc(199+s*6,192,2,0,7))
   c.strokeStyle='#e7b893';c.lineWidth=14;c.beginPath();c.moveTo(120,262);c.quadraticCurveTo(160,312,216,296);c.stroke()
 }
+/** The card of the Virgin, from the middle of its paper. */
+export const virginCard=(parent,at,turn)=>Object.assign(print(parent,.080,.117,holyCard,at,turn,4200,.10),{name:'estampita'})
 /** The Divino Niño: rose tunic, arms up, on a cloud. In centimetres, 15 tall. */
 function divineChild(parent,x,y,z,turn){
   const o=group(parent,x,y,z)
@@ -240,7 +242,7 @@ export function charms(parent,wall,{dodge}){
   o.name='adornos'
   // The card is wedged into the rubber of the driver's screen, by the post.
   const card=wall(.135,1.765,-1,-.040),foot=wall(.135,1.71,-1,-.040)
-  print(o,.080,.117,holyCard,card,[-Math.atan2(card[2]-foot[2],.055),.12,.05],4200,.10).name='estampita'
+  virginCard(o,card,[-Math.atan2(card[2]-foot[2],.055),.12,.05])
   // The driver's half of the Dodge dash is taller and would hide it beside the dog.
   if(dodge)divineChild(o,-.83,1.689,-2.41,.45)
   else divineChild(o,-.068,1.590,-2.515,.12)
