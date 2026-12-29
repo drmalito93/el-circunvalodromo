@@ -26,6 +26,7 @@ export const phrases={
   Tailgate:'Compuerta',Interior:'Interior',Engine:'Motor',Underside:'Por debajo',Power:'Potencia',Drive:'Tracción',Gearbox:'Caja',
   'With crew':'Con tripulación','Twin carburettors':'Dos carburadores',Rev:'Acelerar','Axle loads':'Peso por eje',Steer:'Girar',
   'Test suspension':'Probar suspensión',Pan:'Mover','Close bonnet':'Cerrar capó','Open bonnet':'Abrir capó',
+  'Lights on':'Encender luces','Lights off':'Apagar luces',
   'Close hatch':'Cerrar baúl','Open hatch':'Abrir baúl','Close tailgate':'Cerrar compuerta','Open tailgate':'Abrir compuerta',
   'Close engine cover':'Cerrar tapa del motor','Open engine cover':'Abrir tapa del motor',
   '4-speed':'4 marchas','3-speed automatic':'Automática de 3','6-speed automatic':'Automática de 6','5-speed':'5 marchas',FWD:'Delantera',RWD:'Trasera','1970s':'Años 70',

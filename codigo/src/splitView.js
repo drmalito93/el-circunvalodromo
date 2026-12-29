@@ -115,6 +115,7 @@ export class SplitView{
     const {view,second,pane}=this,{r,world}=view
     this.ease(realTime)
     const bodies=[view.ext.root,second.ext.root],halos=[view.halos,second.halos]
+    const outs=[view.ext,second.ext].map(ext=>(ext.lampsOut??1)>.4)
     const viewport=r.getViewport(this.viewport??=new Vector4())
     r.setScissorTest(true)
     try{
@@ -128,7 +129,7 @@ export class SplitView{
         this.showOther(lanes[i],other.vehicle,body,ghost)
         this.ghosts[1-i].root.visible=false
         this.follower=!!i
-        this.other={vehicle:other.vehicle,body,halos:halos[1-i]}
+        this.other={vehicle:other.vehicle,body,halos:halos[1-i],out:outs[1-i]}
         // A car that has finished stands still, and so does its spray.
         view.draw(vehicle,shot?2:mode,result?0:dt,shake,shot)
       })
@@ -140,8 +141,8 @@ export class SplitView{
   }
   // The lamps of the other car shine towards whoever is looking.
   aside(camera){
-    const {vehicle,body,halos}=this.other
-    if(body.visible)halos.update(body,camera,this.view.climate.wetness,vehicle.view,2,vehicle.lights)
+    const {vehicle,body,halos,out}=this.other
+    if(body.visible)halos.update(body,camera,this.view.climate.wetness,vehicle.view,2,vehicle.lights&&out)
     else halos.group.visible=false
   }
   showOther({vehicle,car,mode,shot},other,body,ghost){

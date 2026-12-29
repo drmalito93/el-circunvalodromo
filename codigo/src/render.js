@@ -2,6 +2,7 @@ import {CarCache} from './carCache.js'
 import {graphicsContext} from './boot.js'
 import {DrivingMirrors} from './rearview.js'
 import {GaragePanels} from './garagePanels.js'
+import {GarageLamps} from './garageLamps.js'
 import {lightWorkshop} from './workshopLight.js'
 import {followFall,liftEye,SteadyEye} from './fieldCamera.js'
 import {CrashEffects} from './fragments.js'
@@ -41,6 +42,7 @@ import {headsetDetail,carryOn} from './vr.js'
 import {RoadsideProbe,reflectionLayer} from './world/probe.js'
 
 const V=T.Vector3
+const lampsShine=body=>(body.lampsOut??1)>.4
 const headTilt=new T.Quaternion(),headAngles=new T.Euler()
 function lights(scene,garage=false){
   const sun=new T.DirectionalLight(garage?0xffefda:0xffe6be,garage?2.45:2.55)
@@ -169,6 +171,7 @@ export class RallyRenderer {
     this.strain=0
     this.orbit=0;this.orbitY=0;this.zoom=1;this.frame=0
     this.drag=null;this.lastInteraction=-10
+    this.headlamps=false;this.garageClock=0;this.garageSteer=0;this.lampsMoving=0
     canvas.addEventListener('pointerdown',e=>{
       if(!this.garage)return
       if(this.fixed&&this.fixed!==4&&this.fixed<6)this.setAngle(0,true)
@@ -307,6 +310,7 @@ export class RallyRenderer {
     if(this.light){
       this.showroom()
       this.garage=false
+      this.ext.setFinish?.()
       this.title.dirty=true
       return
     }
@@ -370,14 +374,29 @@ export class RallyRenderer {
       this.panels=new GaragePanels()
       this.fixed=0;this.orbit=-.82;this.orbitY=.015;this.zoom=1;this.pan=0
     }
-    this.ext.setFinish?.()
+    if(!keepAngle)this.headlamps=false
+    this.ext.setFinish?.(null,0,0,this.headlamps)
     this.lastInteraction=performance.now()/1000
     this.studio.add(this.ext.root)
     this.studio.userData.footprint.set(this.car.dynamics.track/2,this.car.dynamics.wheelbase/2)
     this.ext.root.visible=true;this.ext.root.position.set(0,-.002,0);this.ext.root.rotation.set(0,0,0)
 
-    this.ext.update({...this.panels.pose,steer:this.fixed?0:.12,occupied:false})
+    this.garageSteer=this.fixed?0:.12
+    // Without a clock, retractable lamps go straight to where they belong.
+    this.ext.update({...this.garagePose,rainClock:undefined})
+    this.ext.update(this.garagePose)
     this.drawGarage(0)
+  }
+  get garagePose(){
+    return {...this.panels.pose,steer:this.garageSteer,lights:this.headlamps,rainClock:this.garageClock,occupied:false}
+  }
+  switchLamps(){
+    // The car on show may have stood still for a while: bring its clock up to date.
+    this.ext.update(this.garagePose)
+    this.headlamps=!this.headlamps
+    this.ext.setFinish?.(null,0,0,this.headlamps)
+    this.ext.update(this.garagePose)
+    this.lampsMoving=1
   }
   setAngle(angle,keep=false){
     this.fixed=angle
@@ -387,21 +406,32 @@ export class RallyRenderer {
     this.orbitY=keep?-.145:0
     this.zoom=1
     this.lastInteraction=performance.now()/1000
-    this.ext.update({...this.panels.pose,steer:0,occupied:false})
+    this.garageSteer=0
+    this.ext.update(this.garagePose)
     document.querySelectorAll('.angles button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.act==='angle:'+angle)))
   }
   studioFrame(cam){
     if(this.vr)return
+    this.shineLamps(cam)
     this.r.clear()
     if(this.optics&&this.quality==='high')this.optics.drawInterior(this.r,this.studio,cam,true)
     else this.r.render(this.studio,cam)
+  }
+  // The glow of the lamps of the car on show, for whichever camera is on it.
+  shineLamps(cam){
+    const on=!!this.garage&&this.headlamps
+    if(on&&this.lampShow?.car!==this.car.livery){
+      this.lampShow?.dispose()
+      this.lampShow=new GarageLamps(this.studio,this.car)
+    }
+    this.lampShow?.update(this.ext.root,cam,on&&lampsShine(this.ext),this.fixed!==7)
   }
   serviceView(state){
     const engine=this.fixed===6
     const cam=this.serviceCamera??=new T.PerspectiveCamera(42,1,.022,30)
     const a=this.orbit
     const pose=this.panels.pose,open=pose.open
-    this.ext.update({...state,...pose,underside:!engine,occupied:false})
+    this.ext.update({...state,...pose,underside:!engine,lights:this.headlamps,rainClock:this.garageClock,occupied:false})
     cam.aspect=this.aspect
     const dpr=Math.max(1,1.36/this.aspect)
     const elev=engine?clamp(1.075+this.orbitY,.46,1.53):clamp(1.32+this.orbitY,.69,1.555)
@@ -423,7 +453,7 @@ export class RallyRenderer {
   cargoView(){
     const cam=this.cargoCamera??=new T.PerspectiveCamera(42,1,.022,30)
     const pose=this.panels.pose,open=pose.gate
-    this.ext.update({...pose,occupied:false})
+    this.ext.update(this.garagePose)
     cam.aspect=this.aspect
     // At full framing keep the lid visible. As we get closer the target
     // follows the opening down to the load floor, clear of the controls.
@@ -442,7 +472,10 @@ export class RallyRenderer {
   drawGarage(dt,state=null){
     if(this.vr)return
     this.scalePixels(1)
-    const moving=this.panels.advance(dt,this.garageSound)
+    this.garageClock+=dt
+    this.lampsMoving=Math.max(0,this.lampsMoving-dt)
+    // Lids, lamps and turning beacons need a new pose on every picture.
+    const moving=this.panels.advance(dt,this.garageSound)||this.headlamps||this.lampsMoving>0
     const {key,rim,lift,photo,room,neutral}=this.studio.userData
     const engine=this.fixed===6,below=this.fixed===7
     this.studio.environmentIntensity=below?.36:engine?.42:.653
@@ -470,7 +503,7 @@ export class RallyRenderer {
       return this.cargoView()
     }
     if(this.fixed>=6)return this.serviceView(state)
-    if(moving)this.ext.update({...this.panels.pose,steer:0,occupied:false})
+    if(moving)this.ext.update(this.garagePose)
     if(this.fixed===5){
       const shot=this.bootView??=rearStudy()
       const cam=this.cam
@@ -495,7 +528,7 @@ export class RallyRenderer {
       car.scene.backgroundBlurriness=.026
       car.scene.backgroundIntensity=.64
       car.lightCabin?.(new V(-2,3,-2),2.13,new T.Color(0xfff9f2),1.58)
-      car.update({steeringAngle:.274,shake:0})
+      car.update({steeringAngle:.274,shake:0,lights:this.headlamps,rainClock:this.garageClock})
       car.mirror.visible=false
       if(car.outside)car.outside.visible=false
       this.r.clear()
@@ -519,6 +552,7 @@ export class RallyRenderer {
       const {halfSpan,extent}=this.wall.material.uniforms
       halfSpan.value=(this.fixed===2?this.car.dynamics.wheelbase:this.car.dynamics.track)*.5
       extent.value=this.fixed===2?(truck?2.413:this.car.rearEngine?2.022:2.16):1.02
+      this.shineLamps(c)
       this.r.clear();this.r.render(this.studio,c)
       return
     }
@@ -749,7 +783,9 @@ export class RallyRenderer {
     view.rearCabin=!!shot?.rearCabin
     const {reflections}=this.detail??={reflections:this.quality}
     // The stage moves on once per picture, with the first of the two halves.
-    this.world.update(s,split?.follower?0:dt,c,this.detail,car,view,mode,lamps)
+    // Retractable lamps light the road once they are out.
+    const shine=lamps&&lampsShine(this.ext)
+    this.world.update(s,split?.follower?0:dt,c,this.detail,car,view,mode,shine)
     let reflection=null
     if((car.visible||shoulder&&this.quality!=='low')&&this.probe)
       reflection=this.probe.capture(r,this.scene,this.world,root,reflections,!this.frame||cut||mode!==this.lastMode)
@@ -760,9 +796,9 @@ export class RallyRenderer {
     }
     this.ext.update(view,!!rearPass)
     this.crash?.update(vehicle,car,film?shot.ray.time:0)
-    this.drizzle?.update(c,dt,this.quality,r,car,vehicle,lamps,film?shot.ray:null,shot?.broadcast,this.world.lamps)
+    this.drizzle?.update(c,dt,this.quality,r,car,vehicle,shine,film?shot.ray:null,shot?.broadcast,this.world.lamps)
     if(split||vr)this.drizzle?.uniforms.screen.value.set(canvas.width,canvas.height)
-    this.halos?.update(car,c,this.climate.wetness,view,mode,lamps)
+    this.halos?.update(car,c,this.climate.wetness,view,mode,lamps&&lampsShine(this.ext))
     split?.aside(c)
     const post=!!this.optics&&this.quality==='high'
     this.spray?.update(car,vehicle,mode,dt,canvas,c,this.sunVector,post,this.quality)

@@ -7,6 +7,7 @@ import {ornaments} from './adornos.js'
 import {badges} from './badges.js'
 import {dangle} from './dice.js'
 import {loadModel,plates} from './model.js'
+import {PopUps} from './popups.js'
 import {roofRack} from './roofRack.js'
 
 const tones={pintura:.88,techo:.9,cromo:.91,vidrio:.21,lente:1,faro:1,direccional:.54,stop:-1,negro:.08,espejo:.8}
@@ -101,18 +102,11 @@ export async function createExterior(entry){
     m.emissive.set(0xfff0d2)
     m.emissiveIntensity=0
   }
-  // Retractable lamps: the lid turns on its rear edge, the lamp comes up.
-  const [lidY,lidZ,angle,rise]=spec.popups||[0,0,0,0]
-  function raise(open){
-    tapas.rotation.x=angle*open
-    tapas.position.set(0,lidY-lidY*Math.cos(angle*open)+lidZ*Math.sin(angle*open),lidZ-lidY*Math.sin(angle*open)-lidZ*Math.cos(angle*open))
-    faros.position.y=rise*open
-  }
+  const popups=spec.popups&&new PopUps(spec.popups,tapas,faros)
   const ratio=entry.steeringRatio
   let lit=0,wet=0
   function setFinish(probe,wetness=0,soil=0,lamps=0){
     lit=Number(lamps)||0
-    raise(Math.min(1,lit*4))
     if(wet===wetness)return
     wet=wetness
     for(const m of paint){
@@ -124,6 +118,7 @@ export async function createExterior(entry){
   function update(view={}){
     const {steer=0,steeringAngle=steer*ratio,spin=0,brake=0,roll=0,pitch=0,heave=0,wheelDrop,wheelSpin,wheelSteer}=view
     const c=view.condition
+    popups?.follow(view.lights??lit>0,view.rainClock)
     dents(c)
     crew(view)
     volante.rotation.z=-steeringAngle
@@ -160,5 +155,7 @@ export async function createExterior(entry){
     door:{point:spec.mirror||[-.86,1.05,-.5],aspect:.128/.073,pixels:[224,128],fov:18.5,out:.198,down:.12},
     update(){}
   }
-  return {root,update,setFinish,silhouette,mirrors,prepareRear(){},prepareStage(){}}
+  return {root,update,setFinish,silhouette,mirrors,prepareRear(){},prepareStage(){},
+    // How far the lamps are out, from 0 to 1. Fixed ones always are.
+    get lampsOut(){return popups?popups.open:1}}
 }

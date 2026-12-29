@@ -103,6 +103,7 @@ export function controlsFooter(kind,full,car){
     return `<aside class="garageKeys">${back}<span class="hint"><kbd>↑</kbd><kbd>↓</kbd> Car</span>
       ${change?'<span class="hint liveryKeys"><kbd>Q</kbd><kbd>E</kbd> Livery</span>':''}
       <button id="panelSwitch" data-act="panel" class="hint" aria-keyshortcuts="H" hidden><kbd>H</kbd><span></span></button>
+      <button id="lampSwitch" data-act="lamps" class="hint" aria-keyshortcuts="L"><kbd>L</kbd>${icon('lamp')}<span></span></button>
     </aside>
     ${paintDial(car)}
     <span class="hint garageMouse">${icon('mouse')} Drag to rotate · Scroll to zoom</span>`

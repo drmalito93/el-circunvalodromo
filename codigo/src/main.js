@@ -240,6 +240,11 @@ function panelSwitch(){
     button.querySelector('span').textContent=(lid.up?'Close ':'Open ')+panel
   }
 }
+function lampSwitch(){
+  const button=$('lampSwitch'),on=view.headlamps
+  button.setAttribute('aria-pressed',String(on))
+  button.querySelector('span').textContent=button.title=on?'Lights off':'Lights on'
+}
 function page(kind,html='',which=0){
   if(finishPhoto&&!['results','replay','photo','board','tip'].includes(kind)){
     finishPhoto.dispose()
@@ -262,7 +267,7 @@ function page(kind,html='',which=0){
   // The names slide on a phone held sideways.
   if(kind==='garage')document.querySelector('.fullNames [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})
   $('footer').innerHTML=kind==='photo'?photoFooter():kind==='replay'?replayFooter():menus.controlsFooter(kind,full,kind==='duels'?pick.car:car)
-  if(kind==='garage')panelSwitch()
+  if(kind==='garage'){panelSwitch();lampSwitch()}
   if(!play&&!film){audio.stop();duoAudio?.stop();controls.clear();pads?.clear()}
   // The first seconds on the road can still be too much for a phone.
   if(kind==='count'||film){
@@ -1521,7 +1526,7 @@ async function action(act){
   }
   audio.unlock()
   if(!['sound','song','panel','stage'].includes(type)&&!(type==='angle'&&['6','8'].includes(arg))){
-    audio.ui(type==='back'?'release':type==='paint'||type==='cycle'?'detent':'confirm')
+    audio.ui(type==='back'?'release':type==='paint'||type==='cycle'||type==='lamps'?'detent':'confirm')
   }
   switch(type){
     case 'skip':endFilm();break
@@ -1550,6 +1555,12 @@ async function action(act){
       if(screen==='garage'){
         view.panels.toggle()
         panelSwitch()
+      }
+      break
+    case 'lamps':
+      if(screen==='garage'){
+        view.switchLamps()
+        lampSwitch()
       }
       break
     case 'cycle':
@@ -1721,7 +1732,7 @@ function key(code){
   if(code==='Blur'){pause();pauseDuo();return}
   if(replay?.desk)return replay.desk.key(code)
   if((screen==='garage'||screen==='stages'||screen==='roam')&&car.liveries?.length>1&&
-     (code==='KeyL'||code==='KeyQ'||code==='KeyE'||code==='KeyC')){
+     (code==='KeyL'&&screen!=='garage'||code==='KeyQ'||code==='KeyE'||code==='KeyC')){
     return action(code==='KeyQ'?'cycle:-1':'cycle:1')
   }
   if(repainting)return
@@ -1802,6 +1813,7 @@ function key(code){
   if(code==='Escape'||code==='Backspace'||(code==='KeyP'&&screen==='pause'))return back()
   if(screen==='garage'&&code==='KeyB')return action('brands')
   if((screen==='brands'||screen==='modes')&&code.startsWith('Arrow'))return stepGrid(code)
+  if(screen==='garage'&&code==='KeyL')return action('lamps')
   if(screen==='garage'&&code==='KeyH'&&view.panels.active)return action('panel')
   if(screen==='garage'&&code.startsWith('Arrow')){
     if(cars.length>1&&(code==='ArrowUp'||code==='ArrowDown'))return action(code==='ArrowUp'?'car:-1':'car:1')

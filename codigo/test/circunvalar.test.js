@@ -191,11 +191,12 @@ test('the pop-up lamps of the 323F stay under the bonnet until the lights come o
   const {createExterior}=await import('../src/cars/bogota/exterior.js'),car=cars.find(c=>c.id==='mazda-323f')
   globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
   t.after(()=>{globalThis.fetch=fetched})
-  const {root,setFinish}=await createExterior(car.livery),lids=root.getObjectByName('tapas')
+  const {root,setFinish,update}=await createExterior(car.livery),lids=root.getObjectByName('tapas')
   const lamp=lids.children.find(o=>o.material.name==='Car faro')
   assert.ok(lamp,'each lamp turns with its lid')
   const at=lights=>{
     setFinish(null,0,0,lights)
+    update()
     root.updateMatrixWorld(true)
     return new Box3().setFromObject(lamp,true)
   }

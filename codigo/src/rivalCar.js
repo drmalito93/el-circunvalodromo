@@ -32,6 +32,7 @@ export class RivalCar{
     this.spin=(this.spin+pose.speed*dt/this.car.dynamics.wheelRadius)%(Math.PI*2)
     body.setFinish?.(null,wetness,0,pose.lights)
     body.update({steer:pose.steer,brake:clamp(pose.brake,0,1),roll:pose.roll,pitch:pose.pitch,heave:pose.heave,
+      rainClock:vehicle.view?.rainClock,
       spin:this.spin,speed:Math.abs(pose.speed)*3.6,gear:1})
   }
   dispose(){

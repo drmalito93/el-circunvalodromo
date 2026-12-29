@@ -41,6 +41,7 @@ const paths={
   mouse:'<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v3"/>',
   arrow:'<path d="M12 19V5m-6 6 6-6 6 6"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.1"/>',
+  lamp:'<path d="M12 4.5c-5 0-9 2.6-9 7.5s4 7.5 9 7.5c1.6-4.8 1.6-10.2 0-15zM16.5 6.5l5-1M17 10.2h5M17 13.8h5M16.5 17.5l5 1"/>',
   lock:'<rect x="4" y="10.5" width="16" height="11" rx="2"/><path d="M7.5 10.5V7a4.5 4.5 0 0 1 9 0v3.5m-4.5 4v3"/>',
   coffee:'<path d="M4 9.5h13v5.5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 11h1.6a2.4 2.4 0 0 1 0 4.9h-1.8M8 6.5c-1.2-1.5 1.2-2.3 0-4M12.7 6.5c-1.2-1.5 1.2-2.3 0-4"/>',
   check:'<path d="m4 12 6 6L20 6"/>',

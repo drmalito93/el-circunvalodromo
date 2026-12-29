@@ -12,6 +12,7 @@ import {perch,rollingMotion} from '../../drivingViews.js'
 import {ornaments} from './adornos.js'
 import {dangle} from './dice.js'
 import {dials,display,loadModel} from './model.js'
+import {PopUps} from './popups.js'
 
 // The Dacia's screen runs from y -0.217, z -1.018 by 0.475 up and 0.667 back,
 // around x 0.34. Stretch the same sheet over this car's opening.
@@ -45,6 +46,7 @@ export async function createCockpit(entry){
   const gauges=spec.dials.digital?display(spec.dials):dials(spec.dials,entry.redline)
   car.add(carroceria,interior,tapas,gauges.object)
   cabin.add(car)
+  const popups=spec.popups&&new PopUps(spec.popups,tapas)
   // Hands reach for the wheel in cabin coordinates.
   volante.position.add(car.position)
   cabin.add(volante)
@@ -118,6 +120,7 @@ export async function createCockpit(entry){
     pose(view,shift(view))
     swing({time,lateral,forward,roll,pitch})
     sway?.({time,lateral,forward,roll,pitch,heave})
+    popups?.follow(view.lights,rainClock)
     dents(view.condition)
     glass(view.condition)
     sweepScreen(sweep)
