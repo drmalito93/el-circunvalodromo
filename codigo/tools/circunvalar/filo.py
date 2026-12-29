@@ -743,7 +743,7 @@ def vias():
     M = asfalto_avenida()
     todas = {**VIA, **{k: traza(M, t) for k, t in TRAZOS.items()}}
     open(JUEGO + '/src/circunvalar/roads.js', 'w').write(
-        '// Generado con tools/circunvalar/filo.py. Ejes de Curva Ciega (Anabelle Handoek) y OpenStreetMap\n'
+        '// Generado con tools/circunvalar/filo.py. Ejes de Curva Ciega (Anabelle Handdoek) y OpenStreetMap\n'
         '// (ODbL) e IDECA (CC BY 4.0). data: x, y, z en 2 mm como diferencias segundas; ancho a cada lado\n'
         '// en 5 cm e inclinacion en 1/500 como diferencias, un byte por metro cada columna.\n'
         'export const roads=' + js({k: via(k, r) for k, r in todas.items()}).replace('},"', '},\n"') + '\n')

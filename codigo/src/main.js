@@ -75,6 +75,7 @@ import './roam.css'
 import './modes.css'
 import './stageDeck.css'
 import './stageMap.css'
+import './curvaCiega.css'
 
 const $=id=>document.getElementById(id)
 const session=new Map()

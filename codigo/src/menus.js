@@ -5,6 +5,7 @@ import {serviceTime} from './damage.js'
 import {assetURL} from './assetBytes.js'
 import {icon,brandIcon,flag,colombia,badge,wordmark,ownMark} from './icons.js'
 import {stages,rallyStages,zoneStages} from './stages.js'
+import {curvaNote,borrowed} from './curvaCiega.js'
 import {zones,zoneOf} from './circunvalar/zones.js'
 import {surfaceName} from './surface.js'
 import {eventPhoto,roadSurvey,bindSurvey,distance,stageNumber} from './itinerary.js'
@@ -226,6 +227,7 @@ export function stagesScreen(full,records,car,zone=0) {
       <div class="personalBest"><span>${full?'Rally best':'Personal best'}</span><b class="bestTime"></b></div>
       <button class="gold" data-act="start"><span>${full?'Start rally':'Start stage'} ${icon('go')}</span></button>
     </div>
+    ${rows.some(borrowed)?curvaNote:''}
   </section>`
 }
 function chipColour(hex){

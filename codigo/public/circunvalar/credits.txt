@@ -39,7 +39,7 @@ SOFTWARE.
 cerros/ and src/circunvalar/roads.js: the road to Choachi, the roads along the ridge (El Verjon, the
 old road to Monserrate, Guadalupe) and the road to La Calera, from Dr Malito's "Circunvalodromo +
 Cerros Orientales" for Assetto Corsa. Built from:
-Road to Choachi: Curva Ciega by Anabelle Handoek, https://curvaciega.heyanabelle.com, CC BY 4.0,
+Road to Choachi: Curva Ciega by Anabelle Handdoek, https://curvaciega.heyanabelle.com, CC BY 4.0,
 with the data of https://github.com/anabelle/curva-ciega-piezas:
   axis and houses (c) OpenStreetMap contributors, Overture Maps Foundation, Microsoft, Google, Esri, ODbL 1.0;
   widths, barriers, signs and poles by Mapillary contributors (juanmelo, MiguelForero and others), CC BY-SA 4.0;
@@ -97,7 +97,7 @@ Volkswagen Escarabajo 1600i: "Fusca" by joaomoyses, https://sketchfab.com/3d-mod
   (found in https://github.com/anabelle/curva-ciega-piezas)
   Changes: panels separated and smoothed; new glass, lamps, bumpers, wheels, badges and cabin.
 
-trafico.bin: the traffic of Free Roam and NO VECI. Light cars from Curva Ciega by Anabelle Handoek,
+trafico.bin: the traffic of Free Roam and NO VECI. Light cars from Curva Ciega by Anabelle Handdoek,
 https://curvaciega.heyanabelle.com, https://github.com/anabelle/curva-ciega-piezas, CC BY 4.0, made from
 these Sketchfab models, all CC BY 4.0. Changes: fewer triangles, other colours, one mesh for each car.
 Renault Logan: "Renault Logan 2004" by goooddenis, https://sketchfab.com/3d-models/renault-logan-2004-e4f9463f6e004b90bb977d12f6375b9c

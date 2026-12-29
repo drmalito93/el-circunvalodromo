@@ -3,7 +3,7 @@
 // legs, the stages choachi-1 to choachi-5. A run carries on from one leg to the
 // next, and each road has a board of its own.
 export const roads=['avenue','choachi']
-export const boardName={avenue:'NO VECI',choachi:'NO VECI Choachí'}
+export const boardName={avenue:'NO VECI',choachi:'NO VECI Curva Ciega'}
 export const wayBack={'norte-sur':'sur-norte','sur-norte':'norte-sur'}
 export const legOf=track=>Number(/^choachi-(\d+)$/.exec(track?.id)?.[1]??0)
 export const roadOf=track=>legOf(track)?'choachi':'avenue'

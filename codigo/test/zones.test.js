@@ -59,3 +59,12 @@ test('NO VECI and Free Roam both leave room for the map',{skip:!own},()=>{
     assert.ok(html.includes('class="mapLayer"')&&html.includes('class="mapWindow"'),mode+' '+track.id)
   }
 })
+test('the pages with roads of Curva Ciega link to it',{skip:!own},()=>{
+  const link='href="https://curvaciega.heyanabelle.com"',page=(mode,track)=>roamScreen({pick:{mode,way:track.id,sky:'stage',level:'normal'},track,car:firstCar,last:5})
+  assert.ok(page('hesi',legs(stages)[0]).includes(link))
+  assert.ok(!page('hesi',stages.find(t=>t.id==='sur-norte')).includes(link))
+  const at=id=>zones.findIndex(zone=>zone.id===id)
+  assert.ok(stagesScreen(false,{},firstCar,at('choachi')).includes(link))
+  assert.ok(stagesScreen(true,{},firstCar).includes(link))
+  assert.ok(!stagesScreen(false,{},firstCar,at('norte')).includes(link))
+})
