@@ -6,6 +6,7 @@ import {beacons} from './camabaja.js'
 import {lettering} from './busetaLetters.js'
 import {stencils} from './busetaStencils.js'
 import {pods} from './dart.js'
+import {charms,rascalSticker,valance} from './busetaCharms.js'
 
 // The classic buseta of Bogotá. tools/carros/modelar/buseta.py draws the two
 // bodies. Here they get their paint, signs, lamps and cabin: dash and wheel of
@@ -704,6 +705,9 @@ export function busetaCabin(groups,make,entry,spec){
     sticker(groups,'servicioAlto',-1,END-.50,2.175,.72,.175,0xf3c9d4)
     sticker(groups,'ejecutivo',1,END-.50,2.175,.72,.175,0xf3c9d4)
   }
+  charms(groups.interior,wall,{dodge})
+  valance(groups.interior,wall,END,dodge?2.315:2.345)
+  if(name==='universo'||name==='pajaro')rascalSticker(groups.carroceria,wall,END-.70,dodge?1.72:1.82)
 }
 
 /** Beacon and marker lamps, for the outside only. */

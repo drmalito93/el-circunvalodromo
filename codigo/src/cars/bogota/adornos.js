@@ -2,6 +2,7 @@ import * as T from 'three'
 import {DecalGeometry} from 'three/addons/geometries/DecalGeometry.js'
 import {group,mesh,block,batch,tube,canvasMap,seeded} from '../dacia1300/cabParts.js'
 import {dangle} from './dice.js'
+import {plushDice,rosary} from './busetaCharms.js'
 
 // What the owners added to their cars: a pine air freshener under the mirror, a
 // hula dancer or a nodding dog on the dash, and a name in script across the
@@ -368,7 +369,7 @@ function puppy(parent,{at:place,size=1,turn=-.6}){
   }
 }
 
-const kinds={pine:freshener,dancer,dog:puppy}
+const kinds={pine:freshener,dancer,dog:puppy,rosary,dice:plushDice}
 /** Everything in `trinkets`. `outside` also hangs its `mirror`, for views
  * without the live one. Give the result the view of each frame. */
 export function ornaments(parent,trinkets,outside=false){
