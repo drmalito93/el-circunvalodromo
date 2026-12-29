@@ -36,6 +36,13 @@ export function neon(shell){
     c.putImageData(img,0,0)
   })
   const light=new T.MeshBasicMaterial({name:'Neon glow',color:map?0xffffff:0,map,blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4})
+  // It leans with the body, so a corner of it dips under the road when the bus
+  // squats. Its depth is taken a little nearer, which keeps it on top.
+  light.onBeforeCompile=shader=>{
+    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+      vec4 nearer=projectionMatrix*vec4(mvPosition.xyz*.955,1.);
+      if(nearer.w>.1)gl_Position.z=nearer.z/nearer.w*gl_Position.w;`)
+  }
   const pool=new T.Mesh(new T.PlaneGeometry(wide,long),light)
   pool.name='neon pool'
   pool.rotation.x=-Math.PI/2

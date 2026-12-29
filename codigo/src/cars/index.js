@@ -147,12 +147,14 @@ export function stepLivery(car,step){
   if(!(list?.length>1))return car
   return inLivery(car,list[(list.indexOf(car.livery)+step+list.length)%list.length].id)
 }
+// A version of a car with another engine. It keeps the clock of the car.
+const swapped=(base,{dynamics,...rest})=>({...rest,dynamics:{...base.dynamics,...dynamics},gears:dynamics.ratios.length+'-speed'})
 export function inLivery(car,id){
   const base=cars.find(c=>c.id===car.id)||car
   const livery=base.liveries?.find(item=>item.id===id)
   if(!livery||livery===base.livery)return base
   if(!versions.has(livery))versions.set(livery,{
-    ...base,livery,number:livery.number,headlights:livery.headlights||base.headlights,rearLights:livery.rearLights||base.rearLights,
+    ...base,...(livery.swap&&swapped(base,livery.swap)),livery,number:livery.number,headlights:livery.headlights||base.headlights,rearLights:livery.rearLights||base.rearLights,
     exterior:()=>base.exterior(livery),cockpit:()=>base.cockpit(livery)
   })
   return versions.get(livery)

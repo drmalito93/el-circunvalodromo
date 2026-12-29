@@ -8,6 +8,7 @@ import {stencils} from './busetaStencils.js'
 import {pods} from './dart.js'
 import {charms,rascalSticker,valance} from './busetaCharms.js'
 import {neon,pony} from './porcelana.js'
+import {dieselSmoke} from './dieselSmoke.js'
 
 // The classic buseta of Bogotá. tools/carros/modelar/buseta.py draws the two
 // bodies. Here they get their paint, signs, lamps and cabin: dash and wheel of
@@ -749,10 +750,11 @@ export function busetaCabin(groups,make,entry,spec){
 /** Beacon and marker lamps, for the outside only. */
 export function busetaEquip(shell,entry){
   const name=liveryOf(entry),top={universo:2.52,pajaro:2.66,porcelana:2.668}[name],spin=top?beacons(shell,[0,top,name==='porcelana'?-1.22:-1.96],[0],false):null,lamps=new Set()
-  const glow=name==='porcelana'&&neon(shell)
+  const glow=name==='porcelana'&&neon(shell),smoke=name==='porcelana'&&dieselSmoke(shell,[-.545,2.70,4.20],3500)
   shell.traverse(o=>{if(o.material?.name==='Car direccional')lamps.add(o.material)})
   return (view,lit)=>{
     glow&&glow(min(1,lit))
+    smoke&&smoke(view)
     spin?.(view.rainClock??performance.now()/1000,min(1,lit))
     for(const m of lamps)m.emissiveIntensity=.12+1.5*min(1,lit)
   }

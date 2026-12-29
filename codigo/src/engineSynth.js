@@ -40,6 +40,19 @@ export const engines={
     fan:{blades:9,level:.2},
     breath:[[96,.018,.8],[240,.008,.7],[640,.0026,.5]]
   },
+  // The same engine in a tuner's hands: a turbo, more fuel and an open stack.
+  isuzu4hf1t:{
+    diesel:true,fire:[0,180,360,540],bands:[640,900,1250,1720,2350,3100],
+    exhaust:[[1,0],[.82,1.1],[1.1,.4],[.9,1.9]],
+    pulse:{rise:.0013,fall:.0085,scatter:.11,rough:.31},
+    pipe:[[39,.03,.85],[72,.023,1.1],[122,.015,1.05],[214,.0085,.8],[372,.005,.55],[610,.0026,.3]],
+    knock:{level:[1,.86,1.12,.93],scatter:.26,jitter:1.2,burst:.0021,lead:10},
+    block:[[290,.0052,.6],[540,.004,.85],[880,.0027,1],[1420,.0017,.95],[2150,.0011,.7],[3300,.0007,.45]],
+    ticks:{count:8,level:.16},
+    fan:{blades:9,level:.2},
+    breath:[[96,.018,.8],[240,.008,.7],[640,.0026,.5]],
+    turbo:{hz:2350,level:.095}
+  },
   // Detroit Diesel 8.2 "Fuel Pincher": a four-stroke diesel V8 with a turbo,
   // 1-8-4-3-6-5-7-2. Its order is that of the small-block, so the banks
   // still come unevenly, but the turbine rounds them into a tight, gruff roll.

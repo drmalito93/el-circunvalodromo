@@ -1602,6 +1602,8 @@ async function action(act){
           button.setAttribute('aria-pressed',String(button.dataset.act==='paint:'+car.livery.id))
         })
         $('entryNumber').textContent='#'+car.number
+        ui.querySelector('.garageStats').innerHTML=menus.garageStats(car)
+        $('benchEngine').textContent=car.engine+' · '+car.power
         $('specName').textContent=car.livery.family?car.era+' · '+car.livery.name:car.engineCode||car.livery.name
       }catch(error){
         console.error(error)
@@ -2041,7 +2043,7 @@ function renderFrame(now){
   else if(screen==='versus'){if($('rivalShare'))$('rivalShare').textContent=Math.round(live.rivalShare*100)+'%'}
   else if(screen==='garage'||screen==='brands'){
     if(view.fixed===6||view.fixed===7){
-      if(bench?.car.id!==car.id)bench=new Workshop(car)
+      if(bench?.car!==car)bench=new Workshop(car)
       const input=controls.read()
       if(view.fixed===6){input.gas=controls.keys.has('ArrowUp')?0:input.gas;input.turn=input.brake=0}
       else{input.turn=controls.keys.has('ArrowLeft')||controls.keys.has('ArrowRight')?0:input.turn;input.gas=0}

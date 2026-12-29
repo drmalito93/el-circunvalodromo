@@ -267,6 +267,8 @@ export function brandScreen(car,cars){
         ${brandLogo(name)}<span lang="und">${cars.map(modelOf).join(' · ')}</span></button>`).join('')}</nav></section>`
 }
 export const brandIndex=(car,cars)=>brandsOf(cars).findIndex(brand=>brand.name===brandOf(car))
+// A version of a car can carry another engine, so the garage redraws these.
+export const garageStats=car=>[['Engine',car.engine],['Power',car.power],['Drive',car.layout],['Gearbox',car.gears],['With crew',car.weight]].map(([k,v])=>`<span><small>${k}</small>${v}</span>`).join('')
 export function garageScreen(car,choices,angle=0,unlocks){
   const lines=own?choices.filter(c=>brandOf(c)===brandOf(car)):choices
   const picker=choices.length>1?`<nav class="carPicker${own?' fullNames':''}" aria-label="Car">${own?`<button class="toBrands" data-act="brands" aria-keyshortcuts="B">${icon('left')}<span>Brands</span><kbd>B</kbd></button>
@@ -285,10 +287,10 @@ export function garageScreen(car,choices,angle=0,unlocks){
     <nav class="angles" aria-label="Garage view">${views.map(([label,i])=>`<button data-act="angle:${i}" aria-pressed="${i===angle}"${i>=4?' data-detail':''}>${label}</button>`).join('')}</nav>
     <div class="garageInfo${car.livery.family?' series':''}${car.liveries?.length>4?' fleet':''}${car.name.length>22?' long':''}"><span>${assembledInColombia(car)?'':flag(car)} <b id="entryNumber">#${car.number}</b> <span id="specName">${spec}</span></span><h2>${car.name}</h2>${assembledInColombia(car)?`<p class="assembled">${colombia}<b>Assembled in Colombia</b></p>`:''}
       ${paint}
-      <div class="garageStats">${[['Engine',car.engine],['Power',car.power],['Drive',car.layout],['Gearbox',car.gears],['With crew',car.weight]].map(([k,v])=>`<span><small>${k}</small>${v}</span>`).join('')}</div>
+      <div class="garageStats">${garageStats(car)}</div>
     </div>
     <div class="benchInfo">
-      <div class="engineReadout"><strong>${motor}</strong><span>${car.engine} · ${car.power}</span>
+      <div class="engineReadout"><strong>${motor}</strong><span id="benchEngine">${car.engine} · ${car.power}</span>
         <div class="benchNeedle"><i id="tachBar"></i></div><b id="benchRpm">0</b> rpm
         <span><kbd>W</kbd> Rev</span></div>
       <div class="chassisReadout"><strong>Axle loads</strong>

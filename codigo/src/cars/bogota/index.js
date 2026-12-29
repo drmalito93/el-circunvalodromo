@@ -443,12 +443,26 @@ const captiva=model('captiva',{
 // axle. Colmotores put the 5.7 V8 of 175 hp in its Chevrolet trucks of the
 // eighties, and the P30 for busetas came from the same plant. The torque curve,
 // the SM465 box with its low first, the final drive and the weights are estimates.
+// La Porcelana runs the 4HF1 diesel of the NPR with its five-speed box, tuned
+// with a turbo and more fuel. Nobody has published its figures: 175 hp keeps it
+// level with the V8 of the other version, and the rest are estimates.
+const tunedNPR={
+  engine:'4,334 cc turbo',power:'175 hp',
+  dynamics:{
+    ratios:[5.016,2.672,1.585,1,.77],finalDrive:4.875,reverse:4.783,
+    idle:650,redline:3500,launchRise:950,
+    torque:[[0,175],[700,268],[1200,410],[1600,515],[2000,528],[2400,502],[2900,436],[3200,watts(175*745.7,3200)],[3450,285],[3750,95]],
+    flywheelInertia:.80,gearEfficiency:[.88,.88,.87,.9,.87],clutchCapacity:680,
+    shift:{full:3150,part:2350,down:1330,light:1080}
+  },
+  sound:{cylinders:4,exhaustHz:300,warmth:1.36,synth:'isuzu4hf1t',diesel:true,airBrakes:true}
+}
 const buseta=model('buseta',{
   id:'chevrolet-buseta',name:'Chevrolet Buseta',trim:'Buseta',number:'2304',era:'1985',engine:'5,733 cc',power:'175 hp',layout:'RWD',
   registration:'SNC 355',city:'BOGOTA D.E.',headlights:[-.79,-.59,.59,.79].map(x=>[x,1,-2.72]),
   rearLights:{stop:[.7,1.3,4.13],tail:[.7,1.0,4.13],reverse:[.62,1.0,4.13]},
   finishes:[['universo','Promotora Universo','#0f4a3a',{metallic:true,publicService:true}],
-    ['porcelana','La Porcelana','#141d47',{model3d:'busetaporcelana',metallic:true,number:'350',registration:'DBH 482',city:'STAFE DE BOGOTA',rearLights:{stop:[.76,1.12,4.14],tail:[.76,1.12,4.14],reverse:[.76,.62,4.2]}}]],
+    ['porcelana','La Porcelana','#141d47',{model3d:'busetaporcelana',metallic:true,number:'350',registration:'DBH 482',city:'STAFE DE BOGOTA',rearLights:{stop:[.76,1.26,4.14],tail:[.76,1.26,4.14],reverse:[.76,.62,4.2]},swap:tunedNPR}]],
   dynamics:{
     suspension:omnibus,track:1.74,wheelRadius:.39,tyreWidth:.215,halfWidth:1.06,halfLength:3.47,driven:'rear',
     ratios:[6.55,3.58,1.7,1],finalDrive:4.56,reverse:6.09,

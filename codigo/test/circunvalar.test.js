@@ -269,6 +269,11 @@ test('La Porcelana is a Chevrolet with a low roof, the horse in the grille and b
   try{
     const bus=inLivery(cars.find(c=>c.id==='chevrolet-buseta'),'buseta-porcelana'),{fittings}=await import('../src/cars/bogota/fittings.js')
     assert.ok(!bus.livery.publicService,'yellow plates')
+    // The tuned diesel of the NPR, and its black smoke.
+    const {engines}=await import('../src/engineSynth.js')
+    assert.ok(engines[bus.sound.synth].diesel&&engines[bus.sound.synth].turbo&&bus.sound.airBrakes)
+    assert.equal(bus.dynamics.ratios.length,5)
+    assert.equal(bus.dynamics.mass,cars.find(c=>c.id==='chevrolet-buseta').dynamics.mass)
     assert.notDeepEqual(bus.rearLights,cars.find(c=>c.id==='chevrolet-buseta').rearLights)
     assert.equal(fittings.busetaporcelana.wheel.style,'squarebody')
     const {root,update}=await bus.exterior(),pool=root.getObjectByName('neon pool')
@@ -278,7 +283,19 @@ test('La Porcelana is a Chevrolet with a low roof, the horse in the grille and b
     root.updateMatrixWorld(true)
     const y=pool.getWorldPosition(pool.position.clone()).y
     assert.ok(day>.2&&y>0&&y<.06,`on the road: ${y}`)
+    const smoke=()=>root.getObjectByName('humo negro')
     update({})
+    assert.ok(!smoke(),'clean in the garage')
+    const strength=throttle=>{
+      for(let t=0;t<2;t+=1/60){root.position.z-=.1;update({rainClock:t,throttle,rpm:1800})}
+      let sum=0
+      for(let i=0;i<smoke().count;i++)sum+=smoke().instanceMatrix.array[i*16+2]
+      return sum
+    }
+    const idle=strength(0),pull=strength(1)
+    assert.ok(pull>8*idle&&idle>0,`${idle} ${pull}`)
+    update({})
+    assert.equal(smoke().count,0)
   }finally{globalThis.fetch=fetched}
 })
 

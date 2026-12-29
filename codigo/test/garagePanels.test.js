@@ -39,7 +39,9 @@ test('the garage dial wraps in both directions, keeps records and is hidden on s
       assert.equal(car.livery,paint)
       assert.ok(paintReadout(car).includes(paint.name))
       assert.equal(stepLivery(stepLivery(car,-1),1),car)
-      assert.equal(car.dynamics,entry.dynamics)
+      // Only a version with another engine drives differently, on the same chassis.
+      if(paint.swap)assert.deepEqual([car.dynamics.mass,car.dynamics.wheelbase],[entry.dynamics.mass,entry.dynamics.wheelbase])
+      else assert.equal(car.dynamics,entry.dynamics)
       car=stepLivery(car,1)
     }
     assert.equal(car,entry)

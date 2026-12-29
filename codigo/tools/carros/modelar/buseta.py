@@ -298,7 +298,7 @@ for s in (1, -1):
         for k0, k1, mat in cells:
             S.plate('cola', mat, box(a + (b - a) * k0 + .003, a + (b - a) * k1 - .003, z0, z1, .005), .032, .012, .03)
     if PORC:
-        for z in (1.05, 1.125):
+        for z in (1.19, 1.265):
             lamp(.64, .95, z, z + .058, [(0, 1, 'stop')])
     elif FLAT:
         lamp(.52, .93, .98, 1.17, [(0, .28, 'direccional'), (.28, .64, 'stop'), (.64, 1, 'stop')])
@@ -522,20 +522,26 @@ for x in (0, WB):
 c.lathe('eje', 'chasis', [(0, -.16), (.12, -.10), (.16, 0), (.12, .10), (0, .16)], (WB, 0, .39), 20, axis=0)
 c.rod('eje', 'chasis', [(.6, 0, .46), (WB - .1, 0, .41)], .045, 10, False)
 if PORC:
-    # ---- the chrome stack behind, with its pierced guard
-    X, Y = XR + .135, .19
-    c.rod('mofle', 'escape', [(4.0, .62, .42), (5.0, .55, .42), (5.8, Y, .43), (X - .05, Y, .45)], .032, 14, False)
-    c.rod('chimenea', 'cromo', [(X - .16, Y, .44), (X - .04, Y, .45), (X, Y, .52), (X, Y, .80), (X, Y, 2.0), (X, Y, 2.55), (X + .015, Y, 2.66), (X + .07, Y, 2.755)], .046, 24, False)
-    c.rod('chimenea', 'hueco', [(X + .050, Y, 2.722), (X + .0715, Y, 2.758)], .040, 20, False)
-    c.lathe('chimenea', 'cromo', [(.047, -.36), (.064, -.35), (.064, .35), (.047, .36)], (X, Y, 1.70), 32, axis=2)
-    for i in range(9):
+    # ---- the chrome stack: it leaves the body beside the left stop lamp and
+    # climbs against the glass, which leans, up to the roof
+    Y, Z = .545, 1.255
+    lay = lambda z: XR + .112 - .062 * (z - 1.40) / 1.25
+    c.rod('mofle', 'escape', [(4.0, .62, .42), (4.8, .60, .42), (5.5, .58, .43)], .032, 14, False)
+    ring = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    # Swept about the axis across the car: the pipe passes through the vertical.
+    c.sweep('chimenea', 'cromo', [(XR - .06, Y, Z), (XR, Y, Z)] + [(XR + .022 + .091 * np.sin(t), Y, Z + .091 * (1 - np.cos(t))) for t in np.linspace(0, np.pi / 2, 12)]
+          + [(lay(z), Y, z) for z in (1.42, 1.9, 2.3, 2.42, 2.49, 2.53, 2.555)] + [(lay(2.56 + .13 * t) + .045 * t ** 2, Y, 2.56 + .125 * t) for t in np.linspace(.15, 1, 8)], np.c_[np.cos(ring), np.sin(ring)] * .044, up=(0, 1, 0), limit=60, mirror=False)
+    c.rod('chimenea', 'hueco', [(lay(2.68) + .022, Y, 2.660), (lay(2.68) + .037, Y, 2.688)], .038, 20, False)
+    c.lathe('chimenea', 'cromo', [(.044, .030), (.052, .026), (.066, .016), (.070, .006), (.070, -.01)], (XR, Y, Z), 32, axis=0)
+    c.rod('chimenea', 'cromo', [(lay(z), Y, z) for z in (1.47, 1.70, 1.93)], .061, 28, False)
+    for i in range(7):
         for j in range(7):
             a = (j - 3) * .36 + (i % 2) * .18
-            q = np.array([np.cos(a), np.sin(a), 0])
-            c.rod('chimenea', 'hueco', [np.array([X, Y, 1.42 + .07 * i]) + q * .058, np.array([X, Y, 1.42 + .07 * i]) + q * .0648], .011, 8, False)
-    for z in (.95, 1.52, 2.33):
-        c.rod('chimenea', 'cromo', [(XR - .10, Y, z), (X, Y, z)], .012, 8, False)
-        c.lathe('chimenea', 'cromo', [(.047, -.018), (.054, -.016), (.054, .016), (.047, .018)] if z != 1.52 else [(.065, -.018), (.071, -.016), (.071, .016), (.065, .018)], (X, Y, z), 28, axis=2)
+            q, p = np.array([np.cos(a), np.sin(a), 0]), np.array([lay(1.50 + .066 * i), Y, 1.50 + .066 * i])
+            c.rod('chimenea', 'hueco', [p + q * .055, p + q * .0618], .011, 8, False)
+    for z, r0 in ((1.47, .061), (1.93, .061), (2.36, .044)):
+        c.lathe('chimenea', 'cromo', [(r0, -.014), (r0 + .006, -.012), (r0 + .006, .012), (r0, .014)], (lay(z), Y, z), 28, axis=2)
+    c.rod('chimenea', 'cromo', [(XR - .12, Y, 2.36), (lay(2.36), Y, 2.36)], .012, 8, False)
     # ---- spare wheel in its cover, with a bright emblem
     hub = np.array([XR, -.285, 1.085])
     c.lathe('repuesto', 'marino', [(.375, .0), (.398, .03), (.402, .12), (.398, .20), (.370, .228), (.25, .240), (0, .244)], hub, 64, axis=0)
