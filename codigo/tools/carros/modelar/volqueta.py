@@ -26,7 +26,19 @@ box = lambda a, b, z0, z1, r=.03: Polygon(rounded([(a, z0), (b, z0), (b, z1), (a
 # ---- the flank: one skin from the nose to the back of the cab
 # The cab is that of the C/K pickups of the time (their doors fit it), so its
 # door, glass, pillars, screen and roof have the measures of theirs.
-section = curve((.80, .950), (.95, .985), (1.15, 1.008), (1.35, 1.015), (1.50, 1.004), (1.60, .978), (1.68, .932), (1.80, .892), (2.0, .826), (2.15, .776), (2.22, .752))
+# The character line of those pickups runs the whole length, from the door to
+# the nose: the side is widest there, turns in over a sharp edge, and a shallow
+# cove carries it up to the glass and the bonnet.
+LINE, COVE = 1.448, .074
+flank = curve((.80, .950), (.95, .985), (1.15, 1.006), (1.35, 1.014), (1.50, 1.013), (1.60, 1.002), (1.68, .982), (1.80, .942), (2.0, .876), (2.15, .826), (2.22, .802))
+CREASE = LINE + COVE * np.array([-.25, -.08, 0, .06, .12, .20, .32, .48, .68, .90, 1.05])
+
+
+def section(z):
+    t = np.clip((np.asarray(z, float) - LINE) / COVE, 0, 1)
+    return flank(z) - .050 * (1 - (1 - t) ** 2.3) * np.clip(t / .14, 0, 1) ** .7
+
+
 plan = curve((-.68, .915), (-.30, .945), (.10, .972), (.50, .995), (1.0, 1), (1.6, .996))
 XN, XB, ZB = -.600, 1.625, .84
 
@@ -100,18 +112,21 @@ def arch_path(front, back_, top, low0, low1, sq):
 
 
 LIP = arch_path(-.545, .590, 1.165, .80, .555, 2.7)
-OUT = arch_path(-.662, .775, 1.375, .80, .555, 3.4)
+OUT = arch_path(-.655, .752, 1.358, .80, .555, 2.95)
 if len(LIP) != len(OUT):
     raise SystemExit('arches differ')
 keep = (LIP[:, 1] >= .80) | (LIP[:, 0] > 0)
-LIP, OUT = np.r_[[(-.545, .80)], LIP[keep]], np.r_[[(-.662, .80)], OUT[keep]]
+LIP, OUT = np.r_[[(-.545, .80)], LIP[keep]], np.r_[[(-.655, .80)], OUT[keep]]
 rows = []
-for a in np.linspace(0, np.pi / 2, 15):
-    k, g = 1 - np.cos(a) ** (2 / 2.7), np.sin(a) ** (2 / 2.5)
+# Across the flare: a flat face that slopes out from the body, a tight edge, and
+# an upright side down to the lip. k runs over it and g is how far out it is.
+PROFILE = curve((0, 0), (.05, .06), (.14, .30), (.34, .87), (.385, .945), (.44, .98), (.60, .993), (.80, 1), (1, .995))
+for k in [0, .025, .05, .08, .14, .20, .27, .34, .362, .385, .41, .44, .48, .54, .60, .70, .85, 1]:
+    g = float(PROFILE(k))
     p = OUT + (LIP - OUT) * k
-    body = side(p[:, 0], np.maximum(p[:, 1], .80))[:, 1] - .05 * (1 - k)
+    body = side(p[:, 0], np.maximum(p[:, 1], .80))[:, 1] - .010 * (1 - k)
     front = np.clip((-.42 - p[:, 0]) / .24, 0, 1)
-    rows.append(np.c_[p[:, 0] + .040 * front * g * (1 - k), body + (1.118 - body) * g, p[:, 1]])
+    rows.append(np.c_[p[:, 0] + .030 * front * g * (1 - k), body + (1.110 - body) * g, p[:, 1]])
 flare = np.array(rows)
 c.sheet('aleta', 'pintura', flare, (0, 1, 0))
 lip = flare[-1]
@@ -140,17 +155,12 @@ cuts = [dict(at=DOOR.boundary.buffer(.0035), mat='hueco', depth=.012, wall='huec
         dict(at=line([(.535, 1.05), (.535, 1.645)], .006), mat='hueco', depth=.010, wall='hueco'),
         dict(at=WIN.buffer(.018), mat='negro', depth=.004, wall='negro'),
         dict(at=WIN, mat=None, wall='negro', deep=.028)]
-folds = [[(-.6, h + d), (XB - .005, h + d)] for h in (1.385,) for d in (-.012, 0, .012)]
+folds = [[(-.6, h + d), (XB - .005, h + d)] for h in CREASE for d in (0,)]
 c.panel('lata', 'pintura', side, outline, cuts, .050, folds=folds)
 c.panel('ventana', 'vidrio', side, WIN.buffer(.004), step=.08, offset=-.016)
 c.panel('marco', 'negro', side, POST.intersection(WIN.buffer(.006)), step=.05, offset=-.006)
 q = np.array(WIN.buffer(.008).exterior.coords)
 c.rod('marco', 'cromo', on(q[:, 0], q[:, 1], .001), .0055, 6)
-# a pressed line and the bright moulding that runs along it
-s = np.linspace(-.575, .585, 30)
-c.rod('bocel', 'cromo', on(s, 1.450, .005), .0085, 8)
-s = np.linspace(.615, 1.528, 20)
-c.rod('bocel', 'cromo', on(s, 1.450, .005), .0085, 8)
 # door handle and hinges
 h = on([1.385, 1.485], 1.565, .030)
 c.box('manija', 'cromo', h.mean(0), (.135, .020, .026), .009, cells=1)
@@ -173,48 +183,50 @@ e2, n2 = c.frame(hood, np.c_[np.full(26, xx[0]), yf], (0, 0, 1))
 f2, m2 = c.frame(nose, np.c_[yf, np.full(26, 1.565)], (-1, 0, 0))
 lipf = c.blend('capo', 'pintura', e2, n2, f2, m2, 7)
 # corner of the nose, from the crest down behind the flare
-zc = np.linspace(1.565, .86, 22)
+zc = np.unique(np.r_[np.linspace(.86, LINE - .04, 14), CREASE, 1.565])[::-1]
+NC = len(zc)
 YE = float(yf[-1])
-f3, m3 = c.frame(nose, np.c_[np.full(22, YE), zc], (-1, 0, 0))
-g3, k3 = c.frame(side, np.c_[np.full(22, XN), np.minimum(zc, crest(XN))], (0, 1, 0))
+f3, m3 = c.frame(nose, np.c_[np.full(NC, YE), zc], (-1, 0, 0))
+g3, k3 = c.frame(side, np.c_[np.full(NC, XN), np.minimum(zc, crest(XN))], (0, 1, 0))
 cor = c.blend('lata', 'pintura', f3, m3, g3, k3, 7)
 c.corner('capo', 'pintura', lipf[:, -1], cor[:, 0][::-1], roll[:, 0], (-1, 1, 1))
 # the shut line in the middle and the one across
 c.rod('capo', 'hueco', hood(np.linspace(-.58, .51, 20), np.full(20, 0.)) + [0, 0, .0002], .0028, 6, False)
 
 # ---- fascia: bezel, grille and lamps
-GRILLE = box(-.785, .785, 1.105, 1.515, .035)
-HOLE = box(-.735, .735, 1.150, 1.470, .020)
+# The mouth in the body is black. A bright frame stands in it: a rim, a wide
+# bronze channel, and a plate with a square recess for each lamp and a low
+# opening between them for the bars.
+HOLE = box(-.800, .800, 1.092, 1.528, .034)
+FRAME = box(-.772, .772, 1.122, 1.498, .036)
+SQUARE = box(.477, .691, 1.203, 1.417, .026)
+BARS = box(-.437, .437, 1.206, 1.414, .008)
 half = box(-1, YE, .86, 1.565, 0).intersection(box(0, 2, 0, 3, 0))
 VENTS = [box(a, b, .955, 1.045, .010) for a, b in ((.030, .185), (.215, .370), (.400, .555), (.585, .740))]
-LAMP = (.622, 1.310)
-c.panel('frente', 'pintura', nose, half, [dict(at=HOLE, mat=None, wall='hueco', deep=.10)] + [dict(at=g, mat='hueco', depth=.030, wall='pintura') for g in VENTS], .05, (-1, 0, 0))
+LAMP = (.584, 1.310)
+c.panel('frente', 'pintura', nose, half, [dict(at=HOLE, mat=None, wall='hueco', deep=.10)] + [dict(at=g, mat='hueco', depth=.030, wall='pintura') for g in VENTS], .05, (-1, 0, 0), seam=True)
 for g in VENTS:
     a, z0, b, z1 = g.bounds
     for z in (z0 + .030, z0 + .060):
         c.box('frente', 'pintura', (XF + .012, (a + b) / 2, z), (.022, b - a - .006, .010), .003, cells=1)
-c.sheet('rejilla', 'hueco', [[(XF + .085, 0, 1.14), (XF + .085, .75, 1.14)], [(XF + .085, 0, 1.48), (XF + .085, .75, 1.48)]], (-1, 0, 0))
-# the wide bright frame: outside, a gold line, and the inside lip
+c.sheet('rejilla', 'hueco', [[(XF + .085, 0, 1.08), (XF + .085, .81, 1.08)], [(XF + .085, 0, 1.54), (XF + .085, .81, 1.54)]], (-1, 0, 0))
 plus = box(0, 2, 0, 3, 0)
-ring = GRILLE.difference(HOLE).intersection(plus)
-c.panel('rejilla', 'cromo', nose, ring, [dict(at=ring.buffer(-.0004), mat='cromo', depth=0, wall='cromo', deep=.026)], .05, (-1, 0, 0), offset=.022)
-gold = box(-.762, .762, 1.126, 1.493, .026)
-gold = gold.difference(gold.buffer(-.0085)).intersection(plus)
-c.panel('rejilla', 'dorado', nose, gold, [dict(at=gold.buffer(-.0004), mat='dorado', depth=0, wall='dorado', deep=.004)], .05, (-1, 0, 0), offset=.0255)
-for z in np.linspace(1.150, 1.470, 7)[1:-1]:
-    c.box('rejilla', 'cromo', (XF + .012, 0, z), (.050, .944, .017), .005, cells=1, mirror=False)
-for y in (.125, .250, .375):
-    c.box('rejilla', 'cromo', (XF + .034, y, 1.31), (.020, .008, .315), .002, cells=1)
-# square bezel of each lamp
-BEZ = Polygon(rounded([(.478, 1.156), (.730, 1.156), (.730, 1.464), (.478, 1.464)], .016))
-bez = lambda y, z: nose(y, z) + np.stack([.012 + 0 * np.asarray(y, float), 0 * np.asarray(y, float), 0 * np.asarray(z, float)], -1)
-hole = Point(*LAMP).buffer(.100, 24)
-c.panel('farola', 'cromo', bez, BEZ, [dict(at=BEZ.buffer(-.014).difference(hole.buffer(.012)), mat='grafito', depth=.012, wall='cromo'), dict(at=hole, mat=None, wall='cromo', deep=.045)], .03, (-1, 0, 0))
+bronze = box(-.754, .754, 1.140, 1.480, .026).difference(box(-.713, .713, 1.181, 1.439, .030)).intersection(plus)
+c.panel('rejilla', 'cromo', nose, FRAME.intersection(plus), [dict(at=FRAME.exterior.buffer(.0006).intersection(FRAME).intersection(plus), mat='cromo', depth=0, wall='cromo', deep=.060),
+        dict(at=bronze, mat='dorado', depth=.013, wall='cromo'), dict(at=SQUARE, mat=None, wall='cromo', deep=.036), dict(at=BARS, mat=None, wall='cromo', deep=.045)], .05, (-1, 0, 0), offset=.012, seam=True)
+for z in (1.1605, 1.4595):
+    for y in (.16, .46, .725):
+        c.lathe('rejilla', 'grafito', [(0, -.003), (.0045, -.002), (.006, .001)], nose(y, z) + [.001, 0, 0], 12, axis=0, mirror=True)
+for z in np.linspace(1.206, 1.414, 5)[1:-1]:
+    c.box('rejilla', 'cromo', (XF + .008, 0, z), (.040, .878, .014), .004, cells=1, mirror=False)
+# dark floor of the square recess, around the lamp
+hole = Point(*LAMP).buffer(.090, 24)
+c.panel('rejilla', 'hueco', nose, SQUARE.buffer(.004).difference(hole), step=.03, out=(-1, 0, 0), offset=-.020)
 at = (XF + .012, *LAMP)
-c.lathe('farola', 'faro', [(0, .040), (.04, .036), (.07, .022), (.093, -.002)], at, 40, mirror=True, axis=0)
-c.lathe('farola', 'cromo', [(.090, -.004), (.094, -.014), (.104, -.014), (.106, 0)], at, 40, mirror=True, axis=0)
+c.lathe('farola', 'faro', [(0, .040), (.04, .035), (.066, .022), (.086, -.002)], at, 40, mirror=True, axis=0)
+c.lathe('farola', 'cromo', [(.083, -.004), (.086, -.013), (.093, -.013), (.096, .004)], at, 40, mirror=True, axis=0)
 c.lathe('farola', 'cromo', [(0, .002), (.014, .004), (.016, .034)], at, 16, mirror=True, axis=0)
-c.lathe('farola', 'lente', [(0, -.026), (.04, -.023), (.07, -.015), (.092, -.004)], at, 40, mirror=True, axis=0)
+c.lathe('farola', 'lente', [(0, -.026), (.04, -.023), (.066, -.015), (.085, -.004)], at, 40, mirror=True, axis=0)
 
 # ---- turn signals on the corner of the flare, and the badges
 for x, y, z, tall in ((-.600, 1.030, 1.225, .10),):
@@ -223,7 +235,7 @@ for x, y, z, tall in ((-.600, 1.030, 1.225, .10),):
     c.box('luz esquina', 'direccional', np.array([x, y, z]) - turn @ [.030, 0, 0], (.020, .108, tall - .026), .007, turn, 1)
 for s in (1, -1):
     right = (1, 0, 0) if s > 0 else (-1, 0, 0)
-    for text, x, z, tall, wide in (('C70', .06, 1.525, .066, 1.12), ('CUSTOM DELUXE', .06, 1.473, .020, 1.1)):
+    for text, x, z, tall, wide in (('C70', .06, 1.562, .052, 1.12), ('CUSTOM DELUXE', .06, 1.408, .020, 1.1)):
         p = on(x, z, .003)[0]
         up = unit(on(x, z + .02)[0] - on(x, z - .02)[0]) * [1, s, 1]
         c.letters('emblema', 'cromo', text, p * [1, s, 1], tall, right, up, .007, wide, .05)
@@ -235,7 +247,7 @@ base = np.stack([hood(.365 + .085 * yc ** 2.4, yc * .915) + [0, 0, .004], low + 
 c.sheet('torpedo', 'negro', base, (0, 0, 1))
 SCREEN = Polygon(rounded([(-.752, .040), (.752, .040), (.765, .632), (-.765, .632)], .085))
 sheet = box(0, GW, 0, GH, 0)
-c.panel('parabrisas', 'pintura', gm, sheet, [dict(at=SCREEN.buffer(.022), mat='negro', depth=-.004, wall='negro'), dict(at=SCREEN, mat=None, wall='negro', deep=.022)], .05, (-1, 0, .6))
+c.panel('parabrisas', 'pintura', gm, sheet, [dict(at=SCREEN.buffer(.022), mat='negro', depth=-.004, wall='negro'), dict(at=SCREEN, mat=None, wall='negro', deep=.022)], .05, (-1, 0, .6), seam=True)
 c.panel('panoramico', 'vidrio', gm, SCREEN.buffer(.004).intersection(box(0, 2, -1, 3, 0)), step=.08, out=(-1, 0, .6), offset=-.008)
 ring = np.array(segmentize(SCREEN.buffer(.012).exterior, .03).coords)
 ring = ring[ring[:, 0] >= 0]
@@ -253,12 +265,12 @@ pil = c.blend('lata', 'pintura', pe, pn, qe, qn, 7)
 REAR = box(-.56, .56, 1.730, 2.095, .060)
 yb = .865
 c.panel('trasera cabina', 'pintura', back, box(0, yb, ZB, ZT, 0), [dict(at=REAR.buffer(.018), mat='negro', depth=-.004, wall='negro'), dict(at=REAR, mat=None, wall='negro', deep=.024)]
-        + [dict(at=line([(0, z), (.78, z)], .010), mat='pintura', depth=.008, wall='pintura') for z in (1.05, 1.25, 1.45)], .06, (1, 0, 0))
+        + [dict(at=line([(0, z), (.78, z)], .010), mat='pintura', depth=.008, wall='pintura') for z in (1.05, 1.25, 1.45)], .06, (1, 0, 0), seam=True)
 c.panel('ventana', 'vidrio', back, REAR.intersection(plus).buffer(.004).intersection(plus), step=.1, out=(1, 0, 0), offset=-.012)
-zz = np.linspace(ZB, ZT, 30)
+zz = np.unique(np.r_[np.linspace(ZB, LINE - .04, 14), CREASE, np.linspace(LINE + .11, ZT, 13)])
 wide = np.minimum(yb, side(XB, zz)[:, 1] - .055)
 a, na = c.frame(back, np.c_[wide, zz], (1, 0, 0))
-b, nb = c.frame(side, np.c_[np.full(30, XB), zz], (0, 1, 0))
+b, nb = c.frame(side, np.c_[np.full(len(zz), XB), zz], (0, 1, 0))
 cb = c.blend('trasera cabina', 'pintura', a, na, b, nb, 7)
 
 # ---- roof: one skin that rises from the frames to a spine
@@ -325,7 +337,7 @@ FACE = Polygon(rounded([(0, .550), (UE, .600), (UE, .855), (0, .880)], [0, .04, 
 PLATE = box(-.215, .215, .640, .815, .012)
 FOG = box(.44, .60, .690, .785, .012)
 c.panel('defensa', 'cromo', bumper, FACE, [dict(at=FACE.buffer(-.0004), mat='cromo', depth=0, wall='cromo', deep=.055), dict(at=PLATE, mat='negro', depth=.012, wall='cromo'),
-        dict(at=FOG, mat='grafito', depth=.030, wall='cromo')], .045, (-1, 0, 0))
+        dict(at=FOG, mat='grafito', depth=.030, wall='cromo')], .045, (-1, 0, 0), seam=True)
 p = bumper(.52, .7375)
 c.box('defensa', 'faro', p + [.012, 0, 0], (.030, .132, .072), .012, cells=1)
 c.box('defensa', 'lente', p + [-.003, 0, 0], (.012, .138, .078), .006, cells=1)

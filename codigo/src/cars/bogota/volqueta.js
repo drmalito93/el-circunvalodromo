@@ -43,15 +43,15 @@ export function volquetaCabin(groups,make,entry,spec){
     vinyl:{color:0x4b2b1e,roughness:.45},cloth:{color:0x5b3727,roughness:.5},roof:{color:0xb5ad9a,roughness:.9},
     amber:{color:0xff9a1c,emissive:0xff7a00,emissiveIntensity:.7},red:{color:0xd2251c,emissive:0xc01208,emissiveIntensity:.4}})
   const o=group(groups.interior),front=group(o,0,0,1.34)
-  front.scale.x=.95
+  front.scale.x=.92
   dash(front,m)
   block(o,m.floor,1.86,.03,1.22,0,FLOOR-.015,-.71,.004)
   // Shelf between the dash and the foot of the screen.
   surface(o,m.dash,24,1,(u,v)=>{
     const s=2*u-1,q=Math.abs(s)**2.4
-    return v?[s*.925,1.697-.022*q,-1.327+.085*q]:[s*.975,1.592,-1.10]
+    return v?[s*.925,1.697-.022*q,-1.327+.085*q]:[s*.912,1.592,-1.10]
   })
-  for(const s of [-1,1])block(o,m.wall,.014,.74,.40,s*.95,1.25,-1.22,0)
+  for(const s of [-1,1])block(o,m.wall,.014,.74,.40,s*.918,1.25,-1.22,0)
   pedals(o,m,-.475,1.03,-.99)
   tube(o,m.black,.030,[[-.475,1.55,-.85],[-.475,1.38,-.99],[-.475,.93,-1.11]],8,14)
   for(const [x,y] of [[-.615,1.575],[-.35,1.57]])tube(o,m.black,.0055,[[-.475,1.56,-.86],[x,y,-.83]],1,8)

@@ -119,10 +119,11 @@ class Car:
     def solid(self, obj, mat, v, f, limit=40, mirror=True):
         self.add(obj, mat, *soften(np.asarray(v, float), np.asarray(f, int), limit), mirror)
 
-    def panel(self, obj, mat, fn, outline, cuts=(), step=.05, out=(0, 1, 0), mirror=True, offset=0, folds=()):
+    def panel(self, obj, mat, fn, outline, cuts=(), step=.05, out=(0, 1, 0), mirror=True, offset=0, folds=(), seam=False):
         """Surface fn(u, v) inside the outline. Each cut is a dict with
         'at' (outline), 'mat' (None leaves a hole), 'depth' and 'wall'.
-        The mesh follows each line in folds, so that a pressed line stays sharp."""
+        The mesh follows each line in folds, so that a pressed line stays sharp.
+        With seam, no wall is drawn on the line u = 0, where the mirrored half begins."""
         whole = outline if hasattr(outline, 'geom_type') else Polygon(outline).buffer(0)
         regions, taken = [], None
         for c in reversed(list(cuts)):
@@ -190,6 +191,8 @@ class Car:
                     e = t[j], t[(j + 1) % 3]
                     o = owner.get((e[1], e[0]))
                     if o is not None and which[o] == i:
+                        continue
+                    if seam and o is None and abs(uv[list(e), 0]).max() < 1e-6:
                         continue
                     f0 = 0 if o is None else floor[which[o]]
                     if f0 > 0 and f0 >= floor[i]:

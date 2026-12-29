@@ -121,7 +121,7 @@ export const fittings={
   volqueta:{
     wheel:{at:[-.475,1.605,-.78],tilt:-.95,style:'squarebody'},eye:[0,0,0],
     screen:{low:[1.715,-1.32,.86],high:[2.205,-.935,.70]},
-    dials:{at:[-.475,1.550,-.995],width:.513,height:.1425,tilt:-.30,top:160,sweep:.68,face:busetaDials,dials:[null,[.045,-.002,.055]]},
+    dials:{at:[-.460,1.550,-.995],width:.497,height:.1425,tilt:-.30,top:160,sweep:.68,face:busetaDials,dials:[null,[.045,-.002,.055]]},
     centre:[0,2.16,-.80],glass:[-1.283,1.890,-1.116,1.05,4.6,.05],mirror:[-1.29,1.900,-1.13],knob:[-.10,1.40,-.55],stick:[-.04,.90,-.81],throw:.36,
     lining:0xb3ab98,furnish:volquetaCabin,equip:volquetaEquip,twin:volquetaTwin,
     trinkets:{mirror:{at:[0,2.16,-.80],stalk:.10},dice:{at:[0,2.115,-.775]}},

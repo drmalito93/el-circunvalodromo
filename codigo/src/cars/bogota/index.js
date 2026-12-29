@@ -490,7 +490,7 @@ const p300=model('p300',{
 // five-speed box, the axle, the weights and the springs are estimates.
 const volqueta=model('volqueta',{
   id:'chevrolet-c70',name:'Chevrolet C70',trim:'Volqueta',number:'70',era:'1981',engine:'8,200 cc',power:'205 hp',layout:'RWD',
-  registration:'SGA 481',city:'BOGOTA D.E.',headlights:pair(.622,1.31,-2.42),
+  registration:'SGA 481',city:'BOGOTA D.E.',headlights:pair(.584,1.31,-2.42),
   rearLights:{stop:[.79,.878,2.78],tail:[.79,.878,2.78],reverse:[.455,.878,2.78]},
   finishes:[['blanco','Blanco','#eceae4','#b3141a'],['azul','Azul','#1f4a86'],['rojo','Rojo','#a3161c'],['verde','Verde','#23603f'],['amarillo','Amarillo','#e3ab17','#17181a']].map(([id,name,colour,letters])=>[id,name,colour,{publicService:true,letters}]),
   dynamics:{
