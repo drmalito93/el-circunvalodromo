@@ -136,3 +136,41 @@ que se repite. Las fachadas de La Calera, El Verjón y Choachí no se han revisa
 Las tablas de `datos/` se derivan de datos de los contribuyentes de [Mapillary](https://www.mapillary.com), CC BY-SA 4.0
 (https://creativecommons.org/licenses/by-sa/4.0/), y se comparten con esa misma licencia. Las fotos son solo referencia: ninguna
 va en el juego.
+
+## Grafitis, primeros pisos y rendijas
+
+Van despues de `volumen.py`, en este orden y una sola vez:
+
+```
+node tools/circunvalar/vias.mjs vias.json
+node tools/circunvalar/corte.mjs corte todo
+node tools/circunvalar/corte.mjs corte_cerros cerros
+python3 tools/circunvalar/grafitis.py vias.json corte
+python3 tools/circunvalar/grafitis.py vias.json corte_cerros cerros
+python3 tools/circunvalar/pisos.py vias.json
+python3 tools/circunvalar/rendijas.py vias.json
+python3 tools/circunvalar/dorso.py vias.json arregla
+```
+
+- `grafitis_tex.py` dibuja nueve tiras propias de 16 m (piezas, bombas, un mural de los cerros y carteles). Ninguna copia una obra real.
+- `grafitis.py` tiene la tabla `TRECHOS`, medida en las fotos: via, lado, metros, distancia, alto y estilo. Si el muro existe lo pinta por las
+  dos caras; si no, lo levanta con su choque. Tambien endereza `muro_tag` y `ladrillo_tag`, que estaban de cabeza y mostraban la parte lisa.
+- La v de las hojas crece hacia abajo: el piso de un muro va en la v mas grande.
+- `pisos.py` pone la puerta y el porton a la altura del anden donde la loma los habia enterrado o dejado en el aire. No mueve edificios.
+- `rendijas.py` cierra el espacio entre el borde de arriba del muro y el terreno de atras.
+
+## Edificios medidos uno por uno
+
+Van despues de `rendijas.py`, una sola vez, y al final otra vez `dorso.py vias.json arregla`:
+
+```
+python3 tools/circunvalar/sierras.py
+python3 tools/circunvalar/miramonte.py
+```
+
+- `sierras.py` aclara el ladrillo de Sierras del Este, redibuja su fachada y pone blancas y mas gruesas las losas de los balcones.
+- `miramonte.py` levanta las casas de ladrillo claro de la curva de la Javeriana. La planta de cada casa sale de la ortofoto 2025
+  (IDECA, CC BY 4.0). Las alturas salen de cruzar el angulo de cumbres y aleros en cuatro fotos de la avenida. Las casas de atras, que casi
+  no se ven, usan la misma altura sobre su terreno. La porteria y la reja son aproximadas.
+- El GPS de las fotos queda aqui unos 6 m corrido al oriente de la calzada: hay que corregirlo antes de comparar tamanos.
+- `capas_b.py` agrega o cambia dibujos en las hojas de texturas.
