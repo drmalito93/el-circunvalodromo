@@ -238,6 +238,29 @@ const wheels={
     for(const x of [-.0062,0,.0062])block(part,metal,.0026,.020-abs(x)*.6,.0012,x,0,.0046,.0004)
     column(part,dark,.034)
   },
+  // Mexican Beetle of 1997, with the wheel of the third Golf: four spokes that
+  // run into one crowned cover, a rounded horn push in each side opening and
+  // the emblem of the maker in relief.
+  escarabajo(part,reach){
+    const skin=plastic('rim',0x1f2023,.56),cover=plastic('hub',0x2c2d31,.66),dark=plastic('dark',0x0e0e10,.7),push=plastic('push',0x222327,.72)
+    rim(part,skin,reach,.0152)
+    for(const s of [-1,1]){
+      arm(part,skin,[[s*.07,.017,-.016],[s*.115,.018,-.010],[s*.148,.014,-.004],[s*.174,.009,0]],[.064,.056,.050,.054,.074],.022,{square:3.4,along:22})
+      arm(part,skin,[[s*.045,-.060,-.018],[s*.080,-.090,-.012],[s*.105,-.115,-.005],[s*.120,-.128,0]],[.050,.046,.046,.054,.074],.021,{square:3.4,along:22})
+      cushion(part,push,Array.from({length:61},(_,i)=>new T.Vector2(s*(.083+.031*cos(i*PI/30)+.004*sin(i*PI/30)),-.047+.038*sin(i*PI/30))),{front:.001,back:-.026,crown:.004,soft:.006,flare:.002})
+    }
+    cushion(part,cover,outline(mirrored([[0,.057],[.06,.053],[.108,.042],[.124,.026],[.117,.003],[.080,-.006],[.055,-.040],[.068,-.074],[.090,-.094],[.076,-.108],[.044,-.084],[0,-.074]]),.013,190),{front:.0125,back:-.026,crown:.008,soft:.007,flare:.002})
+    // The crease across the cover, under the emblem.
+    mesh(part,new T.TubeGeometry(new T.CatmullRomCurve3([[-.050,-.034,.0105],[-.025,-.0265,.0118],[0,-.024,.0122],[.025,-.0265,.0118],[.050,-.034,.0105]].map(p=>new T.Vector3(...p))),24,.0011,6),dark)
+    const at=[0,.014,.0128]
+    mesh(part,new T.CylinderGeometry(.0148,.0155,.002,40),dark,...at,PI/2)
+    mesh(part,new T.TorusGeometry(.0138,.0010,8,44),cover,at[0],at[1],at[2]+.0012)
+    for(const line of [[[-.42,.82],[0,.10],[.42,.82]],[[-.86,.36],[-.47,-.78],[0,.02],[.47,-.78],[.86,.36]]])for(let i=1;i<line.length;i++){
+      const [a,b]=[line[i-1],line[i]].map(p=>new T.Vector3(p[0]*.0136,at[1]+p[1]*.0136,at[2]+.0014))
+      mesh(part,new T.TubeGeometry(new T.LineCurve3(a,b),1,.0010,6),cover)
+    }
+    column(part,dark,.036)
+  },
   // Captiva Sport: a shield over two arms with keys, and a bright fork that
   // frames the openings and meets the rim at the foot.
   captiva(part,reach){

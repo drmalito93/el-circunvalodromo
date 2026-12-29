@@ -32,6 +32,7 @@ const files={
   swift:{car:'/carros/swift/car.bin'},
   corsa:{car:'/carros/corsa/car.bin'},
   fiat750z:{car:'/carros/fiat750z/car.bin'},
+  escarabajo:{car:'/carros/escarabajo/car.bin'},
   dart:{car:'/carros/dart/car.bin'},
   npr:{car:'/carros/npr/car.bin'},
   captiva:{car:'/carros/captiva/car.bin'},

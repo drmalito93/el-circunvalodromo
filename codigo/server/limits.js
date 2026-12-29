@@ -72,6 +72,7 @@ export const limits={
   "renault-logan",
   "renault-twingo",
   "subaru-leone",
-  "toyota-fj40"
+  "toyota-fj40",
+  "volkswagen-escarabajo"
  ]
 }

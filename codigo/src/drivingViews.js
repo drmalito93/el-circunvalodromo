@@ -44,6 +44,7 @@ const perches={
   swift:{driver:[.02,-.13,.06],rear:[1.24,.75],deck:[1.2,1.75]},
   corsa:{driver:[.02,-.13,.05],rear:[1.23,.75],deck:[1.2,1.75]},
   fiat750z:{driver:[.03,-.1,.03],rear:[1.24,.72],deck:[1.2,1.55]},
+  escarabajo:{driver:[.04,-.03,.04],rear:[1.30,.85],deck:[1.28,1.9]},
   mazda323f:{driver:[-.04,-.19,.03],rear:[1.16,.85],deck:[1.1,2.0]},
   w123:{driver:[-.02,-.095,.028],rear:[1.28,.85],deck:[1.22,2.45]},
   sprint:{driver:[.01,-.135,.06],rear:[1.17,.75],deck:[1.15,1.8]},

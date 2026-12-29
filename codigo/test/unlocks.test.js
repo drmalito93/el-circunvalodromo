@@ -93,6 +93,7 @@ test('each car says its own line, in every version of it',{skip:!own},()=>{
   assert.equal(says('renault-18'),'Lo tengo como una uvita')
   assert.equal(says('chevrolet-swift-twincam'),'EL MATAGOMELOS')
   assert.equal(says('fiat-750z'),'TOPOLINO, un recuerdo Yugoslavo')
+  assert.equal(says('volkswagen-escarabajo'),'El Vocho mexicano')
   // A car without a line shows nothing. The banner keeps out of the dictionary.
   assert.equal(sloganBanner({id:'another-car'}),'')
   assert.match(sloganBanner({id:'chevrolet-aveo'}),/lang="es"[^>]*>Chancletéelo</)

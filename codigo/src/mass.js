@@ -49,6 +49,8 @@ export const installations={
   corsa:street(880,.61,.52,2.443,1.03,{z:.75,y:.3,capacity:46},.2,.6,transverse(104,33,-1.33)),
   // Engine behind the rear axle, gearbox ahead of it and the tank in the nose.
   fiat750z:street(640,.42,.5,1.9997,.86,{z:-.95,y:.55,capacity:30},.18,.68,inline(92,30,1.3,.8)),
+  // The Beetle carries its flat four behind the rear axle too.
+  escarabajo:street(820,.41,.53,2.4,1.0,{z:-1.05,y:.55,capacity:40},.17,.75,inline(98,32,1.6,1.0)),
   mazda323f:street(1085,.62,.5,2.4992,1.12,{z:.95,y:.3,capacity:55},.2,.6,transverse(122,36,-1.4)),
   w123:street(1445,.52,.54,2.8353,1.28,{z:1.55,y:.5,capacity:65},.25,.72,inline(228,42,-1.36,-.55)),
   sprint:street(720,.62,.51,2.345,.95,{z:.75,y:.3,capacity:33},.27,.55,transverse(72,28,-1.3)),

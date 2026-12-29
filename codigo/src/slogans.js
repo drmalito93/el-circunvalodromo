@@ -25,7 +25,8 @@ export const slogans={
   'renault-12-gordini':'¿Seguro que está stock?',
   'chevrolet-spark':'Lance la pokebola',
   'fiat-147':'Soy de Venecia, el barrio',
-  'fiat-750z':'TOPOLINO, un recuerdo Yugoslavo'
+  'fiat-750z':'TOPOLINO, un recuerdo Yugoslavo',
+  'volkswagen-escarabajo':'El Vocho mexicano'
 }
 export const sloganOf=car=>slogans[Object.keys(slogans).find(key=>car.id===key||car.id.startsWith(key+'-'))]
 export function sloganBanner(car){

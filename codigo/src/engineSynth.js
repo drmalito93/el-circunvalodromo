@@ -69,6 +69,21 @@ export const engines={
     fan:{blades:8,level:.08},
     breath:[[112,.016,.8],[236,.009,1],[520,.004,.6],[1150,.0016,.3]]
   },
+  // Volkswagen 1600 flat four, 1-4-3-2. Each pair of pulses comes from one bank,
+  // as in the Subaru, but the short boxes end in one tail pipe right behind the
+  // engine: a dry, hollow chatter. The cooling blower whirs over it, and there
+  // is no water to hush the fins and the solid tappets.
+  vw1600:{
+    fire:[0,180,360,540],bands:[820,1180,1700,2400,3300,4600],
+    exhaust:[[1.1,0],[.82,2],[.94,.8],[.62,3.6]],
+    pulse:{rise:.0011,fall:.0056,scatter:.055,rough:.14},
+    pipe:[[70,.016,.55],[128,.012,.95],[212,.009,1.05],[345,.006,.95],[560,.004,.7],[930,.0022,.4]],
+    knock:{level:[1,.9,1.05,.88],scatter:.14,jitter:.6,burst:.0021,lead:0},
+    block:[[420,.0046,.6],[1020,.0025,.85],[2100,.0014,.8],[3900,.0008,.6]],
+    ticks:{count:8,level:.5},
+    fan:{blades:28,level:.2},
+    breath:[[130,.014,.65],[270,.008,.8],[600,.0035,.55],[1300,.0015,.3]]
+  },
   // Chrysler 225 slant six, 1-5-3-6-2-4. The block leans over and leaves room
   // for long separate runners, short in the middle and long at the ends, into
   // one pipe. Mechanical tappets click over a hollow, even drone.

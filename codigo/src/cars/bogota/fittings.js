@@ -6,6 +6,7 @@ import {mazdaCloth,mazdaDials} from './mazda323.js'
 import {aveoCabin,aveoDials} from './aveoCabin.js'
 import {aveoBowtie,aveoGrille} from './aveoGrille.js'
 import {fiat750zCabin,fiat750zClock,fiat750zDial,fiat750zFace} from './fiat750z.js'
+import {beetleCabin,beetleClock,beetleDial,beetleFace} from './escarabajo.js'
 import {picantoDials,picantoTaxi} from './picanto.js'
 import {dartCabin,dartDials} from './dart.js'
 import {camabajaCabin,equip,twin} from './camabaja.js'
@@ -191,6 +192,14 @@ export const fittings={
     centre:[0,1.235,-.385],glass:[-.672,.925,-.419,.82,1.42,.2],oval:true,mirror:[-.72,.925,-.43],lever:[0,.50,-.20],
     lining:'pintura',furnish:fiat750zCabin,trinkets:{pine:{at:[0,1.2,-.385],size:.8},mirror:{at:[0,1.235,-.385],stalk:.06}},
     ride:.46,places:{front:[0,.385,-1.545],rear:[0,.69,1.622,-.6]}
+  },
+  escarabajo:{
+    wheel:{at:[-.30,.885,-.22],tilt:-.45,style:'escarabajo'},eye:[0,0,0],
+    screen:{low:[1.045,-.532,.52],high:[1.325,-.365,.44]},
+    dials:{at:beetleClock.at,width:beetleClock.size,height:beetleClock.size,shape:beetleFace,sweep:.72,tilt:0,top:160,needle:.82,face:beetleDial,dials:[null,beetleClock.dial]},
+    centre:[0,1.285,-.31],glass:[-.732,1.03,-.33,1.07,1.6,.2],mirror:[-.75,1.03,-.35],lever:[0,.60,-.18],
+    lining:'pintura',furnish:beetleCabin,
+    ride:.5,places:{front:[0,.36,-1.99],rear:[0,.665,1.905,-.57]}
   },
   bmw2002:{
     wheel:{at:[-.345,.83,-.34],tilt:-.42,style:'sport'},eye:[0,0,0],

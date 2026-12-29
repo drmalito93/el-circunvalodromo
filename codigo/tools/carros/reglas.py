@@ -172,6 +172,8 @@ CARS = {
     'corsa': dict(length=3.741, turn=False, budget=0, paint=0, wipers='^escobilla', rules=[
         (r'rueda\|rin', 'rin', (186, 189, 194)), ('negro_claro', 'negro', (62, 63, 66)), ('techo_int', 'interior', (180, 179, 172)),
         ('emblema.cromo', 'cromo', CHROME), (r'letrero\|cromo', 'interior', (222, 223, 222)), ('reversa', 'interior', (150, 146, 150)), *OURS]),
+    # From escarabajo.py, which turns a Fusca into the Mexican Beetle of 1997.
+    'escarabajo': dict(length=4.072, turn=False, budget=0, paint=0, error=.0006, sheen=.00015, wipers='^escobilla', rules=[(r'rueda\|rin', 'rin', (172, 174, 178)), (r'rueda\|tapa', 'rin', (206, 208, 211)), ('goma', 'negro', (17, 17, 19)), ('negro_claro', 'cromo', (150, 152, 156)), *OURS]),
     # From fiat750z.py, which rebuilds a Fiat 600 E.
     'fiat750z': dict(length=3.302, turn=False, budget=0, paint=0, wipers='^escobilla', rules=[(r'rueda\|rin', 'rin', (206, 208, 211)), *OURS]),
     # Sorted first by mazda323f.py, which names the pieces.

@@ -329,6 +329,23 @@ const fiat750z=model('fiat750z',{
   },
   sound:{cylinders:4,exhaustHz:520,warmth:1.12},hood:{eye:[0,1.1,-.66],tilt:.083},chase:{height:1.75,distance:5.9}
 })
+// The Volkswagen Sedán made in Puebla, in Clásico trim. 1,584 cc behind the
+// rear axle with Digifant injection: 44 hp at 4,000 rpm and 98.1 N m at 2,200.
+const escarabajo=model('escarabajo',{
+  id:'volkswagen-escarabajo',name:'Volkswagen Escarabajo 1600i',trim:'Clásico',number:'97',era:'1997',engine:'1,584 cc',power:'44 hp',layout:'RWD',
+  registration:'BMX 197',headlights:pair(.533,.612,-1.7),
+  rearLights:{stop:[.55,.64,1.78],tail:[.55,.64,1.78],reverse:[.55,.56,1.80]},
+  finishes:[['verde','Verde Perlado','#1f4637',{metallic:true}],['azul','Azul Marítimo','#141c38'],['plata','Plata Tornasol','#b7b2a4',{metallic:true}],['blanco','Blanco Brillante','#ecebe6'],['rojo','Rojo Verona','#b3121c'],['negro','Negro Ónix','#0d0d0f']],
+  dynamics:{
+    suspension:{...semiTrailing,rollInertia:240,pitchInertia:890},track:1.33,wheelRadius:.3135,tyreWidth:.155,halfWidth:.777,halfLength:2.036,driven:'rear',
+    ratios:[3.78,2.06,1.26,.93],finalDrive:3.875,reverse:4.01,
+    clutchCapacity:135,idle:850,redline:4800,launchRise:2000,shift:{full:4350,part:3200,down:2100,light:1600},
+    torque:[[0,40],[1000,84],[1600,95],[2200,98.1],[2800,96.5],[3400,88],[4000,watts(44*745.7,4000)],[4500,64],[4800,53],[5200,34]],
+    flywheelInertia:.11,wheelInertia:.72,gearEfficiency:[.89,.88,.87,.86],
+    drag:.52,maxSteer:.6,steeringRatio:14.34,brake:8.6,frontStiffness:38000,rearStiffness:60500,asphalt:.9,gravel:.67
+  },
+  sound:{cylinders:4,exhaustHz:400,warmth:1.2,synth:'vw1600'},hood:{eye:[0,1.22,-.66],tilt:.083},chase:{height:1.88,distance:6.6}
+})
 // Colmotores built the Dodge Aspen in Bogotá and sold it as the new Dart. The
 // 225 slant six, "el borracho" for the way it leans, with the overdrive
 // four-speed box: third is direct and fourth is for the highway. Net output of
@@ -421,4 +438,4 @@ const captiva=model('captiva',{
   },
   sound:{cylinders:4,exhaustHz:415,warmth:1.04},hood:{eye:[0,1.36,-.98],tilt:.083},chase:{height:2.1,distance:7.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,w123,bmw2002,twingo,picanto,swift,corsa,mazda323f,dart,dartse,fiat750z,captiva,npr]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,w123,bmw2002,twingo,picanto,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr]
