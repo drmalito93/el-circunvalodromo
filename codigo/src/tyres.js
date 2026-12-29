@@ -25,13 +25,14 @@ function patchSpeed(t,ds){
   const length=Math.sqrt(x*x+t.lateral*t.lateral)
   const friction=t.muN*(1-.14*smooth(3,10,length))
   const scale=length>1e-5?friction*Math.tanh(length)/length:friction
-  t.fx+=x*scale
+  const push=t.dig&&slip*t.vx<0?x*scale*(1+t.dig):x*scale
+  t.fx+=push
   t.fy+=t.lateral*scale
   // A friction brake can hold the wheel still, never drive it backwards.
-  const before=t.speed-x*scale*ds
+  const before=t.speed-push*ds
   t.speed=signedBrake(before,t.brake*ds)
   t.brakeWork+=.5*(before*before-t.speed*t.speed)/ds
-  t.slipWork+=Math.max(0,scale*(x*slip-t.lateral*t.vy))
+  t.slipWork+=Math.max(0,push*slip-scale*t.lateral*t.vy)
   t.slip=Math.max(t.slip,Math.abs(slip)/t.roadSpeed)
 }
 
@@ -95,6 +96,7 @@ export function tyreForces(v,hand,p,dt){
     }
     // A torn hydraulic hose leaves the cable-operated rear brake usable.
     t.brake=((front?frontBrake:rearBrake)*foot*(1-(t.hose||0))+(!front&&hand?.32*down:0))*(1-t.fade)
+    t.dig=t.brake>0?t.ground.bite*(1-t.shoulder)*smooth(1,4,a):0
     t.brakeWork=t.slipWork=0
     t.fx=t.fy=t.slip=0
     steps=Math.max(steps,Math.ceil(dt*t.muN*t.normalizer/wheelMass))

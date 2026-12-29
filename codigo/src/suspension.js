@@ -11,7 +11,7 @@ export function newTyres(spec,climate,previous){
   return Array.from({length:4},(_,i)=>({
     ...coldWheel(spec,climate,i,previous?.[i]),
     front:!(i%2),side:i<2?-1:1,arm:spec.track*(i<2?-.5:.5),
-    bed:{},cut:{},ground:{loose:0,bond:1},contact:null,station:null,road:0,lastRoad:0,camber:0,stroke:0,flex:0,shear:0,trailLength:0,aligning:0,velocity:0,damper:0,spring:0,initialized:false,
+    bed:{},cut:{},ground:{loose:0,bond:1,bite:0},contact:null,station:null,road:0,lastRoad:0,camber:0,stroke:0,flex:0,shear:0,trailLength:0,aligning:0,velocity:0,damper:0,spring:0,initialized:false,
     load:0,grip:0,normal:1,loose:0,shoulder:0,water:0,wet:0,spin:0,speed:0,slip:0,angle:0,
     depth:0,freeDepth:0,lift:0,wash:0,waterDrag:0,trail:undefined,fx:0,fy:0,rolling:false,compression:0
   }))

@@ -9,7 +9,7 @@ Versión web publicada en https://juego.almanejo.com
   - `node --test` y `VITE_STAGE=circunvalar node --test test/circunvalar.test.js test/board.test.js test/duel.test.js test/split.test.js test/zones.test.js test/rally.test.js test/ground.test.js` corren las pruebas.
   - `node tools/circunvalar/local.mjs` sirve la compilación con el ranking y los retos sobre una base de datos de prueba. Con dos perfiles del navegador se corre contra uno mismo.
   - Retos entre amigos: `src/duel.js` (en diferido, contra el fantasma), `src/live.js` y `src/link.js` (en vivo), `src/duelMenu.js` (pantallas) y `server/duels.js` (servicio, en la misma base D1 del ranking).
-  - Superficie por tramos (asfalto, cemento, roca, tierra): `surfaces` de cada etapa, leída por `groundAt` en `src/surface.js`. De ahí salen el agarre, la suspensión, el polvo y el sonido.
+  - Superficie por tramos (asfalto, cemento, roca, tierra): `surfaces` de cada etapa, leída por `groundAt` en `src/surface.js`. De ahí salen el agarre, lo que la llanta se clava al frenar en tierra (`bite`), la suspensión, el polvo y el sonido.
   - Pantalla dividida: `src/split.js` (controles de cada jugador y carrera), `src/splitView.js` (dos vistas por cuadro) y `src/splitMenu.js` (pantallas).
   - Dirección en celular: `src/tilt.js` (giroscopio) y `src/touch.js` (joystick, botones, pedales y la pregunta al abrir). `?phone=1` muestra el modo celular en el computador.
   - Carros por desbloquear: lista `fast` y tramos exigidos en `src/unlocks.js`. Las listas de carros se ordenan solas por nombre (`src/cars/index.js`); el carro inicial es `firstCar`. Los tramos exigidos son las siete etapas originales (`unlockStages` en `src/stages.js`): las etapas nuevas no los suben.

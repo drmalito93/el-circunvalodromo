@@ -70,8 +70,9 @@ export const crown=d=>-.02*Math.abs(d)
 // The hill stages change surface along the way. `surfaces` lists where each one
 // starts: [[0,'asphalt'],[420,'gravel'],...]. Other roads have a single one.
 // Sealed concrete grips slightly less than asphalt. Bedrock with loose stones
-// lies between concrete and dirt.
-const grounds={asphalt:{loose:0,bond:1},cement:{loose:0,bond:.97},rock:{loose:.6,bond:1},gravel:{loose:1,bond:1}}
+// lies between concrete and dirt. A braked tyre digs into loose material and
+// pushes a wedge of it ahead: `bite` is what that adds to its hold lengthways.
+const grounds={asphalt:{loose:0,bond:1,bite:0},cement:{loose:0,bond:.97,bite:0},rock:{loose:.6,bond:1,bite:.2},gravel:{loose:1,bond:1,bite:.4}}
 const seam=2
 export function surfaceAt(track,s){
   const list=track.surfaces
@@ -85,7 +86,7 @@ export function groundAt(track,s,out={}){
   const list=track.surfaces
   if(!list?.length){
     const single=grounds[track.surface]
-    out.loose=single.loose;out.bond=single.bond
+    out.loose=single.loose;out.bond=single.bond;out.bite=0
     return out
   }
   let i=0
@@ -96,6 +97,7 @@ export function groundAt(track,s,out={}){
   else if(i&&s-list[i][0]<seam){other=grounds[list[i-1][1]];f=.5-(s-list[i][0])/seam*.5}
   out.loose=here.loose+(other.loose-here.loose)*f
   out.bond=here.bond+(other.bond-here.bond)*f
+  out.bite=here.bite+(other.bite-here.bite)*f
   return out
 }
 // The name of a whole stage's surface in the menus.

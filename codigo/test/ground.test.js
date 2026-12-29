@@ -29,12 +29,13 @@ function stop(track,at){
   for(let i=0;i<120*12&&v.u>.5;i++)v.advance({...neutralInput(),brake:1})
   return v.s-from
 }
-test('braking takes longest on dirt, and changes where the surface does',()=>{
+test('braking tyres dig into dirt, and stop there about as soon as on asphalt',()=>{
   const at=300,asphalt=stop(road([0,'asphalt']),at),cement=stop(road([0,'cement']),at),gravel=stop(road([0,'gravel']),at)
   assert.ok(cement>asphalt&&cement<asphalt*1.1,`${asphalt} ${cement}`)
-  assert.ok(gravel>asphalt*1.2,`${asphalt} ${gravel}`)
-  const mixed=stop(road([0,'asphalt'],[at+12,'gravel']),at)
-  assert.ok(mixed>asphalt&&mixed<gravel,`${asphalt} ${mixed} ${gravel}`)
+  assert.ok(gravel>asphalt*.9&&gravel<asphalt*1.12,`${asphalt} ${gravel}`)
+  // The gravel stages of the original game keep their longer stops.
+  const original=stop({...stages.find(t=>t.andes),surfaces:undefined,surface:'gravel'},at)
+  assert.ok(original>gravel*1.08,`${original} ${gravel}`)
 })
 test('a copy of the car keeps its own ground',()=>{
   const v=new Vehicle(road([0,'gravel']),cars[0].dynamics,dry)
