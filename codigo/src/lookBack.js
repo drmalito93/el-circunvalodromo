@@ -33,11 +33,13 @@ function onboard(c,car,v,near,shake){
 // clearance check. All coordinates follow the body even off the route.
 function fromFront(c,car,v,world,shake=1){
   const speed=clamp(v.speed/130,0,1)
-  const reach=5.96+.46*speed
+  // Buses and trucks need more room, and a higher eye to see behind them.
+  const {halfLength=0}=v.spec,extra=halfLength>2.7?halfLength:0
+  const reach=5.96+extra+.46*speed
   let d=reach
   for(let i=1;i<=26;i++){
     const t=i/26
-    point.set(0,1.21+.76*t,-t*reach).applyQuaternion(car.quaternion).add(car.position)
+    point.set(0,1.21+(.76+extra*.25)*t,-t*reach).applyQuaternion(car.quaternion).add(car.position)
     const obstacles=world?.course?.near(point.x,point.z)
     if(!obstacles)continue
     let blocked=false
@@ -47,10 +49,10 @@ function fromFront(c,car,v,world,shake=1){
     }
     if(blocked){d=Math.max(.1,t*reach-.27);break}
   }
-  const close=1-clamp((d-2)/2.8,0,1)
-  c.position.set(0,1.97+.39*close+v.shake*.022*shake,-d)
+  const close=1-clamp((d-extra-2)/2.8,0,1)
+  c.position.set(0,1.97+extra*.25+.39*close+v.shake*.022*shake,-d)
     .applyQuaternion(car.quaternion).add(car.position)
-  target.set(0,1.08+close*.12,1.78+close*2.7).applyQuaternion(car.quaternion).add(car.position)
+  target.set(0,1.08+extra*.12+close*.12,1.78+close*2.7).applyQuaternion(car.quaternion).add(car.position)
   liftEye(c.position,target,world,.44)
   c.lookAt(target)
   c.fov=42+speed*3.1+close*13

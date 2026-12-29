@@ -4,7 +4,7 @@ import {DrivingMirrors} from './rearview.js'
 import {GaragePanels} from './garagePanels.js'
 import {GarageLamps} from './garageLamps.js'
 import {lightWorkshop} from './workshopLight.js'
-import {followFall,liftEye,SteadyEye} from './fieldCamera.js'
+import {followFall,headroom,liftEye,SteadyEye} from './fieldCamera.js'
 import {CrashEffects} from './fragments.js'
 import {perch,shoulderView,insideMode} from './drivingViews.js'
 import {windscreenBand} from './visibility.js'
@@ -381,11 +381,26 @@ export class RallyRenderer {
     this.studio.userData.footprint.set(this.car.dynamics.track/2,this.car.dynamics.wheelbase/2)
     this.ext.root.visible=true;this.ext.root.position.set(0,-.002,0);this.ext.root.rotation.set(0,0,0)
 
+    this.big=this.car.dynamics.halfLength>2.7?this.measure():null
     this.garageSteer=this.fixed?0:.12
     // Without a clock, retractable lamps go straight to where they belong.
     this.ext.update({...this.garagePose,rainClock:undefined})
     this.ext.update(this.garagePose)
     this.drawGarage(0)
+  }
+  // Buses and trucks do not fit in the frames of a car. Their size, with the
+  // mirrors and the load, sets how far back and how high the garage looks.
+  measure(){
+    const box=new T.Box3(),part=new T.Box3()
+    this.ext.root.updateWorldMatrix(true,true)
+    this.ext.root.traverseVisible(m=>{
+      // Glass is inside the body; beams of light and glows are not part of it.
+      if(!m.isMesh||[m.material].flat().some(x=>x.transparent))return
+      if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
+      box.union(part.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld))
+    })
+    const {min,max}=box
+    return {tall:max.y,length:max.z-min.z,width:2*Math.max(max.x,-min.x),middle:(min.z+max.z)/2,tail:max.z}
   }
   get garagePose(){
     return {...this.panels.pose,steer:this.garageSteer,lights:this.headlamps,rainClock:this.garageClock,occupied:false}
@@ -438,10 +453,10 @@ export class RallyRenderer {
     const bearing=a-Math.PI
     const {rearEngine,pickup}=this.car
     const distance=engine?((rearEngine?1.67:1.88)+.76*(1-open))*dpr*this.zoom:
-      Math.max(3.82,(pickup?7.88:7.27)/this.aspect)*this.zoom
+      Math.max(this.big?this.big.width*1.7:3.82,(this.big?this.big.length*1.75:pickup?7.88:7.27)/this.aspect)*this.zoom
     const radius=distance*Math.cos(elev)
     const target=engine?new V(.029,pickup?.79:.711,(rearEngine?1.476:pickup?-1.587:-1.46)+this.pan):
-      new V(.02,.261,.052+this.pan)
+      new V(.02,.261,(this.big?.middle??.052)+this.pan)
     cam.position.set(Math.sin(a)*radius,distance*Math.sin(elev)*(engine?1:-1),-Math.cos(a)*radius).add(target)
     cam.up.set(0,1,0)
     if(!engine)cam.up.set(Math.sin(bearing),0,-Math.cos(bearing))
@@ -505,7 +520,8 @@ export class RallyRenderer {
     if(this.fixed>=6)return this.serviceView(state)
     if(moving)this.ext.update(this.garagePose)
     if(this.fixed===5){
-      const shot=this.bootView??=rearStudy()
+      const {big}=this,shot=this.bootView??=rearStudy()
+      Object.assign(shot,rearStudy(),big&&{height:big.tall*.46,pan:big.tail-1.6,radius:big.tall*1.75,elevation:7,angle:30,roll:0})
       const cam=this.cam
       shot.place(cam,this.ext.root)
       const adapt=Math.min(1,this.aspect/.99)*(this.car.estate?.923:this.car.pickup?.845:this.car.rearEngine?1.04:1)
@@ -541,26 +557,29 @@ export class RallyRenderer {
     }
     if(this.fixed){
       const truck=this.car.pickup
-      const h=Math.max(truck?2.54:2.35,(this.fixed===2?(truck?5.72:5.4):2.55)/this.aspect)*this.zoom
+      const {big}=this,side=this.fixed===2,middle=big&&side?big.middle:0,away=big?big.length/2+3:6
+      const h=(big?Math.max(big.tall*1.32,(side?big.length*1.16:big.width*1.2)/this.aspect):
+        Math.max(truck?2.54:2.35,(side?(truck?5.72:5.4):2.55)/this.aspect))*this.zoom
       const x=h*this.aspect*.5
       const c=this.ortho??=new T.OrthographicCamera()
-      Object.assign(c,{left:-x,right:x,top:h*.5,bottom:-h*.5,near:.1,far:16})
-      c.position.set(Math.sin(this.orbit)*6,truck?.768:.68,-Math.cos(this.orbit)*6)
-      c.lookAt(0,c.position.y,0);c.updateProjectionMatrix()
+      Object.assign(c,{left:-x,right:x,top:h*.5,bottom:-h*.5,near:.1,far:away*2+4})
+      c.position.set(Math.sin(this.orbit)*away,big?big.tall*.48:truck?.768:.68,middle-Math.cos(this.orbit)*away)
+      c.lookAt(0,c.position.y,middle);c.updateProjectionMatrix()
       this.wall.quaternion.copy(c.quaternion)
-      this.wall.position.set(-Math.sin(this.orbit)*4,.0,Math.cos(this.orbit)*4)
+      this.wall.position.set(-Math.sin(this.orbit)*(away-2),.0,Math.cos(this.orbit)*(away-2))
       const {halfSpan,extent}=this.wall.material.uniforms
-      halfSpan.value=(this.fixed===2?this.car.dynamics.wheelbase:this.car.dynamics.track)*.5
-      extent.value=this.fixed===2?(truck?2.413:this.car.rearEngine?2.022:2.16):1.02
+      halfSpan.value=(side?this.car.dynamics.wheelbase:this.car.dynamics.track)*.5
+      extent.value=side?(big?big.length*.5:truck?2.413:this.car.rearEngine?2.022:2.16):1.02
       this.shineLamps(c)
       this.r.clear();this.r.render(this.studio,c)
       return
     }
     if(!this.drag&&performance.now()/1000-this.lastInteraction>4)this.orbit+=dt*.10
     const a=this.orbit,theta=.19+this.orbitY
-    const cam=this.cam, d=(this.car.pickup?8.405:this.car.rearEngine?7.41:7.8)*Math.max(1,1.53/this.aspect)*this.zoom
-    cam.position.set(Math.sin(a)*d*Math.cos(theta),.84+Math.sin(theta)*d,-Math.cos(a)*d*Math.cos(theta))
-    cam.fov=30;cam.lookAt(0,this.car.pickup?.632:.55,0);cam.updateProjectionMatrix()
+    const {big}=this,middle=big?.middle??0
+    const cam=this.cam, d=(big?5.1+big.length*.85:this.car.pickup?8.405:this.car.rearEngine?7.41:7.8)*Math.max(1,1.53/this.aspect)*this.zoom
+    cam.position.set(Math.sin(a)*d*Math.cos(theta),.84+Math.sin(theta)*d,middle-Math.cos(a)*d*Math.cos(theta))
+    cam.fov=30;cam.lookAt(0,big?big.tall*.42:this.car.pickup?.632:.55,middle);cam.updateProjectionMatrix()
     this.studioFrame(cam)
   }
   async race(track,climate=localWeather(track),step=()=>{}){
@@ -737,9 +756,10 @@ export class RallyRenderer {
       const lateral=(x-back.x)*left+(z-back.z)*across,limit=track.width*.5+.26
       const correction=vehicle.field?0:clamp(lateral,-limit,limit)-lateral
       const camber=(lateral+correction)*back.bank
-      c.position.set(x+left*correction,back.y+camber+this.car.chase.height+vel*.18+vibration*.58,z+across*correction)
+      const height=headroom(x,back.y,z,this.car.chase.height+vel*.18)
+      c.position.set(x+left*correction,back.y+camber+height+vibration*.58,z+across*correction)
       if(vehicle.field){
-        c.position.y=p.y+this.car.chase.height+vel*.18+vibration*.58
+        c.position.y=p.y+height+vibration*.58
         const open=c.position.y
         liftEye(c.position,new V(p.x,p.y+.83,p.z),this.world,.65)
         if(own)c.position.y=open+this.steady.raise(c.position.y-open,dt)
@@ -747,7 +767,7 @@ export class RallyRenderer {
       const lead=clamp(heading-theta,-.42,.42)*.54
       const target=theta+lead
       const leadY=vehicle.field?clamp(vehicle.field.grade*2.35,-.73,.45):p.slope*3.4
-      c.lookAt(p.x+Math.sin(target)*3.4,p.y+1.13+leadY+vel*.11,p.z-Math.cos(target)*3.4)
+      c.lookAt(p.x+Math.sin(target)*3.4,p.y+(this.car.chase.aim??1.13)+leadY+vel*.11,p.z-Math.cos(target)*3.4)
       c.rotateZ((roll*.23-view.roll*.24+rumble*.074)*shake)
       c.fov=45+vel*6
     }else{

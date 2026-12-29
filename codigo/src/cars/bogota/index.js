@@ -7,6 +7,10 @@ import {hauler,omnibus,tipper,compact,crossover,bogotaRigid,leoneArms,offroader,
 // gravity, spring rates and grip are estimates on the same scale as the Dacia.
 const pair=(x,y,z)=>[[-x,y,z],[x,y,z]]
 const watts=(w,rpm)=>w*30/(Math.PI*rpm)
+// A bus or a truck fills the picture and hides the road ahead. The camera that
+// follows it steps back and climbs, so that the road shows over the roof. The
+// traffic lights and footbridges start about 4.6 m above the road.
+const trail=({chase:{height,distance},dynamics})=>dynamics.halfLength>2.7?{height:Math.min(4.25,height*1.11),distance:distance*1.18,aim:1.45}:{height,distance}
 function model(key,o){
   const liveries=o.finishes.map(([id,name,colour,extra])=>({id:key+'-'+id,name,colour,accent:'#20262b',number:o.number,model:o.name,
     family:o.shape??key,model3d:o.shape??key,edition:o.edition,registration:o.registration,city:o.city,roadTrim:true,headlights:o.headlights,
@@ -18,7 +22,7 @@ function model(key,o){
     // One closed body in the source model, with no engine or opening bonnet.
     sealed:true,rearLights:o.rearLights,
     dynamics:{...mass,fullScreen:true,wheelInertia:.8,efficiency:.86,...o.dynamics},
-    sound:o.sound,hood:o.hood,chase:o.chase,
+    sound:o.sound,hood:o.hood,chase:trail(o),
     exterior:(entry=livery)=>import('./exterior.js').then(m=>m.createExterior(entry)),
     cockpit:(entry=livery)=>import('./cockpit.js').then(m=>m.createCockpit(entry))
   }

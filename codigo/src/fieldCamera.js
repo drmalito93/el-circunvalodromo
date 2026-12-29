@@ -19,6 +19,15 @@ export function liftEye(eye,subject,world,height=.31){
   eye.y=y
 }
 
+// One bridge of the Circunvalar leaves 3.75 m over the southbound road. A
+// camera that follows a bus or a truck comes down to pass under it.
+const lowDeck={x:-174,y:86.7,z:-2744}
+export function headroom(x,y,z,height){
+  if(height<3.4||Math.abs(y-lowDeck.y)>4)return height
+  const away=clamp((Math.hypot(x-lowDeck.x,z-lowDeck.z)-15)/25,0,1)
+  return 3.4+(height-3.4)*away*away*(3-2*away)
+}
+
 // Follow the mass centre, never the rotating body axes. The horizon is
 // independent of chassis roll. All inputs are part of the recording so
 // seeking to the same tick returns to the same shot.
