@@ -7,6 +7,7 @@ Versión web publicada en https://juego.almanejo.com
   - `npm ci` y `VITE_STAGE=circunvalar npx vite --host 127.0.0.1` para jugarlo en el computador.
   - `VITE_STAGE=circunvalar npx vite build` compila en `dist-circunvalar/`; `python3 tools/circunvalar/sitio.py https://juego.almanejo.com salida.zip` arma el contenido de `sitio/`.
   - `node --test` y `VITE_STAGE=circunvalar node --test test/circunvalar.test.js test/board.test.js test/duel.test.js test/split.test.js test/zones.test.js test/rally.test.js test/ground.test.js test/vr.test.js` corren las pruebas.
+  - Realismo del mapa contra fotos reales, y revisión de superficies transparentes: guía en [`tools/circunvalar/REALISMO.md`](codigo/tools/circunvalar/REALISMO.md).
   - `node tools/circunvalar/local.mjs` sirve la compilación con el ranking y los retos sobre una base de datos de prueba. Con dos perfiles del navegador se corre contra uno mismo.
   - Retos entre amigos: `src/duel.js` (en diferido, contra el fantasma), `src/live.js` y `src/link.js` (en vivo), `src/duelMenu.js` (pantallas) y `server/duels.js` (servicio, en la misma base D1 del ranking).
   - Superficie por tramos (asfalto, cemento, roca, tierra): `surfaces` de cada etapa, leída por `groundAt` en `src/surface.js`. De ahí salen el agarre, lo que la llanta se clava al frenar en tierra (`bite`), la suspensión, el polvo y el sonido.

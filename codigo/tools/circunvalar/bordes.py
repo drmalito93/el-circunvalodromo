@@ -122,7 +122,7 @@ def guarda(ruta, mallas):
 class Via:
     """Una calzada: sus bordes y el suelo a los lados, cada 2 m."""
 
-    def __init__(self, filas, alto, tipo, ancho, paso):
+    def __init__(self, filas, alto, tipo, ancho, paso, angosta=2.4):
         self.s, self.x, self.y, self.z, self.h = np.array(filas).T
         self.alto, self.tipo, self.ancho, self.paso = alto, tipo, ancho, paso
         self.arbol = cKDTree(np.c_[self.x, self.z])
@@ -133,7 +133,7 @@ class Via:
             for i, t in enumerate(tipo):
                 fila = t[n0::d]
                 libre = np.where((fila[1:-3] != 2) & (fila[2:-2] != 2) & (fila[3:-1] != 2))[0]
-                if not len(libre) or not 2.4 < (b0 := libre[0] * paso) < 5.4:
+                if not len(libre) or not angosta < (b0 := libre[0] * paso) < 5.4:
                     continue
                 b[i] = b0
                 vuelve = np.where(fila[libre[0] + 1:] == 2)[0]

@@ -1,0 +1,92 @@
+# Rondas de realismo: del mapa a las fotos y de vuelta
+
+Esta herramienta compara el juego con fotos reales de la calle, corrige las diferencias en todo el mapa y revisa que no
+queden superficies transparentes ni huecos. La idea del ciclo (medir contra la realidad, corregir una clase completa de
+error, volver a mirar desde la misma cámara) viene de https://github.com/vltansky/zp. Aquí no hay código de ese proyecto.
+
+## Correrla
+
+Desde `codigo/`, después de `npm ci`:
+
+```sh
+pip install numpy scipy pillow pyproj embreex trimesh
+git checkout b665009 -- public/circunvalar/pista public/circunvalar/cerros src/circunvalar/profiles.js
+sh tools/circunvalar/ronda.sh /tmp/ronda          # usa las tablas guardadas
+sh tools/circunvalar/ronda.sh /tmp/ronda fotos    # vuelve a leer Mapillary
+```
+
+- `b665009` es el mapa sobre el que se midió esta ronda (en la copia pública del código, la versión anterior a la que trajo
+  esta guía). **Hay que partir de ahí**: las tablas dicen qué cambiar en ese
+  mapa, y aplicarlas dos veces duplica canecas, tapas y barandas.
+- Si después de esta ronda alguien cambió el mapa a mano, no lo restaure, porque borra ese trabajo. Para una ronda nueva
+  sobre el mapa actual, use `fotos`: las tablas nuevas solo traen lo que todavía es distinto. Lo que sale de
+  `objetos.json` se compara con los postes que ya hay, pero no con las canecas ni las tapas; quítelas antes de ese archivo.
+- Con las tablas guardadas tarda unos 10 minutos. La lectura de fotos necesita una clave gratis de Mapillary en
+  `MAPILLARY_TOKEN`, y tarda más la primera vez. Las lecturas quedan en la carpeta y no se vuelven a bajar.
+
+## Qué hace, en orden
+
+| Paso | Archivo | Qué hace |
+| --- | --- | --- |
+| 1 | `vias.mjs` | Escribe el eje de todas las vías, cada 2 m. |
+| 2 | `fotos.py` | Toma la foto 360 más reciente cada 10 m y mira a los lados: qué hay (andén, pasto, muro, baranda, reja, separador) y a qué distancia. Mide lo mismo en el juego, con rayos desde el mismo punto, y anota las diferencias. |
+| 3 | `corte.mjs` | Mide la sección del terreno a lo largo de cada vía. |
+| 4 | `ronda.py quita` | Quita lo que las fotos no muestran. |
+| 5 | `ronda.py pone` | Pone lo que falta: postes con cables, canecas, tapas, barandas, muros, rejas, separadores, andén y pasto. |
+| 6 | `dorso.py` | Busca superficies que se ven por detrás, que en el juego son transparentes. Voltea las que están al revés y completa las que se ven por los dos lados. |
+| 7 | `huecos.py` | Busca huecos en el suelo y los tapa. En los cerros solo avisa. |
+| 8 | `perfil.mjs` | Rehace los perfiles de altura de las etapas. |
+
+`mundo.py` carga la pista en memoria y lanza los rayos. Así las revisiones toman segundos y no necesitan navegador.
+
+## Tablas
+
+En `datos/`. Se pueden corregir a mano y volver a correr sin bajar fotos.
+
+- `avenida.json` y `cerros.json`: un tramo por línea. `via`, `lado` (D o I según la marcha), `de` y `a` (metros),
+  `regla` (qué se hace), `fotos` (cuántas lo confirman), `d` (metros desde el borde de la vía) y `alto`.
+  En los muros, `piel` es la textura. Se adivina por el color de la foto y falla con la piedra a la sombra: conviene mirar
+  la foto y corregirla a mano, como se hizo en Choachí 29275 y en la avenida N 3375.
+- `objetos.json`: postes, canecas y tapas con su posición.
+
+Vías: `S` es la avenida de norte a sur, `N` de sur a norte, `CAL` La Calera, `VER` El Verjón y `CHO` Choachí. **Ojo:**
+`bordes.py` y `calle.py`, de las rondas anteriores, usan `S` y `N` al revés.
+
+## Reglas para no dañar nada
+
+- Una diferencia cuenta solo si se repite en 30 m o más y la confirman al menos tres fotos (`FOTOS` en `ronda.py`).
+- No se toca nada a menos de 16 m de otra vía, para no cerrar los cruces.
+- Si un tramo queda mal, agréguelo a `SALTA` en `ronda.py`, o borre su línea de la tabla, y repita desde el mapa restaurado.
+- `cerros/cortes.bin` señala los triángulos de la avenida por su número. Por eso lo que se quita queda aplastado en su
+  puesto y lo nuevo va siempre al final de su malla.
+- Lo nuevo se une a las mallas que ya hay cerca (`une` en `mundo.py`), para no subir la cantidad de piezas por dibujar.
+
+## Revisar
+
+Al final, `ronda.sh` imprime cuántos rayos ven una cara por detrás y qué huecos quedan. Quedan unos pocos en bordes de
+tubos, láminas y cables, que no se notan, y avisos de huecos falsos donde se ve la ciudad abajo.
+
+Para mirar a ojo, con `VITE_STAGE=circunvalar npx vite --host 127.0.0.1`:
+
+- `/tools/circunvalar/cotejo.html?via=norte-sur&calidad=high&clima=circunvalar` pone la cámara del juego donde se tomó
+  una foto: en la consola, `shoot({s, x, y, z, fx, fz, fov})`, con el metro de la
+  etapa, la posición, el rumbo y el ángulo vertical.
+- Con `&dorso=1`, toda superficie transparente sale en magenta.
+
+Después corra las pruebas:
+
+```sh
+VITE_STAGE=circunvalar node --test test/circunvalar.test.js test/cerros.test.js test/rally.test.js test/ground.test.js
+```
+
+## Lo que no alcanza
+
+Las fotos 360 recientes cubren el 97 % de la avenida, el 90 % de La Calera, el 73 % de El Verjón y el 20 % de Choachí. Las
+vías del filo, Monserrate y Guadalupe no tienen, así que ahí solo se revisan las superficies.
+La herramienta corrige clases de objetos, no detalles: el color de una fachada o la forma de una casa siguen siendo a mano.
+
+## Licencias
+
+Las tablas de `datos/` se derivan de datos de los contribuyentes de [Mapillary](https://www.mapillary.com), CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/), y se comparten con esa misma licencia. Las fotos son solo referencia: ninguna
+va en el juego.
