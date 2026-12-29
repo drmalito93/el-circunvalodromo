@@ -132,3 +132,8 @@ https://polyhaven.com/a/white_plaster_02
 https://polyhaven.com/a/concrete_layers
 https://polyhaven.com/a/old_stone_wall
 https://polyhaven.com/a/weathered_brown_planks
+
+Pasture, woods, paramo and crops along the hill roads (cerros/cobertura.bin): (c) ESA WorldCover project 2021 /
+Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium, CC BY 4.0,
+https://worldcover2021.esa.int; and contains modified Copernicus Sentinel-2 data 2022-2025. Which plots grow
+potato and which onion is an estimate of ours.

@@ -32,7 +32,8 @@ export function remoteStands(w){
       const band=noise(.014*x,.017*z)
       const opportunity=smooth(.3,.86,cover+.26*band)
       const grove=smooth(.65,.89,band)*(.27+.6*noise(.061*x,.056*z))
-      if(r()>opportunity+grove)continue
+      // Where the land cover is known, open ground only has a tree here and there.
+      if(r()>(w.survey.cover?cover>.5?.92:.012:opportunity+grove))continue
       const margin=!route&&far<309?w.nearest(x,z).d:far
       if(margin<127||r()>(route?smooth(245,300,margin):smooth(127,203,margin)))continue
       const h=(8.6+7.61*band+6*cover+7*r())*(.78+.22*opportunity)

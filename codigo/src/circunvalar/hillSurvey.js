@@ -4,6 +4,7 @@ import {bands} from './pista.js'
 import {road} from './roadPath.js'
 import {unpackMeshes} from './meshes.js'
 import {unpackHills} from './hills.js'
+import {land,readCover} from './fields.js'
 import {localWeather} from '../climate.js'
 
 // The Cerros Orientales come in tiles of 1024 m. A stage reads those along
@@ -12,7 +13,8 @@ import {localWeather} from '../climate.js'
 // without what the new roads replaced.
 export const hillFiles={
   distance:'/circunvalar/cerros/lejos.bin',relief:'/circunvalar/cerros/relieve.bin',cuts:'/circunvalar/cerros/cortes.bin',
-  hillWalls:'/circunvalar/cerros/choques.bin',hillTrees:'/circunvalar/cerros/arboles.bin',rosettes:'/circunvalar/cerros/frailejones.bin'
+  hillWalls:'/circunvalar/cerros/choques.bin',hillTrees:'/circunvalar/cerros/arboles.bin',rosettes:'/circunvalar/cerros/frailejones.bin',
+  cover:'/circunvalar/cerros/cobertura.bin'
 }
 const around=1000
 const gap=(v,from,to)=>Math.max(from-v,v-to,0)
@@ -88,7 +90,8 @@ export function readHills(data,track,route){
   const {datum}=track,cuts=JSON.parse(new TextDecoder().decode(data.cuts)),east=gridded(data.relief,relief,datum)
   const west=data.hills&&gridded(data.hills,area.far,datum)
   const survey=(x,z)=>west&&!east.covers(x,z)?west(x,z):east(x,z)
-  Object.assign(survey,{datum,route,stageIndex:-1,hills:data.shrines&&unpackHills(data.shrines,datum),stand:()=>0,wild:true})
+  Object.assign(survey,{datum,route,stageIndex:-1,hills:data.shrines&&unpackHills(data.shrines,datum),cover:readCover(data.cover),wild:true})
+  survey.stand=(x,z)=>survey.cover(x,z)===land.wood?1:0
   survey.meshes=Object.entries(data).flatMap(([name,buffer])=>{
     if(name.startsWith('tile')||name==='distance')return unpackMeshes(buffer,datum).filter(m=>m.position.length).map(m=>photographed(m,route))
     if(name!=='far'&&name!=='glow'&&!/^-?\d+$/.test(name))return []

@@ -12,12 +12,18 @@ const kinds=sheets.a.map(n=>carriageway(n)?2:['anden','patio','i_qanden'].includ
 const kindOf=(mesh,layer)=>mesh.sheet==='a'?kinds[layer]:mesh.sheet==='b'?1:0
 
 export function trackBed({meshes,route},nearest,fallback){
-  const hills=heightMap(meshes.filter(m=>m.sheet.startsWith('fondo')||m.tier==='far'&&m.sheet.startsWith('o-')),256,()=>32,nearest,fallback)
+  const slopes=meshes.filter(m=>m.tier==='far'&&m.sheet.startsWith('o-'))
+  // The coarse model of all the hills is what shows past the last tile.
+  const distance=meshes.filter(m=>m.tier==='far'&&/^l(-|ejos$)/.test(m.sheet))
+  const hills=heightMap([...meshes.filter(m=>m.sheet.startsWith('fondo')),...slopes],256,()=>32,nearest,
+    distance.length?heightMap(distance,1024,()=>64,nearest,fallback).height:fallback,distance)
   return heightMap(meshes.filter(m=>m.tier==='ground'),32,
-    (i,j)=>route.distance(i*32+16,j*32+16)<66?64:16,nearest,hills.height)
+    (i,j)=>route.distance(i*32+16,j*32+16)<66?64:16,nearest,hills.height,slopes)
 }
 
-export function heightMap(meshes,size,detail,nearest,fallback){
+// `beyond` carries on where the first meshes end. It only fills what they
+// leave open, and it opens no tiles of its own.
+export function heightMap(meshes,size,detail,nearest,fallback,beyond=[]){
   const tiles=new Map()
   function tile(i,j){
     const k=key(i,j)
@@ -36,8 +42,9 @@ export function heightMap(meshes,size,detail,nearest,fallback){
     const y=nearest(x,z).y
     return Math.abs(a-y)<Math.abs(b-y)
   }
-  for(const mesh of meshes){
-    const {position:p,index,layer}=mesh
+  for(const mesh of [...meshes,...beyond]){
+    if(mesh===beyond[0])for(const t of tiles.values())t.open=t.h.map(y=>y===y?0:1)
+    const {position:p,index,layer}=mesh,outer=beyond.includes(mesh)
     for(let f=0;f<index.length;f+=3){
       const a=index[f]*3,b=index[f+1]*3,c=index[f+2]*3
       const ax=p[a],ay=p[a+1],az=p[a+2],bx=p[b]-ax,by=p[b+1]-ay,bz=p[b+2]-az,cx=p[c]-ax,cy=p[c+1]-ay,cz=p[c+2]-az
@@ -48,7 +55,8 @@ export function heightMap(meshes,size,detail,nearest,fallback){
       const x0=ax+Math.min(0,bx,cx),x1=ax+Math.max(0,bx,cx),z0=az+Math.min(0,bz,cz),z1=az+Math.max(0,bz,cz)
       for(let i=Math.floor((x0-.001)/size);i<=Math.floor((x1+.001)/size);i++)
         for(let j=Math.floor((z0-.001)/size);j<=Math.floor((z1+.001)/size);j++){
-          const {n,step,h,kind:marks}=tile(i,j)
+          if(outer&&!tiles.has(key(i,j)))continue
+          const {n,step,h,kind:marks,open}=tile(i,j)
           const u0=Math.max(0,Math.ceil((x0-i*size)/step-.001)),u1=Math.min(n,Math.floor((x1-i*size)/step+.001))
           const v0=Math.max(0,Math.ceil((z0-j*size)/step-.001)),v1=Math.min(n,Math.floor((z1-j*size)/step+.001))
           for(let v=v0;v<=v1;v++)for(let u=u0;u<=u1;u++){
@@ -56,7 +64,7 @@ export function heightMap(meshes,size,detail,nearest,fallback){
             const s=(dx*cz-dz*cx)/area,t=(bx*dz-bz*dx)/area
             if(s<-.002||t<-.002||s+t>1.002)continue
             const y=ay+s*by+t*cy,k=u+v*(n+1)
-            if(h[k]===h[k]&&!upper(x,z,y,h[k]))continue
+            if(outer?!open[k]||h[k]>=y:h[k]===h[k]&&!upper(x,z,y,h[k]))continue
             h[k]=y;marks[k]=kind
           }
         }

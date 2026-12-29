@@ -37,3 +37,4 @@ Este repositorio es una copia pública del código. Se actualiza sola desde el r
 Licencias y créditos: el código es MIT (`codigo/LICENSE`) y los assets tienen licencias propias, en `codigo/ASSETS.md` y en los `credits.txt` de cada carpeta. La música de De Juepuchas es CC BY-NC-SA 4.0: no se puede usar con fines comerciales. El logotipo y las fotos de la dedicatoria no están cubiertos por esas licencias.
 
 Basado en 1300 Rally (código MIT, assets CC BY 4.0). Las licencias están en `sitio/LICENSES.txt`.
+  - Prados, cultivos, páramo y vacas de las vías de los cerros: `src/circunvalar/fields.js`, según `public/circunvalar/cerros/cobertura.bin` (cuadros de 4 m). Ese archivo sale de ESA WorldCover y Sentinel-2 con `tools/circunvalar/cobertura_datos.py` y `cobertura.py`. Si un lote es de papa o de cebolla es una estimación. `test/fields.test.js` revisa que árboles y vacas queden apoyados en el terreno.

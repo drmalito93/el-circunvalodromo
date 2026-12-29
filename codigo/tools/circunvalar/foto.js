@@ -31,5 +31,23 @@ window.shoot=(s,mode=2,high=0,back=0,turn=0)=>{
   const {calls,triangles}=view.r.info.render
   return {s,calls,triangles,memory:view.r.info.memory}
 }
+// Desde un punto al lado de la via hacia otro: metro, metros a la derecha y altura sobre el terreno.
+window.desde=(s,lado,alto,s2,lado2,alto2=0)=>{
+  const v=new Vehicle(track,car.dynamics,view.climate,view.world.course,car.livery),ground=view.world.ground
+  v.recover(s)
+  const camera=view.cam,look=camera.updateMatrixWorld,at=(s,d,h)=>{
+    const p=track.sample(s),x=p.x+Math.cos(p.heading)*d,z=p.z+Math.sin(p.heading)*d
+    return [x,ground(x,z)+h,z]
+  }
+  camera.updateMatrixWorld=function(...a){
+    this.position.set(...at(s,lado,alto));this.up.set(0,1,0);this.lookAt(...at(s2,lado2,alto2))
+    return look.apply(this,a)
+  }
+  view.frame=0;view.chaseHeading=null
+  view.draw(v,2,.016,0);view.draw(v,2,.016,0)
+  camera.updateMatrixWorld=look
+  const {calls,triangles}=view.r.info.render
+  return {s,calls,triangles}
+}
 window.listo=shoot(+get('s',300),+get('vista',2),+get('alto',0),+get('atras',0),+get('gira',0))
 document.title='listo'

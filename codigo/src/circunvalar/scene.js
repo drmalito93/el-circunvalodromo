@@ -7,6 +7,7 @@ import {trackMaterials} from './materials.js'
 import {streetLamps} from './streetLamps.js'
 import {parkTruck,truckWalls,underTruck} from './camabaja.js'
 import {drawHills,inTheWay} from './hills.js'
+import {hillWoods,land,planHerd} from './fields.js'
 import {growFrailejones} from './frailejones.js'
 
 const road=new Set(sheets.a.flatMap((n,i)=>carriageway(n)?[i]:[]))
@@ -165,12 +166,14 @@ export function trackWalls(w){
 // Trees at the places the track has them. Acacia, urapán, eucalyptus and
 // roble stand among smaller groups of pine and cypress.
 export function trackTrees(w,plant,r,noise){
-  const {trees,route,datum,hills}=w.survey
+  const {trees,route,hills,cover}=w.survey
   const [xs,zs,,hs,widths,kinds]=trees
   for(let i=0;i<xs.length;i++){
     const x=xs[i]*.1,z=zs[i]*.1,h=hs[i]*.05,type=kinds[i]
     if(route.distance(x,z)>(type>31?42:260))continue
     if(hills&&inTheWay(hills,x,z,w.ground(x,z)+h))continue
+    // No tree of an earlier survey stands among the crops.
+    if(cover&&cover(x,z)>=land.potato)continue
     const row=type>31?-1:(type%16)>>2,column=type%4,pick=r()
     const pine=row===2
     const kind=type>31?(pick<.5?14:7):pine?(column<2?0:column<3?1:2):row===3?11:[4,6,12,4][(column+row)%4]
@@ -178,4 +181,8 @@ export function trackTrees(w,plant,r,noise){
     const tint=pine?0x4a5d45:type>31?(tone>.6?0x6f8038:0x5a7033):tone>.68?0x717e47:tone>.5?0x5b6d3d:tone>.33?0x495e37:0x53674a
     plant({x,z},kind,h,widths[i]*.05*(.9+.2*r()),color(tint,.72+.56*r()))
   }
+  if(!cover)return
+  hillWoods(w,plant)
+  w.herd=planHerd(w)
+  for(const {x,y,z,size} of w.herd)w.course.post({x,y,z},.55*size,1.4*size,'tree')
 }

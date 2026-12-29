@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {receiveLamps} from '../world/lamps.js'
 import {shadeCanopy} from '../world/canopy.js'
+import {land} from './fields.js'
 import {random} from '../world/core.js'
 
 // Espeletia grandiflora: a trunk wrapped in last years' dry leaves and a
@@ -37,12 +38,15 @@ function rosette(){
 
 const cell=192
 export function growFrailejones(w){
-  const {rosettes,route,datum}=w.survey
+  const {rosettes,route,datum,cover}=w.survey
   if(!rosettes)return
   const [xs,zs,ys,hs,ws]=rosettes,cells=new Map()
   for(let i=0;i<xs.length;i++){
     const x=xs[i]/100,z=zs[i]/100
     if(route.distance(x,z)>150)continue
+    // They belong to the páramo. Grazed and sown land has none.
+    const grows=cover?.(x,z)
+    if(grows===land.pasture||grows>=land.potato)continue
     const key=Math.floor(x/cell)+':'+Math.floor(z/cell)
     if(!cells.has(key))cells.set(key,[])
     cells.get(key).push(i)

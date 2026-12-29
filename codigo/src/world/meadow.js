@@ -8,7 +8,7 @@ import {coverTexture,weatherField} from './highlands.js'
 
 // Each tuft uses two shallow, bowed strips. The lower vertices touch the
 // ground along both axes. Wind acts on the tips, with a stiffer base.
-function clump(mirror=false){
+export function clump(mirror=false){
   const pos=[],uv=[],col=[],idx=[]
   for(let orientation=0;orientation<(mirror?1:2);orientation++){
     for(let i=0;i<3;i+=mirror?2:1){
@@ -24,7 +24,7 @@ function clump(mirror=false){
   return geometry(pos,idx,col,uv)
 }
 
-function vergeMaterial(w,field=false){
+export function vergeMaterial(w,field=false){
   const map=w.texture('/ground/verge.webp')
   map.anisotropy=4
   const mat=new T.MeshLambertMaterial({
@@ -137,6 +137,7 @@ export function vergePlants(w) {
   const blades=plantBatch(w,clump(),vergeMaterial(w),107,35)
   const green=color(w.steppe?0xb7af60:w.gorge||w.andes?0x7faf4c:forest?0x98b662:alpine?0xa9b962:0xa1b964)
   const dry=color(w.steppe?0xffd791:w.gorge||w.andes?0xb7bd5a:forest?0xe1b160:alpine?0xecbd69:0xffd48c)
+  const paramo=color(0xfbe59e,1.5)
   const shadow=color(w.gorge||w.andes?0x536e3c:forest?0x697749:0x9a8b61)
   const spacing=w.gorge?.166:forest?.255:alpine?.204:.239
   for(let s=-52;s<track.length+62;s+=spacing){
@@ -165,6 +166,8 @@ export function vergePlants(w) {
         const width=height*(.73+r()*.68)
         const warm=clamp(noise(q.x*.21,q.z*.21)*1.43+r()*.49-(w.steppe?.254:w.gorge||w.andes?.98:forest?.73:.51))
         const c=green.clone().lerp(dry,warm).lerp(shadow,.54*verge*bare)
+        // The páramo is yellow right down to the road.
+        if(w.survey?.cover?.(q.x,q.z)===2)c.lerp(paramo,.45+.4*patch)
         c.multiplyScalar((.76+r()*.61)*(.91+.25*patch))
         blades.add(q.x,h-height*.076-.009,q.z,0,r()*TAU,0,width,height,width,c,1)
       }

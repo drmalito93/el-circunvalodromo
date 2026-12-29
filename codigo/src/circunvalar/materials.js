@@ -3,6 +3,7 @@ import {receiveLamps} from '../world/lamps.js'
 import {shadeCanopy} from '../world/canopy.js'
 import {sheets} from './sheets.js'
 import {layers,photographs} from './cerros.js'
+import {shadeLand} from './fields.js'
 import {facadeKinds,shadeFacades} from './facades.js'
 
 // The track's own textures. Those that repeat share two texture arrays, and
@@ -110,6 +111,8 @@ export function trackMaterials(w){
     // Phones and the lower settings keep the flat pictures.
     const kinds=w.textures==='full'&&!cutout&&facadeKinds(name,w.trackLayers?.[name])
     const sward=name==='a'?w.texture('/ground/leafy_grass_diff.webp'):null
+    // In the hills the strips beside the road run on into the land around them.
+    const strips=name==='a'&&w.survey.cover?turfs.filter(n=>n!=='tierra').map(n=>slot('a',n)).filter(at=>at>=0):[]
     mat.onBeforeCompile=shader=>{
       receiveLamps(shader,w)
       shadeCanopy(shader,w)
@@ -140,8 +143,9 @@ export function trackMaterials(w){
           #include <opaque_fragment>
         `)
       if(kinds)shadeFacades(shader,w,kinds)
+      if(strips.length)shadeLand(shader,w,strips.map(n=>'slice=='+n.toFixed(1)).join('||'),'diffuseColor*=texel;')
     }
-    mat.customProgramCacheKey=()=>'bogota-track-'+name+tier+(name==='a'?turf:green)+(kinds||'')+(kinds&&w.climate.street?'night':'')
+    mat.customProgramCacheKey=()=>'bogota-track-'+name+tier+(name==='a'?turf:green)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips:'')
     mat.addEventListener('dispose',()=>{map.dispose();w.facadeRelief?.dispose()})
     return mat
   }
@@ -151,14 +155,17 @@ export function trackMaterials(w){
     map.anisotropy=8
     const mat=new T.MeshLambertMaterial({map,side:flat?T.FrontSide:T.DoubleSide})
     // Photographs from the air come out darker than the sunlit slope.
-    if(flat)mat.color.setScalar(1.75)
+    // The fringes of the strips, all but the row of bare earth.
+    const soft=name==='bordes'&&!!w.survey.cover
+    const drawn=!!photographs[name]&&!!w.survey.cover
+    if(flat&&!drawn)mat.color.setScalar(1.75)
     if(name==='senales'||name==='bordes'||name==='rotulos')mat.alphaTest=.45
     if(name==='bordes')Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
     if(name.startsWith('i_r'))Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
     if(name==='pintura')Object.assign(mat,{transparent:true,depthWrite:false,
       polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
-    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(tier)veil(shader,w,tier)}
-    mat.customProgramCacheKey=()=>'bogota-plain-'+(name==='senales')+tier
+    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(tier)veil(shader,w,tier)}
+    mat.customProgramCacheKey=()=>'bogota-plain-'+(name==='senales')+tier+(soft?'fringe':drawn?name.startsWith('o-')?'land':'remote':'')
     return mat
   }
   // Lit windows are added to the facade behind them. A distant tower averages its
