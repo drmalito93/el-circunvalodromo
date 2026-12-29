@@ -12,6 +12,7 @@ import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {motos,names as bikes} from './motos.mjs'
 import {towTruck} from './grua.mjs'
+import {seenOutside} from './exterior.mjs'
 
 const [source,modules,bogotown,take]=process.argv.slice(2)
 const {MeshoptSimplifier:meshopt}=await import(pathToFileURL(resolve(modules,'node_modules/meshoptimizer/index.js')))
@@ -19,8 +20,8 @@ await meshopt.ready
 
 // Triángulos de cerca y de lejos.
 const models=[
-  ['renault-logan',5600,900],['renault-9',5000,900],['renault-4-light',5600,900],['volkswagen-escarabajo-light',5600,900],
-  ['renault-duster',5600,900],['hyundai-tucson',5600,900],['volkswagen-golf',5000,900],['mercedes-sprinter',4600,900],['buseta',6500,1000],
+  ['renault-logan',5600,900],['renault-9',5000,900],['renault-4-light',5600,900],['volkswagen-escarabajo-light',6000,1000],
+  ['renault-duster',5600,900],['hyundai-tucson',5600,900],['volkswagen-golf',5000,900],['mercedes-sprinter',6200,1500],['buseta',6500,1000],
   ...bikes.map(name=>[name,5200,620]),['camabaja',11000,1500]
 ]
 const ready={...await motos(bogotown),camabaja:await towTruck(take,meshopt)}
@@ -28,6 +29,9 @@ export const kinds={paint:0,matte:1,glass:2,metal:3,head:4,tail:5,amber:6,beacon
 const kindOf=name=>name==='paint'?0:name==='glass'?2:/chrome|alloy|steel|rim/.test(name)?3:
   name==='headlamp'?4:name==='red lens'?5:name==='amber lens'?6:1
 const unseen=/cabin/
+// En estos carros el material de la cabina también cubre piezas de afuera: bómperes, boceles,
+// estribos y rejillas. De ese material se deja solo lo que se ve desde fuera.
+const outside=new Set(['mercedes-sprinter','renault-logan','volkswagen-escarabajo-light'])
 const scale=4000
 
 function read(file){
@@ -68,7 +72,8 @@ function parts({json,accessor},name){
     const node=json.nodes[i],m=multiply(parent,local(node))
     if(node.mesh!==undefined)for(const p of json.meshes[node.mesh].primitives){
       const material=json.materials[p.material]
-      if(unseen.test(material.name)&&name!=='buseta')continue
+      const cabin=unseen.test(material.name)&&name!=='buseta'
+      if(cabin&&!outside.has(name))continue
       const position=accessor(p.attributes.POSITION),normal=accessor(p.attributes.NORMAL),shade=accessor(p.attributes.COLOR_0)
       const base=name==='mercedes-sprinter'&&material.name==='number plate'?grille:material.pbrMetallicRoughness.baseColorFactor||[1,1,1,1],kind=kindOf(material.name),count=position.count
       const vertices=[]
@@ -80,12 +85,20 @@ function parts({json,accessor},name){
         vertices.push({p:[-q[0],q[1],-q[2]],n:[-n[0]/d,n[1]/d,-n[2]/d],c:tint})
       }
       const wheel=node.name.startsWith('wheel')
-      list.push({kind,vertices,index:[...accessor(p.indices).out],hub:wheel?[m[13],-m[14]]:[0,0]})
+      list.push({kind,cabin,vertices,index:[...accessor(p.indices).out],hub:wheel?[m[13],-m[14]]:[0,0]})
     }
     for(const child of node.children||[])visit(child,m)
   }
   for(const root of json.scenes[json.scene||0].nodes)visit(root,[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])
-  return list
+  if(!list.some(p=>p.cabin))return list
+  const seen=seenOutside(list)
+  const pick=(p,keep)=>({...p,index:p.index.filter((_,i)=>keep(Math.floor(i/3)))}),tone=list.find(p=>p.kind===2).vertices[0].c
+  // Las ventanas de la Sprinter son láminas negras de ese material: van como vidrio. Los espejos, más afuera, no.
+  const pane=(p,t)=>name==='mercedes-sprinter'&&[0,1,2].every(k=>{const [x,y]=p.vertices[p.index[3*t+k]].p;return y>1.1&&Math.abs(x)<1.02})
+  return list.flatMap((p,n)=>p.cabin?[
+    pick(p,t=>seen[n][t]&&!pane(p,t)),
+    pick({...p,kind:2,vertices:p.vertices.map(v=>({...v,c:tone}))},t=>seen[n][t]&&pane(p,t))
+  ]:[p]).filter(p=>p.index.length)
 }
 function weld(part,colors){
   const seen=new Map(),vertices=[],map=part.vertices.map(v=>{
@@ -106,8 +119,10 @@ function reduce(list,target,loose,name){
     const positions=new Float32Array(part.vertices.flatMap(v=>v.p)),index=new Uint32Array(part.index)
     // Los vidrios de la buseta y sus piezas chicas se rompen al simplificarlos.
     if(!index.length||part.exact||name==='buseta'&&!loose&&!part.hub[0]&&(part.kind===2||index.length<3*120))return part
+    // De lejos, la Sprinter gastaba casi todo en las ruedas y la carrocería quedaba con huecos.
+    const far=loose&&name==='mercedes-sprinter'?part.hub[0]?.45:2.6:1
     // Las luces y las latas mandan en la forma; el resto cede más.
-    const keep=Math.max(loose?12:36,Math.ceil(index.length/3*Math.min(1,share*(part.kind===0?1.25:part.kind>=4?1.5:.8))))*3
+    const keep=Math.max(loose?12:36,Math.ceil(index.length/3*Math.min(1,share*(part.kind===0?1.25:part.kind>=4?1.5:.8)*far)))*3
     let [out]=meshopt.simplify(index,positions,3,Math.min(index.length,keep),loose?.2:.05,loose?['Prune']:[])
     if(out.length>keep*1.4)[out]=meshopt.simplifySloppy(index,positions,3,null,keep,loose?.25:.04)
     const used=new Map(),vertices=[]
