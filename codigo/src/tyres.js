@@ -57,7 +57,7 @@ export function tyreForces(v,hand,p,dt){
     const ratio=t.load/(down*.5*staticShare)
     const dirt=t.loose
     const soil=t.soil||0
-    const grade=mix(c[v.track.surface],.48-(.031+.086*t.wet)*soil,t.shoulder)
+    const grade=mix(mix(c.asphalt*t.ground.bond,c.gravel,t.ground.loose),.48-(.031+.086*t.wet)*soil,t.shoulder)
     const align=(front?frontAngle(c,tan,t.side)*(1-.66*(t.armLoss||0)**2):0)+(t.toe||0)
     const sin=Math.sin(align),cos=Math.cos(align)
     const longitudinal=v.u-t.arm*v.rate,transverse=v.v+axle*v.rate

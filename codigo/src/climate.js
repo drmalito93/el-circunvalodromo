@@ -48,6 +48,17 @@ export const weatherProfiles={
     sun:3.1,sunColor:0xff9a4d,sky:0x8f8fb4,ground:0x7a5a48,bounce:.74,environment:.17,
     fog:0xa07a68,density:.00036,shaft:.3,leaf:.62,lamps:1.1
   },
+  // Cloud lies on the high moor. The road is damp, not flooded.
+  hillMist:{
+    name:'Mist on the páramo',air:7,wetness:.35,rain:0,slick:.5,standing:.2,wind:1.7,
+    sun:1.5,sunColor:0xf1f3f2,sky:0xc9d3da,ground:0x86876f,bounce:1.1,environment:.33,
+    fog:0xb4bdc0,density:.0085,shaft:.06,leaf:.97,lamps:.7,overcast:.6
+  },
+  hillMorning:{
+    name:'Dry morning in the hills',air:11,wetness:0,rain:0,wind:2.4,
+    sun:4.05,sunColor:0xffe9c8,sky:0xbdd3f4,ground:0xa08f68,bounce:1.24,environment:.38,
+    fog:0xb6c3d0,density:.0005,shaft:.22,leaf:1.1,lamps:.15
+  },
   apuseni:{
     name:'Late sunshine',air:21,wetness:0,rain:0,wind:1.85,
     sun:4.26,sunColor:0xffdeaa,sky:0xc7d7f0,ground:0xb89c75,bounce:1.18,environment:.36,
@@ -63,11 +74,22 @@ const avenue={
   'calle92-javeriana':'avenueShower',
   'javeriana-calle92':'avenueDusk',
   'sur-norte':'avenueDusk',
+  // Rally Frailejones: mist over the moor, dust on the old road, sunset on the
+  // way up to Guadalupe, a cold night for the Canelazo and a wet park.
+  'rally-paramo':'hillMist',
+  'rally-camino-viejo':'hillMorning',
+  'rally-guadalupe':'avenueDusk',
+  'rally-canelazo':'avenueNight',
+  'rally-parque':'avenueShower',
   'calle72-calle92':'avenueNight',
   'calle72-javeriana':'avenueDusk',
   'javeriana-calle72':'avenueShower',
   'monserrate-candelaria':'avenueDusk',
-  'monserrate-parque':'avenueNight'
+  'monserrate-parque':'avenueNight',
+  // The long descent to Bogotá has the sun going down over the city ahead.
+  'lasmonas-bogota':'avenueDusk',
+  'choachi-3':'avenueShower',
+  'viejo-silverio':'avenueDusk'
 }
 // Free Roam lets the driver pick the sky. Every other event has its own.
 let chosen=null

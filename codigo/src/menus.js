@@ -6,6 +6,7 @@ import {assetURL} from './assetBytes.js'
 import {icon,brandIcon,flag,colombia,badge,wordmark,ownMark} from './icons.js'
 import {stages,rallyStages,zoneStages} from './stages.js'
 import {zones,zoneOf} from './circunvalar/zones.js'
+import {surfaceName} from './surface.js'
 import {eventPhoto,roadSurvey,bindSurvey,distance,stageNumber} from './itinerary.js'
 import {localWeather} from './climate.js'
 import {own} from './variant.js'
@@ -21,14 +22,15 @@ export {time,zoneOf,zones}
 export const km=t=>distance(t.length)
 const options=rows=>`<div class="options">${rows.map(([act,name,i])=>`<button data-act="${act}" data-option><span>${icon(i)}${name}</span>${icon('go')}</button>`).join('')}</div>`
 const header=(name,sub='')=>`<header>${badge}<h2>${name}</h2>${sub?`<p>${sub}</p>`:''}</header>`
+const rallyName=own?'Rally Frailejones':'Full rally'
 const events=[...(own?[['local','Play locally','play'],['duels','Multiplayer','duel']]:
-  [['trial','Time trial','time'],['rally','Full rally','rally']]),['garage','Garage','garage'],
+  [['trial','Time trial','time'],['rally',rallyName,'rally']]),['garage','Garage','garage'],
   ...(own?[['board','Leaderboards','board']]:[]),['settings','Settings','settings']]
 export const homeIndex=act=>events.findIndex(event=>event[0]===act)
 // What one driver can do alone, each with the photograph of a stage.
 const localModes=[
   ['trial','Time trial','time','One stage against the clock.','sur-norte'],
-  ['rally','Full rally','rally','Every stage in a row. The times add up.','norte-sur'],
+  ['rally',rallyName,'rally','Stages of its own, on tarmac and dirt. The times add up.','rally-camino-viejo'],
   ['roam:hesi','NO VECI','sign','Pass close to the traffic, score points and do not crash.','candelaria-javeriana'],
   ['roam:free','Free Roam','road','The whole avenue with traffic, at your own pace.','calle92-javeriana']]
 export const modeIndex=act=>localModes.findIndex(mode=>mode[0]===act)
@@ -66,10 +68,10 @@ export function home(car,lightMode=false){
 }
 export function filmScreen(kind,v,index,car,score){
   const start=kind==='start',t=v.track
-  const subtitle=start?`<b>${km(t)}</b> &nbsp; / &nbsp; ${t.surface} &nbsp; / &nbsp; ${t.startAltitude} m`:
+  const subtitle=start?`<b>${km(t)}</b> &nbsp; / &nbsp; ${surfaceName(t)} &nbsp; / &nbsp; ${t.startAltitude} m`:
     `<b>${score.rallyBest?'Rally best':score.best&&!score.complete?'Personal best':score.complete?'Combined time':'Stage time'}</b> &nbsp; / &nbsp; #${car.number} &nbsp; ${car.name}`
   const kicker=start?stageNumber(index)+' &nbsp; / &nbsp; '+t.region:
-    score.complete?(own?'Rally Circunvalar':'Raliul Carpaților')+' &nbsp; / &nbsp; Finish':stageNumber(index)+' &nbsp; / &nbsp; '+t.name
+    score.complete?(own?rallyName:'Raliul Carpaților')+' &nbsp; / &nbsp; Finish':stageNumber(index)+' &nbsp; / &nbsp; '+t.name
   return `<div class="raceFilm ${kind}">
     <div class="caption"><p><i></i>${kicker}</p>
       <h2>${start?t.name:time(score.complete?score.total:v.time)}</h2>
@@ -206,7 +208,7 @@ export function stagesScreen(full,records,car,zone=0) {
   return `<section class="itinerary${own?' mapped':''}${full?' rally':''}" style="--rows:${rows.length}">
     <div class="stageShots">${rows.map(t=>photograph(t,car)).join('')}</div>
     ${own?'<div class="mapWindow"></div><div class="mapLayer"></div>':''}
-    ${header(full?'Full rally':'Time trial',hint)}
+    ${header(full?rallyName:'Time trial',hint)}
     ${own&&!full?`<nav class="zones" aria-label="Zone">${zones.map(({name},i)=>
       `<button data-act="zone:${i}" aria-pressed="${i===zone}"><span>${name}</span><small lang="und">${zoneStages[i].length}</small></button>`).join('')}</nav>`:''}
     <nav class="stagesList" aria-label="${full?'Preview a stage':'Choose a stage'}">
@@ -392,7 +394,7 @@ function resultClock(total,previous,label,type){
 export function resultsScreen(v,full,score,idx,top){
   const more=full&&!score.complete
   const t=v.track
-  const event=full?'Full rally · ':'Time trial · '
+  const event=full?rallyName+' · ':'Time trial · '
   return `<section class="pane resultsPage">
     ${header(score.complete?'Rally complete':'Stage complete',event+stageNumber(idx)+' · '+t.name)}
     ${full?resultClock(score.total,score.target,score.rallyBest?'New rally best':'Combined time','legs'):''}
@@ -413,7 +415,7 @@ export function resultsScreen(v,full,score,idx,top){
 }
 export function loadingScreen(track,i,car){
   return `${track?`<div class="stageShots loadingShot">${photograph(track,car)}</div>`:''}<section class="loading">${badge}<h2>${track?track.name:'Garage'}</h2>
-    <div class="loadingBar"></div><p role="status">${track?`Loading ${stageNumber(i)} · ${km(track)} · ${track.surface}`:'Loading '+car.name}</p></section>`
+    <div class="loadingBar"></div><p role="status">${track?`Loading ${stageNumber(i)} · ${km(track)} · ${surfaceName(track)}`:'Loading '+car.name}</p></section>`
 }
 export function errorScreen(issue,lightMode){
   const normal=['reload',lightMode?'Standard mode':'Reload game','restart']

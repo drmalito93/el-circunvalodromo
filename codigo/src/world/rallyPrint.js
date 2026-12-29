@@ -43,7 +43,7 @@ export function rallyPrint(track){
     }
     const bold='400 134px "Archivo Black", Arial'
     const andes=!!track.andes
-    const club=andes?'BOGOTÁ':'DACIA',rally=andes?'RALLY':'RALIUL',series=andes?'CIRCUNVALAR':'CARPAȚILOR'
+    const club=andes?'BOGOTÁ':'DACIA',rally=andes?'RALLY':'RALIUL',series=track.id.startsWith('rally-')?'FRAILEJONES':andes?'CIRCUNVALAR':'CARPAȚILOR'
     const name=(track.sign||track.name).toLocaleUpperCase('ro-RO')
     for(const finish of [false,true])tile(finish?'finish':'start',cream,(w,h)=>{
       rect(18,18,462,h-36,navy)

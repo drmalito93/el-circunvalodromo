@@ -3,14 +3,16 @@
 import {clamp} from '../src/stages.js'
 import {neutralInput} from '../src/physics.js'
 import {readSurvey,waterSurvey} from '../src/hydrology.js'
-import {roadWater} from '../src/surface.js'
+import {groundAt,roadWater} from '../src/surface.js'
 
 export function driverInput(car,target=19){
+  // Slow down for dirt before reaching it, and pick up speed only once clear.
+  const dirt=[0,15,30,50].some(d=>groundAt(car.track,car.s+d).loose>.3)
   const p=car.track.sample(car.s+Math.max(3,car.u*.49))
   // The survey driver brakes before flooded bends. Only the inspection
   // tool uses this driver. There is no steering or braking aid in a race.
   const wet=car.climate.wetness
-  let lateral=car.track.surface==='gravel'?3.94-.44*clamp((target-19)/6,0,1):4.08
+  let lateral=dirt?3.94-.44*clamp((target-19)/6,0,1):4.08
   if(wet&&car.track.points){
     const survey=waterSurvey(car.track),half=car.spec.track*.5
     let water=car.puddle
@@ -18,16 +20,15 @@ export function driverInput(car,target=19){
       const s=car.s+car.u*.26*i
       water=Math.max(water,roadWater(readSurvey(survey,s,-half),wet),roadWater(readSurvey(survey,s,half),wet))
     }
-    lateral-=wet*(car.track.surface==='gravel'?.61:.18)+.58*water
+    lateral-=wet*(dirt?.61:.18)+.58*water
   }
   // A pair of look-ahead samples can miss a short bend at high speed.
   // Limit approach speed to what can be shed before each point, allowing
   // for pedal response and for cornering grip once the brakes are released.
   let desired=target
   const fast=clamp((target-19)/5,0,1)
-  const gravel=car.track.surface==='gravel'
-  const cornerLimit=(gravel?19.36:21.15)+3.25*(1-wet)
-  const brake=gravel?2.74:2.91
+  const cornerLimit=(dirt?19.36:21.15)+3.25*(1-wet)
+  const brake=dirt?2.74:2.91
   const head=Math.max(2,car.u*1.03+fast*.045)
   for(let d=head;d<=head+Math.max(14,car.u*car.u/5);d+=4){
     const q=car.track.sample(car.s+d)

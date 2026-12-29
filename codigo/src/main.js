@@ -26,7 +26,7 @@ import {lookBack} from './lookBack.js'
 import {saveFrame} from './photo.js'
 import {PhotoSession,photoScreen,photoFooter} from './photoMenu.js'
 import {RallyTape} from './replay.js'
-import {classify,arrangeRally,recordKey,timesKey,lineKey,packLine,unpackLine} from './timing.js'
+import {classify,recordKey,timesKey,lineKey,packLine,unpackLine} from './timing.js'
 import {FinishPhoto} from './finish.js'
 import {ReplaySession,replayScreen,replayFooter} from './replayMenu.js'
 import {Sound} from './audio.js'
@@ -145,7 +145,7 @@ const chosenCar=()=>{
 }
 // Before an event, look up the times of the car that will run it.
 function readTimes(entry=surprise.raced(car)){
-  records=arrangeRally(get(timesKey(entry)))
+  records=get(timesKey(entry))
   recordsOf=entry.id
 }
 function toTheStart(){
@@ -407,6 +407,7 @@ function turnZone(to,which=0){
   zone=(to+n)%n
   const rows=menus.stageRows(false,zone)
   startMenu(false,stages.indexOf(rows.at(which)))
+  ui.querySelector('.zones [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})
 }
 function resetStage(showFilm=false){
   vehicle=new Vehicle(stages[stageIndex],car.dynamics,view.climate,view.world.course,car.livery)

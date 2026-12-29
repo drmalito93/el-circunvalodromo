@@ -7,6 +7,7 @@ import {localWeather} from '../climate.js'
 import {passesTruck,unpackTruck} from './camabaja.js'
 import {unpackHills} from './hills.js'
 import {sourceOf} from './stage.js'
+import {hillFiles,hillNeeds,readHills} from './hillSurvey.js'
 
 // The avenue itself comes from the Assetto Corsa track, cut into bands of
 // 1024 m from north to south. A 16 m model of the hills only answers height
@@ -43,7 +44,7 @@ export function routeReach(track){
   }
   const xs=spots.map(p=>p[0]),zs=spots.map(p=>p[1])
   return {
-    bounds:[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)],
+    spots,bounds:[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)],
     distance(x,z){
       let best=Infinity
       for(const [a,b] of spots)best=Math.min(best,(x-a)**2+(z-b)**2)
@@ -56,12 +57,17 @@ export function routeReach(track){
 // end, and the shared files.
 export function avenueFiles(track){
   const route=routeReach(track),[,,from,to]=route.bounds
+  if(track.hills){
+    const {need,bands:beside,closest,lights}=hillNeeds(track,route)
+    const extra=[...beside,...beside.length?['walls','trees','hills']:[],...closest<5500?['far','shrines',...lights?['glow']:[]]:[]]
+    return {...need,...hillFiles,...Object.fromEntries(extra.map(k=>[k,files[k]]))}
+  }
   const near=bands.filter(b=>b*1024<to+1300&&(b+1)*1024>from-1300)
   // The lit windows are only fetched for a stage with the street lamps on.
   const lights=localWeather(track).street?['glow']:[]
   return Object.fromEntries([...near,...lights,...passesTruck(route)?['truck']:[],'far','shrines','marks','walls','trees','hills','land'].map(k=>[k,files[k]]))
 }
-const inflate=buffer=>new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+export const inflate=buffer=>new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 
 const loaded=new Map()
 export async function avenueSurvey(track){
@@ -82,7 +88,10 @@ const table=(buffer,columns)=>{
   return Array.from({length:columns},(_,i)=>list.subarray(i*count,(i+1)*count))
 }
 
-export function readAvenue({hills,land,far,marks,walls,trees,truck,shrines,...near},track){
+export function readAvenue(data,track){
+  return track.hills?readHills(data,track,routeReach(track)):readBands(data,track)
+}
+function readBands({hills,land,far,marks,walls,trees,truck,shrines,...near},track){
   // The stage's own origin sits a few centimetres off the track's.
   const datum=track.datum+levels[sourceOf(track)]
   const survey=wideRelief(hills,track.datum)

@@ -20,6 +20,8 @@ export const placeOf=(way,id)=>placesOf(way).find(place=>place.id===id)??placesO
 export const landmarks=[
   {name:'Monserrate',x:-576,z:-2435,peak:true},
   {name:'Guadalupe',x:-798,z:-3982,peak:true},
+  {name:'Las Monas',x:-3255,z:-3610},{name:'Colombia 86',x:-6189,z:-6826},{name:'La Chorrera',x:-13187,z:-7528},
+  {name:'Choachí',x:-15097,z:-11250},{name:'La Virgen',x:-5393,z:1380},{name:'Alto de Silverio',x:-4706,z:-426},
   ...['calle92','calle72','javeriana','candelaria'].map(id=>{
     const {name,at}=places.find(place=>place.id===id),[way,s]=Object.entries(at)[0]
     return {name,way,s}

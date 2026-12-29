@@ -66,6 +66,46 @@ const spare={}
 // and widens, and slopes gently off both sides of its axis.
 export const roadHalf=(track,s,d)=>track.edge?track.edge(s,d):track.width*.5
 export const crown=d=>-.02*Math.abs(d)
+
+// The hill stages change surface along the way. `surfaces` lists where each one
+// starts: [[0,'asphalt'],[420,'gravel'],...]. Other roads have a single one.
+// Sealed concrete grips slightly less than asphalt. Bedrock with loose stones
+// lies between concrete and dirt.
+const grounds={asphalt:{loose:0,bond:1},cement:{loose:0,bond:.97},rock:{loose:.6,bond:1},gravel:{loose:1,bond:1}}
+const seam=2
+export function surfaceAt(track,s){
+  const list=track.surfaces
+  if(!list?.length)return track.surface
+  let i=0
+  while(i<list.length-1&&s>=list[i+1][0])i++
+  return list[i][1]
+}
+// The change from one to the next is a few metres of spread stones.
+export function groundAt(track,s,out={}){
+  const list=track.surfaces
+  if(!list?.length){
+    const single=grounds[track.surface]
+    out.loose=single.loose;out.bond=single.bond
+    return out
+  }
+  let i=0
+  while(i<list.length-1&&s>=list[i+1][0])i++
+  const here=grounds[list[i][1]]
+  let other=here,f=0
+  if(i<list.length-1&&list[i+1][0]-s<seam){other=grounds[list[i+1][1]];f=.5-(list[i+1][0]-s)/seam*.5}
+  else if(i&&s-list[i][0]<seam){other=grounds[list[i-1][1]];f=.5-(s-list[i][0])/seam*.5}
+  out.loose=here.loose+(other.loose-here.loose)*f
+  out.bond=here.bond+(other.bond-here.bond)*f
+  return out
+}
+// The name of a whole stage's surface in the menus.
+export function surfaceName(track){
+  const list=track.surfaces
+  if(!list?.length)return track.surface
+  const loose=list.map(([,kind])=>grounds[kind].loose>0)
+  return loose.every(Boolean)?'gravel':loose.some(Boolean)?'mixed':'asphalt'
+}
+
 export function roadWater(level,wetness){
   return smooth(.577,.629,level+.42*(wetness-1))*wetness
 }

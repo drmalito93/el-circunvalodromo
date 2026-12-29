@@ -16,6 +16,12 @@ const sets = {
     '/road/road_damaged_2_diff.webp', '/road/road_damaged_2_nor_gl.webp',
     '/road/worn_asphalt_diff.webp', '/road/worn_asphalt_nor_gl.webp',
   ],
+  // Sealed and loose stretches of one stage.
+  mixed: [
+    '/road/asphalt_02_diff.webp', '/road/asphalt_02_nor_gl.webp',
+    '/road/rocky_trail_diff.webp', '/road/rocky_trail_nor_gl.webp',
+    '/road/leaf_scattered_gravel_diff.webp', '/road/leaf_scattered_gravel_nor_gl.webp',
+  ],
   gravel: [
     '/road/brown_mud_rocks_01_diff.webp', '/road/brown_mud_rocks_01_nor_gl.webp',
     '/road/rocky_trail_diff.webp', '/road/rocky_trail_nor_gl.webp',
@@ -151,6 +157,19 @@ const pavement = /* glsl */ `
     patchMix=.14+.46*smoothstep(.3,.72,broad.r)+.29*smoothstep(.52,.56,slab+.13*(fine.r-.5));
     debrisMix=clamp(shoulder*.82+smoothstep(halfWidth-.63,halfWidth,lateral)*.2
       +.10+smoothstep(.48,.74,fine.r)*.18,0.,1.);
+    float slice=0.,dirt=0.;
+    #ifdef ANDES
+      slice=floor(vPave.z+.5);
+    #endif
+    #ifdef LOOSE
+      // Packed earth with stones, and drifts of finer gravel between them.
+      if(LOOSE){
+        dirt=1.;
+        patchMix=1.;
+        otherUV=mat2(.368,.212,-.212,.368)*ground+.02*(broad.bg-.5);
+        debrisMix=.75*smoothstep(.42,.68,broad.r+.25*(fine.g-.5));
+      }
+    #endif
   #endif
   vec2 shoulderUV=ground*.442+vec2(.025*broad.g,.022*broad.b);
   vec3 aggregate=texture2D(map,primaryUV).rgb;
@@ -226,9 +245,20 @@ const pavement = /* glsl */ `
     #elif defined(ANDES)
       // The avenue's own surface, with its lines, cracks and patches. The
       // scans only add the grain that shows up close.
-      vec3 laid=texture(layers,vec3(vPave.xy,floor(vPave.z+.5))).rgb;
+      vec3 laid=texture(layers,vec3(vPave.xy,slice)).rgb;
       float mottle=mix(1.,.5+.5*grain/.105,.85*(1.-smoothstep(6.,38.,length(vViewPosition))));
       substrate=laid*mottle*1.12;
+      #ifdef LOOSE
+        if(dirt>0.){
+          vec3 stones=mix(filler,chips*1.15,debrisMix);
+          float relief=dot(stones,vec3(.29,.57,.14))/.13;
+          float close=1.-smoothstep(10.,60.,length(vViewPosition));
+          substrate=laid*mix(1.,.3+.7*relief,.8*close)*1.12;
+          #ifdef RAIN
+            substrate*=1.-.45*wet;
+          #endif
+        }
+      #endif
       paint=0.;
     #else
       paint=stripe(lateral-halfWidth+.35+wear,.047)*.74;
@@ -284,6 +314,9 @@ const normals = /* glsl */ `
   vec3 patchN=texture2D(repairNormals,otherUV).xyz*2.-1.;
   vec3 chipN=texture2D(debrisNormals,shoulderUV).xyz*2.-1.;
   vec3 mapN=mix(mix(baseN,patchN,patchMix),chipN,debrisMix);
+  #ifdef LOOSE
+    mapN.xy*=1.+.5*dirt;
+  #endif
   #ifdef GRAVEL
     mapN=mix(mapN,texture2D(siltN,mudUV).rgb*2.-1.,siltLayer*.81);
     mapN.xy*=mix(1.16,.83,rut)*(1.-.84*joint);
@@ -441,7 +474,7 @@ const reflected = /* glsl */ `
 
 function roadFinish(w, reflection) {
   const loader=new T.TextureLoader(w.loader);
-  const maps=sets[w.track.surface].map((path,i)=>{
+  const maps=sets[w.andes&&w.track.surface!=='asphalt'?'mixed':w.track.surface].map((path,i)=>{
     const map=loader.load(path);
     map.wrapS=map.wrapT=T.RepeatWrapping;
     map.anisotropy=i<2?8:4;
@@ -470,6 +503,8 @@ function roadFinish(w, reflection) {
   if(w.alpine)mat.defines.CENTRE_LINE=1;
   if(w.gorge)mat.defines.TUNNEL=1;
   if(w.andes)mat.defines.ANDES=1;
+  const loose=w.andes?w.trackMaterials.loose():[];
+  if(loose.length)mat.defines.LOOSE=loose.map(n=>'slice=='+n.toFixed(1)).join('||');
   mat.onBeforeCompile=shader=>{
     shadeCanopy(shader,w,.76);
     if(wheelPaths)Object.assign(shader.uniforms,wheelPaths.uniforms);

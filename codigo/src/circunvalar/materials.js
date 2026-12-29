@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {receiveLamps} from '../world/lamps.js'
 import {shadeCanopy} from '../world/canopy.js'
-import {sheets} from './pista.js'
+import {sheets} from './sheets.js'
+import {layers,photographs} from './cerros.js'
 
 // The track's own textures. Those that repeat share two texture arrays, and
 // those with cut-outs a third, so a whole block draws in a couple of calls.
@@ -21,10 +22,15 @@ const single={
 }
 const sides={a:1024,b:512,c:512,l:512}
 
+// The hills' own layers begin on a page after the avenue's.
+for(const k in layers)pages[k][layers[k].from/{a:16,b:64,c:32}[k]]=layers[k].page
+Object.assign(single,{bordes:'/circunvalar/cerros/bordes.webp',rotulos:'/circunvalar/cerros/rotulos.webp'},
+  Object.fromEntries(Object.entries(photographs).map(([name,[url]])=>[name,url])))
+
 // Cut the sheets into layers as each picture arrives. Cut-outs keep their
 // coverage in a second tile to the right of the colour.
 function textureArray(w,name){
-  const side=sides[name]/({half:2,quarter:4}[w.textures]??1),layers=sheets[name].length,cutout=name==='c'
+  const side=sides[name]/({half:2,quarter:4}[w.textures]??1),wanted=w.trackLayers?.[name]??sheets[name].map((_,i)=>i),layers=wanted.length,cutout=name==='c'
   const data=new Uint8Array(side*side*4*layers)
   const map=new T.DataArrayTexture(data,side,side,layers)
   map.colorSpace=T.SRGBColorSpace
@@ -37,15 +43,18 @@ function textureArray(w,name){
   // Half-size layers leave a quarter of the memory in use.
   const tile=sides[name],across=4096/tile/(cutout?2:1),each=across*(4096/tile)
   const loader=new T.ImageLoader(w.loader)
-  let left=pages[name].length
-  pages[name].forEach((url,page)=>loader.load(url,image=>{
+  const files=[...new Set(wanted.map(layer=>Math.floor(layer/each)))].filter(page=>pages[name][page])
+  let left=files.length
+  files.forEach(page=>loader.load(pages[name][page],image=>{
     const canvas=document.createElement('canvas')
     canvas.width=side*(cutout?2:1);canvas.height=side
     const context=canvas.getContext('2d',{willReadFrequently:true}),width=tile*(cutout?2:1)
     context.imageSmoothingQuality='high'
-    for(let k=0;k<each&&page*each+k<layers;k++){
+    for(let k=0;k<each;k++){
+      const slot=wanted.indexOf(page*each+k)
+      if(slot<0)continue
       context.drawImage(image,k%across*width,Math.floor(k/across)*tile,width,tile,0,0,canvas.width,side)
-      const pixels=context.getImageData(0,0,canvas.width,side).data,base=(page*each+k)*side*side*4
+      const pixels=context.getImageData(0,0,canvas.width,side).data,base=slot*side*side*4
       if(!cutout)data.set(pixels,base)
       else for(let y=0;y<side;y++)for(let x=0;x<side;x++){
         const from=4*(x+2*side*y),to=base+4*(x+side*y)
@@ -62,7 +71,7 @@ function textureArray(w,name){
   return map
 }
 
-const green=sheets.c.indexOf('semaforo_v'),turf=['pasto','bosque','tierra'].map(n=>sheets.a.indexOf(n))
+const turfs=['pasto','bosque','tierra','monte','paramo','hojarasca']
 
 // Two light veils soften where the city ends. Blocks stop being drawn past
 // w.edge, so a little haze gathers on them before that line. And the plain
@@ -85,10 +94,18 @@ function veil(shader,w,tier){
 export function trackMaterials(w){
   w.edge={value:2600}
   const arrays={},made=new Map()
+  // Where a texture ended up, or nowhere if this stage does without it.
+  const slot=(name,layer)=>{
+    const at=sheets[name].indexOf(layer)
+    return w.trackLayers?.[name]?w.trackLayers[name].indexOf(at):at
+  }
+  const green=slot('c','semaforo_v'),turf=turfs.map(n=>slot('a',n)).filter(at=>at>=0)
+  if(!turf.length)turf.push(-1)
   const sheet=name=>arrays[name]??=textureArray(w,name)
-  function layered(name,tier){
+  function layered(name,tier,laid){
     const cutout=name==='c',map=sheet(name)
-    const mat=new T.MeshLambertMaterial({side:cutout?T.DoubleSide:T.FrontSide,alphaTest:cutout?.42:0})
+    const mat=new T.MeshLambertMaterial({side:cutout?T.DoubleSide:T.FrontSide,alphaTest:cutout?.42:0,
+      ...laid&&{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}})
     const sward=name==='a'?w.texture('/ground/leafy_grass_diff.webp'):null
     mat.onBeforeCompile=shader=>{
       receiveLamps(shader,w)
@@ -120,18 +137,19 @@ export function trackMaterials(w){
           #include <opaque_fragment>
         `)
     }
-    mat.customProgramCacheKey=()=>'bogota-track-'+name+tier
+    mat.customProgramCacheKey=()=>'bogota-track-'+name+tier+(name==='a'?turf:green)
     mat.addEventListener('dispose',()=>map.dispose())
     return mat
   }
   function plain(name,tier){
-    const map=w.texture(single[name]),flat=name.startsWith('fondo')
+    const map=w.texture(single[name]),flat=name.startsWith('fondo')||!!photographs[name]
     map.flipY=false
     map.anisotropy=8
     const mat=new T.MeshLambertMaterial({map,side:flat?T.FrontSide:T.DoubleSide})
     // Photographs from the air come out darker than the sunlit slope.
     if(flat)mat.color.setScalar(1.75)
-    if(name==='senales')mat.alphaTest=.45
+    if(name==='senales'||name==='bordes'||name==='rotulos')mat.alphaTest=.45
+    if(name==='bordes')Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
     if(name.startsWith('i_r'))Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
     if(name==='pintura')Object.assign(mat,{transparent:true,depthWrite:false,
       polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
@@ -178,9 +196,10 @@ export function trackMaterials(w){
   }
   return {
     asphalt:()=>sheet('a'),
+    loose:()=>['destapado','destapado_pasto','grava','roca_via'].map(n=>slot('a',n)).filter(at=>at>=0),
     of(name,tier){
-      const haze=name!=='l'&&tier in hazes?tier:'',key=name+haze
-      if(!made.has(key))made.set(key,name==='l'?windows():sheets[name]?layered(name,haze):plain(name,haze))
+      const haze=name!=='l'&&tier in hazes?tier:'',laid=tier==='mark',key=name+haze+(laid?'mark':'')
+      if(!made.has(key))made.set(key,name==='l'?windows():sheets[name]?layered(name,haze,laid):plain(name,haze))
       return made.get(key)
     }
   }

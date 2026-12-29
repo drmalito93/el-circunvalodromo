@@ -1,6 +1,6 @@
 // The time trial, zone by zone. A stage that is in no zone stays out of it.
-// A new road adds its stages to `definitions` in stage.js, or as a cut of a
-// longer run below, and then gets a zone here.
+// A new road adds its stages to `definitions` in stage.js, as a cut of a longer
+// run below, or to hillStages.js, and then gets a zone here.
 
 // Metres along the run named in `of`. Both ends lie on a straight.
 export const cuts=[
@@ -24,6 +24,10 @@ export const zones=[
     stages:['javeriana-calle92','calle92-javeriana','calle92-calle72','calle72-calle92','calle72-javeriana','javeriana-calle72']},
   {id:'centro',name:'Downtown',about:'Parque Nacional · Monserrate · La Candelaria',
     stages:['circunvalar','candelaria-javeriana','javeriana-candelaria','monserrate-parque','monserrate-candelaria','candelaria-monserrate']},
-  {id:'completa',name:'Whole avenue',about:'Calle 92 · La Candelaria',stages:['norte-sur','sur-norte']}
+  {id:'completa',name:'Whole avenue',about:'Calle 92 · La Candelaria',stages:['norte-sur','sur-norte']},
+  {id:'choachi',name:'To Choachí',about:'Bogotá · Las Monas · Choachí',
+    stages:['choachi-1','choachi-2','choachi-3','choachi-4','choachi-5','lasmonas-bogota']},
+  {id:'filo',name:'The ridge',about:'Guadalupe · El Verjón · Camino Viejo',
+    stages:['guadalupe-bogota','virgen-lasmonas','viejo-silverio','viejo-colombia86','virgen-viejo']}
 ]
 export const zoneOf=track=>zones.findIndex(zone=>zone.stages.includes(track.id))

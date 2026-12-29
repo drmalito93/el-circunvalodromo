@@ -16,7 +16,7 @@ import {trackWalls} from '../src/circunvalar/scene.js'
 import {climb,inTheWay} from '../src/circunvalar/hills.js'
 
 // Run with VITE_STAGE=circunvalar to cover every stage and its garage.
-for(const track of stages.filter(s=>s.andes))test(track.name,async t=>{
+for(const track of stages.filter(s=>s.andes&&!s.hills))test(track.name,async t=>{
   const world=build(track)
 
   await t.test('every body finishes on autopilot without touching anything',()=>{
@@ -126,7 +126,7 @@ test('the Renault 4 dash lights up after dark, and its needle follows the dial',
 
 test('the automatic Gordini leaves first gear on every climb',{skip:!own},()=>{
   const {dynamics}=cars.find(c=>c.id==='renault-12-gordini')
-  for(const track of stages.filter(s=>s.andes))for(const gas of [0,.5,1]){
+  for(const track of stages.filter(s=>s.andes&&!s.hills))for(const gas of [0,.5,1]){
     const v=new Vehicle(track,dynamics)
     for(let i=0;i<360;i++)v.stage(gas,1/120)
     for(let i=0;i<120*8;i++)v.advance({...driverInput(v,60),gas:1,brake:0})
@@ -304,7 +304,7 @@ test('the cabin of the tow truck fits its body, and its needle, wheel and lever 
 })
 test('the parked tow truck stands clear of the road, and a car can run into it',{skip:!own},()=>{
   const near=[]
-  for(const track of stages.filter(s=>s.andes)){
+  for(const track of stages.filter(s=>s.andes&&!s.hills)){
     const {survey,course,ground}=build(track,false),truck=survey.truck
     if(!truck)continue
     const gap=Math.min(...truck.box.map(p=>survey.route.distance(p.x,p.z)))
@@ -516,7 +516,7 @@ test('the menu has one button to play alone, next to Multiplayer, and it opens t
   assert.deepEqual(acts(page),['trial','rally','roam:hesi','roam:free'])
   assert.deepEqual(acts(page).map(modeIndex),[0,1,2,3])
   assert.equal([...page.matchAll(/src="[^"]*\/circunvalar\/stages\/[^"]+\.webp"/g)].length,4)
-  assert.deepEqual(['Play locally','Time trial','Full rally','NO VECI','Free Roam'].map(name=>phrases[name]||name),
-    ['Jugar en local','Contrarreloj','Rally','NO VECI','Vuelta libre'])
+  assert.deepEqual(['Play locally','Time trial','Rally Frailejones','NO VECI','Free Roam'].map(name=>phrases[name]||name),
+    ['Jugar en local','Contrarreloj','Rally Frailejones','NO VECI','Vuelta libre'])
   for(const [,about] of page.matchAll(/<small>([^<]+)<\/small>/g))assert.ok(phrases[about],about)
 })

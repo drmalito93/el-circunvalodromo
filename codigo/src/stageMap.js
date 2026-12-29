@@ -8,6 +8,10 @@ import {assetBytes} from './assetBytes.js'
 import {clamp,mix,stages} from './stages.js'
 import {area} from './circunvalar/route.js'
 import {streets,unit} from './circunvalar/streets.js'
+import {hillFiles} from './circunvalar/hillSurvey.js'
+import {relief} from './circunvalar/cerros.js'
+import {road} from './circunvalar/roadPath.js'
+import {inflate} from './circunvalar/survey.js'
 import {landmarks} from './circunvalar/places.js'
 
 // A scale model of the eastern side of Bogotá behind the menus: the hills, the
@@ -15,13 +19,16 @@ import {landmarks} from './circunvalar/places.js'
 // drawn by the game's own renderer, so it needs no second WebGL context.
 // x grows to the west and z to the north. Heights are drawn a little taller.
 const tall=1.45,backdrop=0x0b141a
-const sheets=[{url:'/circunvalar/far.bin',...area.far}]
+const sheets=[{url:'/circunvalar/far.bin',...area.far},{url:hillFiles.relief,...relief}]
 let ground
 
 // Heights above sea level, from the first sheet that covers a point.
 async function survey(){
   const [cover,...heights]=await Promise.all(['/circunvalar/land.bin',...sheets.map(sheet=>sheet.url)]
-    .map(url=>assetBytes(url,'Map unavailable')))
+    .map(async url=>{
+      const data=await assetBytes(url,'Map unavailable'),[a,b]=new Uint8Array(data,0,2)
+      return a===31&&b===139?inflate(data):data
+    }))
   const layers=sheets.map((sheet,i)=>({...sheet,h:new Uint16Array(heights[i])}))
   const land=new Uint8Array(cover),l=area.land
   const height=(x,z)=>{
@@ -59,8 +66,14 @@ function terrain({height,look,bounds},step){
     c.copy(paints[0]).lerp(paints[1],smooth(.16,.46,light))
     c.lerp(paints[2].clone().lerp(paints[3],smooth(2700,3150,y)*.8+.4*light).lerp(paints[4],smooth(3150,3450,y)),hill)
     c.toArray(colour,3*k)
-    edge[k]=smooth(0,1500,Math.min(x-x0,x1-x,z-z0,z1-z))
+    edge[k]=!Number.isFinite(y)||!i||!j||i===nx-1||j===nz-1?0:1e9
   }
+  // Metres to the nearest place without a height, in two sweeps. The ground
+  // fades out there.
+  const near=(k,...from)=>{for(const [d,by] of from)edge[k]=Math.min(edge[k],edge[k+d]+by*step)}
+  for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++)near(i+j*nx,[-1,1],[-nx,1],[-nx-1,1.4],[-nx+1,1.4])
+  for(let j=nz-2;j>0;j--)for(let i=nx-2;i>0;i--)near(i+j*nx,[1,1],[nx,1],[nx+1,1.4],[nx-1,1.4])
+  for(let k=0;k<edge.length;k++)edge[k]=smooth(0,1500,edge[k])
   for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){
     const a=i+j*nx,b=a+1,c=a+nx,d=c+1
     if([a,b,c,d].some(k=>position[3*k+1]!==position[3*k+1]))continue
@@ -135,8 +148,14 @@ export class StageMap{
       this.scene.add(new LineSegments2(g,lines({color:colour,linewidth,opacity,transparent:true,depthWrite:false})))
     }
     // Every road that can be driven, in white, under the chosen stage.
-    for(const track of stages.filter(t=>!t.source)){
-      const line=new Line2(new LineGeometry().setPositions(flat(trace(track,height,12))),
+    const avenue=stages.filter(t=>!t.source&&!t.hills).map(track=>trace(track,height,12))
+    const hills=['CHO','VER','MON','HAT','GUA'].map(name=>{
+      const {x,y,z}=road(name),out=[]
+      for(let i=0;i<x.length;i+=20)out.push(new T.Vector3(x[i],Math.max(y[i],height(x[i],z[i])||0)*tall+12,z[i]))
+      return out
+    })
+    for(const points of [...avenue,...hills]){
+      const line=new Line2(new LineGeometry().setPositions(flat(points)),
         lines({color:0xe9f0ee,linewidth:1.6,opacity:.5,transparent:true,depthWrite:false}))
       line.renderOrder=1
       this.scene.add(line)

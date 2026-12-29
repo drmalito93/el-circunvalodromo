@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {database} from './database.js'
 import {own} from '../src/variant.js'
 import {Board} from '../src/board.js'
-import {stages,rallyStages} from '../src/stages.js'
+import {stages} from '../src/stages.js'
 import {cars} from '../src/cars/index.js'
 import {Vehicle,neutralInput} from '../src/physics.js'
 import {RallyTape} from '../src/replay.js'
@@ -14,7 +14,7 @@ import {existsSync} from 'node:fs'
 import {safe,boardRows,carRows,boardMine,measure,refusalMark} from '../src/boardMenu.js'
 import {HesiScore} from '../src/hesi.js'
 import {refuseScore} from '../server/scores.js'
-import {packLine,recordKey,timesKey,lineKey,rallyKey,rallyTime,arrangeRally,classify} from '../src/timing.js'
+import {packLine,recordKey,timesKey,lineKey,rallyKey,rallyTime,classify} from '../src/timing.js'
 import worker,{cleanName,cleanX} from '../server/worker.js'
 import {refuse} from '../server/check.js'
 import {limits} from '../server/limits.js'
@@ -27,7 +27,7 @@ function player(env){
 }
 function drive(track,car,target,trouble){
   const v=new Vehicle(track,car.dynamics),tape=new RallyTape()
-  for(let i=0;!v.finished&&i<120*900;i++){
+  for(let i=0;!v.finished&&i<120*1800;i++){
     if(trouble&&i===2400){
       v.recover(Math.max(0,v.s));v.penalty+=5;tape.mark(v)
     }
@@ -89,20 +89,6 @@ test('every song has its file, and gain levels it',()=>{
   }
 })
 
-test('a rally saved in the former order compares each time with its own stage',{skip:!own},()=>{
-  const former=['circunvalar','javeriana-candelaria','candelaria-javeriana','calle92-javeriana','javeriana-calle92','norte-sur','sur-norte']
-  assert.deepEqual(rallyStages.map(t=>t.id).sort(),[...former].sort())
-  const records={[rallyKey]:{time:2800,splits:[100,200,300,400,500,600,700]}}
-  const moved=()=>rallyStages.map((t,i)=>assert.equal(records[rallyKey].splits[i],100*(1+former.indexOf(t.id)),t.id))
-  arrangeRally(records);moved()
-  arrangeRally(records);moved()
-  assert.equal(rallyTime(records[rallyKey]),2800)
-  // A rally driven in the new order is left alone.
-  const times=[90,80,70,60,50,40,30],track=rallyStages.at(-1)
-  assert.ok(classify({track,time:30,splits:[10,20]},records,true,times,7).rallyBest)
-  assert.deepEqual(arrangeRally(records)[rallyKey].splits,times)
-})
-
 test('the board takes real runs, ranks them and refuses invented ones',{skip:!own},async t=>{
   assert.deepEqual(Object.keys(limits.stages),stages.map(recordKey))
   assert.deepEqual(limits.cars,cars.map(car=>timesKey(car).slice(6)))
@@ -112,7 +98,7 @@ test('the board takes real runs, ranks them and refuses invented ones',{skip:!ow
   await t.test('driven runs pass, with recoveries and knocks too',()=>{
     for(const run of [slow,fast,rough])assert.equal(refuse(run.line.points,ms(run),limit),undefined)
     for(const other of stages.filter(t=>t!==track)){
-      const run=drive(other,fastCar,24)
+      const run=drive(other,fastCar,other.hills?other.width<5||other.rally?12:19:24)
       assert.equal(refuse(run.line.points,ms(run),limits.stages[recordKey(other)]),undefined,other.name)
     }
   })

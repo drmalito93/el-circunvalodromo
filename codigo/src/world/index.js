@@ -33,7 +33,8 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
   const w={
     track,scene,group,climate,loader,textures,survey,stones,wood,trees,yards,alpine:track.id==='balea',forest:track.id==='santa',
     gorge:track.id==='bicaz',steppe:track.id==='dobrogea',andes:!!track.andes,
-    gravel:track.surface==='gravel',buildings:[],sightLines:[],mirrorDetail:new MirrorDetail(),
+    // The hills around Bogotá bring their own dirt, layer by layer.
+    gravel:track.surface==='gravel'&&!track.andes,buildings:[],sightLines:[],mirrorDetail:new MirrorDetail(),
     shadowCentre:new THREE.Vector2(.5,.5),
     range:track.id==='balea'?1020:track.id==='santa'?365:track.id==='bicaz'?538:track.id==='dobrogea'?1230:track.andes?900:730,
     rand:random(track.length+961),

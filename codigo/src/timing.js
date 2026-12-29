@@ -1,9 +1,10 @@
 import {clamp,mix} from './stages.js'
 import {ticksPerSecond} from './replay.js'
 import {own} from './variant.js'
-import {formerPlaces} from './circunvalar/stage.js'
 
-export const rallyKey='rally-r7'
+// Rally Frailejones keeps its times apart from the earlier full rally, which
+// ran over the time trial stages.
+export const rallyKey=own?'rally-frailejones-r1':'rally-r7'
 export const recordKey=t=>t.recordsId||t.id
 // A revised powertrain starts fresh comparisons only for the affected
 // car. Older records stay in place, as do the paint and car preferences.
@@ -34,18 +35,6 @@ const sum=times=>times.reduce((a,b)=>a+millis(b),0)/1000
 // presenting those times as when deciding whether a new run beats them.
 export const rallyTime=record=>record?.splits?.length?sum(record.splits):record?.time
 
-// A rally keeps its stage times by position. Those driven before the stages
-// changed places move to the new ones, so each is compared with its own stage.
-const rallyOrder=2
-export function arrangeRally(records){
-  const rally=records[rallyKey]
-  if(!own||!rally||rally.order===rallyOrder)return records
-  const {splits}=rally
-  records[rallyKey]={...rally,order:rallyOrder,
-    ...(splits?.length===formerPlaces.length?{splits:formerPlaces.map(i=>splits[i])}:{})}
-  return records
-}
-
 // The table always refers to the previous benchmark even when the new
 // time beats it. Rally splits are individual stage times. Trial splits
 // are cumulative times measured at each of the two timing lines.
@@ -61,7 +50,7 @@ export function classify(v,records,full,times,stageCount){
   let target=before&&stamp(before.time)
   if(full)target=complete?rallyTime(rally):reference.length>=times.length?sum(reference.slice(0,times.length)):undefined
   if(best)records[key]={time:v.time,splits:[...v.splits]}
-  if(rallyBest)records[rallyKey]={time:total,splits:times.map(stamp),order:rallyOrder}
+  if(rallyBest)records[rallyKey]={time:total,splits:times.map(stamp)}
   const current=full?times.map(stamp):sectorsNow
   return {total,best,rallyBest,complete,times:current,reference,target,previous:before,
     sectors:sectorsNow,previousSectors:earlier,deltas:current.map((x,i)=>x-reference[i])}

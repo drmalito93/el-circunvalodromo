@@ -1,15 +1,16 @@
 import * as T from 'three'
 import {reflectionLayer} from '../world/probe.js'
 import {color} from '../world/core.js'
-import {sheets} from './pista.js'
+import {carriageway,sheets} from './sheets.js'
 import {trackBed} from './bed.js'
 import {trackMaterials} from './materials.js'
 import {streetLamps} from './streetLamps.js'
 import {parkTruck,truckWalls,underTruck} from './camabaja.js'
 import {drawHills,inTheWay} from './hills.js'
+import {growFrailejones} from './frailejones.js'
 
-const road=new Set(sheets.a.flatMap((n,i)=>n.startsWith('asfalto')?[i]:[]))
-const reach={ground:2600,near:2600,detail:330,far:9000,glow:9000}
+const road=new Set(sheets.a.flatMap((n,i)=>carriageway(n)?[i]:[]))
+const reach={ground:2600,near:2600,detail:330,mark:420,far:9000,glow:9000}
 
 function geometry(mesh,triangles){
   const g=new T.BufferGeometry()
@@ -25,7 +26,7 @@ function geometry(mesh,triangles){
 // Asphalt goes to the stage's own road shader, which carries tyre marks, the
 // car's shadow and the wet. Beside the stage it is laid out in metres along
 // and across the route, on both carriageways alike.
-function asphalt(w,mesh,out){
+function asphalt(w,mesh,out,slot){
   const {track}=w,{position:p,normal,uv,layer,index}=mesh,ids=new Map(),rest=[]
   const place=v=>{
     const x=p[3*v],z=p[3*v+2],near=w.nearest(x,z)
@@ -50,7 +51,7 @@ function asphalt(w,mesh,out){
       out.position.push(p[3*v],p[3*v+1],p[3*v+2])
       out.normal.push(normal[4*v]/127,normal[4*v+1]/127,normal[4*v+2]/127)
       out.uv.push(...along?spots.get(v):[p[3*v]+9000,p[3*v+2]])
-      out.pave.push(uv[2*v],uv[2*v+1],layer[v])
+      out.pave.push(uv[2*v],uv[2*v+1],slot('a',layer[v]))
     }
     return ids.get(key)
   }
@@ -76,7 +77,20 @@ export function makeTrackGround(w,nearest){
   if(globalThis.document?.createElementNS||w.drawTrack)drawTrack(w)
 }
 
+// A stage in the hills uses few of the textures. Only those are kept in
+// memory, in the order they turn up.
+function layersInUse(w){
+  const used={}
+  for(const {sheet,layer} of w.survey.meshes)if(sheets[sheet]&&sheet!=='l'){
+    const set=used[sheet]??=new Set()
+    for(const v of layer)set.add(v)
+  }
+  return Object.fromEntries(Object.entries(used).map(([k,set])=>[k,[...set].sort((a,b)=>a-b)]))
+}
+
 function drawTrack(w){
+  const slots=w.trackLayers=w.track.hills?layersInUse(w):{}
+  const slot=(sheet,layer)=>slots[sheet]?slots[sheet].indexOf(layer):layer
   if(w.climate.street)streetLamps(w)
   const materials=trackMaterials(w)
   w.trackMaterials=materials
@@ -87,21 +101,23 @@ function drawTrack(w){
     if(ground&&mesh.sheet==='a'){
       const p=mesh.position,key=Math.floor(p[0]/256)+':'+Math.floor(p[2]/256)
       if(!roads.has(key))roads.set(key,{position:[],normal:[],uv:[],pave:[],index:[]})
-      const rest=asphalt(w,mesh,roads.get(key))
+      const rest=asphalt(w,mesh,roads.get(key),slot)
       if(!rest.length)continue
       triangles=new (mesh.index.constructor)(rest)
     }
+    if(slots[mesh.sheet])mesh.layer=mesh.layer.map(v=>slot(mesh.sheet,v))
     const o=new T.Mesh(geometry(mesh,triangles),materials.of(mesh.sheet,mesh.tier))
     o.name='Circunvalar • '+mesh.tier+' '+mesh.sheet
-    const glow=mesh.tier==='glow',flat=glow||mesh.sheet==='pintura'
+    const glow=mesh.tier==='glow',flat=glow||mesh.tier==='mark'||mesh.sheet==='pintura'
     o.castShadow=!flat&&(mesh.tier==='near'||mesh.tier==='detail')
     o.receiveShadow=!glow&&mesh.tier!=='far'
     if(flat)o.renderOrder=1
-    if(mesh.tier!=='detail')o.layers.enable(reflectionLayer)
-    w.put(o,reach[mesh.tier],mesh.tier!=='detail',mesh.tier==='near'?500:Infinity,mesh.tier==='near')
+    if(mesh.tier!=='detail'&&mesh.tier!=='mark')o.layers.enable(reflectionLayer)
+    w.put(o,reach[mesh.tier],mesh.tier!=='detail'&&mesh.tier!=='mark',mesh.tier==='near'?500:Infinity,mesh.tier==='near')
   }
   parkTruck(w)
   drawHills(w)
+  growFrailejones(w)
   // The arrays now live in the geometry alone.
   w.survey.meshes=null
 }

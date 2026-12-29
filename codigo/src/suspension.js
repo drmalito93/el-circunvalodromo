@@ -2,7 +2,7 @@ import {hardLanding} from './damage.js'
 import {coldWheel} from './rubber.js'
 import {solveRide} from './runningGear.js'
 import {clamp,mix} from './stages.js'
-import {bedSample,crown,hollowDepth,jointHeight,roadHalf,roadWetness,smooth} from './surface.js'
+import {bedSample,crown,groundAt,hollowDepth,jointHeight,roadHalf,roadWetness,smooth} from './surface.js'
 import {sampleWater} from './hydrology.js'
 import {noise} from './noise.js'
 
@@ -11,14 +11,14 @@ export function newTyres(spec,climate,previous){
   return Array.from({length:4},(_,i)=>({
     ...coldWheel(spec,climate,i,previous?.[i]),
     front:!(i%2),side:i<2?-1:1,arm:spec.track*(i<2?-.5:.5),
-    bed:{},cut:{},contact:null,station:null,road:0,lastRoad:0,camber:0,stroke:0,flex:0,shear:0,trailLength:0,aligning:0,velocity:0,damper:0,spring:0,initialized:false,
+    bed:{},cut:{},ground:{loose:0,bond:1},contact:null,station:null,road:0,lastRoad:0,camber:0,stroke:0,flex:0,shear:0,trailLength:0,aligning:0,velocity:0,damper:0,spring:0,initialized:false,
     load:0,grip:0,normal:1,loose:0,shoulder:0,water:0,wet:0,spin:0,speed:0,slip:0,angle:0,
     depth:0,freeDepth:0,lift:0,wash:0,waterDrag:0,trail:undefined,fx:0,fy:0,rolling:false,compression:0
   }))
 }
 
 function sample(v,t,s,x,plane){
-  const gravel=v.track.surface==='gravel',realRoad=!!v.track.points
+  const {loose:dirt}=groundAt(v.track,s,t.ground),gravel=dirt>.5,realRoad=!!v.track.points
   const wet=roadWetness(v.track,s,x,v.climate.wetness)
   const half=roadHalf(v.track,s,x),built=!!v.track.edge
   let shoulder=smooth(-.15,.42,Math.abs(x)-half)
@@ -27,15 +27,15 @@ function sample(v,t,s,x,plane){
     if(v.course.paved(q.x+Math.cos(q.heading)*x,q.z+Math.sin(q.heading)*x))shoulder=0
   }
   t.shoulder=shoulder
-  t.loose=gravel?1:shoulder
+  t.loose=Math.max(dirt,shoulder)
   let height=0,base=0
   t.water=t.depth=0
   if(realRoad){
     const d=clamp(x,-half,half)
     const bed=bedSample(s,d,half,gravel,t.bed)
     const q=v.track.sample(s)
-    if(gravel)t.loose=1-.135*bed.rut*(1-shoulder)
-    base=q.y+q.bank*x+(built?crown(x):bed.height)+jointHeight(v.track,s)
+    if(gravel)t.loose=Math.max(shoulder,dirt*(1-.135*bed.rut*(1-shoulder)))
+    base=q.y+q.bank*x+(built?crown(x)+(gravel?.6*dirt*(bed.height-.02*(1-(d/half)**2)):0):bed.height)+jointHeight(v.track,s)
     const verge=Math.max(0,Math.abs(x)-half)
     // The car root sits 12 mm above the reference plane. Account for the camber
     // and the change in grade between the front and back tyre patches.

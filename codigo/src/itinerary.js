@@ -4,6 +4,7 @@ import {assetURL} from './assetBytes.js'
 import {localWeather} from './climate.js'
 import {waterCall} from './hydrology.js'
 import {icon} from './icons.js'
+import {surfaceName} from './surface.js'
 
 // The photographs come from the playable car and roads. Keep literal references
 // so the portable builder can also pack them into the offline HTML.
@@ -125,7 +126,23 @@ const avenue={
   'javeriana-calle72':'/circunvalar/stages/javeriana-calle72.webp',
   'monserrate-candelaria':'/circunvalar/stages/monserrate-candelaria.webp',
   'candelaria-monserrate':'/circunvalar/stages/candelaria-monserrate.webp',
-  'monserrate-parque':'/circunvalar/stages/monserrate-parque.webp'
+  'monserrate-parque':'/circunvalar/stages/monserrate-parque.webp',
+  'choachi-1':'/circunvalar/stages/choachi-1.webp',
+  'choachi-2':'/circunvalar/stages/choachi-2.webp',
+  'choachi-3':'/circunvalar/stages/choachi-3.webp',
+  'choachi-4':'/circunvalar/stages/choachi-4.webp',
+  'choachi-5':'/circunvalar/stages/choachi-5.webp',
+  'lasmonas-bogota':'/circunvalar/stages/lasmonas-bogota.webp',
+  'guadalupe-bogota':'/circunvalar/stages/guadalupe-bogota.webp',
+  'virgen-lasmonas':'/circunvalar/stages/virgen-lasmonas.webp',
+  'viejo-silverio':'/circunvalar/stages/viejo-silverio.webp',
+  'viejo-colombia86':'/circunvalar/stages/viejo-colombia86.webp',
+  'virgen-viejo':'/circunvalar/stages/virgen-viejo.webp',
+  'rally-paramo':'/circunvalar/stages/rally-paramo.webp',
+  'rally-camino-viejo':'/circunvalar/stages/rally-camino-viejo.webp',
+  'rally-guadalupe':'/circunvalar/stages/rally-guadalupe.webp',
+  'rally-canelazo':'/circunvalar/stages/rally-canelazo.webp',
+  'rally-parque':'/circunvalar/stages/rally-parque.webp'
 }
 export function eventPhoto(t,car){
   if(t.andes)return assetURL(!own||!renault4&&withRenault4.includes(t.id)?'/circunvalar/photo.webp':avenue[t.id])
@@ -223,7 +240,7 @@ function profileSVG(route){
 
 export function roadSurvey(track,weather=localWeather(track)){
   const r=itinerary(track),n=r.hairpins.length
-  const road=track.surface==='gravel'?'Gravel':'Asphalt'
+  const road={asphalt:'Asphalt',gravel:'Gravel',mixed:'Asphalt and gravel'}[surfaceName(track)]
   return `<div class="fieldNotes">
     <div class="routeCaption"><h3>${icon('road')}${road}</h3>
       <span>${track.notes.length} corners${n?' · '+n+' hairpins':''}</span></div>

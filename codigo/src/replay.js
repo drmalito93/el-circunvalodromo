@@ -31,7 +31,7 @@ export function forkVehicle(v){
   copy.film.surges=v.film.surges.slice()
   // Contact is a reference into the immutable list of holes. Retain its
   // identity across a seek so a wheel cannot hit the same lip twice.
-  copy.tyres=v.tyres.map(t=>({...t,bed:{...t.bed},cut:{...t.cut},trail:t.trail?.slice()}))
+  copy.tyres=v.tyres.map(t=>({...t,bed:{...t.bed},cut:{...t.cut},ground:{...t.ground},trail:t.trail?.slice()}))
   for(const name of ['splits','knocks','wheelDrop','wheelSpin','wheelSteer','waterByWheel'])
     copy[name]=v[name].slice()
   return copy

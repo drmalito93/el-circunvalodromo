@@ -1,3 +1,4 @@
+import {groundAt} from './surface.js'
 import {clamp,mix} from './stages.js'
 import {smooth} from './surface.js'
 
@@ -39,7 +40,7 @@ export function selectDrive(v,hand,dt=0){
     d.coupled=!hand
     return hand?'front':'4x4'
   }
-  const lowGrip=v.track.surface==='gravel'||t.some(w=>w.loose>.4||w.wet>.15||w.water>.15)
+  const lowGrip=groundAt(v.track,v.s).loose>.4||t.some(w=>w.loose>.4||w.wet>.15||w.water>.15)
   if(c.onTheMove)d.dry=lowGrip?0:(d.dry||0)+dt
   if(hand||(c.onTheMove?d.dry>1.5:speed>=40/3.6))d.coupled=false
   else if(!d.coupled&&(c.onTheMove||speed<34/3.6)){

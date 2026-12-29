@@ -1,15 +1,16 @@
-import {sheets} from './pista.js'
+import {carriageway,sheets} from './sheets.js'
 
 // A height map of everything a wheel can stand on, taken from the triangles
 // of the track: both carriageways, pavements, courtyards, grass and slopes.
 // Half a metre between samples beside the stage, two metres further away.
 const key=(i,j)=>i*32768+j
-const kinds=sheets.a.map(n=>n.startsWith('asfalto')?2:['anden','patio','i_qanden'].includes(n)?1:0)
-// Pavement slabs have kerbs of plain concrete, in the other sheet.
-const kindOf=(mesh,layer)=>mesh.sheet==='a'?kinds[layer]:1
+const kinds=sheets.a.map(n=>carriageway(n)?2:['anden','patio','i_qanden'].includes(n)?1:0)
+// Pavement slabs have kerbs of plain concrete, in the other sheet. The hills
+// show an aerial photograph of the ground.
+const kindOf=(mesh,layer)=>mesh.sheet==='a'?kinds[layer]:mesh.sheet==='b'?1:0
 
 export function trackBed({meshes,route},nearest,fallback){
-  const hills=heightMap(meshes.filter(m=>m.sheet.startsWith('fondo')),256,()=>32,nearest,fallback)
+  const hills=heightMap(meshes.filter(m=>m.sheet.startsWith('fondo')||m.tier==='far'&&m.sheet.startsWith('o-')),256,()=>32,nearest,fallback)
   return heightMap(meshes.filter(m=>m.tier==='ground'),32,
     (i,j)=>route.distance(i*32+16,j*32+16)<66?64:16,nearest,hills.height)
 }

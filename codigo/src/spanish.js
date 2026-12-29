@@ -1,8 +1,8 @@
 // Spanish for every phrase of the interface. Keys are the English source.
 export const phrases={
   // Menus
-  'Main menu':'Menú principal','Time trial':'Contrarreloj','Full rally':'Rally','Play locally':'Jugar en local','Choose a game mode':'Elige un modo de juego','Game mode':'Modo de juego',
-  'One stage against the clock.':'Una etapa contra el reloj.','Every stage in a row. The times add up.':'Todas las etapas seguidas. Los tiempos se suman.',
+  'Main menu':'Menú principal','Time trial':'Contrarreloj','Play locally':'Jugar en local','Choose a game mode':'Elige un modo de juego','Game mode':'Modo de juego',
+  'One stage against the clock.':'Una etapa contra el reloj.','Stages of its own, on tarmac and dirt. The times add up.':'Etapas propias, en asfalto y tierra. Los tiempos se suman.',
   'Pass close to the traffic, score points and do not crash.':'Pasa cerca del tráfico, suma puntos y no te estrelles.','The whole avenue with traffic, at your own pace.':'La avenida completa con tráfico, a tu ritmo.',Garage:'Garaje',Settings:'Ajustes',
   Credits:'Créditos',Controls:'Controles',Back:'Volver',Navigate:'Navegar',Select:'Elegir',Start:'Salida',Preview:'Vista previa',
   Adjust:'Cambiar',Stage:'Etapa',Car:'Carro',Livery:'Pintura',Language:'Idioma',
@@ -14,11 +14,11 @@ export const phrases={
   'Personal best':'Mejor marca','Rally best':'Mejor rally','Start rally':'Empezar rally','Start stage':'Empezar etapa',
   Skip:'Saltar','Skip (Enter, Space or Esc)':'Saltar (Enter, Espacio o Esc)',
   'Combined time':'Tiempo total','Stage time':'Tiempo de etapa',Finish:'Meta',
-  asphalt:'asfalto',gravel:'destapado',Asphalt:'Asfalto',Gravel:'Destapado',Elevation:'Altura',
+  asphalt:'asfalto',gravel:'destapado',mixed:'mixta',Asphalt:'Asfalto',Gravel:'Destapado','Asphalt and gravel':'Asfalto y destapado',Elevation:'Altura',
   Straight:'Recta',Water:'Agua',Tightens:'Se cierra',Opens:'Se abre','Inspect the stage profile':'Revisar el perfil de la etapa',
   'Stage controls':'Controles de la etapa','Display and sound':'Pantalla y sonido','1300Rally 3D view':'Vista 3D del juego',
   // Weather
-  'Clear morning':'Mañana despejada','Rain over the hills':'Lluvia en los cerros','Clear night':'Noche despejada','Night rain':'Lluvia nocturna','Sunset':'Atardecer','Late sunshine':'Sol de la tarde','Mountain drizzle':'Llovizna de montaña','Forest rain':'Lluvia',
+  'Clear morning':'Mañana despejada','Rain over the hills':'Lluvia en los cerros','Clear night':'Noche despejada','Night rain':'Lluvia nocturna','Sunset':'Atardecer','Mist on the páramo':'Neblina de páramo','Dry morning in the hills':'Mañana seca en el cerro','Late sunshine':'Sol de la tarde','Mountain drizzle':'Llovizna de montaña','Forest rain':'Lluvia',
   'Clearing skies':'Cielo abriendo','Dry crosswind':'Viento seco de lado',
   // Garage
   Brands:'Marcas',Brand:'Marca','Choose a brand':'Elige una marca','Assembled in Colombia':'Ensamblado en Colombia',
@@ -199,7 +199,7 @@ export const phrases={
   // Stages and cars
   Southbound:'Hacia el sur',Northbound:'Hacia el norte','Whole avenue, north to south':'Avenida completa, de norte a sur',
   'Whole avenue, south to north':'Avenida completa, de sur a norte',
-  Zone:'Zona',North:'Norte',Downtown:'Centro','Whole avenue':'Avenida completa','Start from':'Salida',
+  Zone:'Zona','To Choachí':'Choachí','The ridge':'El filo',North:'Norte',Downtown:'Centro','Whole avenue':'Avenida completa','Start from':'Salida',
   // Photo mode
   'Save photo (K)':'Guardar foto (K)','Drag to orbit':'Arrastra para girar','Drag to frame':'Arrastra para encuadrar',Reset:'Restablecer',Save:'Guardar',
   Profile:'Perfil',Overhead:'Desde arriba','Close-up':'Primer plano',Lens:'Lente',Aperture:'Apertura','All in focus':'Todo enfocado',

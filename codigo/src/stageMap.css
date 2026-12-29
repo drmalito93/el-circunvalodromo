@@ -25,9 +25,9 @@ body.mapped .stageShots:after{background:
 .mapLabel.cursor i{width:1em;height:1em;left:-.5em;top:-.5em;box-shadow:0 0 0 .2em #0a1014,0 0 0 .32em var(--gold)}
 
 /* Zones of the time trial, above their stages. */
-.zones{position:absolute;left:var(--offset);width:var(--span);top:20.4vh;height:4.7vh;display:flex;gap:.35vw}
-.zones button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:.5em;padding:0 .5em;background:#1a2429d9;transform:skewX(-11deg);border-bottom:3px solid #ffffff38;
-  font:italic 800 min(1.42vw,2.7vh)/1 var(--display);text-transform:uppercase;white-space:nowrap}
+.zones{position:absolute;left:var(--offset);width:calc(var(--span) + 3vw);top:20.4vh;height:4.7vh;display:flex;gap:.35vw}
+.zones button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:.4em;padding:0 .3em;background:#1a2429d9;transform:skewX(-11deg);border-bottom:3px solid #ffffff38;
+  font:italic 800 min(1.22vw,2.5vh)/1 var(--display);text-transform:uppercase;white-space:nowrap}
 .zones button>*{transform:skewX(11deg)}
 .zones small{font:700 .72em/1 'Barlow',sans-serif;color:#c3ccd2}
 .zones button:hover{background:#344449d9}
@@ -37,6 +37,8 @@ body.mapped .stageShots:after{background:
 .itinerary .mapWindow{left:calc(var(--offset) + var(--span) + 3vw);right:calc(var(--edge) + 1vw);top:13vh;bottom:39vh}
 /* The photograph sits beside the notes. */
 .mapped .fieldNotes{position:relative;padding-left:calc(17.65vh*1.45 + 1.4vw)}
+/* The longest roads count many bends. */
+.mapped .routeCaption{gap:.5em;white-space:nowrap}.mapped .routeCaption span{font-size:.92em}
 .stageThumb{position:absolute;left:0;top:0;width:calc(17.65vh*1.45);height:100%;object-fit:cover;object-position:62% 50%;border-radius:3px}
 @media(max-aspect-ratio:1.55/1){.mapped .fieldNotes{padding-left:0}.stageThumb{display:none}}
 
@@ -50,8 +52,10 @@ body.mapped .stageShots:after{background:
   .itinerary.mapped .roadSurvey{left:var(--left);right:auto;width:27vw;top:auto;height:58px}
   .itinerary .mapWindow{left:calc(var(--left) + 34vw);right:calc(var(--right) + var(--side) + 34px);top:78px;bottom:calc(var(--foot) + var(--strip) + 24px)}
   .itinerary .zones{left:auto;right:calc(var(--right) + 284px);top:8px;width:auto;height:44px;gap:4px}
-  .zones button{min-width:44px;padding:0 10px;font-size:15px}
+  .zones button{flex:none;min-width:44px;padding:0 12px;font-size:15px}
+  .itinerary.mapped header p{max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .zones small{display:none}
+  .itinerary .zones{width:calc(100vw - var(--right) - 284px - 290px);overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none}
 }
 @media(max-height:340px) and (min-aspect-ratio:1.001/1){
   .itinerary.mapped .roadSurvey{display:none}
@@ -68,7 +72,8 @@ body.mapped .stageShots:after{background:
   body.mapped .stageShots:after{background:linear-gradient(0deg,#081217 60%,transparent 70%),linear-gradient(180deg,#060d12d9,transparent 16%)}
   .itinerary .mapWindow{left:9vw;right:9vw;top:16vh;bottom:67vh}
   .itinerary .zones{left:var(--start);right:var(--start);width:auto;top:36vh;height:5.2vh;gap:1vw}
-  .zones button{font-size:min(4vw,2.2vh)}
+  .itinerary .zones{overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none}
+  .zones button{flex:1 0 auto;font-size:min(4vw,2.2vh);padding:0 .9em}
   .mapped .stagesList,.mapped.rally .stagesList{top:42.4vh;bottom:22.5vh;grid-auto-rows:minmax(0,5.6vh)}
   .mapped.rally .stagesList{top:37vh}
   .mapped .specialStage{height:auto}

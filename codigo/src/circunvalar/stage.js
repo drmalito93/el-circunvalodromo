@@ -25,13 +25,13 @@ const about={
 }
 // Times set before these stages had weather of their own don't compare.
 const revised=['javeriana-candelaria','candelaria-javeriana','calle92-javeriana','javeriana-calle92','sur-norte']
-// The seven surveyed runs, in the order of the full rally. The time trial
-// sorts its stages by zone, see zones.js.
+// The seven surveyed runs. The time trial sorts its stages by zone, see
+// zones.js. Rally Frailejones has stages of its own.
 export const order=['javeriana-calle92','candelaria-javeriana','norte-sur','calle92-javeriana',
   'circunvalar','javeriana-candelaria','sur-norte']
 // Where each stage stood while they were sorted by length, as in route.js.
-export const formerPlaces=order.map(id=>routes.findIndex(route=>route.id===id))
-export const definitions=formerPlaces.map(i=>routes[i]).map(route=>({
+const places=order.map(id=>routes.findIndex(route=>route.id===id))
+export const definitions=places.map(i=>routes[i]).map(route=>({
   andes:true,surface:'asphalt',id:route.id,recordsId:route.id+(revised.includes(route.id)?'-r2':'-r1'),...about[route.id],route,
   twoWay:route.twoWay,width:route.width,startAltitude:Math.round(route.altitude),datum:route.altitude,
   rails:[],views:route.views

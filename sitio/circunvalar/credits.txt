@@ -36,6 +36,50 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+cerros/ and src/circunvalar/roads.js: the road to Choachi, the roads along the ridge (El Verjon, the
+old road to Monserrate, Guadalupe) and the road to La Calera, from Dr Malito's "Circunvalodromo +
+Cerros Orientales" for Assetto Corsa. Built from:
+Road to Choachi: Curva Ciega by Anabelle Handoek, https://curvaciega.heyanabelle.com, CC BY 4.0,
+with the data of https://github.com/anabelle/curva-ciega-piezas:
+  axis and houses (c) OpenStreetMap contributors, Overture Maps Foundation, Microsoft, Google, Esri, ODbL 1.0;
+  widths, barriers, signs and poles by Mapillary contributors (juanmelo, MiguelForero and others), CC BY-SA 4.0;
+  vegetation by Meta and World Resources Institute, CHMv2, CC BY 4.0, doi:10.5281/zenodo.20628959.
+  Changes: one hairpin redrawn from the aerial photographs, heights smoothed past km 15, junctions, widths adjusted.
+Other roads, paths and places (c) OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
+Terrain, buildings and aerial photographs of 2025 inside Bogota: IDECA / Unidad Administrativa Especial de
+Catastro Distrital, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Terrain outside: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and
+Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The
+organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for
+any use of the Copernicus WorldDEM-30.
+Road signs, kind and place: Mapillary contributors, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+The adapted road data in src/circunvalar/roads.js is offered under the ODbL 1.0, and the adapted signs,
+poles, barriers and widths under CC BY-SA 4.0: https://github.com/drmalito93/el-circunvalodromo
+Not a map for navigation.
+Guard rails, sign posts and some ground textures: Strada, https://github.com/Leonxlnx/Strada. Strada licence:
+
+MIT License
+
+Copyright (c) 2026 Leonxlnx and Strada contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 renault4/: "Renault 4 GTL" by maxipub (Sketchfab), CC BY 4.0, modified by Dr Malito.
 circunvalar/rombo.webp: grille badge from the same model.
 https://sketchfab.com/3d-models/renault-4-gtl-871e25e8eca141a9a33d51f26453b19a

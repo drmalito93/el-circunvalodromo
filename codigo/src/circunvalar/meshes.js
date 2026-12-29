@@ -1,6 +1,6 @@
 // The track's geometry, written by tools/circunvalar/mod.py. Every attribute
 // is a column of differences, with its low and high bytes kept apart.
-const tiers={suelo:'ground',cerca:'detail',medio:'near',lejos:'far',luz:'glow'}
+const tiers={suelo:'ground',cerca:'detail',medio:'near',lejos:'far',luz:'glow',marca:'mark'}
 
 export function unpackMeshes(buffer,datum){
   const bytes=new Uint8Array(buffer),start=4+new DataView(buffer).getUint32(0,true)
