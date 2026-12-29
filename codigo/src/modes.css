@@ -1,0 +1,37 @@
+/* The game modes, over the cover. */
+.modesPage{position:fixed;left:var(--edge);right:var(--edge);top:6vh;bottom:12vh;display:flex;flex-direction:column;pointer-events:none}
+.modesPage header{margin-bottom:3vh}
+.modes{flex:1;min-height:0;max-height:62vh;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,.9vw,18px);pointer-events:auto}
+.modes button{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:.5em;min-height:0;overflow:hidden;padding:1.1em;
+  text-align:left;color:var(--white);background:#0d141b;border-bottom:5px solid #ffffff38;isolation:isolate;animation:unfold .3s ease-out backwards}
+.modes button:nth-child(2){animation-delay:.04s}.modes button:nth-child(3){animation-delay:.08s}.modes button:nth-child(4){animation-delay:.12s}
+.modes img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.modes button:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#080d12f0 14%,#080d1299 38%,#080d1200 66%)}
+.modes strong{display:flex;align-items:center;gap:.4em;font:italic 800 clamp(22px,min(2.4vw,5vh),58px)/1 var(--display);text-transform:uppercase}
+.modes strong svg{flex:none;width:.95em;height:.95em}
+.modes small{min-height:2.6em;font-size:clamp(14px,min(1.2vw,2.5vh),25px);line-height:1.3;color:#e3e8ea}
+.modes .selected{border-bottom-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+.modes .selected strong{color:var(--gold)}
+.modes .selected img{transform:scale(1.04)}
+@keyframes unfold{from{opacity:0;transform:translateY(1.4em)}}
+@media(prefers-reduced-motion:reduce){.modes button{animation:none}.modes img{transition:none}}
+@media(max-height:520px){
+  .modesPage{top:4vh;bottom:16vh;left:max(4vw,env(safe-area-inset-left));right:max(4vw,env(safe-area-inset-right))}
+  .modesPage header{margin-bottom:2vh}
+  .modes{max-height:none}
+  .modes button{padding:.7em;gap:.3em}
+  .modes strong{font-size:clamp(17px,2.5vw,24px)}
+}
+@media(max-aspect-ratio:1.05/1){
+  .modesPage{top:11vh}
+  .modes{grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);max-height:none}
+  .modes strong{font-size:clamp(22px,6vw,44px)}
+  .modes button:after{background:linear-gradient(0deg,#080d12f0 14%,#080d12a6 62%,#080d1200)}
+  .modes small{min-height:0}
+}
+/* Safari sideways on an iPhone, with tabs: the car's name would cover the buttons above it. */
+@media(max-height:330px) and (min-aspect-ratio:1.05/1){
+  .startLine{--strip:16vh}
+  .startLine .entrant{display:none}
+  .startLine .opening{bottom:15.5vh}
+}

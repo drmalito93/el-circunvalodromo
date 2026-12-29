@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {own} from '../src/variant.js'
-import {garageScreen,brandScreen,home} from '../src/menus.js'
+import {garageScreen,brandScreen,home,modesScreen,modeIndex} from '../src/menus.js'
+import {phrases} from '../src/spanish.js'
 import {brandLogo} from '../src/brandLogos.js'
 import {brandOf,modelOf,brandsOf,assembledInColombia} from '../src/brands.js'
 import {stages} from '../src/stages.js'
@@ -505,4 +506,16 @@ test('the cars assembled in Colombia carry the badge',{skip:!own},()=>{
 })
 test('every maker in the garage has its emblem',{skip:!own},()=>{
   for(const {name} of brandsOf(cars))assert.match(brandLogo(name),/<path d="M/i,name)
+})
+
+test('the menu has one button to play alone, next to Multiplayer, and it opens the four game modes',{skip:!own},()=>{
+  const acts=html=>[...html.matchAll(/data-act="([^"]*)" data-option/g)].map(m=>m[1])
+  assert.deepEqual(acts(home(firstCar)),['local','duels','garage','board','settings'])
+  const page=modesScreen()
+  assert.deepEqual(acts(page),['trial','rally','roam:hesi','roam:free'])
+  assert.deepEqual(acts(page).map(modeIndex),[0,1,2,3])
+  assert.equal([...page.matchAll(/src="[^"]*\/circunvalar\/stages\/[^"]+\.webp"/g)].length,4)
+  assert.deepEqual(['Play locally','Time trial','Full rally','NO VECI','Free Roam'].map(name=>phrases[name]||name),
+    ['Jugar en local','Contrarreloj','Rally','NO VECI','Vuelta libre'])
+  for(const [,about] of page.matchAll(/<small>([^<]+)<\/small>/g))assert.ok(phrases[about],about)
 })

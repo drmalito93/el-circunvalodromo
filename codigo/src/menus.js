@@ -20,10 +20,23 @@ export {time}
 export const km=t=>distance(t.length)
 const options=rows=>`<div class="options">${rows.map(([act,name,i])=>`<button data-act="${act}" data-option><span>${icon(i)}${name}</span>${icon('go')}</button>`).join('')}</div>`
 const header=(name,sub='')=>`<header>${badge}<h2>${name}</h2>${sub?`<p>${sub}</p>`:''}</header>`
-const events=[['trial','Time trial','time'],['rally','Full rally','rally'],
-  ...(own?[['roam','Free Roam','road'],['duels','Multiplayer','duel']]:[]),['garage','Garage','garage'],
+const events=[...(own?[['local','Play locally','play'],['duels','Multiplayer','duel']]:
+  [['trial','Time trial','time'],['rally','Full rally','rally']]),['garage','Garage','garage'],
   ...(own?[['board','Leaderboards','board']]:[]),['settings','Settings','settings']]
 export const homeIndex=act=>events.findIndex(event=>event[0]===act)
+// What one driver can do alone, each with the photograph of a stage.
+const localModes=[
+  ['trial','Time trial','time','One stage against the clock.','sur-norte'],
+  ['rally','Full rally','rally','Every stage in a row. The times add up.','norte-sur'],
+  ['roam:hesi','NO VECI','sign','Pass close to the traffic, score points and do not crash.','candelaria-javeriana'],
+  ['roam:free','Free Roam','road','The whole avenue with traffic, at your own pace.','calle92-javeriana']]
+export const modeIndex=act=>localModes.findIndex(mode=>mode[0]===act)
+export function modesScreen(){
+  return `<section class="modesPage">${header('Play locally','Choose a game mode')}
+    <nav class="modes" aria-label="Game mode">${localModes.map(([act,name,i,about,stage])=>
+      `<button data-act="${act}" data-option><img alt="" draggable="false" src="${eventPhoto(stages.find(t=>t.id===stage))}">
+        <strong>${icon(i)}<span>${name}</span></strong><small>${about}</small></button>`).join('')}</nav></section>`
+}
 const socials=[['X','https://x.com/isjuanma'],['Instagram','https://www.instagram.com/isjuanma/']]
 // GameHunt's own badge and markup, so the site can find its link. It leaves the menu when the image cannot load.
 const gameHunt=`<div class="gameHunt"><a href="https://gamehunt.lol/g/el-circunvalo-dromo-by-dr-malito-36d8?utm_source=badge" target="_blank" rel="noopener"><img src="https://gamehunt.lol/badge.svg" alt="El Circunvalódromo by Dr Malito is featured on GameHunt" width="220" height="52" onerror="this.closest('.gameHunt').hidden=true"></a></div>`
@@ -43,7 +56,7 @@ export function home(car,lightMode=false){
       <b class="${car.livery?.year?'year':''}">${tag}</b>
       <span><strong>${car.name}</strong><small>${car.livery?.name||car.era}  &nbsp;·&nbsp; ${car.power}</small></span>
     </button>`:''}
-    <nav class="opening${own?' seven':''}" aria-label="Main menu">
+    <nav class="opening${own?' five':''}" aria-label="Main menu">
       ${events.map(([act,name,i])=>`<button data-act="${act}" data-option>
        ${icon(i)}<span>${name}</span>${act==='duels'?'<em id="duelNews" hidden></em>':''}${icon('go')}</button>`).join('')}
     </nav>
@@ -79,7 +92,7 @@ export function controlsFooter(kind,full,car){
   const back='<button class="hint" data-act="back"><kbd>Esc</kbd> Back</button>'
   const nav=`<span class="hint"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span class="hint"><kbd>Enter</kbd> Select</span>`
   if(kind==='home')return `<aside><span class="hint"><kbd>←</kbd><kbd>→</kbd> Navigate</span><span class="hint"><kbd>Enter</kbd> Select</span></aside><aside>${own?`<button class="hint" data-act="language" lang="${current()==='es'?'en':'es'}">${current()==='es'?'English':'Español'}</button>`:''}<button class="hint" data-act="credits">Credits</button>${help}</aside>`
-  if(kind==='brands')return `<aside>${back}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Navigate</span><span class="hint"><kbd>Enter</kbd> Select</span></aside>`
+  if(kind==='brands'||kind==='modes')return `<aside>${back}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Navigate</span><span class="hint"><kbd>Enter</kbd> Select</span></aside>`
   if(kind==='garage'){
     const change=car.liveries?.length>1
     return `<aside class="garageKeys">${back}<span class="hint"><kbd>↑</kbd><kbd>↓</kbd> Car</span>

@@ -1,7 +1,9 @@
 // Spanish for every phrase of the interface. Keys are the English source.
 export const phrases={
   // Menus
-  'Main menu':'Menú principal','Time trial':'Contrarreloj','Full rally':'Rally completo',Garage:'Garaje',Settings:'Ajustes',
+  'Main menu':'Menú principal','Time trial':'Contrarreloj','Full rally':'Rally','Play locally':'Jugar en local','Choose a game mode':'Elige un modo de juego','Game mode':'Modo de juego',
+  'One stage against the clock.':'Una etapa contra el reloj.','Every stage in a row. The times add up.':'Todas las etapas seguidas. Los tiempos se suman.',
+  'Pass close to the traffic, score points and do not crash.':'Pasa cerca del tráfico, suma puntos y no te estrelles.','The whole avenue with traffic, at your own pace.':'La avenida completa con tráfico, a tu ritmo.',Garage:'Garaje',Settings:'Ajustes',
   Credits:'Créditos',Controls:'Controles',Back:'Volver',Navigate:'Navegar',Select:'Elegir',Start:'Salida',Preview:'Vista previa',
   Adjust:'Cambiar',Stage:'Etapa',Car:'Carro',Livery:'Pintura',Language:'Idioma',
   'Change livery':'Cambiar pintura','Previous livery':'Pintura anterior','Next livery':'Pintura siguiente',
@@ -60,7 +62,7 @@ export const phrases={
   'Your scores on this computer':'Tus puntajes en este computador','No score yet':'Sin puntaje','No score on this board yet':'Sin puntaje en esta tabla',
   'Score 100 points in NO VECI to join the board.':'Haz 100 puntos en NO VECI para entrar al ranking.','Publish my score':'Publicar mi puntaje',
   'Everyone sees your nickname, X user, car, points and date. Nobody checks X users.':'Todos ven tu apodo, usuario de X, carro, puntos y fecha. Nadie verifica los usuarios de X.',
-  'Avenida Circunvalar with traffic':'La Avenida Circunvalar con tráfico','Free Roam':'Recorrido libre',Mode:'Modo',Route:'Sentido',Weather:'Clima',Traffic:'Tráfico',
+  'Avenida Circunvalar with traffic':'La Avenida Circunvalar con tráfico','Free Roam':'Vuelta libre',Route:'Sentido',Weather:'Clima',Traffic:'Tráfico',
   'North to south':'De norte a sur','South to north':'De sur a norte','Light traffic':'Poco tráfico','Normal traffic':'Tráfico normal','Rush hour':'Hora pico',
   'The whole avenue with traffic, no clock and no finish. At the end you carry on the other way.':'La avenida completa con tráfico, sin reloj ni meta. Al llegar al final sigues en el otro sentido.',
   'Points for driving fast and passing close to the traffic. Each pass raises the multiplier. If you crash, the points go back to zero.':'Puntos por ir rápido y pasar cerca del tráfico. Cada pasada sube el multiplicador. Si te chocas, los puntos vuelven a cero.',

@@ -1,6 +1,4 @@
 /* Free Roam and NO VECI. */
-.opening.seven{grid-template-columns:repeat(7,auto)}
-.opening.seven button{padding-inline:.62em;font-size:clamp(12px,min(1.42vw,3.4vh),40px)}
 .roamPage .setting{font-size:1.12em;padding:.18em 0}
 .roamPage .setting span{flex:0 0 5.6em}
 .roamPage .setting b{flex:1;width:auto;text-transform:none}
@@ -30,9 +28,6 @@ body.roam :is(.timing,#progress,#pace,#routelabel){display:none}
 @keyframes shout{from{transform:translateX(-50%) rotate(var(--tilt,0deg)) scale(1.9);opacity:0}}
 @keyframes hesi{from{transform:scale(1.35);opacity:0}}
 @media(prefers-reduced-motion:reduce){#hesiCall.show,#hesiShout.show{animation:none}}
-@media(max-width:850px),(max-aspect-ratio:1.05/1){
-  .opening.seven button{font-size:max(11px,1.52vw);padding-inline:.5em}
-}
 @media(max-height:520px){
   .roamPage .setting{padding:0}
   .roamPage .setting button{height:1.5em}
@@ -50,12 +45,6 @@ body.roam :is(.timing,#progress,#pace,#routelabel){display:none}
   .roamPage .roamBest{grid-area:5/2}
   .roamPage .gold{grid-area:6/2;justify-self:start}
   body[data-screen=roam] #footer{left:auto}
-}
-@media(max-aspect-ratio:1.05/1){
-  .opening.seven{grid-template-columns:repeat(2,1fr);height:min(30vh,54vw)}
-  .opening.seven button{font-size:clamp(14px,min(4.1vw,3vh),30px)}
-  .opening.seven button:last-child{grid-column:span 2}
-  .startLine:has(.seven) .entrant{bottom:calc(15vh + min(30vh,54vw))}
 }
 .roamBoard{margin-top:1em}
 @media(max-height:520px) and (min-aspect-ratio:1.05/1){

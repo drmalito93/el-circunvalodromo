@@ -24,8 +24,7 @@ function picker(what,label,value,own=false){
 }
 export function roamScreen({pick,track,car,best}){
   const sky=pick.sky==='stage'?localWeather(track):weatherProfiles[pick.sky]
-  return `<section class="pane roamPage">${header('Free Roam','Avenida Circunvalar with traffic')}
-    ${picker('mode','Mode',modeName[pick.mode])}
+  return `<section class="pane roamPage">${header(modeName[pick.mode],'Avenida Circunvalar with traffic')}
     ${picker('way','Route',track.region.split(' • ')[0]==='Whole avenue, north to south'?'North to south':'South to north')}
     ${picker('sky','Weather',sky.name)}
     ${picker('level','Traffic',levelName[pick.level])}
@@ -41,7 +40,7 @@ export function roamPause({mode,hesi},v,ready,driving=true){
     ${mode==='hesi'?`<p class="roamBest"><span>Points</span> <b>${score(hesi.points)}</b> <span>Best score</span> <b>${score(Math.max(hesi.best,hesi.points))}</b></p>`:''}
     ${options([...(broken?[]:[['resume','Resume','play']]),...(driving?[['recover','Repair and return to the road','wrench']]:[]),
       ['photo','Photo mode','camera'],...(ready?[['replay','Instant replay','movie']]:[]),
-      ['roamTurn','Turn around','return'],['roam','Change mode','settings'],...(broken?[]:[['settings','Settings','settings']]),['home','Main menu','home']])}</section>`
+      ['roamTurn','Turn around','return'],['local','Change mode','settings'],...(broken?[]:[['settings','Settings','settings']]),['home','Main menu','home']])}</section>`
 }
 export function showRoamHud({mode,hesi}){
   const box=$('roamHud')

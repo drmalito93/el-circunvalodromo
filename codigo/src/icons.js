@@ -4,6 +4,7 @@ import {own} from './variant.js'
 import {assetURL} from './assetBytes.js'
 const paths={
   wrench:'<path d="M22 6a6 6 0 0 1-7.5 7.7l-7.3 7.2a3 3 0 0 1-4.1-4.1l7.2-7.3A6 6 0 0 1 18 2l-4 4 4 4Z"/><circle cx="5.6" cy="18.4" r=".55"/>',
+  sign:'<path d="M12 1.8 22.2 12 12 22.2 1.8 12zM12 7v6m0 3.4v.1"/>',
   time:'<circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m5 1 2-2m-7 9 3-4"/><circle cx="12" cy="14" r=".7"/>',
   rally:'<path d="M4 22V4m0 1c6-6 10 5 17-1v11c-7 6-11-5-17 1"/><path fill="currentColor" stroke="none" d="M4 5q2-2 5-1v5.5q-3-1-5 1zm5 4.5q3 1 6 2V17l-6-2zm6-3.5q3 1 6-2v5.5q-3 3-6 2z"/>',
   board:'<path d="M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v4m-4 2h8"/>',

@@ -67,6 +67,7 @@ import {chooseWeather} from './climate.js'
 import {roamScreen,roamPause,showRoamHud,drawRoamHud,hideRoamHud,call,shout,score as points,modes,skies,levels} from './roamMenu.js'
 import {passing} from './trafficSound.js'
 import './roam.css'
+import './modes.css'
 import './stageDeck.css'
 
 const $=id=>document.getElementById(id)
@@ -833,14 +834,22 @@ function retireLive(){
   showVersus()
 }
 
+// The game modes for one driver, behind the first button of the menu.
+function openModes(which=0){
+  endDuel();endSplit();returnLocked()
+  vehicle=tape=null;carry=null;results=''
+  full=false;times=[]
+  page('modes',menus.modesScreen(),which)
+}
+
 // ---- Free Roam and NO VECI ----
-function openRoam(){
+function openRoam(wanted){
   endDuel();endSplit();returnLocked()
   vehicle=tape=null;carry=null;full=false
   const saved=get('roam')
-  roamPick={way:wayBack[saved.way]?saved.way:'norte-sur',mode:modes.includes(saved.mode)?saved.mode:'free',
+  roamPick={way:wayBack[saved.way]?saved.way:'norte-sur',mode:modes.includes(wanted)?wanted:'free',
     sky:skies.includes(saved.sky)?saved.sky:'stage',level:levels.includes(saved.level)?saved.level:'normal'}
-  paintRoam(5)
+  paintRoam(4)
 }
 const roamTrack=()=>stages.find(t=>t.id===roamPick.way)
 function paintRoam(which=selected){
@@ -854,7 +863,7 @@ function turnRoamPick(what,step){
     car=getCar(open[(at+step+open.length)%open.length])
     settings.carId=car.id;store('settings',settings)
     readTimes()
-  }else roamPick[what]=next({mode:modes,sky:skies,level:levels}[what],roamPick[what])
+  }else roamPick[what]=next({sky:skies,level:levels}[what],roamPick[what])
   store('roam',roamPick)
   paintRoam()
 }
@@ -1292,7 +1301,7 @@ function back(){
   if(screen==='prize'){closePrize();return}
   if(screen==='versus'||screen==='duoEnd')return
   if(screen==='split'){endSplit();openDuels();return}
-  if(screen==='roam'){home(menus.homeIndex('roam'));return}
+  if(screen==='roam'){openModes(menus.modeIndex('roam:'+roamPick.mode));return}
   if(screen==='duoPause'){resumeDuo();return}
   if(screen==='photo'){closePhoto();return}
   if(screen==='replay'){closeReplay();return}
@@ -1308,7 +1317,7 @@ function back(){
     else if(returnTo==='stages')startMenu(full,previewIndex)
     else home()
   }else if(screen==='garage'||screen==='brands')fromGrid?startMenu(full,previewIndex):home(menus.homeIndex('garage'))
-  else if(screen==='stages')home(+full)
+  else if(screen==='stages'){if(own)openModes(menus.modeIndex(full?'rally':'trial'));else home(+full)}
   else if(screen==='duels')home(menus.homeIndex('duels'))
   else if(screen!=='loading')home()
 }
@@ -1336,8 +1345,8 @@ function brandCar(name){
   return list.find(c=>c.id===car.id)||list.find(c=>c.id===lastOfBrand[name])||list.find(c=>!unlocks.locked(c))||list[0]
 }
 // Up and down move between the rows on screen, however many columns fit.
-function stepBrand(code){
-  const list=[...ui.querySelectorAll('.brands button')],across=code==='ArrowLeft'||code==='ArrowRight'
+function stepGrid(code){
+  const list=[...ui.querySelectorAll('[data-option]')],across=code==='ArrowLeft'||code==='ArrowRight'
   const columns=list.filter(b=>b.offsetTop===list[0].offsetTop).length
   const step=(code==='ArrowDown'||code==='ArrowRight'?1:-1)*(across?1:columns)
   document.activeElement?.blur()
@@ -1518,7 +1527,8 @@ async function action(act){
     case 'duelReady':goWide();if(live?.rival)live.setReady(!live.ready);break
     case 'duelAgain':live?.setAgain();break
     case 'duelLeave':home(menus.homeIndex('duels'));break
-    case 'roam':openRoam();break
+    case 'local':if(own)openModes();break
+    case 'roam':openRoam(arg);break
     case 'roamPick':{const [what,step]=arg.split(',');if(screen==='roam')turnRoamPick(what,Number(step));break}
     case 'roamStart':startRoam();break
     case 'roamTurn':turnRoam();break
@@ -1649,7 +1659,7 @@ function key(code){
   }
   if(code==='Escape'||code==='Backspace'||(code==='KeyP'&&screen==='pause'))return back()
   if(screen==='garage'&&code==='KeyB')return action('brands')
-  if(screen==='brands'&&code.startsWith('Arrow'))return stepBrand(code)
+  if((screen==='brands'||screen==='modes')&&code.startsWith('Arrow'))return stepGrid(code)
   if(screen==='garage'&&code==='KeyH'&&view.panels.active)return action('panel')
   if(screen==='garage'&&code.startsWith('Arrow')){
     if(cars.length>1&&(code==='ArrowUp'||code==='ArrowDown'))return action(code==='ArrowUp'?'car:-1':'car:1')
