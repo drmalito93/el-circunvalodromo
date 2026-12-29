@@ -36,6 +36,7 @@ const files={
   dart:{car:'/carros/dart/car.bin'},
   npr:{car:'/carros/npr/car.bin'},
   buseta:{car:'/carros/buseta/car.bin'},
+  busetaporcelana:{car:'/carros/busetaporcelana/car.bin'},
   busetaplana:{car:'/carros/busetaplana/car.bin'},
   busetap300:{car:'/carros/busetap300/car.bin'},
   busetapajaro:{car:'/carros/busetapajaro/car.bin'},

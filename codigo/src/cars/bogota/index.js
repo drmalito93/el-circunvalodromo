@@ -447,7 +447,8 @@ const buseta=model('buseta',{
   id:'chevrolet-buseta',name:'Chevrolet Buseta',trim:'Buseta',number:'2304',era:'1985',engine:'5,733 cc',power:'175 hp',layout:'RWD',
   registration:'SNC 355',city:'BOGOTA D.E.',headlights:[-.79,-.59,.59,.79].map(x=>[x,1,-2.72]),
   rearLights:{stop:[.7,1.3,4.13],tail:[.7,1.0,4.13],reverse:[.62,1.0,4.13]},
-  finishes:[['universo','Promotora Universo','#0f4a3a',{metallic:true,publicService:true}]],
+  finishes:[['universo','Promotora Universo','#0f4a3a',{metallic:true,publicService:true}],
+    ['porcelana','La Porcelana','#141d47',{model3d:'busetaporcelana',metallic:true,number:'350',registration:'DBH 482',city:'STAFE DE BOGOTA',rearLights:{stop:[.76,1.12,4.14],tail:[.76,1.12,4.14],reverse:[.76,.62,4.2]}}]],
   dynamics:{
     suspension:omnibus,track:1.74,wheelRadius:.39,tyreWidth:.215,halfWidth:1.06,halfLength:3.47,driven:'rear',
     ratios:[6.55,3.58,1.7,1],finalDrive:4.56,reverse:6.09,

@@ -7,6 +7,7 @@ import {lettering} from './busetaLetters.js'
 import {stencils} from './busetaStencils.js'
 import {pods} from './dart.js'
 import {charms,rascalSticker,valance} from './busetaCharms.js'
+import {neon,pony} from './porcelana.js'
 
 // The classic buseta of Bogotá. tools/carros/modelar/buseta.py draws the two
 // bodies. Here they get their paint, signs, lamps and cabin: dash and wheel of
@@ -285,6 +286,17 @@ function pajaro(c,side){
   plain(c,side,'DODGE',0,1.262,.20,.036,'#23252a')
   plain(c,side,'DODGE',us(-.33),1.052,.12,.028,'#23252a');plain(c,side,'P300',us(-.33),1.014,.12,.028,'#23252a')
 }
+// Where the first lamp of each pair sits, round the nose.
+const LAMP=around(.60,1,-HALF+XF)
+const NAVY='#141d47',PEARL='#f0efea'
+/** "La Porcelana": a private one, restored in deep blue under a white top. */
+function porcelana(c,side){
+  c.fillStyle=NAVY;c.fillRect(-1,0,END+2,3)
+  c.fillStyle=PEARL;c.fillRect(us(-.60),1.475,END-2*us(-.60),2);c.fillRect(-1,1.50,END+2,2)
+  c.fillStyle='#0c1330'
+  c.beginPath();c.roundRect(LAMP-.135,.858,.27+.20,.284,.035);c.fill()
+  words(c,side,'particular',us(2.72),1.14,.150,{fill:'#f4f3ee',edge:'#f4f3ee',lineWidth:10})
+}
 /** Roof seen from above, nose up. Metres: x to the right, z back. */
 const roofs={
   universo(c){
@@ -305,12 +317,14 @@ Object.assign(roofs,{
     c.fillStyle='#a3a59d';c.fillRect(-2,-4,4,9)
     c.fillStyle=PINE;c.fillRect(-.36,.30-HALF-.36,.72,.72)
   },
-  pajaro(c){c.fillStyle='#e9e7df';c.fillRect(-2,-4,4,9)}
+  pajaro(c){c.fillStyle='#e9e7df';c.fillRect(-2,-4,4,9)},
+  porcelana(c){c.fillStyle=PEARL;c.fillRect(-2,-4,4,9)}
 })
-const sides={universo,connalmicros,universal,pajaro}
-export const liveryOf=entry=>({busetaplana:'connalmicros',busetap300:'universal',busetapajaro:'pajaro'})[entry.model3d]??'universo'
-// Every body with the low roof is a Dodge. Two of them wear the bright sheet.
-const isDodge=name=>name!=='universo',sheeted=name=>name==='universal'||name==='pajaro'
+const sides={universo,connalmicros,universal,pajaro,porcelana}
+export const liveryOf=entry=>({busetaplana:'connalmicros',busetap300:'universal',busetapajaro:'pajaro',busetaporcelana:'porcelana'})[entry.model3d]??'universo'
+// The bodies with the low roof are Dodges, but for La Porcelana. Two of them
+// wear the bright sheet.
+const isDodge=name=>name!=='universo'&&name!=='porcelana',sheeted=name=>name==='universal'||name==='pajaro'
 /** What fills the grille behind the cross: silver mesh, or plain dark bars. */
 function mesh300(groups,name){
   const map=sized(1)&&canvasMap(1024,372,(c,w,h)=>{
@@ -334,6 +348,7 @@ function crest300(groups){
 }
 // The enamel inside the ring on the nose, one half over the other.
 function enamel(groups,name){
+  if(name==='porcelana'){pony(groups.carroceria,wall(0,1.027,1,.012));return}
   if(isDodge(name)){mesh300(groups,name);if(name!=='pajaro')crest300(groups);return}
   const p=wall(0,1.315,1,.020),[top,low]=[0x2f7a4a,0xd8a942]
   for(const [from,tone] of [[0,top],[PI,low]]){
@@ -368,7 +383,7 @@ function paint(groups,entry,spec){
       for(let i=0;i<p.count;i++)uv.set([(p.getX(i)+1.1)/2.2,1-(p.getZ(i)+2.9)/7.2],i*2)
       o.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
       o.material.map=sized(1)&&canvasMap(512,1024,(c,w,h)=>{c.scale(w/2.2,h/7.2);c.translate(1.1,2.9);roofs[name](c)})
-      if(!o.material.map)o.material.color.set(sheeted(name)?0xa3a59d:RED)
+      if(!o.material.map)o.material.color.set(name==='porcelana'?PEARL:sheeted(name)?0xa3a59d:RED)
       // The sheet shows its own lining at the edges of the ceiling.
       const under=new T.Mesh(o.geometry,new T.MeshStandardMaterial({name:'Car lining',color:spec.lining,roughness:.9,side:T.BackSide}))
       under.name='interior lining'
@@ -466,6 +481,17 @@ function board(parent,wide,tall,arch,draw,at,tilt,turn=0){
   return o
 }
 function signs(groups,entry){
+  if(liveryOf(entry)==='porcelana'){
+    // No route: only her name, in violet neon on a black plate.
+    const o=group(groups.interior),{path,wide}=lettering.porcelana
+    o.name='tablas'
+    board(o,.44,.22,0,(c,w,h)=>{
+      c.fillStyle='#0b0b12';c.fillRect(0,0,w,h);c.strokeStyle='#dfe2ff';c.lineWidth=h*.022;c.strokeRect(h*.06,h*.06,w-h*.12,h-h*.12)
+      const k=w*.84/wide,p=new Path2D(path)
+      c.translate(w*.09,h*.66);c.scale(k,k);c.lineJoin='round';c.strokeStyle='#5a48ff';c.lineWidth=95;c.stroke(p);c.fillStyle='#f3f1ff';c.fill(p)
+    },[.40,1.595,-2.585],.10,-.06)
+    return
+  }
   const {main,small,top}=boards[liveryOf(entry)],o=group(groups.interior)
   o.name='tablas'
   // They stand on the dash and lean back with the screen.
@@ -663,7 +689,7 @@ function saloon(o,m,skin,raised){
     block(o,m.lamp,.125,.022,.062,s*.50,(z<0&&raised?2.408:raised?2.578:2.558),z,.008)
   }
 }
-const seats={universo:{vinyl:0x4a2b20,cover:0xb9a78c},connalmicros:{vinyl:0x1d4a3a,cover:0xd8d4cb},universal:{vinyl:0xa8161c,cover:0xe9e5dc},pajaro:{vinyl:0xa8161c,cover:0xe9e5dc}}
+const seats={universo:{vinyl:0x4a2b20,cover:0xb9a78c},connalmicros:{vinyl:0x1d4a3a,cover:0xd8d4cb},universal:{vinyl:0xa8161c,cover:0xe9e5dc},pajaro:{vinyl:0xa8161c,cover:0xe9e5dc},porcelana:{vinyl:0x1b2446,cover:0xe6e4de}}
 function plateMap(){
   if(!sized(1))return null
   const map=canvasMap(256,256,(c,w)=>{
@@ -677,11 +703,14 @@ function plateMap(){
 export function busetaCabin(groups,make,entry,spec){
   const name=liveryOf(entry),dodge=isDodge(name),red=sheeted(name)
   paint(groups,entry,spec)
+  if(name==='porcelana')for(const o of groups.llanta.children)if(o.material.name==='Car rin')Object.assign(o.material,{roughness:.07,metalness:.96})
   const m=finishes({...common(),dash:{color:red?0x5e1015:0x17181a,roughness:.72},lower:{color:red?0x8c151b:0xc9c0a4,roughness:.55},wall:{color:0x24282a,roughness:.9},floor:{color:0x33302b,roughness:.95},
-    runner:{color:red?0x6d1218:name==='universo'?0x5b4630:0xb8691b,roughness:.8},plate:{color:0xffffff,map:plateMap(),roughness:.45,metalness:.45},chrome:{color:0xd5d8da,roughness:.16,metalness:.92},
+    runner:{color:red?0x6d1218:name==='universo'?0x5b4630:name==='porcelana'?0x1d2747:0xb8691b,roughness:.8},plate:{color:0xffffff,map:plateMap(),roughness:.45,metalness:.45},chrome:{color:0xd5d8da,roughness:.16,metalness:.92},
     teal:{color:0x1d7a86,roughness:.4},copper:{color:0xb5713c,roughness:.32,metalness:.65},ivory:{color:0xe6dfc8,roughness:.5},face:{color:0x2b2c2e,roughness:.4},
     amber:{color:0xff9a1c,emissive:0xff7a00,emissiveIntensity:.7},red:{color:0xd2251c,emissive:0xc01208,emissiveIntensity:.4},lamp:{color:0xffc46a,emissive:0xff9a30,emissiveIntensity:.55}})
   const skin=finishes({vinyl:{color:seats[name].vinyl,roughness:.42},cover:{color:seats[name].cover,roughness:.6}})
+  // Nobody pays a fare in the private one.
+  const fares=name!=='porcelana'
   const o=group(groups.interior)
   if(dodge){
     dartDash(o,m)
@@ -689,9 +718,16 @@ export function busetaCabin(groups,make,entry,spec){
     const trim=new T.MeshStandardMaterial({name:'Car lining',color:spec.lining,roughness:.9,side:T.DoubleSide})
     if(red)for(const [s,a,b] of [[-1,-.50,5.66],[1,-.50,.50],[1,1.42,5.66]])surface(o,trim,40,1,(u,v)=>wall(us(a+(b-a)*u),1.08+.425*v,s,-.016))
   }
-  else dash(o,m)
+  else{
+    dash(o,m)
+    // Behind the side markers the wall is open.
+    if(!fares){
+      const trim=new T.MeshStandardMaterial({name:'Car lining',color:spec.lining,roughness:.9,side:T.DoubleSide})
+      for(const s of [-1,1])surface(o,trim,4,1,(u,v)=>wall(us(-.50+.09*u),.94+.17*v,s,-.012))
+    }
+  }
   driversPlace(o,m,skin)
-  turnstile(o,m,.20,.87,-1.02)
+  if(fares)turnstile(o,m,.20,.87,-1.02)
   saloon(o,m,skin,name==='universo')
   batch(o)
   for(const part of o.children){
@@ -701,20 +737,22 @@ export function busetaCabin(groups,make,entry,spec){
   lever(groups,m,spec)
   signs(groups,entry)
   if(name==='universo')sticker(groups,'promotora',1,.52,2.215,.60,.155,0xe3c891)
-  else{
+  else if(dodge){
     sticker(groups,'servicioAlto',-1,END-.50,2.175,.72,.175,0xf3c9d4)
     sticker(groups,'ejecutivo',1,END-.50,2.175,.72,.175,0xf3c9d4)
   }
-  charms(groups.interior,wall,{dodge})
-  valance(groups.interior,wall,END,dodge?2.315:2.345)
+  charms(groups.interior,wall,{dodge,fares})
+  if(fares)valance(groups.interior,wall,END,dodge?2.315:2.345)
   if(name==='universo'||name==='pajaro')rascalSticker(groups.carroceria,wall,END-.70,dodge?1.72:1.82)
 }
 
 /** Beacon and marker lamps, for the outside only. */
 export function busetaEquip(shell,entry){
-  const top={universo:2.52,pajaro:2.66}[liveryOf(entry)],spin=top?beacons(shell,[0,top,-1.96],[0],false):null,lamps=new Set()
+  const name=liveryOf(entry),top={universo:2.52,pajaro:2.66,porcelana:2.668}[name],spin=top?beacons(shell,[0,top,name==='porcelana'?-1.22:-1.96],[0],false):null,lamps=new Set()
+  const glow=name==='porcelana'&&neon(shell)
   shell.traverse(o=>{if(o.material?.name==='Car direccional')lamps.add(o.material)})
   return (view,lit)=>{
+    glow&&glow(min(1,lit))
     spin?.(view.rainClock??performance.now()/1000,min(1,lit))
     for(const m of lamps)m.emissiveIntensity=.12+1.5*min(1,lit)
   }

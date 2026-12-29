@@ -185,11 +185,11 @@ CARS = {
         ('^faro.vidrio', 'faro', 'T'), ('^faro.cuerpo', 'negro', (34, 34, 36)), ('espejo', 'espejo', 0),
         ('^cromo', 'cromo', CHROME), ('^chapa', 'cromo', (150, 152, 156)), ('^(plastico|escobilla|limpia)', 'negro', (24, 24, 26)), ('^bocel', 'negro', (38, 39, 41)),
         ('^bajos', 'negro', (26, 25, 24)), ('^alfombra', 'interior', (27, 27, 29)), ('', 'interior', 'T')]),
-    # Drawn by tools/carros/modelar/buseta.py, in four bodies. The game paints them.
+    # Drawn by tools/carros/modelar/buseta.py, in five bodies. The game paints them.
     **{name: dict(length=None, turn=False, budget=0, paint=0, error=.0006, sheen=.0002, wipers='^escobilla', eyes=(-.3, .82, -1.6), rules=[
         (r'techo\|techo|claraboya|costura', 'techo', (255, 255, 255)), ('techo_int', 'interior', (208, 200, 178)), (r'rueda\|(rin|cromo)', 'rin', (206, 208, 211)),
         (r'rueda\|hueco', 'rin', (16, 16, 17)), (r'rueda\|aro', 'rin', (232, 222, 200)), (r'rueda\|verdin', 'rin', (14, 74, 58)),
-        ('lima', 'negro', (122, 166, 66)), ('verdin', 'negro', (12, 66, 52)), ('blanco', 'negro', (236, 234, 226)), *OURS]) for name in ('buseta', 'busetaplana', 'busetap300', 'busetapajaro')},
+        ('lima', 'negro', (122, 166, 66)), ('verdin', 'negro', (12, 66, 52)), ('blanco', 'negro', (236, 234, 226)), ('celeste', 'negro', (120, 170, 205)), ('marino', 'negro', (17, 24, 62)), *OURS]) for name in ('buseta', 'busetaplana', 'busetap300', 'busetapajaro', 'busetaporcelana')},
     # Our own dump truck, from modelar/volqueta.py. Its tyres are taller than any other.
     'volqueta': dict(length=None, turn=False, tyre=.56, budget=0, paint=0, error=.0006, sheen=.0002, wipers='^escobilla', eyes=(-.3, .72, -.35), rules=[
         ('techo_int', 'interior', (196, 188, 168)), ('madera', 'negro', (150, 103, 60)), ('dorado', 'cromo', (226, 172, 52)),

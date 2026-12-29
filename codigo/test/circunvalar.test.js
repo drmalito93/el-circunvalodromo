@@ -224,7 +224,7 @@ test('the Dodge P300 has the low roof, the cross in the grille and the wheel of 
     assert.deepEqual(liveries.map(l=>l.model3d),['busetap300','busetapajaro','busetaplana'])
     const height=g=>new Box3().setFromObject(g.carroceria.getObjectByName('Car techo')??g.carroceria).max.y
     const bus=cars.find(c=>c.id==='chevrolet-buseta')
-    assert.deepEqual(bus.liveries.map(l=>l.model3d),['buseta'])
+    assert.deepEqual(bus.liveries.map(l=>l.model3d),['buseta','busetaporcelana'])
     const chevrolet=(await loadModel(bus.livery)).groups
     assert.equal(chevrolet.carroceria.getObjectByName('malla'),undefined)
     assert.ok(chevrolet.interior.getObjectByName('tablas')&&fittings.buseta.trinkets.dog)
@@ -247,10 +247,12 @@ test('the busetas carry their ornaments, with dice and the sticker only in some'
   const {loadModel}=await import('../src/cars/bogota/model.js'),{fittings}=await import('../src/cars/bogota/fittings.js'),{ornaments}=await import('../src/cars/bogota/adornos.js')
   globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
   try{
-    const wanted={buseta:[true,true],busetap300:[true,false],busetapajaro:[false,true],busetaplana:[false,false]}
+    const wanted={buseta:[true,true],busetap300:[true,false],busetapajaro:[false,true],busetaplana:[false,false],busetaporcelana:[false,false]}
     for(const l of ['chevrolet-buseta','dodge-p300'].flatMap(id=>{const c=cars.find(c=>c.id===id);return c.liveries??[c.livery]})){
       const {groups}=await loadModel(l),[dice,sticker]=wanted[l.model3d]
-      for(const name of ['cortinilla','estampita','divino nino','bandeja','portamonedas','aviso conductor','aviso ninos'])assert.ok(groups.interior.getObjectByName(name),l.model3d+' '+name)
+      for(const name of ['estampita','divino nino'])assert.ok(groups.interior.getObjectByName(name),l.model3d+' '+name)
+      // The private one charges no fare.
+      for(const name of ['cortinilla','bandeja','portamonedas','aviso conductor','aviso ninos'])assert.equal(!!groups.interior.getObjectByName(name),l.model3d!=='busetaporcelana',l.model3d+' '+name)
       assert.equal(!!groups.carroceria.getObjectByName('muneco'),sticker,l.model3d+' sticker')
       const cab=new Group(),update=ornaments(cab,fittings[l.model3d].trinkets),rosary=cab.getObjectByName('rosario')
       assert.equal(!!cab.getObjectByName('dados'),dice,l.model3d+' dice')
@@ -258,6 +260,25 @@ test('the busetas carry their ornaments, with dice and the sticker only in some'
       for(let t=1;t<5;t+=1/60)update({time:t,lateral:4})
       assert.ok(Math.abs(rosary.rotation.z)>.2,'the rosary swings in the bends')
     }
+  }finally{globalThis.fetch=fetched}
+})
+
+test('La Porcelana is a Chevrolet with a low roof, the horse in the grille and blue light on the road',{skip:!cars.some(c=>c.id==='chevrolet-buseta')},async()=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{inLivery}=await import('../src/cars/index.js')
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  try{
+    const bus=inLivery(cars.find(c=>c.id==='chevrolet-buseta'),'buseta-porcelana'),{fittings}=await import('../src/cars/bogota/fittings.js')
+    assert.ok(!bus.livery.publicService,'yellow plates')
+    assert.notDeepEqual(bus.rearLights,cars.find(c=>c.id==='chevrolet-buseta').rearLights)
+    assert.equal(fittings.busetaporcelana.wheel.style,'squarebody')
+    const {root,update}=await bus.exterior(),pool=root.getObjectByName('neon pool')
+    for(const name of ['caballo','neon','licuadoras'])assert.ok(root.getObjectByName(name),name)
+    assert.equal(root.getObjectByName('malla'),undefined)
+    const day=pool.material.opacity
+    root.updateMatrixWorld(true)
+    const y=pool.getWorldPosition(pool.position.clone()).y
+    assert.ok(day>.2&&y>0&&y<.06,`on the road: ${y}`)
+    update({})
   }finally{globalThis.fetch=fetched}
 })
 

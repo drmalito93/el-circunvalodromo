@@ -114,6 +114,8 @@ export const fittings={
     ride:.9,places:{front:[0,.575,-3.518],rear:[0,.70,3.995]}
   },
   buseta:{...BUSETA,...DICE,lining:0xbdb59c,badges:[{width:.19,at:[0,1.0,-2.790]}]},
+  // La Porcelana: the Chevrolet cabin under the low roof.
+  busetaporcelana:{...BUSETA,lining:0xd6d3c8,glass:[-1.235,1.80,-2.59,1.35,4.2,.18],mirror:[-1.24,1.80,-2.62],badges:[],places:{front:[0,.665,-2.872],rear:[-.43,1.075,4.17]}},
   busetap300:{...BUSETA,...P300,...DICE},busetapajaro:{...BUSETA,...P300},
   busetaplana:{...BUSETA,...P300,lining:0xc9c4b0},
   volqueta:{

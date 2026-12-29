@@ -1,13 +1,15 @@
 """Classic Bogotá buseta on a Chevrolet chassis, drawn after Juan's pictures.
 
-usage: python3 buseta.py salida.glb [plana | p300 | pajaro]
+usage: python3 buseta.py salida.glb [plana | p300 | pajaro | porcelana]
 
 The bodies share this file. The first is the Chevrolet, with the raised saloon
 of the Promotora Universo bus and a step in the roof and in the belt. The low
 roof, with one level from end to end, belongs to the Dodge P300, which has the
 cross in its grille. `plana` is the one of Connalmicros, `p300` follows a
 scale model in the colours of Universal de Trans., and `pajaro` the Colcar
-"Pájaro Azul", whose windows lean. The pictures give proportions
+"Pájaro Azul", whose windows lean. `porcelana` is "La Porcelana", a restored
+Chevrolet with the low roof, the grille of a Mustang, a bar of driving lamps,
+a covered spare wheel and a chrome stack at the back. The pictures give proportions
 only: 6.85 m long, 2.10 wide, 3.65 between axles and 2.71 high are estimates.
 
 The whole wall is one surface: u runs round the plan from the middle of the
@@ -26,7 +28,8 @@ from malla import Car, arch, curve, line, rounded
 PAJARO = 'pajaro' in sys.argv[2:]
 UNIV = 'p300' in sys.argv[2:]
 DODGE = PAJARO or UNIV
-FLAT = DODGE or 'plana' in sys.argv[2:]  # every Dodge has the low roof
+PORC = 'porcelana' in sys.argv[2:]
+FLAT = DODGE or PORC or 'plana' in sys.argv[2:]  # every Dodge has the low roof, and one Chevrolet
 WB, R, TRACK = 3.65, .39, .87
 XF, XR, W = -.91, 5.94, 1.05
 AF, NF, AR, NR = .40, 3.4, .32, 4.4
@@ -129,6 +132,8 @@ else:
     PANES = [UX(a, b, z0, z1, .05) for a, b in ((.625, .885), (1.015, 1.275)) for z0, z1 in ((.62, 1.28), (1.42, 2.13))]
 BEZEL = box(-1, float(uf(.985)), .835, 1.165, .03)
 GRILLE = box(-1, .395, .855, 1.145, .012 if not FLAT else .035)
+if PORC:
+    GRILLE = Polygon(rounded([(-.352, .925), (.352, .925), (.392, 1.128), (-.392, 1.128)], .018))
 LAMPS = [(float(uf(y)), 1.0) for y in (.60, .80)]
 
 FLOORLINE = .44
@@ -198,8 +203,24 @@ for s in (1, -1):
     ring = ring[ring[:, 0] > 0]
     ring = ring[np.argsort(np.arctan2(ring[:, 1] - 1, ring[:, 0] - .01))]
     ring = np.array(segmentize(LineString(np.r_[[(0, ring[0, 1])], ring, [(0, ring[-1, 1])]]), .03).coords)
-    S.strip('careta', 'cromo' if not UNIV else 'pintura', ring[:, 0], ring[:, 1], .011 if not PAJARO else .007, .012, 8)
-    if FLAT:
+    if not PORC:
+        S.strip('careta', 'cromo' if not UNIV else 'pintura', ring[:, 0], ring[:, 1], .011 if not PAJARO else .007, .012, 8)
+    if PORC:
+        # Fine level bars in a bright frame, with room for the horse.
+        S.panel('rejilla', 'hueco', GRILLE.intersection(box(0, 3, 0, 3, 0)).buffer(-.001), step=.06, offset=-.055)
+        for z in np.linspace(.925, 1.128, 10)[1:-1]:
+            reach = .352 + .040 * (z - .925) / .203
+            c.sweep('rejilla', 'cromo', on(np.linspace(.080 if abs(z - 1.027) < .045 else 0, reach, 7), z, -.012, s), [(-.018, -.0035), (.018, -.0035), (.018, .0035), (-.018, .0035)], caps=False, mirror=False)
+        ring = np.array(segmentize(GRILLE.exterior, .03).coords)
+        ring = ring[ring[:, 0] > 0]
+        ring = ring[np.argsort(np.arctan2(ring[:, 1] - 1.027, ring[:, 0] - .01))]
+        ring = np.r_[[(0, ring[0, 1])], ring, [(0, ring[-1, 1])]]
+        S.strip('rejilla', 'cromo', ring[:, 0], ring[:, 1], .012, .010, 8)
+        S.strip('rejilla', 'cromo', *np.array([(0, .977), (.070, .977), (.084, .990), (.084, 1.064), (.070, 1.077), (0, 1.077)]).T, .0055, .008, 8)
+        for grow, r0, off in ((0, .009, .015), (-.022, .005, .016)):
+            ring = np.array(segmentize(box(LAMPS[0][0] - .125, LAMPS[1][0] + .118, .868, 1.132, .035).buffer(grow), .03).exterior.coords)
+            S.strip('careta', 'cromo', ring[:, 0], ring[:, 1], r0, off, 8)
+    elif FLAT:
         # The cross of the Dodge: four arms that taper to the frame. Behind it
         # the game lays the mesh.
         cross = Polygon([(0, .857), (.013, .857), (.030, .970), (.395, .986), (.395, 1.014), (.030, 1.030), (.013, 1.143), (0, 1.143)])
@@ -241,14 +262,18 @@ for s in (1, -1):
     bump = lambda z: np.minimum(.055, .5)
     e = float(us(-.515))
     g = Polygon(rounded([(0, .405), (e, .405), (e, .795), (0, .795)], [0, .02, .02, 0]))
-    slots = [dict(at=box(float(uf(a)), float(uf(b)), .570, .665, .035), mat='hueco', depth=.030, wall='negro') for a, b in ((.245, .385), (.475, .615))] if FLAT else []
+    slots = [dict(at=box(float(uf(a)), float(uf(b)), .570, .665, .035), mat='hueco', depth=.030, wall='negro') for a, b in ((.245, .385), (.475, .615))] if FLAT and not PORC else []
     S.panel('defensa', 'pintura', g, [dict(at=g.buffer(-.0005), mat='pintura', depth=0, wall='pintura', deep=.05)] + slots, .05, .040)
     if PAJARO:
         c.box('defensa', 'cromo', on(float(uf(.43)), .625, .070, s)[0], (.055, .045, .25), .012, mirror=False)
         c.box('defensa', 'negro', on(float(uf(.43)), .625, .098, s)[0], (.012, .028, .23), .005, mirror=False)
         c.box('defensa', 'cromo', on(float(uf(.66)), .425, .048, s)[0], (.05, .15, .075), .014, mirror=False)
         c.box('defensa', 'direccional', on(float(uf(.66)), .425, .070, s)[0], (.022, .125, .052), .008, mirror=False)
-    for z in (.780, .560 if not FLAT else .47) if not DODGE else ():
+    if PORC:
+        # two pairs of bright lines at each end, with round tips
+        for z in (.748, .698, .590, .540):
+            S.strip('defensa', 'cromo', np.linspace(float(uf(.52)), e - .01, 30), z, .010, .046)
+    for z in (.780, .560 if not FLAT else .47) if not DODGE and not PORC else ():
         S.strip('defensa', 'cromo', np.linspace(0, e - .01, 40), z, .010, .044)
     # ---- rear bumper
     e = float(us(5.52))
@@ -257,11 +282,14 @@ for s in (1, -1):
     S.panel('defensa', m, g, [dict(at=g.buffer(-.0005), mat=m, depth=0, wall=m, deep=.07)] + ([] if FLAT else
             [dict(at=line([(e, .625), (END, .625)], .03), mat='cromo', depth=.012, wall='cromo')]), .05, .070)
     if FLAT:
-        for z in (.725, .52) if not DODGE else ():
+        for z in (.725, .52, .69, .555) if PORC else (.725, .52) if not DODGE else ():
             S.strip('defensa', 'cromo', np.linspace(e + .02, END, 30), z, .009, .073)
-        c.box('defensa', 'negro', on(float(ur(.42)), .625, .095, s)[0], (.055, .06, .15), .012, mirror=False)
+        if PORC:
+            S.plate('defensa', 'stop', box(float(ur(.93)), float(ur(.36)), .606, .640, .012), .084, .012)
+        else:
+            c.box('defensa', 'negro', on(float(ur(.42)), .625, .095, s)[0], (.055, .06, .15), .012, mirror=False)
         # corner guards
-        S.plate('defensa', 'cromo' if not DODGE else 'pintura', box(e - .02, e + .055, .47, .80, .004), .078, .03)
+        S.plate('defensa', 'cromo' if not DODGE and not PORC else 'pintura', box(e - .02, e + .055, .47, .80, .004), .078, .03)
 
     # ---- tail lamps
     def lamp(y0, y1, z0, z1, cells):
@@ -269,7 +297,10 @@ for s in (1, -1):
         S.plate('cola', 'cromo' if FLAT else 'negro', box(a - .012, b + .012, z0 - .012, z1 + .012, .012), .022)
         for k0, k1, mat in cells:
             S.plate('cola', mat, box(a + (b - a) * k0 + .003, a + (b - a) * k1 - .003, z0, z1, .005), .032, .012, .03)
-    if FLAT:
+    if PORC:
+        for z in (1.05, 1.125):
+            lamp(.64, .95, z, z + .058, [(0, 1, 'stop')])
+    elif FLAT:
         lamp(.52, .93, .98, 1.17, [(0, .28, 'direccional'), (.28, .64, 'stop'), (.64, 1, 'stop')])
         lamp(.30, .40, 1.02, 1.09, [(0, 1, 'reversa')])
     else:
@@ -295,14 +326,15 @@ for s in (1, -1):
         deep[:, 1] = s * .50
         inner = edge - [0, s * .03, 0]
         c.sheet('arco', 'cromo' if not FLAT else 'pintura', [edge, inner], None, False)
-        c.sheet('guardabarro', 'chasis', [inner, deep], None, False)
-        c.sheet('guardabarro', 'chasis', [deep, np.repeat([[x0, s * .50, .44]], len(deep), 0)], None, False)
+        well = 'celeste' if PORC else 'chasis'
+        c.sheet('guardabarro', well, [inner, deep], None, False)
+        c.sheet('guardabarro', well, [deep, np.repeat([[x0, s * .50, .44]], len(deep), 0)], None, False)
 
     # ---- bright mouldings along the skirt
     a0, a1, b0, b1 = us(.54), us(WB - .54), us(WB + .54), us(5.50)
     d0, d1 = us(.53), us(1.37)
     spans = [(d1 if door else a0, a1), (b0, b1)]
-    for z, r in ((.835, .012), (.600, .012)) if not FLAT else ((.555, .012), (1.005, .009)):
+    for z, r in ((.835, .012), (.600, .012)) if not FLAT else ((.80, .009), (.555, .009)) if PORC else ((.555, .012), (1.005, .009)):
         for a, b in spans:
             if DODGE or FLAT and z > .9:
                 continue
@@ -342,16 +374,21 @@ for s in (1, -1):
     else:
         for a, b in (((us(-.50), d0), (d1, us(5.60))) if door else ((us(-.50), us(5.60)),)):
             S.strip('bocel', 'cromo', np.linspace(a, b, 40), 1.475, .009, .004, 6)
-            S.strip('bocel', 'cromo', np.linspace(max(a, us(.62)), b, 40) if b > us(1) else np.linspace(a, b, 8), 1.005, .008, .004, 6)
+            if not PORC:
+                S.strip('bocel', 'cromo', np.linspace(max(a, us(.62)), b, 40) if b > us(1) else np.linspace(a, b, 8), 1.005, .008, .004, 6)
 
     # the shield over the grille
-    if FLAT and not PAJARO:
+    if FLAT and not PAJARO and not PORC:
         S.plate('escudo', 'cromo', Polygon([(0, 1.304), (.080, 1.304), (.087, 1.284), (.074, 1.236), (0, 1.214)]), .024, .02)
 
     # ---- markers and small fittings
-    for x, z, mat in ((-.44, 1.02, 'direccional'), (2.85, .73, 'direccional')) if not FLAT else ((1.62, .565, 'direccional'), (2.86, .565, 'direccional'), (5.20, .565, 'direccional')) if PAJARO else () if UNIV else ((1.50, 1.19, 'direccional'), (-.30, 1.19, 'direccional'), (3.65, 1.075, 'direccional')):
+    for x, z, mat in ((-.44, 1.02, 'direccional'), (2.85, .73, 'direccional')) if not FLAT else ((1.62, .565, 'direccional'), (2.86, .565, 'direccional'), (5.20, .565, 'direccional')) if PAJARO else () if UNIV else ((5.05, .655, 'direccional'),) if PORC else ((1.50, 1.19, 'direccional'), (-.30, 1.19, 'direccional'), (3.65, 1.075, 'direccional')):
         S.plate('luz lateral', 'cromo', UX(x - .052, x + .052, z - .030, z + .030, .008), .010 + .008 * PAJARO)
         S.plate('luz lateral', mat, UX(x - .044, x + .044, z - .022, z + .022, .006), .020 + .008 * PAJARO, .010, .03)
+    if PORC:
+        S.plate('luz lateral', 'cromo', UX(-.485, -.425, .955, 1.095, .010), .012)
+        S.plate('luz lateral', 'direccional', UX(-.475, -.435, .966, 1.084, .006), .022, .010, .03)
+        S.strip('luz lateral', 'cromo', np.full(2, float(us(-.455))), np.array([.96, 1.09]), .003, .024, 6)
     for x, z in (((1.98, .73), (5.42, .93)) if not FLAT else ()):
         g = Point(float(us(x)), z)
         S.plate('ojo de gato', 'cromo', g.buffer(.032), .007, step=.03)
@@ -372,8 +409,8 @@ for s in (1, -1):
     out = [np.array([-.80, s * 1.225, z]) for z in (2.12, 1.40)]
     c.rod('brazo', 'cromo', [base[0], base[0] * .4 + out[0] * .6 + [0, 0, .03], out[0], out[0] - [0, 0, .06], out[1] + [0, 0, .06], out[1], base[1] * .4 + out[1] * .6 - [0, 0, .02], base[1]], .010, 8, False)
     face = np.array([[np.cos(.18 * s), -np.sin(.18 * s), 0], [np.sin(.18 * s), np.cos(.18 * s), 0], [0, 0, 1]])
-    for z, tall in ((1.905, .34), (1.56, .20)) if not FLAT else ((1.86, .36), (1.56, .17)):
-        c.box('espejo ext', 'lima' if UNIV else 'cromo' if not FLAT or PAJARO else 'negro', out[0] * [1, 1, 0] + [0, 0, z], (.060, .20, tall), .024, face, 2, False)
+    for z, tall in ((1.905, .34), (1.56, .20)) if not FLAT else ((1.80, .44),) if PORC else ((1.86, .36), (1.56, .17)):
+        c.box('espejo ext', 'lima' if UNIV else 'cromo' if not FLAT or PAJARO or PORC else 'negro', out[0] * [1, 1, 0] + [0, 0, z], (.060, .20, tall), .024, face, 2, False)
         c.box('espejo luna', 'espejo', out[0] * [1, 1, 0] + [0, 0, z] + face @ [.031, 0, 0], (.003, .172, tall - .03), .001, face, 1, False)
     # ---- wipers, parked over the lower rubber
     foot, tip = (.62, .30) if s > 0 else (.20, .52)
@@ -426,12 +463,12 @@ for x in ((2.2, 3.2, 4.2, 5.0) if not FLAT else (.2, 1.1, 2.0, 2.9, 3.8, 4.7)):
     y = np.linspace(-.93, .93, 25)
     c.sweep('costura', 'techo', np.stack([np.full(25, x), y, [zc(x, a) for a in y]], 1), [(-.008, -.002), (.008, -.002), (.004, .004), (-.004, .004)], caps=False, mirror=False)
 # hatches
-for x, wide in ((2.05, .62), (4.35, .62)) if not FLAT else ((.30, .60), (1.75, .50)) if UNIV else ((1.25, .58), (4.55, .64)):
+for x, wide in ((2.05, .62), (4.35, .62)) if not FLAT else ((.30, .60), (1.75, .50)) if UNIV else ((2.6, .58),) if PORC else ((1.25, .58), (4.55, .64)):
     z = zc(x)
     c.box('claraboya', 'techo', (x, 0, z + .022), (wide, .60, .055), .018, cells=1, mirror=False)
     c.box('claraboya', 'techo', (x, 0, z + .052), (wide - .07, .53, .030), .012, cells=1, mirror=False)
 # clearance lamps along the brow: five in front and two behind
-for x, y, mat in [(-.42, 0, 'direccional'), (-.40, .27, 'direccional'), (-.33, .54, 'direccional'), (-.12, .84, 'direccional'), (5.52, .80, 'stop')]:
+for x, y, mat in [(-.42, 0, 'direccional'), (-.40, .27, 'direccional'), (-.33, .54, 'direccional'), (-.12, .84, 'direccional'), (5.52, .80, 'stop')] if not PORC else [(-.12, .84, 'direccional')] + [(5.55, y, 'direccional') for y in (.16, .44, .80)]:
     z = zc(x, y)
     if x < 0:
         z -= .012 + (.030 if y > .5 else 0)
@@ -447,6 +484,24 @@ if UNIV:
             c.box('parrilla techo', 'verdin', (x, s * .62, z + .045), (.26, .085, .10), .014, cells=1, mirror=False)
             ends.append((x, s * .62, z + .105))
         c.rod('parrilla techo', 'blanco', [ends[0], ends[1]], .024, 10, False)
+elif PORC:
+    # A white boomerang on a leaning mast, like the aerials of the limousines.
+    ring = np.linspace(0, 2 * np.pi, 17)
+    x0, z0 = -.27, zc(-.05) + .19
+    t = np.linspace(-1, 1, 41)
+    wing = []
+    for k in t:
+        a = abs(k)
+        chord, thick = .150 * np.sqrt(max(0, 1 - a ** 2.6)) + .006, .020 * (1 - .7 * a)
+        wing.append(np.c_[x0 + .30 * a ** 1.25 + chord / 2 * np.cos(ring), np.full(17, .46 * k), z0 + .035 * a ** 2 + thick / 2 * np.sin(ring)])
+    c.sheet('ala', 'blanco', np.array(wing), None, False)
+    mast = []
+    for k in np.linspace(0, 1, 9):
+        long, wide = .17 - .07 * k + .10 * (1 - k) ** 4, .030 + .05 * (1 - k) ** 4
+        mast.append(np.c_[x0 + .16 - .13 * k + long / 2 * np.cos(ring), wide / 2 * np.sin(ring), np.full(17, zc(-.12) - .030 + (z0 - zc(-.12) + .030) * k)])
+    c.sheet('ala', 'blanco', np.array(mast), None, False)
+    a = np.array([.55, .70, zc(.55, .70)])
+    c.rod('antena', 'negro', [a, a + [.10, 0, .75]], .0035, 6, False)
 elif FLAT:
     # air horns and the aerial
     for s in (1, -1):
@@ -466,7 +521,47 @@ for x in (0, WB):
     c.rod('eje', 'chasis', [(x, -.80, .39), (x, .80, .39)], .05, 10, False)
 c.lathe('eje', 'chasis', [(0, -.16), (.12, -.10), (.16, 0), (.12, .10), (0, .16)], (WB, 0, .39), 20, axis=0)
 c.rod('eje', 'chasis', [(.6, 0, .46), (WB - .1, 0, .41)], .045, 10, False)
-c.rod('mofle', 'escape', [(4.0, .62, .42), (4.6, .70, .43), (5.0, .90, .45), (5.08, 1.09, .45)] if not FLAT else [(4.0, .62, .42), (4.9, .62, .42), (6.0, .62, .46)], .032, 14, False)
+if PORC:
+    # ---- the chrome stack behind, with its pierced guard
+    X, Y = XR + .135, .19
+    c.rod('mofle', 'escape', [(4.0, .62, .42), (5.0, .55, .42), (5.8, Y, .43), (X - .05, Y, .45)], .032, 14, False)
+    c.rod('chimenea', 'cromo', [(X - .16, Y, .44), (X - .04, Y, .45), (X, Y, .52), (X, Y, .80), (X, Y, 2.0), (X, Y, 2.55), (X + .015, Y, 2.66), (X + .07, Y, 2.755)], .046, 24, False)
+    c.rod('chimenea', 'hueco', [(X + .050, Y, 2.722), (X + .0715, Y, 2.758)], .040, 20, False)
+    c.lathe('chimenea', 'cromo', [(.047, -.36), (.064, -.35), (.064, .35), (.047, .36)], (X, Y, 1.70), 32, axis=2)
+    for i in range(9):
+        for j in range(7):
+            a = (j - 3) * .36 + (i % 2) * .18
+            q = np.array([np.cos(a), np.sin(a), 0])
+            c.rod('chimenea', 'hueco', [np.array([X, Y, 1.42 + .07 * i]) + q * .058, np.array([X, Y, 1.42 + .07 * i]) + q * .0648], .011, 8, False)
+    for z in (.95, 1.52, 2.33):
+        c.rod('chimenea', 'cromo', [(XR - .10, Y, z), (X, Y, z)], .012, 8, False)
+        c.lathe('chimenea', 'cromo', [(.047, -.018), (.054, -.016), (.054, .016), (.047, .018)] if z != 1.52 else [(.065, -.018), (.071, -.016), (.071, .016), (.065, .018)], (X, Y, z), 28, axis=2)
+    # ---- spare wheel in its cover, with a bright emblem
+    hub = np.array([XR, -.285, 1.085])
+    c.lathe('repuesto', 'marino', [(.375, .0), (.398, .03), (.402, .12), (.398, .20), (.370, .228), (.25, .240), (0, .244)], hub, 64, axis=0)
+    c.lathe('repuesto', 'cromo', [(.398, .176), (.408, .184), (.408, .200), (.394, .212)], hub, 64, axis=0)
+    for y, tall in ((0, .34), (-.055, .20), (.055, .20)):
+        c.rod('repuesto', 'cromo', [hub + [.246, y, -.13], hub + [.250, y, -.13 + tall * .5], hub + [.246, y, -.13 + tall]], .0085, 8, False)
+        c.box('repuesto', 'cromo', hub + [.247, y, -.08], (.012, .034, .034), .005, np.array([[1, 0, 0], [0, .7071, -.7071], [0, .7071, .7071]]), 1, False)
+    c.box('repuesto', 'cromo', hub + [.247, 0, -.135], (.012, .19, .016), .005, cells=1, mirror=False)
+    # ---- bar with four driving lamps between two bright posts
+    def aimed(obj, mat, profile, p, sides=32):
+        '''A turned piece that looks ahead.'''
+        c.lathe(obj, mat, profile, (0, 0, 0), sides, axis=0)
+        v, m, f, w = c.pieces[obj, mat][-1]
+        flip = np.array([-1, -1, 1])
+        c.pieces[obj, mat][-1] = (v * flip + p, m * flip, f, w)
+    front = lambda y, z, off: on(float(uf(abs(y))), z, off, 1 if y >= 0 else -1)[0]
+    for s in (1, -1):
+        c.sweep('barra', 'cromo', np.array([front(s * .455, z, o) for z, o in ((.47, .055), (.52, .085), (.70, .100), (.88, .105), (.965, .090), (1.005, .045))]), [(-.028, -.009), (.028, -.009), (.028, .009), (-.028, .009)], up=(0, 1, 0), mirror=False)
+    c.rod('barra', 'cromo', [front(y, .858, .100) for y in np.linspace(-.455, .455, 9)], .013, 12, False)
+    for y in (-.312, -.104, .104, .312):
+        p = front(y, .892, .118)
+        aimed('exploradora', 'cromo', [(0, -.050), (.040, -.044), (.062, -.018), (.068, .014), (.071, .022), (.067, .028), (.061, .024)], p)
+        aimed('exploradora', 'faro', [(0, .002), (.03, .005), (.05, .013), (.062, .022)], p)
+        aimed('exploradora', 'lente', [(0, .036), (.03, .033), (.05, .028), (.061, .023)], p)
+else:
+    c.rod('mofle', 'escape', [(4.0, .62, .42), (4.6, .70, .43), (5.0, .90, .45), (5.08, 1.09, .45)] if not FLAT else [(4.0, .62, .42), (4.9, .62, .42), (6.0, .62, .46)], .032, 14, False)
 
 # ---- wheels: 7.50-16 tyres on polished discs with six windows
 for x0 in (0, WB):
@@ -476,6 +571,11 @@ for x0 in (0, WB):
         tyre += [(R, g - .010), (.380, g - .005), (.380, g + .005), (R, g + .010)]
     tyre += [(.386, .066), (.378, .080), (.355, .094), (.32, .104), (.27, .107), (.225, .100), (.205, .088)]
     c.lathe('rueda', 'llanta', tyre, at, 60, 32, mirror=True)
+    if PORC:
+        # Long spiked covers on the nuts of the front wheel.
+        for i in range(10):
+            a = i * np.pi / 5
+            c.lathe('rueda', 'cromo', [(0, .085), (.004, .070), (.010, .030), (.014, .022), (.014, 0)], np.array(at) + [np.cos(a) * .113, .071, np.sin(a) * .113], 10, mirror=True)
     c.lathe('rueda', 'rin' if not PAJARO else 'aro', [(.205, -.090), (.196, -.05), (.192, .02), (.196, .070), (.206, .092), (.219, .098), (.223, .092)], at, 60, 40, mirror=True)
     c.lathe('rueda', 'rin' if not UNIV else 'verdin', [(.194, .030), (.178, .050), (.160, .066), (.128, .074), (.098, .070)], at, 60, 40, mirror=True)
     c.lathe('rueda', 'rin', [(.098, .070), (.092, .098), (.070, .108), (.066, .128), (.050, .138), (0, .140)], at, 40, 32, mirror=True)

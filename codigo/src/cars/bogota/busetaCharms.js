@@ -43,41 +43,47 @@ export function valance(parent,wall,end,top){
   batch(o)
 }
 
-// A little man in ruana and hat, seen from behind, who waters the glass and
-// looks back with a grin. White vinyl with black lines, y down, 600 by 700.
+// A cartoon fellow with two thin hairs and a red jumper, seen from behind, who waters the
+// glass and looks back with a sly grin. White vinyl with black lines,
+// y down, 600 by 700.
 function rascal(c,w,h){
   c.scale(w/600,h/700);c.lineJoin=c.lineCap='round'
-  const line=(width=11)=>{c.lineWidth=width;c.strokeStyle='#15161a';c.stroke()}
+  const line=(width=10)=>{c.lineWidth=width;c.strokeStyle='#15161a';c.stroke()}
   const shape=(fill,draw,width)=>{c.beginPath();draw();c.fillStyle=fill;c.fill();line(width)}
-  // Every piece first in white and wider, for the border of the sticker.
+  const fade=(x0,y0,x1,y1,...tones)=>{const g=c.createLinearGradient(x0,y0,x1,y1);tones.forEach((t,i)=>g.addColorStop(i/(tones.length-1),t));return g}
+  const skin=fade(120,90,330,330,'#f3c197','#e5a678','#cb8558')
   const pieces=()=>{
     // stream and puddle
-    c.beginPath();c.moveTo(306,452);c.bezierCurveTo(385,372,470,420,492,618);c.lineWidth=20;c.strokeStyle='#15161a';c.stroke();c.lineWidth=10;c.strokeStyle='#f6d21f';c.stroke()
-    shape('#f6d21f',()=>c.ellipse(488,640,82,17,0,0,7),8)
-    for(const [x,y] of [[438,588],[540,582],[556,612]])shape('#f6d21f',()=>c.ellipse(x,y,7,10,.3,0,7),6)
-    // trousers and boots, feet apart
-    shape('#2c4b86',()=>{c.moveTo(140,455);c.lineTo(306,455);c.lineTo(322,612);c.lineTo(246,612);c.lineTo(226,520);c.lineTo(196,612);c.lineTo(118,612)})
-    shape('#6b3a1d',()=>{c.moveTo(112,606);c.lineTo(200,606);c.lineTo(202,656);c.lineTo(84,656);c.quadraticCurveTo(82,622,112,606)})
-    shape('#6b3a1d',()=>{c.moveTo(242,606);c.lineTo(326,606);c.quadraticCurveTo(366,622,364,656);c.lineTo(240,656)})
-    // ruana with its stripes
-    const cape=()=>{c.moveTo(188,250);c.quadraticCurveTo(110,290,66,470);c.quadraticCurveTo(200,520,352,462);c.quadraticCurveTo(334,310,272,250);c.closePath()}
-    shape('#b3202b',cape)
-    c.save();c.beginPath();cape();c.clip()
-    for(const [y,tone,wide] of [[404,'#f3ead2',20],[434,'#f2c21b',12],[374,'#1d6b45',12]]){c.beginPath();c.moveTo(40,y);c.quadraticCurveTo(200,y+50,380,y-8);c.lineWidth=wide;c.strokeStyle=tone;c.stroke()}
-    c.restore();c.beginPath();cape();line()
-    c.beginPath();c.moveTo(214,262);c.quadraticCurveTo(196,350,206,392);line(6)
-    // head turned back over the shoulder
-    shape('#e8b48a',()=>c.ellipse(236,196,74,68,0,0,7))
-    shape('#e8b48a',()=>c.ellipse(302,204,13,18,0,0,7),8)
-    shape('#e8b48a',()=>c.ellipse(166,210,24,19,-.2,0,7),8)
-    // sly eyes, brows, moustache and the grin
-    for(const x of [196,238]){shape('#fff',()=>c.ellipse(x,180,16,18,0,0,7),6);c.beginPath();c.arc(x-5,184,7,0,7);c.fillStyle='#15161a';c.fill()}
-    c.beginPath();c.moveTo(176,160);c.lineTo(210,168);c.moveTo(222,168);c.lineTo(258,154);line(9)
-    shape('#fff',()=>{c.moveTo(184,222);c.quadraticCurveTo(224,246,268,216);c.quadraticCurveTo(240,268,206,254);c.quadraticCurveTo(190,244,184,222)},7)
-    // hat
-    shape('#f0dcae',()=>c.ellipse(238,142,132,27,-.05,0,7))
-    shape('#f0dcae',()=>{c.moveTo(160,136);c.quadraticCurveTo(158,54,206,58);c.quadraticCurveTo(238,72,268,54);c.quadraticCurveTo(316,54,312,128);c.quadraticCurveTo(236,152,160,136)})
-    c.beginPath();c.moveTo(163,118);c.quadraticCurveTo(236,136,310,110);line(17)
+    c.beginPath();c.moveTo(306,478);c.bezierCurveTo(385,400,470,446,492,626);c.lineWidth=20;c.strokeStyle='#15161a';c.stroke();c.lineWidth=10;c.strokeStyle='#f6d21f';c.stroke()
+    shape('#f6d21f',()=>c.ellipse(488,646,82,17,0,0,7),8)
+    for(const [x,y] of [[438,594],[540,588],[556,618]])shape('#f6d21f',()=>c.ellipse(x,y,7,10,.3,0,7),6)
+    // grey trousers, wider at the hem, and white shoes
+    for(const [l,r,a,b] of [[136,222,112,206],[214,302,232,330]])shape(fade(a,0,b,0,'#34383f','#5b616b','#3a3e46'),()=>{c.moveTo(l,480);c.lineTo(r,480);c.quadraticCurveTo(r+(l<200?-6:14),560,b,626);c.lineTo(a,626);c.quadraticCurveTo(l-(l<200?6:-6),560,l,480)})
+    for(const [heel,toe] of [[208,66],[230,376]])shape('#f1efe8',()=>{c.moveTo(heel,656);c.quadraticCurveTo(heel,612,(heel*2+toe)/3,612);c.quadraticCurveTo(toe,630,toe,656);c.closePath()},6)
+    // arms bent to the front, then the long striped jumper over them
+    const cloth=fade(110,0,330,0,'#8f1016','#d0202a','#98131a')
+    for(const s of [-1,1])shape(cloth,()=>{c.moveTo(218+s*52,338);c.bezierCurveTo(218+s*112,356,218+s*136,420,218+s*112,452);c.quadraticCurveTo(218+s*94,470,218+s*70,456)})
+    const jumper=()=>{c.moveTo(170,322);c.quadraticCurveTo(218,344,268,322);c.bezierCurveTo(302,344,308,420,312,498);c.quadraticCurveTo(218,520,124,498);c.bezierCurveTo(128,420,136,344,170,322)}
+    shape(cloth,jumper)
+    c.save();c.beginPath();jumper();c.clip()
+    for(const y of [384,436]){c.beginPath();c.moveTo(100,y);c.quadraticCurveTo(218,y+22,340,y);c.lineWidth=20;c.strokeStyle='#f4f1e6';c.stroke()}
+    c.restore();c.beginPath();jumper();line()
+    // big head turned back, ears out at both sides
+    for(const s of [-1,1]){shape(skin,()=>c.ellipse(222+s*114,196,25,33,s*.2,0,7));c.beginPath();c.ellipse(222+s*117,196,11,18,s*.2,s>0?-1.7:1.45,s>0?1.7:4.85);line(4)}
+    shape(skin,()=>{c.moveTo(222,78);c.bezierCurveTo(312,78,342,146,330,214);c.bezierCurveTo(320,288,276,334,222,334);c.bezierCurveTo(168,334,124,288,114,214);c.bezierCurveTo(102,146,132,78,222,78)})
+    // round eyes that look at the stream, heavy brows, button nose, sly grin
+    for(const x of [178,264]){
+      shape('#fff',()=>c.ellipse(x,196,25,28,0,0,7),7)
+      c.beginPath();c.arc(x+9,204,11,0,7);c.fillStyle='#15161a';c.fill()
+    }
+    c.beginPath();c.moveTo(148,160);c.lineTo(202,150);c.moveTo(242,140);c.quadraticCurveTo(268,126,294,146);line(12)
+    shape(skin,()=>c.ellipse(223,236,21,17,0,0,7),7)
+    shape('#fff',()=>{c.moveTo(166,266);c.quadraticCurveTo(224,288,284,256);c.quadraticCurveTo(270,308,226,308);c.quadraticCurveTo(184,304,166,266)},7)
+    c.beginPath();c.moveTo(196,277);c.lineTo(200,299);c.moveTo(226,279);c.lineTo(227,308);c.moveTo(256,271);c.lineTo(252,298);line(4)
+    c.beginPath();c.arc(283,254,9,-1,1.4);line(6)
+    // two thin wavy hairs, and a shine on the bald head
+    for(const [x,s] of [[212,-1],[234,1]]){c.beginPath();c.moveTo(x,82);c.bezierCurveTo(x-22,64,x+26,52,x+s*8,36);c.bezierCurveTo(x+s*8-20,22,x+s*18+18,18,x+s*26,4);line(5.5)}
+    c.beginPath();c.ellipse(178,116,26,11,-.5,0,7);c.fillStyle='rgba(255,255,255,.75)';c.fill()
   }
   const map=c.canvas,copy=Object.assign(document.createElement('canvas'),{width:map.width,height:map.height}),d=copy.getContext('2d')
   pieces()
@@ -237,7 +243,7 @@ function childrenPay(c,w,h){
   fitted(c,'TODO NIÑO',w/2,h*.34,w*.84,h*.32,'#fff');fitted(c,'PAGA',w/2,h*.68,w*.84,h*.34,'#ffd52e')
 }
 /** What stays put in the cabin. The Dodge has another dash in front. */
-export function charms(parent,wall,{dodge}){
+export function charms(parent,wall,{dodge,fares=true}){
   const o=group(parent)
   o.name='adornos'
   // The card is wedged into the rubber of the driver's screen, by the post.
@@ -246,6 +252,7 @@ export function charms(parent,wall,{dodge}){
   // The driver's half of the Dodge dash is taller and would hide it beside the dog.
   if(dodge)divineChild(o,-.83,1.689,-2.41,.45)
   else divineChild(o,-.068,1.590,-2.515,.12)
+  if(!fares)return
   tray(o,.235,1.5955,-2.405,.10)
   coinTubes(o,dodge?.0:-.062,dodge?1.500:1.480,dodge?-2.286:-2.292)
   // To the passengers: behind the driver, on the dash by the door, on the panel

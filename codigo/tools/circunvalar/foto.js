@@ -4,12 +4,12 @@
 // mira sube el punto al que apunta, en metros, y atras negativo pone la camara delante del carro.
 import {RallyRenderer} from '../../src/render.js'
 import {Vehicle} from '../../src/physics.js'
-import {cars,firstCar} from '../../src/cars/index.js'
+import {cars,firstCar,inLivery} from '../../src/cars/index.js'
 import {hillStages,stages} from '../../src/stages.js'
 import {chooseWeather} from '../../src/climate.js'
 
 const q=new URLSearchParams(location.search),get=(k,v)=>q.get(k)??v
-const track=[...stages,...hillStages].find(t=>t.id===get('via','choachi-1')),car=cars.find(c=>c.id===get('carro'))||firstCar
+const track=[...stages,...hillStages].find(t=>t.id===get('via','choachi-1')),car=inLivery(cars.find(c=>c.id===get('carro'))||firstCar,q.get('pintura'))
 chooseWeather(q.get('clima'))
 const view=new RallyRenderer(document.getElementById('view'))
 view.resize(get('calidad','low'))

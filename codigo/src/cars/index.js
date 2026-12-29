@@ -152,7 +152,7 @@ export function inLivery(car,id){
   const livery=base.liveries?.find(item=>item.id===id)
   if(!livery||livery===base.livery)return base
   if(!versions.has(livery))versions.set(livery,{
-    ...base,livery,number:livery.number,headlights:livery.headlights||base.headlights,
+    ...base,livery,number:livery.number,headlights:livery.headlights||base.headlights,rearLights:livery.rearLights||base.rearLights,
     exterior:()=>base.exterior(livery),cockpit:()=>base.cockpit(livery)
   })
   return versions.get(livery)
