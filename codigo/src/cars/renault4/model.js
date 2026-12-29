@@ -129,19 +129,25 @@ export async function loadModel({id,colour,master=false}){
     if(name!=='aguja')m[name].emissiveMap=noche
     m[name].emissiveIntensity=0
   }
+  // Pieces of the Curva Ciega cabin carry baked light at their corners and share
+  // chrome and rubber with the body, which has none and would come out black.
+  const plain=new Set(parts.filter(p=>!p.tints).map(p=>p.material)),baked={}
+  const finish=p=>{
+    if(!p.tints)return m[p.material]
+    const own=baked[p.material]??=plain.has(p.material)?m[p.material].clone():m[p.material]
+    own.vertexColors=true
+    return own
+  }
   const groups={}
   for(const p of parts){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.BufferAttribute(p.points.slice(),3))
     g.setAttribute('normal',new T.BufferAttribute(p.normals.slice(),3))
     if(p.coords)g.setAttribute('uv',new T.BufferAttribute(p.coords,2))
-    // Light that the pieces keep from each other, baked at their corners.
-    if(p.tints){
-      g.setAttribute('color',new T.BufferAttribute(p.tints,4,true))
-      m[p.material].vertexColors=true
-    }
+    // Light that the pieces keep from each other.
+    if(p.tints)g.setAttribute('color',new T.BufferAttribute(p.tints,4,true))
     g.setIndex(new T.BufferAttribute(p.faces,1))
-    const o=new T.Mesh(g,m[p.material])
+    const o=new T.Mesh(g,finish(p))
     o.name=p.part+' '+p.material
     o.castShadow=!m[p.material].transparent
     o.receiveShadow=true

@@ -421,6 +421,19 @@ test('pines, dancers and the nodding dog ride in the cars that asked for them',{
     for(const each of ['pino','bailarina','perrito'])assert.equal(!!root.getObjectByName(each),each===name,id+' '+each)
   }
 })
+test('no part of any car asks for corner colours that it does not have',{skip:!own},async t=>{
+  // Such a part is drawn black, whatever its material: it happened to the chrome of the Renault 4.
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  t.after(()=>{globalThis.fetch=fetched})
+  // The rally cars paint their finish on a canvas, which only a browser has.
+  for(const car of cars.filter(c=>!['1300-17','1300-break','renault-12-gordini'].includes(c.id))){
+    const {root}=await car.exterior()
+    root.traverse(o=>{
+      if(o.isMesh)for(const m of [o.material].flat())assert.ok(!m.vertexColors||o.geometry.attributes.color,`${car.id}: ${o.name} ${m.name}`)
+    })
+  }
+})
 test('the head of the dog nods by itself and with the brakes, within its neck',async()=>{
   const {ornaments}=await import('../src/cars/bogota/adornos.js'),{fittings}=await import('../src/cars/bogota/fittings.js'),{Group}=await import('three')
   const cab=new Group(),update=ornaments(cab,fittings.picanto.trinkets),head=cab.getObjectByName('perrito').children.at(-1)
