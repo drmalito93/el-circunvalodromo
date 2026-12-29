@@ -1,7 +1,7 @@
 import {clamp} from './stages.js'
 
 // Force feedback for wheels that follow the USB standard for it (HID PID),
-// among them Moza and PXN. The wheel describes its own reports, so this
+// among them Moza, PXN, Simucube, VRS, Cammus and Asetek. The wheel describes its own reports, so this
 // finds each field by what it means and never assumes where it sits.
 const page=0x0f0000,axes=[0x010030,0x010031],ordinals=[0x0a0001,0x0a0002]
 const P=n=>page+n
@@ -72,7 +72,7 @@ export function encode(layout,values=new Map(),pick=[],mend){
   for(const field of layout.fields){
     if(field.array){
       const list=choices(field,mend)
-      pick.filter(u=>list.includes(u)).slice(0,field.count).forEach((u,i)=>put(data,field,i,range(field)[0]+list.indexOf(u)))
+      pick.filter(u=>list.includes(u)).slice(0,field.count).forEach((u,i)=>put(data,field,i,field.low+list.indexOf(u)))
       continue
     }
     for(let n=0;n<field.count;n++){
@@ -92,12 +92,23 @@ const east=([low,high])=>low+(high-low+1)/4
 
 // Peak torque in newton metres. A strong motor only gets part of its range:
 // a rally car on a direct drive base must not hurt anybody's wrists.
-const moza={5:3.9,4:5.5,2:9,6:12,0:21},pxn={0x3245:3.2,0x1212:10,0x1112:6,0x1211:6,0x2141:6}
-export const vendors={0x346e:'Moza',0x11ff:'PXN'}
+// A model that is not listed counts as the strongest of its maker.
+const makers={
+  0x346e:{most:21,id:p=>p&~0x10,models:{5:3.9,4:5.5,2:9,6:12,0:21}},
+  0x11ff:{most:10,models:{0x3245:3.2,0x1212:10,0x1112:6,0x1211:6}},
+  0x16d0:{most:35,models:{0x0d61:17,0x0d60:25,0x0d5f:32}},
+  0x3416:{most:12,models:{0x0301:5,0x0302:12}},
+  0x2433:{most:27,models:{0xf303:12,0xf301:18,0xf300:27}},
+  // This maker number belongs to a chip and is shared by many devices.
+  0x0483:{most:20,only:[0xa355]}
+}
+export const standard=({vendorId,productId})=>!!makers[vendorId]&&makers[vendorId].only?.includes(productId)!==false
+export const filters=Object.entries(makers).flatMap(([id,{only}])=>only?
+  only.map(productId=>({vendorId:Number(id),productId})):[{vendorId:Number(id),usagePage:1}])
 const comfortable=4.5
 export function share(device){
-  const torque=device.vendorId===0x346e?moza[device.productId&~0x10]:device.vendorId===0x11ff?pxn[device.productId]:0
-  return Math.min(1,comfortable/(torque||9))
+  const {most=35,models={},id=p=>p}=makers[device.vendorId]||{}
+  return Math.min(1,comfortable/(models[id(device.productId)]||most))
 }
 
 export class PidMotor{
@@ -116,6 +127,8 @@ export class PidMotor{
   }
   async begin(){
     for(const step of [reset,stopAll,enable]){
+      // Some wheels, such as the VRS, leave a few of these out.
+      if(!this.layout.control||!has(this.layout.control,step))continue
       await this.send('control',undefined,[step])
       await this.wait(step===reset?60:10)
     }
@@ -143,7 +156,7 @@ export class PidMotor{
     for(let i=0;i<10;i++){
       await this.wait(5)
       const data=await this.feature(load),index=getBits(data,at.at,at.size)
-      const said=state.array?choices(state)[getBits(data,state.at,state.size)-range(state)[0]]:
+      const said=state.array?choices(state)[getBits(data,state.at,state.size)-state.low]:
         state.usages.find((u,n)=>getBits(data,state.at+n*state.size,state.size))
       if(said===loaded&&index)return index
       if(said&&said!==loaded)return 0

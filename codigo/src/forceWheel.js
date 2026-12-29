@@ -1,25 +1,31 @@
 import {clamp} from './stages.js'
 import {smooth} from './surface.js'
 import {logitech} from './wheel.js'
-import {pidLayout,PidMotor,vendors} from './pidWheel.js'
+import {pidLayout,PidMotor,standard,filters as others} from './pidWheel.js'
 
-// Force feedback over WebHID. Moza and PXN follow the USB standard, which is
-// in pidWheel.js. Logitech wheels have the classic command set. They take
+// Force feedback over WebHID. Most direct drive wheels follow the USB
+// standard, which is in pidWheel.js. Logitech wheels have the classic command set. They take
 // seven-byte reports with no driver in between, which works from
-// Chrome, Edge and Opera on a computer. The G920 and G923 speak another one.
-const forced={0xc29a:'Driving Force GT',0xc24f:'G29',0xc29b:'G27',0xc299:'G25'}
+// Chrome, Edge and Opera on a computer. The G920 and the
+// G923 for Xbox speak another one.
+const forced={0xc29a:'Driving Force GT',0xc24f:'G29',0xc29b:'G27',0xc299:'G25',0xc266:'G923'}
 // Until told otherwise, any of them can start up as a plain Driving Force.
-const plain=0xc294,playstation=0xc260
+const plain=0xc294,playstation=0xc260,g923=0xc267
 export const nativeModes={
   dfgt:['Driving Force GT',0x03,0x01,0],g29:['G29',0x05,0x01,0x01],g27:['G27',0x04,0x01,0]
 }
 export const canForce=()=>!!globalThis.navigator?.hid&&globalThis.isSecureContext!==false
-const filters=[...Object.keys(forced).map(Number),plain,playstation].map(productId=>({vendorId:logitech,productId}))
-  .concat(Object.keys(vendors).map(id=>({vendorId:Number(id)})))
+const filters=[...Object.keys(forced).map(Number),plain,playstation,g923].map(productId=>({vendorId:logitech,productId})).concat(others)
 
 export const level=force=>clamp(Math.round(128-127*force),1,255)
 export const lights=share=>(1<<clamp(Math.floor((share-.72)/.055)+1,0,5))-1
 
+// Newer Logitech wheels also have reports for other uses.
+const classicReport=device=>{
+  const own=device.collections.filter(c=>c.usagePage===undefined||c.usagePage===1)
+  return (own.length?own:device.collections).flatMap(c=>c.outputReports||[])
+    .filter(r=>![0x10,0x11,0x12,0x30].includes(r.reportId)).sort((a,b)=>(a.reportId||0)-(b.reportId||0))[0]
+}
 export class ForceWheel{
   constructor(hid=globalThis.navigator?.hid){
     this.hid=hid
@@ -46,21 +52,30 @@ export class ForceWheel{
     let list
     try{list=await this.hid.requestDevice({filters})}catch{return 'failed'}
     if(!list.length)return 'none'
-    return this.open(list)
+    const console=list.find(d=>d.vendorId===logitech&&d.productId===g923)
+    return console?this.leaveConsole(console):this.open(list)
+  }
+  // A G923 for PlayStation starts out as if a console were listening.
+  async leaveConsole(device){
+    try{
+      if(!device.opened)await device.open()
+      await device.sendReport(0x30,Uint8Array.of(0xf8,9,7,1,1,0,0))
+    }catch{if(!device.opened)return 'busy'}
+    return 'mode'
   }
   async open(list){
-    const takes=d=>d.vendorId===logitech&&d.collections.some(c=>c.outputReports?.length)
+    const takes=d=>d.vendorId===logitech&&!!classicReport(d)
     const device=list.find(d=>forced[d.productId]&&takes(d))
     if(!device){
-      const other=list.find(d=>vendors[d.vendorId]&&pidLayout(d))
+      const other=list.find(d=>standard(d)&&pidLayout(d))
       if(other)return this.openStandard(other)
-      if(list.some(d=>vendors[d.vendorId]))return 'noForce'
+      if(list.some(standard))return 'noForce'
       this.plain=list.find(d=>d.productId===plain&&takes(d))
       return this.plain?'plain':list.some(d=>d.productId===playstation)?'playstation':'failed'
     }
     if(this.device===device&&device.opened)return 'ready'
     try{if(!device.opened)await device.open()}catch{return 'busy'}
-    const report=device.collections.flatMap(c=>c.outputReports||[])[0]
+    const report=classicReport(device)
     this.report=report.reportId||0
     this.size=Math.max(7,Math.ceil((report.items||[]).reduce((n,item)=>n+(item.reportSize||0)*(item.reportCount||0),0)/8))
     this.device=device
@@ -89,7 +104,7 @@ export class ForceWheel{
     if(!device||!mode)return false
     try{
       if(!device.opened)await device.open()
-      const id=device.collections.flatMap(c=>c.outputReports||[])[0]?.reportId||0
+      const id=classicReport(device)?.reportId||0
       await device.sendReport(id,Uint8Array.of(0xf8,0x0a,0,0,0,0,0))
       await device.sendReport(id,Uint8Array.of(0xf8,0x09,mode[1],mode[2],mode[3],0,0))
     }catch{/* It may leave before it answers. */}
@@ -120,7 +135,7 @@ export class ForceWheel{
   }
   revs(share){
     const leds=lights(share)
-    if(!this.ready||this.motor||leds===(this.leds||0)||![0xc24f,0xc29b].includes(this.device.productId))return
+    if(!this.ready||this.motor||leds===(this.leds||0)||![0xc24f,0xc29b,0xc266].includes(this.device.productId))return
     this.leds=leds
     this.queue('leds',()=>this.command(0xf8,0x12,leds))
   }

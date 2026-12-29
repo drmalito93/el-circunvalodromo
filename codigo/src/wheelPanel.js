@@ -13,7 +13,7 @@ const notes={
   playstation:'The G29 is in PlayStation 4 mode. Set its switch to PS3, plug it in again and choose it once more.',
   busy:'Another program is using the wheel. Close it and try again.',
   failed:'The browser could not open the wheel. Unplug it, plug it in and try again.',
-  noForce:'This wheel does not offer Force Feedback in its current mode. On a PXN, change to D-input. On a Moza, use its normal PC mode.',
+  noForce:'This wheel does not offer Force Feedback in its current mode. Set it to its normal PC mode. On a PXN, that is D-input.',
   still:'The wheel did not move. Check that its power adapter is plugged in.',
   mode:'The wheel is changing mode. Wait until it stops moving, then choose it again.'
 }
@@ -87,7 +87,7 @@ export class WheelPanel{
     }else if(state==='force'){
       title='Force Feedback'
       if(canForce()){
-        text='For Logitech (Driving Force GT, G25, G27 and G29), Moza and PXN with a force motor. Connect the power adapter and choose the wheel in the window that your browser opens.'
+        text='For Logitech (Driving Force GT, G25, G27, G29 and the G923 for PlayStation), Moza, PXN, Simucube, VRS, Cammus and Asetek. Connect the power adapter and choose the wheel in the window that your browser opens.'
         keys=button('close','Cancel')+button('ask','Choose wheel',1)
       }else{
         text='This needs Chrome, Edge or Opera on a computer. The wheel and pedals do work in this browser.'

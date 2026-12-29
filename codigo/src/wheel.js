@@ -8,8 +8,8 @@ export const usbIds=(name='')=>{
   const m=/vendor:\s*([0-9a-f]{4}).*product:\s*([0-9a-f]{4})/i.exec(name)||/^([0-9a-f]{1,4})-([0-9a-f]{1,4})-/i.exec(name)
   return m?{vendor:parseInt(m[1],16),product:parseInt(m[2],16)}:null
 }
-const makers=[logitech,0x346e,0x0eb7,0x11ff,0x044f]
-export const looksLikeWheel=id=>makers.includes(usbIds(id)?.vendor)||/wheel|racing|driving|moza|fanatec|pxn/i.test(id)
+const makers=[logitech,0x346e,0x0eb7,0x11ff,0x044f,0x16d0,0x3416,0x2433]
+export const looksLikeWheel=id=>makers.includes(usbIds(id)?.vendor)||/wheel|racing|driving|moza|fanatec|pxn|simucube|directforce|cammus/i.test(id)
 export const wheelName=id=>id.replace(/\s*\((?:STANDARD GAMEPAD )?Vendor:.*$/i,'').replace(/^[0-9a-f]{1,4}-[0-9a-f]{1,4}-/i,'').trim()||'USB'
 
 // What the driver binds, in the order in which the setup asks for it.

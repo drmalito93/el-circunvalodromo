@@ -177,6 +177,37 @@ function standard({vendorId=0x346e,productId=2,mix=x=>x,full=false,flags=1}={}){
     async receiveFeatureReport(id){return new DataView(Uint8Array.from(id===18?[18,full?0:3,full?2:1,0,0]:[id,0,0,40,1]).buffer)}}
   return d
 }
+test('every maker of standard wheels stays within the same safe torque',async()=>{
+  agent('Macintosh')
+  // Vendor, product, torque of the motor.
+  for(const [vendorId,productId,torque] of [[0x16d0,0x0d5f,32],[0x16d0,0x0d61,17],[0x16d0,0x9999,35],[0x0483,0xa355,20],[0x3416,0x0301,5],[0x3416,0x0302,12],[0x2433,0xf300,27]]){
+    const d=standard({vendorId,productId}),wheel=new ForceWheel({requestDevice:async()=>[d]})
+    assert.equal(await wheel.ask(),'ready')
+    d.sent.length=0;wheel.push(1);await rest()
+    const x=(d.sent[0][2]|d.sent[0][3]<<8)/10000*torque
+    assert.ok(x>4.4&&x<4.51,vendorId+' '+x)
+  }
+  const other=standard({vendorId:0x0483,productId:1})
+  assert.equal(await new ForceWheel({requestDevice:async()=>[other]}).ask(),'failed')
+  // A wheel that can only switch its motor on, like the VRS.
+  const vrs=standard({vendorId:0x0483,productId:0xa355})
+  vrs.collections[0].outputReports.find(r=>r.reportId===12).items=[array([u(0x97)])]
+  assert.equal(await new ForceWheel({requestDevice:async()=>[vrs]}).ask(),'ready')
+  assert.deepEqual(vrs.sent.filter(x=>x[0]===12),[[12,1]])
+})
+test('a G923 for PlayStation leaves console mode and then answers like a G29',async()=>{
+  const c=device(0xc267),wheel=new ForceWheel({requestDevice:async()=>[c]})
+  c.sendReport=async(id,data)=>{c.sent.push([id,...data])}
+  assert.equal(await wheel.ask(),'mode')
+  assert.deepEqual(c.sent,[[0x30,0xf8,9,7,1,1,0,0]])
+  const d=device(0xc266);d.collections=[{usagePage:0xff43,outputReports:[{reportId:0x11,items:[]}]},{usagePage:1,...report(0)}]
+  const ids=[],send=d.sendReport;d.sendReport=function(id,data){ids.push(id);return send.call(this,id,data)}
+  const after=new ForceWheel({requestDevice:async()=>[d]})
+  assert.equal(await after.ask(),'ready')
+  d.sent.length=0;after.push(1);after.revs(1);await rest()
+  assert.deepEqual(d.sent,[[0x11,8,1,0x80,0,0,0],[0xf8,0x12,31,0,0,0,0]])
+  assert.deepEqual([...new Set(ids)],[0])
+})
 const agent=text=>Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent:text}})
 test('Moza and PXN get a constant force by the USB standard, also from a shuffled Windows description',async()=>{
   for(const [name,options] of [['Macintosh',{}],['Windows NT 10.0',{mix:shared.sort,flags:0}]]){
