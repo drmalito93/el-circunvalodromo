@@ -77,7 +77,7 @@ test('the Detroit of the C70 whistles with the load, and falls silent with the e
   assert.equal(engine.whistle.gain.value,0)
 })
 
-test('the DT 466 whines with the revs only while the fuel is cut',()=>{
+test('the gearbox behind the DT 466 whines with its input shaft only while the fuel is cut',()=>{
   const param=()=>({value:0}),set=(p,x)=>{assert.ok(Number.isFinite(x)&&x>=0);p.value=x}
   const sound={renderTime:0,pipe:1,inlet:2,engineBus:3,
     ctx:{currentTime:0,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)})},
@@ -90,6 +90,8 @@ test('the DT 466 whines with the revs only while the fuel is cut',()=>{
   assert.ok(high>.1);assert.equal(engine.whine.rate.value,1)
   engine.drive(set,1200,0,0,2,0,field,1)
   assert.ok(engine.whine.gain.value<.4*high);assert.equal(engine.whine.rate.value,.5)
+  engine.drive(set,2400,1,1,2,1,field,1)
+  assert.ok(engine.whine.rate.value<1&&engine.whine.rate.value>.9,'the clutch lets go of the shaft')
   engine.drive(set,700,0,0,2,0,field,1)
   assert.equal(engine.whine.gain.value,0,'at idle')
   // The clip closes on itself: the last sample leads into the first.

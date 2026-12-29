@@ -43,7 +43,7 @@ export const engines={
   // International DT 466: a straight six with wet liners, 1-5-3-6-2-4, and a
   // turbocharger. Tuned to the levels measured in a recording of one at work:
   // six even blows, their second harmonic well over the first, a dry rattle
-  // above it and, with the pedal up, a whine that falls with the revs.
+  // above it and, with the pedal up, the whine of the gearbox behind it.
   dt466:{
     diesel:true,fire:[0,120,240,360,480,600],bands:[700,960,1280,1680,2140,2620],
     exhaust:[[1,0],[.95,.15],[1.03,.05],[.97,.3],[1.02,.2],[.96,.35]],
@@ -272,8 +272,8 @@ export function turboClip({hz}){
   return a
 }
 
-// What is left when the fuel is cut at speed: a tone tied to the crankshaft,
-// beaten by the pulses of the cylinders. One second at 2,400 rpm.
+// The gears of the gearbox, heard when the fuel is cut at speed: a tone tied to
+// the input shaft, beaten by the pulses of the cylinders. One second at 2,400 rpm.
 export const whineRpm=2400
 export function whineClip({order,side}){
   const n=synthRate,turn=whineRpm/60,a=new Float32Array(n)
@@ -390,7 +390,9 @@ export class SynthEngine{
     }
     if(this.whine){
       const lift=Math.max(1-gas,shift)*Math.max(0,Math.min(1,(rpm-950)/900))
-      set(this.whine.rate,field.source*rpm/whineRpm,.018)
+      // With the clutch open the input shaft is on its own, and the box brakes it
+      // a little sooner than the flywheel slows.
+      set(this.whine.rate,field.source*rpm*(1-.07*shift)/whineRpm,.018)
       set(this.whine.gain,spec.whine.level*lift*place.block*startFade,.035)
     }
     for(const voice of this.voices){

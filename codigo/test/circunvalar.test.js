@@ -242,7 +242,7 @@ test('the Dodge P300 has the low roof, the cross in the grille and the wheel of 
   }finally{globalThis.fetch=fetched}
 })
 
-test('the International 4300 carries its own brand, five shutters a side and two hand trucks',{skip:!cars.some(c=>c.id==='international-4300-gasimba')},async()=>{
+test('the International DuraStar 4300 carries its own brand, five shutters a side and two hand trucks',{skip:!cars.some(c=>c.id==='international-4300-gasimba')},async()=>{
   const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Box3,Vector3}=await import('three')
   const {loadModel}=await import('../src/cars/bogota/model.js'),{fittings}=await import('../src/cars/bogota/fittings.js')
   const truck=cars.find(c=>c.id==='international-4300-gasimba')

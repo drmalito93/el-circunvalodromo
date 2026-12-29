@@ -5,7 +5,7 @@ import {common} from './interior.js'
 import {glyphs} from './gasimbaLetters.js'
 import {fittings} from './fittings.js'
 
-// The International 4300 that delivers "Gasimba", a soft drink that does not
+// The International DuraStar 4300 that delivers "Gasimba", a soft drink that does not
 // exist. tools/carros/modelar/gasimba.py draws the truck. Here it gets the sign,
 // the paint of the shutters, the lettering, and its cabin: grey dash with the
 // clocks under a hood, the black console turned to the driver, the two-spoke

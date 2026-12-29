@@ -522,19 +522,20 @@ const volqueta=model('volqueta',{
   },
   sound:{cylinders:8,exhaustHz:270,warmth:1.38,synth:'detroit82',diesel:true,airBrakes:2},hood:{eye:[0,1.98,-1.55],tilt:.12},chase:{height:3.5,distance:10.8}
 })
-// International 4300 with the body of the trucks that bring soft drinks to the
+// International DuraStar 4300 with the body of the trucks that bring soft drinks to the
 // shops. The brand on it, Gasimba, does not exist. MaxxForce DT of 7.6 litres,
-// 210 hp at 2,300 rpm and 520 lb-ft at 1,400, the six-speed Fuller box and the
-// 4.63 axle are in the maker's sheet. The curve between those points, the
+// 210 hp at 2,300 rpm and 520 lb-ft at 1,400, a six-speed Eaton Fuller box and the
+// 4.63 axle are in the maker's sheet. Its ratios are those of the FS-6406N in
+// Eaton's own catalogue, reverse included. The curve between those points, the
 // weights and the suspension are estimates.
 const gasimba=model('gasimba',{
-  id:'international-4300-gasimba',name:'International 4300 Gasimba',trim:'4300',number:'4300',era:'2010',engine:'7,636 cc',power:'210 hp',layout:'RWD',
+  id:'international-4300-gasimba',name:'International DuraStar 4300',trim:'4300',number:'4300',era:'2010',engine:'7,636 cc',power:'210 hp',layout:'RWD',
   registration:'SZK 430',headlights:pair(.8,1.06,-3.50),
   rearLights:{stop:[1.0,1.19,4.46],tail:[1.0,1.19,4.46],reverse:[.91,1.075,4.46]},
   finishes:[['azul','Azul Gasimba','#17409f',{publicService:true}]],
   dynamics:{
     suspension:delivery,track:2.04,wheelRadius:.515,tyreWidth:.279,halfWidth:1.24,halfLength:4.30,driven:'rear',
-    ratios:[8.84,5.39,3.37,2.17,1.45,1],finalDrive:4.63,reverse:8.4,
+    ratios:[8.84,5.39,3.34,2.17,1.45,1],finalDrive:4.63,reverse:8.46,
     idle:700,redline:2700,launchRise:700,
     torque:[[0,330],[700,500],[1000,628],[1400,705],[1800,692],[2300,watts(210*745.7,2300)],[2600,480],[2800,190]],
     flywheelInertia:2.1,wheelInertia:19,gearEfficiency:[.86,.87,.88,.88,.89,.93],clutchCapacity:980,

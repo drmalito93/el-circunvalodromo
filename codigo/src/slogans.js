@@ -26,7 +26,8 @@ export const slogans={
   'chevrolet-spark':'Lance la pokebola',
   'fiat-147':'Soy de Venecia, el barrio',
   'fiat-750z':'TOPOLINO, un recuerdo Yugoslavo',
-  'volkswagen-escarabajo':'El Vocho mexicano'
+  'volkswagen-escarabajo':'El Vocho mexicano',
+  'international-4300':'Gasimba'
 }
 export const sloganOf=car=>slogans[Object.keys(slogans).find(key=>car.id===key||car.id.startsWith(key+'-'))]
 export function sloganBanner(car){
