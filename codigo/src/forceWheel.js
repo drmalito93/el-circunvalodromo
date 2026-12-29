@@ -1,0 +1,188 @@
+import {clamp} from './stages.js'
+import {smooth} from './surface.js'
+import {logitech} from './wheel.js'
+
+// Force feedback for Logitech wheels with the classic command set. They take
+// seven-byte reports with no driver in between, which WebHID can send from
+// Chrome, Edge and Opera on a computer. The G920 and G923 speak another one.
+const forced={0xc29a:'Driving Force GT',0xc24f:'G29',0xc29b:'G27',0xc299:'G25'}
+// Until told otherwise, any of them can start up as a plain Driving Force.
+const plain=0xc294,playstation=0xc260
+export const nativeModes={
+  dfgt:['Driving Force GT',0x03,0x01,0],g29:['G29',0x05,0x01,0x01],g27:['G27',0x04,0x01,0]
+}
+export const canForce=()=>!!globalThis.navigator?.hid&&globalThis.isSecureContext!==false
+const filters=[...Object.keys(forced).map(Number),plain,playstation].map(productId=>({vendorId:logitech,productId}))
+
+export const level=force=>clamp(Math.round(128-127*force),1,255)
+export const lights=share=>(1<<clamp(Math.floor((share-.72)/.055)+1,0,5))-1
+
+export class ForceWheel{
+  constructor(hid=globalThis.navigator?.hid){
+    this.hid=hid
+    this.device=null
+    this.sign=1
+    // Nothing is sent until a test has shown which way the motor turns.
+    this.trusted=false
+    this.last=null
+    hid?.addEventListener?.('disconnect',e=>{if(e.device===this.device)this.forget()})
+    hid?.addEventListener?.('connect',()=>this.resume())
+  }
+  get ready(){return !!this.device?.opened}
+  get name(){return this.device?forced[this.device.productId]:''}
+  forget(){this.device=null;this.trusted=false;this.busy=false;this.waiting=null;this.last=null;this.leds=null;this.onChange?.()}
+  // A wheel allowed on an earlier visit needs no question.
+  async resume(){
+    if(!this.hid||this.device)return this.ready
+    try{return await this.open(await this.hid.getDevices())==='ready'}catch{return false}
+  }
+  // Call it straight from a click or a key: the browser shows its own list.
+  async ask(){
+    let list
+    try{list=await this.hid.requestDevice({filters})}catch{return 'failed'}
+    if(!list.length)return 'none'
+    return this.open(list)
+  }
+  async open(list){
+    const takes=d=>d.vendorId===logitech&&d.collections.some(c=>c.outputReports?.length)
+    const device=list.find(d=>forced[d.productId]&&takes(d))
+    if(!device){
+      this.plain=list.find(d=>d.productId===plain&&takes(d))
+      return this.plain?'plain':list.some(d=>d.productId===playstation)?'playstation':'failed'
+    }
+    if(this.device===device&&device.opened)return 'ready'
+    try{if(!device.opened)await device.open()}catch{return 'busy'}
+    const report=device.collections.flatMap(c=>c.outputReports||[])[0]
+    this.report=report.reportId||0
+    this.size=Math.max(7,Math.ceil((report.items||[]).reduce((n,item)=>n+(item.reportSize||0)*(item.reportCount||0),0)/8))
+    this.device=device
+    this.busy=false;this.waiting=null;this.last=null;this.leds=null
+    // The wheel's own centring spring would fight the road.
+    await this.command(0xf5)
+    await this.command(0x13)
+    if(this.degrees)await this.turnRange(this.degrees)
+    this.onChange?.()
+    return 'ready'
+  }
+  // The wheel then leaves the USB port for a moment and comes back as itself.
+  async goNative(kind){
+    const device=this.plain,mode=nativeModes[kind]
+    if(!device||!mode)return false
+    try{
+      if(!device.opened)await device.open()
+      const id=device.collections.flatMap(c=>c.outputReports||[])[0]?.reportId||0
+      await device.sendReport(id,Uint8Array.of(0xf8,0x0a,0,0,0,0,0))
+      await device.sendReport(id,Uint8Array.of(0xf8,0x09,mode[1],mode[2],mode[3],0,0))
+    }catch{/* It may leave before it answers. */}
+    this.plain=null
+    return true
+  }
+  async command(...bytes){
+    if(!this.ready)return false
+    const data=new Uint8Array(this.size);data.set(bytes)
+    try{await this.device.sendReport(this.report,data);return true}catch{return false}
+  }
+  turnRange(degrees){
+    this.degrees=degrees
+    return this.command(0xf8,0x81,degrees&255,degrees>>8)
+  }
+  // `force` runs from -1 to 1 and a positive one turns the wheel right. Only
+  // the newest value waits while the wheel takes the one before.
+  push(force){
+    if(!this.ready)return
+    const x=level(force*this.sign)
+    if(x===this.last)return
+    this.last=x
+    this.queue('force',x===128?[0x13]:[0x11,0x08,x,0x80])
+  }
+  revs(share){
+    const leds=lights(share)
+    if(!this.ready||leds===(this.leds||0)||![0xc24f,0xc29b].includes(this.device.productId))return
+    this.leds=leds
+    this.queue('leds',[0xf8,0x12,leds])
+  }
+  queue(kind,bytes){
+    this.waiting={...this.waiting,[kind]:bytes}
+    if(!this.busy)this.drain()
+  }
+  async drain(){
+    this.busy=true
+    const {device}=this
+    while(this.waiting&&this.device===device){
+      const batch=Object.values(this.waiting)
+      this.waiting=null
+      for(const bytes of batch)await this.command(...bytes)
+    }
+    if(this.device===device)this.busy=false
+  }
+  stop(){
+    if(!this.ready)return
+    if(this.last!==null&&this.last!==128)this.push(0)
+    this.revs(0)
+  }
+  // A page that is closing gets no second chance to let go of the wheel.
+  release(){
+    this.waiting=null
+    if(!this.ready)return
+    this.last=128
+    this.command(0x13)
+    this.command(0xf8,0x12,0)
+  }
+  // Nudge the wheel and see which way it goes. This settles the direction for
+  // each model instead of trusting a table. `read` gives the position, -1 to 1.
+  async test(read,wait=ms=>new Promise(done=>setTimeout(done,ms))){
+    if(!this.ready)return 'failed'
+    const nudge=async force=>{
+      const from=read()
+      this.last=null;this.queue('force',[0x11,0x08,level(force),0x80])
+      await wait(260)
+      const by=read()-from
+      this.last=null;this.queue('force',[0x13])
+      await wait(320)
+      return by
+    }
+    let right=0,left=0
+    for(const force of [.3,.5]){
+      right=await nudge(force)
+      left=await nudge(-force)
+      if(Math.abs(right-left)>.012)break
+    }
+    this.last=128
+    if(Math.abs(right-left)<=.012)return 'still'
+    this.sign=right>left?1:-1
+    this.trusted=true
+    return 'ready'
+  }
+}
+
+// Steering torque from the front tyres, in the driver's hands. The physics
+// already carries the self-aligning torque, the way it fades as the front
+// lets go, and the tug of every bump. This adds the friction of the column
+// and a little of the road, and fits the lot to a small motor.
+const fullTorque=8
+// The motor hears about the road a frame or two late, which on its own makes
+// a loose wheel swing wider each time. Looking slightly ahead and resisting
+// quick movement stops that, as the friction of a real column does.
+const lead=.03,damping=.12
+export class HandForce{
+  constructor(){this.reset()}
+  reset(){this.angle=null;this.torque=null;this.rate=0;this.hit=0;this.knocks=null}
+  next(v,{turn,degrees=900,strength=.7,road=.5},time,dt){
+    const angle=turn*degrees*Math.PI/360
+    if(this.angle!==null&&dt>0)this.rate+=((angle-this.angle)/dt-this.rate)*(1-Math.exp(-dt*28))
+    this.angle=angle
+    if(this.knocks!==null&&v.impactCount>this.knocks)this.hit=clamp(v.impact,.15,1)*(v.hitSide||(v.impactCount%2?1:-1))
+    this.knocks=v.impactCount
+    this.hit*=Math.exp(-dt*9)
+    const rising=this.torque===null||!(dt>0)?0:clamp((v.feedback-this.torque)/dt*lead,-3,3)
+    this.torque=v.feedback
+    const pull=Math.tanh((v.feedback+rising)/fullTorque)
+    const rolling=smooth(.5,8,Math.abs(v.u))
+    const rough=clamp((v.gravel||0)*.1+(v.scrape||0)*.12+(v.lockup||0)*.09+(v.scrub||0)*.05,0,.22)*rolling
+    const texture=rough*Math.sin(time*2*Math.PI*13)*(.6+.4*Math.sin(time*2*Math.PI*3.7))
+    const drag=clamp(this.rate*damping,-.5,.5)
+    const force=strength*(pull-drag)+road*strength*(texture+.6*this.hit)
+    // The gears of a small wheel swallow the faintest forces.
+    return clamp(force+.03*Math.tanh(force/.12)*(strength>0),-1,1)
+  }
+}

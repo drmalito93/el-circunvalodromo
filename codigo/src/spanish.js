@@ -141,6 +141,32 @@ export const phrases={
   'Adaptive resolution':'Resolución adaptable','Frame rate limit':'Límite de FPS',screen:'pantalla',
   'Lower detail to keep up · Settings, Graphics':'Bajé el detalle para ganar fluidez · Ajustes, Gráficos',off:'no',delta:'diferencia',ghost:'fantasma',
   both:'ambos',finish:'solo meta',
+  // Steering wheel
+  'Steering wheel & pedals':'Timón y pedales','Steering wheel':'Timón','Set up wheel, pedals & buttons':'Configurar timón, pedales y botones',
+  'Turn on Force Feedback':'Activar Force Feedback','Force Feedback strength':'Fuerza del Force Feedback','Road feel & impacts':'Vibración de la vía y golpes',
+  'Wheel rotation':'Grados de giro','Turn the wheel to the right':'Gira el timón a la derecha','A quarter turn is enough.':'Con un cuarto de vuelta basta.',
+  'Press the accelerator':'Pisa el acelerador','Press the brake':'Pisa el freno','All the way down, then let go.':'Hasta el fondo y luego suéltalo.',
+  'Shift up':'Subir cambio','Shift down':'Bajar cambio',Select:'Aceptar','Pause and back':'Pausa y volver',
+  'Press the button or paddle that you want to use.':'Oprime el botón o la leva que quieras usar.',
+  'Connect your wheel':'Conecta el timón','Plug it in and press any of its buttons.':'Conéctalo y oprime cualquiera de sus botones.',
+  'Ready to drive':'Listo para manejar','Turn the wheel and press the pedals. The bars should follow you.':'Mueve el timón y los pedales. Las barras deben seguirte.',
+  Repeat:'Repetir',Done:'Listo',Test:'Probar','Choose wheel':'Elegir timón',
+  'For the Logitech Driving Force GT and G29, also the G25 and G27. Connect the power adapter and choose the wheel in the window that your browser opens.':
+    'Para los Logitech Driving Force GT y G29, y también los G25 y G27. Conecta el adaptador de corriente y elige el timón en la ventana que abre el navegador.',
+  'This needs Chrome, Edge or Opera on a computer. The wheel and pedals do work in this browser.':
+    'Necesita Chrome, Edge u Opera en un computador. En este navegador sí funcionan el timón y los pedales.',
+  'Which wheel is it?':'¿Cuál timón es?','It started in a basic mode with little rotation. The game can switch it to its own.':'Arrancó en un modo básico, con poco giro. El juego lo puede pasar a su modo propio.',
+  'Let go of the wheel':'Suelta el timón','It will turn a little to each side by itself, to learn its direction. Keep your hands and cables clear.':
+    'Va a girar solo un poco a cada lado para reconocer la dirección. Aleja las manos y los cables.',
+  'Force Feedback is on':'Force Feedback activado','Change its strength in Settings, Steering wheel & pedals.':'Cambia la fuerza en Ajustes, Timón y pedales.',
+  'No wheel was chosen. If yours is not on the list, check its power adapter. On a G29, set the switch to PS3 and plug it in again.':
+    'No elegiste un timón. Si el tuyo no sale en la lista, revisa el adaptador de corriente. En el G29, pon el interruptor en PS3 y vuelve a conectarlo.',
+  'The G29 is in PlayStation 4 mode. Set its switch to PS3, plug it in again and choose it once more.':'El G29 está en modo PlayStation 4. Pon el interruptor en PS3, vuelve a conectarlo y elígelo otra vez.',
+  'Another program is using the wheel. Close it and try again.':'Otro programa está usando el timón. Ciérralo e intenta de nuevo.',
+  'The browser could not open the wheel. Unplug it, plug it in and try again.':'El navegador no pudo abrir el timón. Desconéctalo, conéctalo e intenta de nuevo.',
+  'The wheel did not move. Check that its power adapter is plugged in.':'El timón no se movió. Revisa que el adaptador de corriente esté conectado.',
+  'The wheel is changing mode. Wait until it stops moving, then choose it again.':'El timón está cambiando de modo. Espera a que deje de moverse y elígelo otra vez.',
+  'Steering wheel ready':'Timón listo','Steering wheel found':'Timón detectado','Set it up in Settings, Steering wheel & pedals':'Configúralo en Ajustes, Timón y pedales',
   // Controls
   Action:'Acción',Keyboard:'Teclado',Gamepad:'Control',Accelerate:'Acelerar',Brake:'Frenar',Handbrake:'Freno de mano',Shift:'Cambio',
   'Brake · Hold for reverse in auto':'Frenar · Sostener para reversa en automática','Shift down or up · Manual':'Bajar o subir cambio · Manual',

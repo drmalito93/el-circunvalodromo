@@ -11,6 +11,7 @@ export function steerRack(v,input,settings,dt){
   const c=v.spec,k=c.suspension||touring
   const bind=v.condition?.rack||0
   const ratio=c.steeringRatio||steeringRatio,handLimit=10.3/ratio*(1-.63*bind)
+  if(input.wheel)return turnedByHand(v,input,handLimit*2.4,c.maxSteer*(1-.32*bind),dt)
   const max=Math.min(c.maxSteer,.048+25/(42+v.u*v.u))*(1-.32*bind)
   const turn=input.analog?input.turn*(.45+.55*Math.abs(input.turn)):input.turn
   const target=clamp(turn*max*(settings.sensitivity||1),-c.maxSteer,c.maxSteer)
@@ -23,6 +24,17 @@ export function steerRack(v,input,settings,dt){
   v.rackRate+=dt*(error*2000-v.rackRate*74)
   v.rackRate=clamp(v.rackRate,-handLimit,handLimit)
   v.steer=clamp(v.steer+dt*v.rackRate,-c.maxSteer,c.maxSteer)
+}
+
+// With a real steering wheel the driver's own arms do what the lines above
+// imitate: the lock is never reduced at speed, the response is linear and
+// the road pushes back through the motor instead of through a model of grip.
+function turnedByHand(v,input,limit,max,dt){
+  const move=clamp(input.turn,-1,1)*max-v.aim
+  v.aim+=clamp(move,-limit*dt,limit*dt)
+  v.rackRate+=dt*((v.aim-v.steer)*2000-v.rackRate*74)
+  v.rackRate=clamp(v.rackRate,-limit,limit)
+  v.steer=clamp(v.steer+dt*v.rackRate,-v.spec.maxSteer,v.spec.maxSteer)
 }
 
 // What the driver's hands show in El Circunvalódromo. A key press winds the

@@ -1,5 +1,7 @@
 import {WheelFeedback} from './feedback.js'
 import {neutralInput} from './physics.js'
+import {WheelReader,knownProfile} from './wheel.js'
+import {ForceWheel,HandForce} from './forceWheel.js'
 const codes=['Enter','Escape','KeyC','Backspace','KeyQ','KeyE',null,null,'KeyR','Escape','KeyV','KeyL','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
 export class Controls {
   constructor(onAction){
@@ -8,6 +10,13 @@ export class Controls {
     this.pending=0
     this.prevButtons=[]
     this.feedback=new WheelFeedback()
+    this.force=new ForceWheel()
+    this.hands=new HandForce()
+    this.reader=new WheelReader()
+    // Taught layouts by gamepad id, and the wheels plugged in right now.
+    this.wheels={}
+    this.odd=[]
+    this.wheel=null
     this.device='keyboard'
     this.analogActive=false
     this.padIndex=null
@@ -42,10 +51,11 @@ export class Controls {
     })
   }
   emit(code){
+    if(this.quiet&&code!=='Blur')return
     if(code==='KeyQ'||code==='KeyE')this.pending=code==='KeyQ'?-1:1
     this.onAction(code)
   }
-  clear(){this.feedback.clear();this.keys.clear();this.pending=0;this.pad=null}
+  clear(){this.feedback.clear();this.force.stop();this.hands.reset();this.keys.clear();this.pending=0;this.pad=null}
   get lookingBack(){
     return this.keys.has('KeyX')||(this.pad?.axes?.[3]||0)>.55
   }
@@ -53,6 +63,7 @@ export class Controls {
     if(!navigator.getGamepads)return
     let gamepads
     try {gamepads=navigator.getGamepads()} catch{return}
+    this.pollWheel(Array.from(gamepads).filter(g=>g&&g.mapping!=='standard'))
     const pads=this.pads=Array.from(gamepads).filter(g=>g&&g.mapping==='standard'),[pad]=pads
     if(this.onPad)return this.pollAll(pads)
     this.pad=pad
@@ -75,6 +86,46 @@ export class Controls {
       }
       this.prevButtons[i]=b.pressed
     })
+  }
+  profileFor(pads){
+    for(const {id} of pads){
+      const profile=this.wheels[id]||knownProfile(id)
+      if(profile)return profile
+    }
+    return null
+  }
+  pollWheel(pads){
+    this.odd=pads
+    // While the setup is open the wheel only talks to the setup.
+    const profile=this.onPad?null:this.profileFor(pads),had=this.wheel
+    if(!profile){
+      this.wheel=null
+      if(this.device==='wheel'){
+        this.device='keyboard'
+        this.clear()
+        if(had&&!this.onPad)this.emit('Blur')
+      }
+      return
+    }
+    const now=this.wheel=this.reader.read(pads,profile)
+    const presses=this.reader.presses(pads,profile)
+    if(this.quiet)return
+    // A wheel at rest must not take over from the keyboard.
+    this.mark??=now.turn
+    if(presses.length||Math.abs(now.turn-this.mark)>.03||now.gas>.12||now.brake>.12)this.device='wheel'
+    if(this.device==='wheel')this.mark=now.turn
+    for(const code of presses)this.emit(code)
+  }
+  // Called on every frame, with no car whenever nobody is driving.
+  push(v,settings,time,dt){
+    if(!v||this.device!=='wheel'||!this.wheel||!this.force.trusted){
+      // The setup moves the wheel by itself for its test.
+      if(!this.quiet){this.force.stop();this.hands.reset()}
+      return
+    }
+    this.force.push(this.hands.next(v,{turn:this.wheel.turn,degrees:this.force.degrees,
+      strength:settings.wheelForce,road:settings.wheelRoad},time,dt))
+    this.force.revs(v.rpm/v.spec.redline)
   }
   // For two drivers, every gamepad counts, not only the first one.
   // `onPad` returns true for a button it has dealt with.
@@ -111,6 +162,12 @@ export class Controls {
     }
     a.shift=this.pending;this.pending=0
     a.hand=!!has('Space') || !!b[0]?.pressed
+    if(this.device==='wheel'&&this.wheel){
+      const w=this.wheel
+      a.gas=Math.max(a.gas,w.gas);a.brake=Math.max(a.brake,w.brake)
+      a.hand||=w.hand
+      if(!a.turn){a.turn=w.turn;a.analog=a.wheel=true}
+    }
     if(this.touch){
       a.gas=Math.max(a.gas,this.touch.gas);a.brake=Math.max(a.brake,this.touch.brake)
       a.hand||=this.touch.hand

@@ -42,7 +42,7 @@ function pose(v,tick){
 }
 function same(a,b){
   return a&&a.gas===b.gas&&a.brake===b.brake&&a.turn===b.turn&&
-    a.hand===b.hand&&a.shift===b.shift&&a.analog===b.analog
+    a.hand===b.hand&&a.shift===b.shift&&a.analog===b.analog&&a.wheel===b.wheel
 }
 function before(list,tick){
   let lo=0,hi=list.length

@@ -59,6 +59,7 @@ import './duel.css'
 import {Seat,SplitRace,firstSeats,keepSeats,seatChoices,takeSeat} from './split.js'
 import {splitScreen,splitPause,splitEnd,SplitHud} from './splitMenu.js'
 import {WheelFeedback} from './feedback.js'
+import {WheelPanel} from './wheelPanel.js'
 import './split.css'
 import {Traffic} from './traffic.js'
 import {wayBack,ways,legs,nextLeg,oncoming,roadOf} from './roads.js'
@@ -89,6 +90,7 @@ const get=k=>{
   try{return JSON.parse(localStorage.getItem('dr.v1.'+k))||{}}catch{return {}}
 }
 const settings={language:'es',quality:'auto',transmission:'automatic',steering:'thumb',sensitivity:1,vibration:.65,shake:.5,blur:1,comparison:'delta',films:'both',fps:'off',adaptive:'auto',frameLimit:'screen',strain:0,
+  wheelForce:.7,wheelRoad:.5,wheelTurn:'900°',wheels:{},wheelSigns:{},
   engineVolume:1,roadVolume:1,weatherVolume:1,muted:false,...withMix(get('settings'))}
 const lightMode=new URLSearchParams(location.search).get('light')==='1'
 let detailOverride=lightMode?'low':null
@@ -105,6 +107,7 @@ function fitView(){
   view.resize(sessionSettings().quality)
 }
 const audio=new Sound(), controls=new Controls(key)
+const wheelPanel=own&&!phone?new WheelPanel($('wheelPanel'),controls,settings,()=>store('settings',settings)):null
 audio.prepare()
 let songTimer
 $('nextSong').innerHTML=icon('next')
@@ -239,7 +242,7 @@ function page(kind,html='',which=0){
   screen=kind
   titleReady=false
   const play=kind==='race'||kind==='count', film=kind==='film', both=kind==='duo'
-  const overlay=kind==='roamEnd'||kind==='duoPause'||kind==='duoEnd'||kind==='pause'||kind==='results'||kind==='versus'||((kind==='settings'||kind==='graphics')&&previous==='pause')||
+  const overlay=kind==='roamEnd'||kind==='duoPause'||kind==='duoEnd'||kind==='pause'||kind==='results'||kind==='versus'||(menus.isSettings(kind)&&previous==='pause')||
       (kind==='controls'&&(returnTo==='pause'||returnTo==='settings'&&previous==='pause'))
   document.body.dataset.screen=kind
   document.body.classList.toggle('render',play||film||both||overlay||kind==='garage'||kind==='brands'||kind==='photo'||kind==='replay'||kind==='prize')
@@ -1367,6 +1370,7 @@ function adjust(name,dir){
   if(name==='volume')settings.muted=false
   if(name==='language')setLanguage(settings.language)
   if(name==='steering')steerBy(next)
+  if(name==='wheelTurn')controls.force.turnRange(parseInt(next))
   updateButtons();store('settings',settings)
   const idx=rows.findIndex(row=>row[0]===name)
   const scrolled=ui.firstElementChild?.scrollTop
@@ -1409,8 +1413,8 @@ function back(){
   if(screen==='photo'){closePhoto();return}
   if(screen==='replay'){closeReplay();return}
   if(screen==='pause'){if(!vehicle?.retired)resume();return}
-  if(screen==='graphics'){
-    page('settings',menus.settingsScreen(sessionSettings()),menus.settingsRows.findIndex(row=>row[0]==='graphics'))
+  if(screen==='graphics'||screen==='wheel'){
+    page('settings',menus.settingsScreen(sessionSettings()),menus.settingsRows.findIndex(row=>row[0]===screen))
   }else if(screen==='settings'){
     if(previous==='pause')page('pause',pauseMenu(),menuBeforePause)
     else home(menus.homeIndex('settings'))
@@ -1614,7 +1618,9 @@ async function action(act){
     case 'settings':
       previous=screen;menuBeforePause=selected;page('settings',menus.settingsScreen(sessionSettings()));break
     case 'graphics':page('graphics',menus.settingsScreen(sessionSettings(),'graphics'));break
-    case 'controls':returnTo=screen==='graphics'?'settings':screen;page('controls',menus.controlsScreen());break
+    case 'wheel':page('wheel',menus.settingsScreen(sessionSettings(),'wheel'));break
+    case 'wheelSetup':case 'wheelConnect':wheelPanel?.open(type==='wheelSetup'?'setup':'force');break
+    case 'controls':returnTo=screen==='graphics'||screen==='wheel'?'settings':screen;page('controls',menus.controlsScreen());break
     case 'duels':duelOrigin='duels';openDuels();break
     case 'duelPick':{const [what,step]=arg.split(',');if(screen==='duels')turnPick(what,Number(step));break}
     case 'duelSend':sendDuel();break
@@ -1676,7 +1682,7 @@ async function action(act){
       if(!settings.volume){settings.volume=mix.volume;settings.muted=false}
       else settings.muted=!settings.muted
       updateButtons();store('settings',settings)
-      if(screen==='settings'||screen==='graphics')ui.innerHTML=menus.settingsScreen(sessionSettings(),screen),select(selected)
+      if(menus.isSettings(screen))ui.innerHTML=menus.settingsScreen(sessionSettings(),screen),select(selected)
       toast(settings.muted?'Sound off':'Sound on');audio.ui('detent');break
     case 'fullscreen':
       if(needsHomeScreen){showHomeScreenPanel($('homeScreen'));break}
@@ -1790,7 +1796,7 @@ function key(code){
     }
     if(screen==='tip')ui.querySelector('.tipPage a').click()
     else if(screen==='stages')action('start')
-    else if(screen==='settings'||screen==='graphics')adjust(menus.rowsOf(screen)[selected][0],1)
+    else if(menus.isSettings(screen))adjust(menus.rowsOf(screen)[selected][0],1)
     else if(screen==='controls'||screen==='garage'||screen==='credits')back()
     else if(screen==='board')return
     else action(ui.querySelector('[data-option].selected')?.dataset.act)
@@ -1816,7 +1822,7 @@ function key(code){
       const what=ui.querySelectorAll('[data-option]')[selected]?.dataset.pick
       if(what)turnSplit(what,delta)
     }
-    else if((screen==='settings'||screen==='graphics')&&(code==='ArrowLeft'||code==='ArrowRight'))adjust(menus.rowsOf(screen)[selected][0],delta)
+    else if(menus.isSettings(screen)&&(code==='ArrowLeft'||code==='ArrowRight'))adjust(menus.rowsOf(screen)[selected][0],delta)
     else if(screen==='stages'&&own&&!full){
       // Past either end of the list comes the next zone.
       const rows=menus.stageRows(false,zone).length,next=selected+delta
@@ -1897,6 +1903,8 @@ function renderFrame(now){
   }
   const dt=Math.max(0,Math.min(.2,(now-lastFrame)/1000))
   lastFrame=now;controls.poll()
+  controls.push(screen==='race'&&vehicle&&!vehicle.finished&&!vehicle.retired?vehicle:null,settings,now/1000,dt)
+  if(wheelPanel)wheelPanel.draw(toast)
   if(live)runLive()
   if(titleReady)view.drawCover(dt)
   else if(document.body.classList.contains('mapped'))stageMap.draw(dt)

@@ -115,7 +115,7 @@ export function controlsFooter(kind,full,car){
   if(kind==='versus')return `<aside>${nav}</aside>`
   if(kind==='duoEnd')return `<aside>${nav}</aside>${tip}`
   if(kind==='board')return `<aside>${back}<span class="hint"><kbd>↑</kbd><kbd>↓</kbd> Stage</span><span class="hint"><kbd>←</kbd><kbd>→</kbd> Car</span></aside>`
-  if(kind==='settings'||kind==='graphics')return `<aside>${back}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>${help}`
+  if(isSettings(kind))return `<aside>${back}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>${help}`
   if(kind==='controls'||kind==='credits'||kind==='tip'||kind==='error')return back
   if(kind==='results')return `<aside>${nav}</aside>${tip}<aside>
     ${full?'<button class="hint" data-act="details"><kbd>S</kbd> <span>Stage sectors</span></button>':''}
@@ -315,6 +315,7 @@ export const settingsRows=[
   ['transmission','Gearbox',['automatic','manual']],
   ...(phone?[['steering','Steering',['thumb','tilt','buttons']]]:[]),
   ['sensitivity','Steering sensitivity',[.7,.85,1,1.15,1.3]],
+  ...(own&&!phone?[['wheel','Steering wheel & pedals']]:[]),
   ['quality','Graphics',['minimum','low','medium','auto','high','ultra','custom']],
   ['graphics','Graphics details'],
   ['vibration','Controller vibration',[0,.35,.65,1]],
@@ -343,9 +344,19 @@ export const graphicsRows=[
   ['blur','Motion blur · Effects on High',[0,.5,1]],
   ['fps','Show FPS · I',['off','on']]
 ]
-export const rowsOf=kind=>kind==='graphics'?graphicsRows:settingsRows
+// The last three only matter to a wheel whose motor the game drives.
+export const wheelRows=[
+  ['wheelSetup','Set up wheel, pedals & buttons'],
+  ['wheelConnect','Turn on Force Feedback'],
+  ['wheelForce','Force Feedback strength',levels],
+  ['wheelRoad','Road feel & impacts',levels],
+  ['wheelTurn','Wheel rotation',['270°','360°','540°','720°','900°']]
+]
+const subPages={graphics:['Graphics',graphicsRows],wheel:['Steering wheel',wheelRows]}
+export const rowsOf=kind=>subPages[kind]?.[1]||settingsRows
+export const isSettings=kind=>kind==='settings'||kind in subPages
 export function settingsScreen(settings,kind='settings'){
-  return `<section class="pane settingsPage">${header(kind==='graphics'?'Graphics':'Settings')}
+  return `<section class="pane settingsPage">${header(subPages[kind]?.[0]||'Settings')}
     <div class="settingsRows">${rowsOf(kind).map(([name,label,values])=>!values?`<div data-option class="setting more" data-setting="${name}">
       <span>${label}</span><button aria-label="${label}" data-act="${name}">${icon('go')}</button>
     </div>`:`<div data-option class="setting" data-setting="${name}">

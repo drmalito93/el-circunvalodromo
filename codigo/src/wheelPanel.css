@@ -1,0 +1,14 @@
+#wheelPanel{position:fixed;inset:0;z-index:8;display:grid;place-items:center;overflow-y:auto;padding:4vh 5vw;background:#081217e6;text-align:center}
+#wheelPanel[hidden]{display:none}
+#wheelPanel>div{width:min(34em,100%)}
+#wheelPanel small{font-size:15px;opacity:.7}
+#wheelPanel h2{font:800 italic clamp(28px,7vmin,52px)/1.05 var(--display);text-transform:uppercase;margin:.15em 0 .4em}
+#wheelPanel p{margin:0 0 1em;font-size:18px;line-height:1.4}
+#wheelPanel .wheelNote{color:var(--gold)}
+#wheelPanel nav{display:flex;flex-wrap:wrap;gap:.8em;justify-content:center;margin-top:1.6em}
+#wheelPanel button{padding:.7em 1.4em;min-height:44px;background:#0d141bf5;border:2px solid #ffffff3d;border-radius:.5em;font-size:17px}
+#wheelPanel button.main{background:var(--gold);border-color:var(--gold);color:#101717}
+#wheelPanel button:is(:hover,:focus-visible){outline:3px solid #fff;outline-offset:2px}
+.wheelBars{display:grid;grid-template-columns:auto 1fr;gap:.7em 1em;align-items:center;font-size:17px;text-align:left}
+.wheelBars i{height:.9em;overflow:hidden;background:#ffffff26;border-radius:.2em}
+.wheelBars b{display:block;height:100%;background:var(--gold)}
