@@ -1,4 +1,5 @@
 import {recordKey,timesKey,lineKey} from './timing.js'
+import {leastPoints} from './hesiRules.js'
 
 // Online leaderboards. The site that serves the game answers under api/
 // (see server/worker.js). An offline copy or a mirror without that service
@@ -60,6 +61,59 @@ export class Board{
     const query=new URLSearchParams({stage:recordKey(stage),player:id,...(car?{car:clockClass(car)}:{})})
     const mine=await this.call('place?'+query)
     return mine.place?mine:null
+  }
+
+  // NO VECI. The best run with each car waits here with its passes until the
+  // board has it, then only the points stay.
+  keepScore(car,run){
+    const runs=this.get('hesiRuns'),key=clockClass(car)
+    if(run.points<leastPoints||run.points<=(runs[key]?.points??0))return false
+    this.store('hesiRuns',{...runs,[key]:{points:run.points,seconds:run.seconds,log:run.log}})
+    return true
+  }
+  pendingScores(){return Object.entries(this.get('hesiRuns')).filter(([key,run])=>run.log&&this.carOf(key))}
+  async scores(car){
+    const query=new URLSearchParams({...(car==='each'?{by:'car'}:car?{car:clockClass(car)}:{}),
+      ...(Date.now()-this.sentAt<kept?{after:this.sentAt}:{})})
+    return (await this.call('scores?'+query)).rows
+  }
+  async scorePlace(car){
+    const {id}=this.pilot
+    if(!id)return null
+    const mine=await this.call('score?'+new URLSearchParams({player:id,...(car?{car:clockClass(car)}:{})}))
+    return mine.place?mine:null
+  }
+  localScores(car){
+    return Object.entries(this.get('hesiRuns')).filter(([key])=>this.carOf(key)&&(!car||key===clockClass(car)))
+      .map(([key,{points}])=>({car:key,points})).sort((a,b)=>b.points-a.points)
+  }
+  // Returns the answer for the given car, if its score was new.
+  syncScores(car){
+    const next=(this.busy??Promise.resolve()).catch(()=>{}).then(async()=>{
+      let answer=null
+      for(const [key,{points,seconds,log}] of this.pendingScores()){
+        const {token,name,x}=this.pilot,first=car&&key===clockClass(car)
+        if(!token)throw new BoardError('pilot')
+        const done=()=>{
+          const runs=this.get('hesiRuns')
+          // A better run may have come in the meantime.
+          if(runs[key]?.points===points)this.store('hesiRuns',{...runs,[key]:{points}})
+        }
+        try{
+          const result=await this.call('scores',{token,name,x,car:key,points,seconds,log})
+          done()
+          this.sentAt=Date.now()
+          this.store('pilot',{token,name:result.name,x:result.x,id:result.id})
+          if(first)answer=result
+        }catch(error){
+          if(error.status===422)done()
+          if(first||error.status!==422)throw error
+        }
+      }
+      return answer
+    })
+    this.busy=next
+    return next
   }
 
   // Best runs saved here that the board has not seen yet.
@@ -125,7 +179,9 @@ export class Board{
         const saved=await this.call('player',{token,name,x})
         if(saved.id)this.store('pilot',{token,...saved})
       }
-      return await this.sync(stage,car)
+      const answer=await this.sync(stage,car)
+      await this.syncScores()
+      return answer
     }catch(error){
       // Keep the previous name when the new one is taken or not valid.
       if(['taken','name','x'].includes(error.code))this.store('pilot',old.id?old:{...old,token})
@@ -138,6 +194,8 @@ export class Board{
     this.store('pilot',emptyPilot)
     this.store('sent',{})
     this.store('refused',{})
+    const runs=this.get('hesiRuns')
+    this.store('hesiRuns',Object.fromEntries(Object.entries(runs).map(([key,{points}])=>[key,{points}])))
   }
   // Without the service, compare this browser's own cars.
   local(stage,car){

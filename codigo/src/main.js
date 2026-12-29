@@ -39,7 +39,7 @@ import {phone,stopped,loadingStep} from './phone.js'
 import {TouchPads,steeringChoice} from './touch.js'
 import './touch.css'
 import {Board} from './board.js'
-import {boardScreen,boardTabs,carRows,boardRows,localRows,boardMine,finishBoard,refusalText,refusalMark} from './boardMenu.js'
+import {boardScreen,boardTabs,carRows,boardRows,localRows,boardMine,measure,finishBoard,refusalText,refusalMark} from './boardMenu.js'
 import {Unlocks} from './unlocks.js'
 import './unlocks.css'
 import {Surprise} from './surprise.js'
@@ -61,8 +61,9 @@ import {WheelFeedback} from './feedback.js'
 import './split.css'
 import {Traffic,wayBack} from './traffic.js'
 import {HesiScore} from './hesi.js'
+import {Shouter} from './shouts.js'
 import {chooseWeather} from './climate.js'
-import {roamScreen,roamPause,showRoamHud,drawRoamHud,hideRoamHud,call,score as points,modes,skies,levels} from './roamMenu.js'
+import {roamScreen,roamPause,showRoamHud,drawRoamHud,hideRoamHud,call,shout,score as points,modes,skies,levels} from './roamMenu.js'
 import {passing} from './trafficSound.js'
 import './roam.css'
 import './stageDeck.css'
@@ -124,6 +125,7 @@ const pick={car:null,stage:0}
 let twoUp=null,duo=null,duoAudio=null
 // Free Roam and NO VECI: what the driver chose, and the drive itself.
 let roamPick=null,roam=null
+const shouter=new Shouter()
 let boardStage=0,boardCar=null,boardOrigin=null,boardTurn=0,boardOwn=null,pilotEdit=null,finishState=null
 const getCar=(base,paint=settings.liveries?.[base.id])=>inLivery(base,paint)
 // The garage shows locked cars, but never leaves with one.
@@ -912,6 +914,8 @@ function mendRoam(){
   if(screen!=='race'){audio.unlock();page('race')}
 }
 function keepHesi(run){
+  if(run&&roam.mode==='hesi'&&board.keepScore(car,run)&&board.pilot.id)board.syncScores(car)
+    .then(answer=>{if(answer)toast(say(`Place ${answer.all.place} in NO VECI`),2600)}).catch(()=>{})
   if(run?.record&&roam.mode==='hesi')store('hesi',{points:run.points,car:car.name})
 }
 function runRoam(){
@@ -921,9 +925,15 @@ function runRoam(){
   if(roam.mode!=='hesi')return
   for(const event of roam.hesi.update(vehicle)){
     if(event.kind==='crash'){
+      const kind=event.heavy?'wreck':'knock'
+      shout(shouter.say(kind),kind)
+      if(!event.points)continue
       keepHesi(event)
       call(say('Crash!')+' '+points(event.points)+(event.record?' · '+say('New record'):''),'crash')
-    }else call(say(event.oncoming?'Oncoming!':event.name)+' +'+points(event.points),event.close?'close':'')
+    }else{
+      if(event.cheer)shout(shouter.say('praise'))
+      call(say(event.oncoming?'Oncoming!':event.name)+' +'+points(event.points),event.close?'close':'')
+    }
   }
   drawRoamHud(roam)
 }
@@ -1115,36 +1125,41 @@ function openBoard(){
   boardOrigin={screen,selected,full}
   if(screen==='results'){boardStage=stages.indexOf(vehicle.track);boardCar=null}
   else if(screen==='stages')boardStage=stageIndex
+  // NO VECI comes after the stages.
+  else if(screen==='roam')boardStage=stages.length
   pilotEdit=null
   page('board',boardScreen(stages,boardStage,boardCar),boardStage)
   loadBoard()
 }
 async function loadBoard(){
-  const turn=++boardTurn,stage=stages[boardStage]
+  const turn=++boardTurn,stage=stages[boardStage],hesi=!stage,by=measure(hesi)
   const rows=html=>{
     if(turn!==boardTurn||screen!=='board')return false
     ui.querySelector('.boardRows').innerHTML=html
     return true
   }
   boardOwn=null
-  rows('<p class="boardNote">Loading times…</p>')
+  rows(`<p class="boardNote">${by.loading}</p>`)
   try{
     // Runs finished without a connection go up first.
     if(board.pilot.id&&board.pending().length)await board.sync().catch(()=>{})
+    if(board.pilot.id&&board.pendingScores().length)await board.syncScores().catch(()=>{})
     const each=boardCar==='each'
-    const [list,mine]=await Promise.all([board.times(stage,boardCar),board.place(stage,each?null:boardCar)])
-    if(!rows(each?carRows(list,board):boardRows(list,board)))return
+    const [list,mine]=await Promise.all(hesi?[board.scores(boardCar),board.scorePlace(each?null:boardCar)]:
+      [board.times(stage,boardCar),board.place(stage,each?null:boardCar)])
+    if(!rows(each?carRows(list,board,by):boardRows(list,board,by)))return
     boardOwn=mine
     ui.querySelector('.mine')?.scrollIntoView({block:'nearest'})
   }catch{
-    if(!rows(localRows(board.local(stage,boardCar==='each'?null:boardCar),board)))return
+    const one=boardCar==='each'?null:boardCar
+    if(!rows(localRows(hesi?board.localScores(one):board.local(stage,one),board,by)))return
   }
   paintPilot()
 }
 function paintPilot(){
   if(newlyOpen())toast('Fast cars unlocked!')
   const panel=ui.querySelector('.boardMine')
-  if(panel)panel.innerHTML=board.online?boardMine(board,boardOwn,pilotEdit||{}):''
+  if(panel)panel.innerHTML=board.online?boardMine(board,boardOwn,pilotEdit||{},measure(boardStage===stages.length)):''
 }
 // A step along general, by car and each car, or the name of one of them.
 function turnBoardCar(to){
@@ -1160,7 +1175,8 @@ function closeBoard(){
   if(from==='results'&&finishPhoto){
     page('results',results,selected)
     finishPhoto.draw()
-  }else if(from==='stages')startMenu(boardOrigin.full,boardStage)
+  }else if(from==='stages')startMenu(boardOrigin.full,Math.min(boardStage,stages.length-1))
+  else if(from==='roam')paintRoam(selected)
   else home(menus.homeIndex('board'))
 }
 // The coffee is offered in the menu and after a race. Either way the driver
@@ -1507,7 +1523,7 @@ async function action(act){
     case 'splitAgain':startDuo();break
     case 'splitEnd':duo.race.end();page('duoEnd',splitEnd(duo.race));break
     case 'splitSetup':endSplit();openSplit();break
-    case 'board':if(own&&['home','stages','results'].includes(screen))openBoard();break
+    case 'board':if(own&&['home','stages','results','roam'].includes(screen))openBoard();break
     case 'boardStage':select(Number(arg));break
     case 'boardCar':if(screen==='board')turnBoardCar(arg);break
     case 'pilotEdit':pilotEdit=pilotEdit?.editing?null:{editing:true};paintPilot();break

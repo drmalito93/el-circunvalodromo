@@ -6,6 +6,7 @@ import {Vehicle,stepSize,neutralInput} from '../src/physics.js'
 import {cars} from '../src/cars/index.js'
 import {Traffic,models} from '../src/traffic.js'
 import {HesiScore} from '../src/hesi.js'
+import {shouts,Shouter} from '../src/shouts.js'
 import {RallyTape,TapeReader} from '../src/replay.js'
 import {driverInput} from '../tools/pilot.js'
 
@@ -62,6 +63,7 @@ test('hitting a car costs speed, dents both and ends the NO VECI run',only,()=>{
   for(let i=0;i<400&&!ended;i++){v.advance(neutralInput());ended=score.update(v).find(e=>e.kind==='crash')}
   assert(ended,'no crash')
   assert(ended.points>=1234)
+  assert.equal(ended.heavy,true,`closing at ${t.force}`)
   assert.equal(score.points,0)
   assert.equal(score.best,ended.points)
   assert(v.u<17&&v.u>5,`speed after ${v.u}`)
@@ -84,6 +86,32 @@ test('a close pass scores more than a wide one and lifts the multiplier',only,()
   assert.equal(close.events.length,1);assert.equal(wide.events.length,1)
   assert(close.events[0].points>3*wide.events[0].points)
   assert.equal(close.score.multiplier,1.5)
+  assert.deepEqual([close.events[0].cheer,wide.events[0].cheer],[true,false])
+})
+test('one crash shouts once, or again if it gets worse, and combos are cheered',only,()=>{
+  const v={speed:90,elapsed:0,impactCount:0,impact:0,traffic:{hits:0,force:0,serial:0,passes:[]}},t=v.traffic,score=new HesiScore()
+  score.board(v)
+  const step=(seconds,change)=>{change?.();const all=[];for(let i=0;i<seconds*20;i++){v.elapsed+=.05;all.push(...score.update(v))}return all}
+  const hit=force=>()=>{t.hits++;t.force=force}
+  const pass=()=>t.passes.push({id:++t.serial,gap:.8,oncoming:false,speed:90})
+  const passes=Array.from({length:4},()=>step(1,pass)[0])
+  assert.deepEqual(passes.map(e=>e.cheer),[false,false,false,true])
+  assert.deepEqual(step(1,hit(3)).map(e=>[e.kind,e.heavy,e.points>0]),[['crash',false,true]])
+  v.speed=0
+  assert.equal(step(1,hit(3)).length,0)
+  assert.deepEqual(step(1,hit(15)).map(e=>[e.heavy,e.points]),[[true,0]])
+  assert.equal(step(4,hit(15)).length,0)
+  assert.equal(step(1,hit(2))[0].heavy,false)
+})
+test('every shout comes up before one repeats',only,()=>{
+  const shouter=new Shouter()
+  let last
+  for(let k=0;k<6;k++){
+    const round=shouts.praise.map(()=>shouter.say('praise'))
+    assert.deepEqual([...round].sort(),[...shouts.praise].sort())
+    assert.notEqual(round[0],last);last=round.at(-1)
+  }
+  assert.equal(shouter.say('wreck'),shouter.say('wreck'))
 })
 test('a replay meets the same traffic',only,()=>{
   const v=setOff(),tape=new RallyTape()

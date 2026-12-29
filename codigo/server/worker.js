@@ -8,6 +8,7 @@ import {limits} from './limits.js'
 import {refuse} from './check.js'
 import {Refusal,cleanName,hash} from './common.js'
 import {tables as duelTables,routes as duelRoutes,forgetDuels} from './duels.js'
+import {tables as scoreTables,scoreBoard,scorePlace,submitScore,forgetScores} from './scores.js'
 export {cleanName}
 
 const tables=[
@@ -24,7 +25,8 @@ const tables=[
   `CREATE TABLE IF NOT EXISTS refusals(
     id INTEGER PRIMARY KEY, stage TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, reason TEXT NOT NULL,
     s INTEGER, at INTEGER NOT NULL, line TEXT NOT NULL)`,
-  ...duelTables
+  ...duelTables,
+  ...scoreTables
 ]
 const shown=300,newPerHour=300,runsPerWindow=120,span=600000,maxBody=1200000,refusalsKept=60,longestKept=300000
 
@@ -101,6 +103,14 @@ async function noteRefusal(db,data,reason,s,now){
       .bind(data.stage,data.car,data.ms,reason,s,now,data.line),
     db.prepare(`DELETE FROM refusals WHERE id<=(SELECT MAX(id) FROM refusals)-${refusalsKept}`)])
 }
+// A driver enters the list together with a first believable run.
+async function enter(db,token,data,now){
+  const player=await register(db,token,data,now)
+  const fresh=now-player.since>span,sent=fresh?1:player.sent+1
+  if(sent>runsPerWindow)throw new Refusal(429,'busy')
+  await db.prepare('UPDATE players SET since=?1,sent=?2 WHERE id=?3').bind(fresh?now:player.since,sent,player.id).run()
+  return player
+}
 async function submit(db,data,now){
   const token=await hash(data.token),stage=limits.stages[data.stage]
   if(!stage||!limits.cars.includes(data.car))throw new Refusal(400,'stage')
@@ -109,12 +119,8 @@ async function submit(db,data,now){
     await noteRefusal(db,data,reason,where.s??null,now)
     throw Object.assign(new Refusal(422,reason),where)
   }
-  // A driver enters the list together with a first believable run.
-  const player=await register(db,token,data,now)
-  const fresh=now-player.since>span,sent=fresh?1:player.sent+1
-  if(sent>runsPerWindow)throw new Refusal(429,'busy')
+  const player=await enter(db,token,data,now)
   await db.batch([
-    db.prepare('UPDATE players SET since=?1,sent=?2 WHERE id=?3').bind(fresh?now:player.since,sent,player.id),
     db.prepare(`INSERT INTO times(stage,car,player,ms,at,line) VALUES(?1,?2,?3,?4,?5,?6)
       ON CONFLICT(stage,car,player) DO UPDATE SET ms=excluded.ms,at=excluded.at,line=excluded.line WHERE excluded.ms<times.ms`)
       .bind(data.stage,data.car,player.id,data.ms,now,data.line)])
@@ -124,6 +130,7 @@ async function submit(db,data,now){
 async function forget(db,data){
   const token=await hash(data.token)
   await db.batch([
+    forgetScores(db,token),
     db.prepare('DELETE FROM times WHERE player IN (SELECT id FROM players WHERE token=?1)').bind(token),
     db.prepare('DELETE FROM players WHERE token=?1').bind(token)])
   await forgetDuels(db,token)
@@ -145,6 +152,12 @@ async function answer(request,env,url,now){
     if(id)return json(await db.prepare('SELECT * FROM refusals WHERE id=?1').bind(id).first()||{})
     return json({rows:(await db.prepare('SELECT id,stage,car,ms,reason,s,at FROM refusals ORDER BY id DESC').all()).results})
   }
+  if(route==='GET /api/scores')return json({rows:await scoreBoard(db,url)},200,'public, max-age=15')
+  if(route==='GET /api/score')return json(await scorePlace(db,url))
+  if(route==='POST /api/scores'){
+    const data=await body(request)
+    return json(await submitScore(db,data,now,async()=>enter(db,await hash(data.token),data,now)))
+  }
   if(route==='POST /api/times')return json(await submit(db,await body(request),now))
   if(route==='POST /api/player'){
     const data=await body(request),token=await hash(data.token)
@@ -162,7 +175,7 @@ export default {
     const url=new URL(request.url)
     if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(request)
     // One stored copy of each table serves everybody for a few seconds.
-    const store=request.method==='GET'&&url.pathname==='/api/times'?globalThis.caches?.default:null
+    const store=request.method==='GET'&&['/api/times','/api/scores'].includes(url.pathname)?globalThis.caches?.default:null
     const kept=await store?.match(request)
     if(kept)return kept
     for(let attempt=0;;attempt++){

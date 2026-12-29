@@ -2,6 +2,7 @@ import {icon,badge} from './icons.js'
 import {stageNumber} from './itinerary.js'
 import {time,difference} from './timing.js'
 import {current} from './i18n.js'
+import {score,modeName} from './roamMenu.js'
 
 const home='juego.almanejo.com'
 const escapes={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}
@@ -10,6 +11,14 @@ const escapes={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}
 export const safe=text=>String(text).replace(/[&<>"']/g,c=>escapes[c])
 const handle=x=>x?`<a href="https://x.com/${encodeURIComponent(x)}" target="_blank" rel="noopener noreferrer nofollow ugc" lang="und">@${safe(x)}</a>`:''
 const day=at=>new Date(at).toLocaleDateString(current()==='es'?'es-CO':'en-GB',{day:'numeric',month:'short',year:'numeric'})
+// What a table compares: the clock of a stage, or the points of NO VECI.
+const clock={key:'ms',head:'Time',show:r=>time(r.ms/1000),gap:(r,best)=>difference((r.ms-best.ms)/1000),
+  none:'No times yet. Set the first one.',own:'Your times on this computer',undriven:'No time yet',
+  absent:'No time on this board yet',join:'Finish a stage to join the board.',loading:'Loading times…'}
+const tally={key:'points',head:'Points',show:r=>score(r.points),gap:(r,best)=>'−'+score(best.points-r.points),
+  none:'No scores yet. Set the first one.',own:'Your scores on this computer',undriven:'No score yet',
+  absent:'No score on this board yet',join:'Score 100 points in NO VECI to join the board.',loading:'Loading scores…'}
+export const measure=hesi=>hesi?tally:clock
 const refusals={
   taken:'That nickname is taken. Try another one.',
   name:'Use 2 to 20 letters or numbers.',
@@ -23,13 +32,13 @@ export const refusalText=error=>refusals[error?.code]??(error?.status===422?
 // Short and exact, to read out when somebody reports it.
 export const refusalMark=error=>error?.status===422?[error.code,...(error.s>0?[`km ${(error.s/1000).toFixed(2)}`]:[])].join(' · '):''
 
-export function pilotForm(pilot,{note='',edit=false}={}){
+export function pilotForm(pilot,{note='',edit=false,hesi=false}={}){
   return `<form class="pilotForm" autocomplete="off">
     <label><span>Nickname</span><input name="name" maxlength="20" required value="${safe(pilot.name)}" spellcheck="false"></label>
     <label><span>X user · Optional</span><input name="x" maxlength="60" value="${safe(pilot.x&&'@'+pilot.x)}" spellcheck="false" autocapitalize="none"></label>
-    <button class="gold" type="submit"><span>${edit?'Save':'Publish my time'}</span></button>
+    <button class="gold" type="submit"><span>${edit?'Save':hesi?'Publish my score':'Publish my time'}</span></button>
     ${edit?'<button type="button" class="hint" data-act="pilotEdit">Cancel</button>':''}
-    <p class="formNote" role="status">${note||'Everyone sees your nickname, X user, car, time and date. Nobody checks X users.'}</p>
+    <p class="formNote" role="status">${note||(hesi?'Everyone sees your nickname, X user, car, points and date. Nobody checks X users.':'Everyone sees your nickname, X user, car, time and date. Nobody checks X users.')}</p>
   </form>`
 }
 
@@ -42,22 +51,23 @@ export function boardTabs(car){
       <b>${car.name}</b><button data-act="boardCar:1" aria-label="Next car">${icon('right')}</button></span>`:''}`
 }
 // One line per car, fastest first. Each opens its own table.
-export function carRows(rows,board){
+export function carRows(rows,board,by=clock){
   const driven=rows.map(r=>({...r,model:board.carOf(r.car)})).filter(r=>r.model),{id}=board.pilot
   const rest=board.cars.filter(car=>!driven.some(r=>r.model===car))
   const open=car=>`<button data-act="boardCar:${car.id}">${car.name}${icon('right')}</button>`
-  return `<table class="boardCars"><thead><tr><th>#</th><th>Car</th><th class="boardModel">Driver</th><th>Time</th><th class="boardGap">Gap</th></tr></thead><tbody>${
+  return `<table class="boardCars"><thead><tr><th>#</th><th>Car</th><th class="boardModel">Driver</th><th>${by.head}</th><th class="boardGap">Gap</th></tr></thead><tbody>${
     driven.map((r,i)=>`<tr${r.id===id?' class="mine"':''}><td>${i+1}</td><th>${open(r.model)}</th>
-      <td class="boardModel"><b lang="und">${safe(r.name)}</b> ${handle(r.x)}</td><td>${time(r.ms/1000)}</td>
-      <td class="boardGap">${i?difference((r.ms-driven[0].ms)/1000):''}</td></tr>`).join('')}${
-    rest.map(car=>`<tr class="undriven"><td></td><th>${open(car)}</th><td class="boardModel">No time yet</td><td></td><td class="boardGap"></td></tr>`).join('')}</tbody></table>`
+      <td class="boardModel"><b lang="und">${safe(r.name)}</b> ${handle(r.x)}</td><td>${by.show(r)}</td>
+      <td class="boardGap">${i?by.gap(r,driven[0]):''}</td></tr>`).join('')}${
+    rest.map(car=>`<tr class="undriven"><td></td><th>${open(car)}</th><td class="boardModel">${by.undriven}</td><td></td><td class="boardGap"></td></tr>`).join('')}</tbody></table>`
 }
 
 export function boardScreen(stages,index,car){
   return `<section class="boardPage">
     <header>${badge}<h2>Leaderboards</h2></header>
     <nav class="boardStages" aria-label="Choose a stage">${stages.map((t,i)=>
-      `<button data-act="boardStage:${i}" data-option><small>${stageNumber(i)}</small><span>${t.name}</span></button>`).join('')}</nav>
+      `<button data-act="boardStage:${i}" data-option><small>${stageNumber(i)}</small><span>${t.name}</span></button>`).join('')}
+      <button data-act="boardStage:${stages.length}" data-option><small>${icon('road')}</small><span lang="und">${modeName.hesi}</span></button></nav>
     <div class="boardTable">
       <div class="boardCar">${boardTabs(car)}</div>
       <div class="boardRows" tabindex="0"><p class="boardNote">Loading times…</p></div>
@@ -65,30 +75,30 @@ export function boardScreen(stages,index,car){
     </div>
   </section>`
 }
-function row(entry,place,best,name,mine){
+function row(entry,place,best,name,mine,by){
   return `<tr${mine?' class="mine"':''}><td>${place}</td><th>${name}</th><td class="boardModel">${entry.model}</td>
-    <td>${time(entry.ms/1000)}</td><td class="boardGap">${entry.ms===best?'':difference((entry.ms-best)/1000)}</td>
+    <td>${by.show(entry)}</td><td class="boardGap">${entry[by.key]===best[by.key]?'':by.gap(entry,best)}</td>
     ${entry.at?`<td class="boardDay" lang="${current()}">${day(entry.at)}</td>`:''}</tr>`
 }
-const heading=(who,date)=>`<thead><tr><th>#</th><th>${who}</th><th class="boardModel">${who==='Car'?'':'Car'}</th><th>Time</th><th class="boardGap">Gap</th>${date?'<th class="boardDay">Date</th>':''}</tr></thead>`
-export function boardRows(rows,board){
-  if(!rows.length)return '<p class="boardNote">No times yet. Set the first one.</p>'
-  const {id}=board.pilot,best=rows[0].ms
-  return `<table>${heading('Driver',true)}<tbody>${rows.map((r,i)=>
-    row({...r,model:board.carOf(r.car)?.name??''},i+1,best,`<b lang="und">${safe(r.name)}</b> ${handle(r.x)}`,r.id===id)).join('')}</tbody></table>`
+const heading=(who,date,by)=>`<thead><tr><th>#</th><th>${who}</th><th class="boardModel">${who==='Car'?'':'Car'}</th><th>${by.head}</th><th class="boardGap">Gap</th>${date?'<th class="boardDay">Date</th>':''}</tr></thead>`
+export function boardRows(rows,board,by=clock){
+  if(!rows.length)return `<p class="boardNote">${by.none}</p>`
+  const {id}=board.pilot,best=rows[0]
+  return `<table>${heading('Driver',true,by)}<tbody>${rows.map((r,i)=>
+    row({...r,model:board.carOf(r.car)?.name??''},i+1,best,`<b lang="und">${safe(r.name)}</b> ${handle(r.x)}`,r.id===id,by)).join('')}</tbody></table>`
 }
-export function localRows(rows,board){
+export function localRows(rows,board,by=clock){
   const away=globalThis.location?.hostname===home
   const note=away?'The leaderboards are not answering right now.':`Online times live at <a href="https://${home}" target="_blank" rel="noopener noreferrer" lang="und">${home}</a>`
-  return `<p class="boardNote">${note}</p>${rows.length?`<h3>Your times on this computer</h3>
-    <table>${heading('Car',false)}<tbody>${rows.map((r,i)=>row({...r,model:''},i+1,rows[0].ms,`<b>${board.carOf(r.car).name}</b>`)).join('')}</tbody></table>`:''}`
+  return `<p class="boardNote">${note}</p>${rows.length?`<h3>${by.own}</h3>
+    <table>${heading('Car',false,by)}<tbody>${rows.map((r,i)=>row({...r,model:''},i+1,rows[0],`<b>${board.carOf(r.car).name}</b>`,false,by)).join('')}</tbody></table>`:''}`
 }
-export function boardMine(board,mine,{editing=false,note='',sure=false}={}){
+export function boardMine(board,mine,{editing=false,note='',sure=false}={},by=clock){
   const {pilot}=board
   if(editing)return pilotForm(pilot,{note,edit:true})
-  if(!pilot.id)return board.pending().length?pilotForm(pilot,{note}):'<p class="boardNote">Finish a stage to join the board.</p>'
+  if(!pilot.id)return (by===tally?board.pendingScores():board.pending()).length?pilotForm(pilot,{note,hesi:by===tally}):`<p class="boardNote">${by.join}</p>`
   return `<p><b lang="und">${safe(pilot.name)}</b> ${handle(pilot.x)}
-      <span>${mine?`Place ${mine.place} · ${time(mine.ms/1000)}`:'No time on this board yet'}</span></p>
+      <span>${mine?`Place ${mine.place} · ${by.show(mine)}`:by.absent}</span></p>
     <button class="hint" data-act="pilotEdit">Edit</button>
     <button class="hint" data-act="pilotForget">${sure?'Press again to delete everything':'Delete my times'}</button>`
 }

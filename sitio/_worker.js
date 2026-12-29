@@ -365,8 +365,98 @@ var routes = {
   "POST /api/rooms/box": box
 };
 
-// server/worker.js
+// src/hesiRules.js
+var clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+var patience = 8;
+var topMultiplier = 10;
+var pace = 50;
+var grades = [
+  { gap: 0.55, points: 300, raise: 0.5, name: "Shaved it!" },
+  { gap: 1.1, points: 150, raise: 0.25, name: "Close pass" },
+  { gap: 3, points: 50, raise: 0.1, name: "Pass" }
+];
+var cruise = (speed) => Math.max(0, speed - pace) * 0.5;
+var passPoints = (grade, speed, oncoming, multiplier) => Math.round(grade.points * clamp(speed / 80, 0.6, 2) * (oncoming ? 1.5 : 1) * multiplier / 5) * 5;
+var raise = (multiplier, grade) => Math.min(topMultiplier, +(multiplier + grade.raise).toFixed(2));
+var leastPoints = 100;
+var passFields = 4;
+var mostPasses = 2e4;
+
+// server/scores.js
 var tables2 = [
+  `CREATE TABLE IF NOT EXISTS scores(
+    car TEXT NOT NULL, player INTEGER NOT NULL, points INTEGER NOT NULL, seconds INTEGER NOT NULL, at INTEGER NOT NULL,
+    log TEXT NOT NULL, PRIMARY KEY(car,player))`,
+  "CREATE INDEX IF NOT EXISTS highest ON scores(points DESC,at)"
+];
+var shown = 300;
+var longest = 6 * 3600;
+var topSpeed2 = 234;
+var crowd2 = 40;
+function refuseScore({ points, seconds, log }) {
+  if (!Number.isInteger(points) || points < leastPoints) return "points";
+  if (!Number.isInteger(seconds) || seconds < 1 || seconds > longest) return "time";
+  if (!Array.isArray(log) || log.length % passFields || log.length > mostPasses * passFields || !log.every(Number.isInteger)) return "log";
+  let most = 0, multiplier = 1, at = 0, last = -Infinity;
+  const drive = (until) => {
+    const held = Math.min(Math.max(0, last + patience + 0.2 - at), until - at);
+    most += cruise(topSpeed2) * (held * multiplier + (until - at - held));
+    at = until;
+  };
+  for (let i = 0; i < log.length; i += passFields) {
+    const [tenths, speed, kind, oncoming] = log.slice(i, i + passFields), t = tenths / 10, grade = grades[kind];
+    if (t < at || t > seconds + 0.1 || !grade || speed < 50 || speed > topSpeed2 || oncoming !== 0 && oncoming !== 1) return "log";
+    if (i >= crowd2 * passFields && tenths - log[i - crowd2 * passFields] < 100) return "log";
+    drive(t);
+    if (t - last > patience + 0.2) multiplier = 1;
+    most += passPoints(grade, speed, oncoming, multiplier);
+    multiplier = raise(multiplier, grade);
+    last = t;
+  }
+  drive(Math.max(at, seconds));
+  if (points > most + 1) return "points";
+}
+var visible = "player NOT IN (SELECT id FROM players WHERE hidden=1)";
+async function place(db, car, player) {
+  const mine2 = await db.prepare(`SELECT car,points,at FROM scores WHERE player=?1${car ? " AND car=?2" : ""} ORDER BY points DESC,at LIMIT 1`).bind(...car ? [player, car] : [player]).first();
+  if (!mine2) return null;
+  const ahead = await db.prepare(`SELECT COUNT(*) AS n,COALESCE(SUM(car=?3),0) AS same FROM scores WHERE ${visible}
+    AND (points>?1 OR points=?1 AND at<?2)`).bind(mine2.points, mine2.at, mine2.car).first();
+  return { place: (car ? ahead.same : ahead.n) + 1, overall: ahead.n + 1, ...mine2 };
+}
+var carOf = (url) => {
+  const car = url.searchParams.get("car") || "";
+  if (car && !limits.cars.includes(car)) throw new Refusal(400, "car");
+  return car;
+};
+async function scoreBoard(db, url) {
+  const car = carOf(url);
+  if (url.searchParams.get("by") === "car") return (await db.prepare(`SELECT p.id,p.name,p.x,s.car,MAX(s.points) AS points,s.at
+    FROM scores s JOIN players p ON p.id=s.player WHERE p.hidden=0 GROUP BY s.car ORDER BY points DESC,s.at`).all()).results;
+  return (await db.prepare(`SELECT p.id,p.name,p.x,s.car,s.points,s.at FROM scores s JOIN players p ON p.id=s.player
+    WHERE p.hidden=0${car ? " AND s.car=?1" : ""} ORDER BY s.points DESC,s.at LIMIT ${shown}`).bind(...car ? [car] : []).all()).results;
+}
+async function scorePlace(db, url) {
+  const player = Number(url.searchParams.get("player"));
+  if (!Number.isInteger(player)) throw new Refusal(400, "player");
+  return await place(db, carOf(url), player) || {};
+}
+async function submitScore(db, data, now, enter2) {
+  await hash(data.token);
+  if (!limits.cars.includes(data.car)) throw new Refusal(400, "car");
+  const reason = refuseScore(data);
+  if (reason) throw new Refusal(422, reason);
+  const player = await enter2();
+  await db.prepare(`INSERT INTO scores(car,player,points,seconds,at,log) VALUES(?1,?2,?3,?4,?5,?6)
+    ON CONFLICT(car,player) DO UPDATE SET points=excluded.points,seconds=excluded.seconds,at=excluded.at,log=excluded.log
+    WHERE excluded.points>scores.points`).bind(data.car, player.id, data.points, data.seconds, now, JSON.stringify(data.log)).run();
+  const own = await place(db, data.car, player.id);
+  return { id: player.id, name: player.name, x: player.x, all: { ...own, place: own.overall }, car: own };
+}
+var forgetScores = (db, token) => db.prepare("DELETE FROM scores WHERE player IN (SELECT id FROM players WHERE token=?1)").bind(token);
+
+// server/worker.js
+var tables3 = [
   `CREATE TABLE IF NOT EXISTS players(
     id INTEGER PRIMARY KEY, token TEXT NOT NULL UNIQUE, name TEXT NOT NULL, handle TEXT NOT NULL UNIQUE,
     x TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0,
@@ -380,9 +470,10 @@ var tables2 = [
   `CREATE TABLE IF NOT EXISTS refusals(
     id INTEGER PRIMARY KEY, stage TEXT NOT NULL, car TEXT NOT NULL, ms INTEGER NOT NULL, reason TEXT NOT NULL,
     s INTEGER, at INTEGER NOT NULL, line TEXT NOT NULL)`,
-  ...tables
+  ...tables,
+  ...tables2
 ];
-var shown = 300;
+var shown2 = 300;
 var newPerHour = 300;
 var runsPerWindow = 120;
 var span = 6e5;
@@ -414,12 +505,12 @@ async function body(request) {
   if (!data || typeof data !== "object") throw new Refusal(400, "body");
   return data;
 }
-var visible = "player NOT IN (SELECT id FROM players WHERE hidden=1)";
-async function place(db, stage, car, player) {
+var visible2 = "player NOT IN (SELECT id FROM players WHERE hidden=1)";
+async function place2(db, stage, car, player) {
   const filter = car ? " AND car=?2" : "", args = car ? [stage, car] : [stage];
   const mine2 = await db.prepare(`SELECT car,ms,at FROM times WHERE stage=?1${filter} AND player=?${args.length + 1} ORDER BY ms LIMIT 1`).bind(...args, player).first();
   if (!mine2) return null;
-  const ahead = await db.prepare(`SELECT COUNT(*) AS n,COALESCE(SUM(car=?4),0) AS same FROM times WHERE stage=?1 AND ${visible}
+  const ahead = await db.prepare(`SELECT COUNT(*) AS n,COALESCE(SUM(car=?4),0) AS same FROM times WHERE stage=?1 AND ${visible2}
     AND (ms<?2 OR ms=?2 AND at<?3)`).bind(stage, mine2.ms, mine2.at, mine2.car).first();
   return { place: (car ? ahead.same : ahead.n) + 1, overall: ahead.n + 1, ...mine2 };
 }
@@ -430,7 +521,7 @@ async function board(db, url) {
   if (each) return (await db.prepare(`SELECT p.id,p.name,p.x,t.car,MIN(t.ms) AS ms,t.at FROM times t JOIN players p ON p.id=t.player
     WHERE t.stage=?1 AND p.hidden=0 GROUP BY t.car ORDER BY ms,t.at`).bind(stage).all()).results;
   const { results } = await db.prepare(`SELECT p.id,p.name,p.x,t.car,t.ms,t.at FROM times t JOIN players p ON p.id=t.player
-    WHERE t.stage=?1${car ? " AND t.car=?2" : ""} AND p.hidden=0 ORDER BY t.ms,t.at LIMIT ${shown}`).bind(...car ? [stage, car] : [stage]).all();
+    WHERE t.stage=?1${car ? " AND t.car=?2" : ""} AND p.hidden=0 ORDER BY t.ms,t.at LIMIT ${shown2}`).bind(...car ? [stage, car] : [stage]).all();
   return results;
 }
 async function register(db, token, data, now) {
@@ -459,6 +550,13 @@ async function noteRefusal(db, data, reason, s, now) {
     db.prepare(`DELETE FROM refusals WHERE id<=(SELECT MAX(id) FROM refusals)-${refusalsKept}`)
   ]);
 }
+async function enter(db, token, data, now) {
+  const player = await register(db, token, data, now);
+  const fresh = now - player.since > span, sent = fresh ? 1 : player.sent + 1;
+  if (sent > runsPerWindow) throw new Refusal(429, "busy");
+  await db.prepare("UPDATE players SET since=?1,sent=?2 WHERE id=?3").bind(fresh ? now : player.since, sent, player.id).run();
+  return player;
+}
 async function submit(db, data, now) {
   const token = await hash(data.token), stage = limits.stages[data.stage];
   if (!stage || !limits.cars.includes(data.car)) throw new Refusal(400, "stage");
@@ -467,20 +565,18 @@ async function submit(db, data, now) {
     await noteRefusal(db, data, reason, where.s ?? null, now);
     throw Object.assign(new Refusal(422, reason), where);
   }
-  const player = await register(db, token, data, now);
-  const fresh = now - player.since > span, sent = fresh ? 1 : player.sent + 1;
-  if (sent > runsPerWindow) throw new Refusal(429, "busy");
+  const player = await enter(db, token, data, now);
   await db.batch([
-    db.prepare("UPDATE players SET since=?1,sent=?2 WHERE id=?3").bind(fresh ? now : player.since, sent, player.id),
     db.prepare(`INSERT INTO times(stage,car,player,ms,at,line) VALUES(?1,?2,?3,?4,?5,?6)
       ON CONFLICT(stage,car,player) DO UPDATE SET ms=excluded.ms,at=excluded.at,line=excluded.line WHERE excluded.ms<times.ms`).bind(data.stage, data.car, player.id, data.ms, now, data.line)
   ]);
-  const own = await place(db, data.stage, data.car, player.id);
+  const own = await place2(db, data.stage, data.car, player.id);
   return { id: player.id, name: player.name, x: player.x, all: { ...own, place: own.overall }, car: own };
 }
 async function forget(db, data) {
   const token = await hash(data.token);
   await db.batch([
+    forgetScores(db, token),
     db.prepare("DELETE FROM times WHERE player IN (SELECT id FROM players WHERE token=?1)").bind(token),
     db.prepare("DELETE FROM players WHERE token=?1").bind(token)
   ]);
@@ -495,12 +591,18 @@ async function answer2(request, env, url, now) {
   if (route === "GET /api/place") {
     const player = Number(url.searchParams.get("player")), stage = url.searchParams.get("stage");
     if (!Number.isInteger(player) || !limits.stages[stage]) throw new Refusal(400, "stage");
-    return json(await place(db, stage, url.searchParams.get("car") || "", player) || {});
+    return json(await place2(db, stage, url.searchParams.get("car") || "", player) || {});
   }
   if (route === "GET /api/refusals") {
     const id = Number(url.searchParams.get("id"));
     if (id) return json(await db.prepare("SELECT * FROM refusals WHERE id=?1").bind(id).first() || {});
     return json({ rows: (await db.prepare("SELECT id,stage,car,ms,reason,s,at FROM refusals ORDER BY id DESC").all()).results });
+  }
+  if (route === "GET /api/scores") return json({ rows: await scoreBoard(db, url) }, 200, "public, max-age=15");
+  if (route === "GET /api/score") return json(await scorePlace(db, url));
+  if (route === "POST /api/scores") {
+    const data = await body(request);
+    return json(await submitScore(db, data, now, async () => enter(db, await hash(data.token), data, now)));
   }
   if (route === "POST /api/times") return json(await submit(db, await body(request), now));
   if (route === "POST /api/player") {
@@ -517,7 +619,7 @@ var worker_default = {
   async fetch(request, env, context) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
-    const store = request.method === "GET" && url.pathname === "/api/times" ? globalThis.caches?.default : null;
+    const store = request.method === "GET" && ["/api/times", "/api/scores"].includes(url.pathname) ? globalThis.caches?.default : null;
     const kept = await store?.match(request);
     if (kept) return kept;
     for (let attempt = 0; ; attempt++) {
@@ -528,7 +630,7 @@ var worker_default = {
       } catch (error) {
         if (error instanceof Refusal) return json({ error: error.message, s: error.s }, error.status);
         if (!attempt && /no such table/.test(error.message)) {
-          await env.DB.batch(tables2.map((sql) => env.DB.prepare(sql)));
+          await env.DB.batch(tables3.map((sql) => env.DB.prepare(sql)));
           continue;
         }
         console.error(error);

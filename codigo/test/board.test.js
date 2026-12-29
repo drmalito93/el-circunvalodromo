@@ -11,7 +11,9 @@ import {driverInput} from '../tools/pilot.js'
 import {Music,shuffle,withMix} from '../src/music.js'
 import {tracks} from '../src/circunvalar/tracks.js'
 import {existsSync} from 'node:fs'
-import {safe,boardRows,carRows,refusalMark} from '../src/boardMenu.js'
+import {safe,boardRows,carRows,boardMine,measure,refusalMark} from '../src/boardMenu.js'
+import {HesiScore} from '../src/hesi.js'
+import {refuseScore} from '../server/scores.js'
 import {packLine,recordKey,timesKey,lineKey,rallyKey,rallyTime,arrangeRally,classify} from '../src/timing.js'
 import worker,{cleanName,cleanX} from '../server/worker.js'
 import {refuse} from '../server/check.js'
@@ -234,5 +236,55 @@ test('the board takes real runs, ranks them and refuses invented ones',{skip:!ow
     assert.equal(alone.board.online,false)
     save(alone,track,slowCar,slow)
     assert.equal(alone.board.local(track)[0].ms,ms(slow))
+  })
+})
+test('NO VECI scores add up, rank and refuse invented ones',{skip:!own},async t=>{
+  const start=()=>({hits:0,serial:0,passes:[]}),v={speed:90,elapsed:0,impactCount:0,traffic:start()}
+  // Drives by the clock, passing a car at each of the given seconds.
+  const run=(seconds,at,gap=.4)=>{
+    Object.assign(v,{elapsed:0,traffic:start()})
+    const score=new HesiScore()
+    score.board(v)
+    for(let i=1;i<=seconds*20;i++){
+      v.elapsed=i/20
+      if(at.includes(i/20))v.traffic.passes.push({id:++v.traffic.serial,gap,oncoming:i%3===0,speed:v.speed+.4})
+      score.update(v)
+    }
+    return score.end()
+  }
+  const good=run(60,[2,5,6.5,14.45,30,31,32,33]),plain=run(40,[]),small=run(20,[3],2)
+  await t.test('driven runs pass and padded ones do not',()=>{
+    for(const one of [good,plain,small])assert.equal(refuseScore(one),undefined)
+    assert.equal(refuseScore({...good,points:200000}),'points')
+    assert.equal(refuseScore({...good,log:good.log.slice(1)}),'log')
+    assert.equal(refuseScore({...good,log:Array(300).fill([10,90,0,1]).flat()}),'log')
+    assert.equal(refuseScore({...good,seconds:0}),'time')
+    assert.equal(refuseScore({...good,points:5}),'points')
+  })
+  const env={DB:database()},ana=player(env),leo=player(env),[one,two]=cars
+  await t.test('one row per driver and car, highest first',async()=>{
+    assert.deepEqual(await ana.board.scores(),[])
+    assert(ana.board.keepScore(one,small));assert(ana.board.keepScore(one,good));assert(!ana.board.keepScore(one,small))
+    assert.match(boardMine(ana.board,null,{},measure(true)),/Publish my score/)
+    await ana.board.signUp('Ana','')
+    assert.equal(ana.board.pendingScores().length,0)
+    leo.board.keepScore(one,small);leo.board.keepScore(two,plain)
+    await leo.board.signUp('Leo','')
+    const rows=await leo.board.scores()
+    assert.deepEqual(rows.map(r=>r.points),[good,plain,small].map(r=>r.points).sort((a,b)=>b-a))
+    assert(!('log' in rows[0]))
+    assert.equal((await leo.board.scores(one)).length,2)
+    assert.equal((await leo.board.scores('each')).length,2)
+    assert.equal((await leo.board.scorePlace(one)).place,2)
+    assert.match(boardRows(rows,leo.board,measure(true)),/class="mine"/)
+    leo.board.keepScore(one,{...good,points:good.points-1})
+    assert.equal((await leo.board.syncScores(one)).car.place,2)
+  })
+  await t.test('an invented score is dropped and leaving takes the scores along',async()=>{
+    leo.board.keepScore(two,{...plain,points:9e6})
+    await assert.rejects(leo.board.syncScores(two),error=>error.status===422)
+    assert.equal(leo.board.pendingScores().length,0)
+    await leo.board.forget()
+    assert.deepEqual((await ana.board.scores()).map(r=>r.name),['Ana'])
   })
 })

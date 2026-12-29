@@ -22,8 +22,14 @@ body.roam :is(.timing,#progress,#pace,#routelabel){display:none}
 #hesiCall.show{opacity:1;animation:hesi .22s ease-out}
 #hesiCall.close{color:var(--gold)}
 #hesiCall.crash{color:#ff7a62}
+#hesiShout{position:absolute;top:calc(100% + .3em);left:50%;width:max-content;max-width:86vw;font:italic 800 clamp(26px,min(4.6vw,8.4vh),92px)/1 var(--display);color:var(--gold);
+  -webkit-text-stroke:.16em #0b141c;paint-order:stroke fill;text-shadow:0 .08em .3em #000a;opacity:0;transform:translateX(-50%) rotate(var(--tilt,0deg));transition:opacity .35s}
+#hesiShout.show{opacity:1;animation:shout .28s cubic-bezier(.2,1.6,.4,1)}
+#hesiShout.knock{color:#ffb27a}
+#hesiShout.wreck{color:#ff6a4e;font-size:clamp(30px,min(5.6vw,10vh),112px)}
+@keyframes shout{from{transform:translateX(-50%) rotate(var(--tilt,0deg)) scale(1.9);opacity:0}}
 @keyframes hesi{from{transform:scale(1.35);opacity:0}}
-@media(prefers-reduced-motion:reduce){#hesiCall.show{animation:none}}
+@media(prefers-reduced-motion:reduce){#hesiCall.show,#hesiShout.show{animation:none}}
 @media(max-width:850px),(max-aspect-ratio:1.05/1){
   .opening.seven button{font-size:max(11px,1.52vw);padding-inline:.5em}
 }
@@ -50,4 +56,8 @@ body.roam :is(.timing,#progress,#pace,#routelabel){display:none}
   .opening.seven button{font-size:clamp(14px,min(4.1vw,3vh),30px)}
   .opening.seven button:last-child{grid-column:span 2}
   .startLine:has(.seven) .entrant{bottom:calc(15vh + min(30vh,54vw))}
+}
+.roamBoard{margin-top:1em}
+@media(max-height:520px) and (min-aspect-ratio:1.05/1){
+  .roamPage .roamBoard{grid-area:4/2;justify-self:start;margin:0}
 }

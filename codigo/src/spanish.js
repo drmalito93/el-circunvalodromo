@@ -56,6 +56,10 @@ export const phrases={
   'Too many runs at once. Try again in a few minutes.':'Demasiados tiempos seguidos. Prueba en unos minutos.',
   'This run could not be checked, so it stays off the board.':'No se pudo comprobar esta carrera, así que no entra al ranking.',
   // Free Roam and NO VECI
+  'No scores yet. Set the first one.':'Todavía no hay puntajes. Marca el primero.','Loading scores…':'Cargando puntajes…',
+  'Your scores on this computer':'Tus puntajes en este computador','No score yet':'Sin puntaje','No score on this board yet':'Sin puntaje en esta tabla',
+  'Score 100 points in NO VECI to join the board.':'Haz 100 puntos en NO VECI para entrar al ranking.','Publish my score':'Publicar mi puntaje',
+  'Everyone sees your nickname, X user, car, points and date. Nobody checks X users.':'Todos ven tu apodo, usuario de X, carro, puntos y fecha. Nadie verifica los usuarios de X.',
   'Avenida Circunvalar with traffic':'La Avenida Circunvalar con tráfico','Free Roam':'Recorrido libre',Mode:'Modo',Route:'Sentido',Weather:'Clima',Traffic:'Tráfico',
   'North to south':'De norte a sur','South to north':'De sur a norte','Light traffic':'Poco tráfico','Normal traffic':'Tráfico normal','Rush hour':'Hora pico',
   'The whole avenue with traffic, no clock and no finish. At the end you carry on the other way.':'La avenida completa con tráfico, sin reloj ni meta. Al llegar al final sigues en el otro sentido.',
@@ -205,6 +209,7 @@ const wheel={'front left':'delantera izquierda','rear left':'trasera izquierda',
 const count=(n,one,many)=>n+' '+(n==='1'?one:many)
 export const forms=[
   [/^Place (\d+)$/,'Puesto $1'],
+  [/^Place (\d+) in NO VECI$/,'Puesto $1 en NO VECI'],
   [/^Place (\d+) overall$/,'Puesto $1 en general'],
   [/^This time would be place (\d+)$/,'Con este tiempo quedas de $1'],
   [/^Inspect (.+) in the garage$/,'Ver el $1 en el garaje'],

@@ -32,7 +32,8 @@ export function roamScreen({pick,track,car,best}){
     ${picker('car','Car',car.name,true)}
     <p class="roamAbout">${about[pick.mode]}</p>
     ${pick.mode==='hesi'?`<p class="roamBest"><span>Best score</span> <b>${best?.points?score(best.points):'—'}</b> ${best?.car?`<small lang="und">${best.car}</small>`:''}</p>`:''}
-    <button class="gold" data-act="roamStart" data-option><span>Start driving ${icon('go')}</span></button></section>`
+    <button class="gold" data-act="roamStart" data-option><span>Start driving ${icon('go')}</span></button>
+    ${pick.mode==='hesi'?`<button class="hint roamBoard" data-act="board">${icon('board')} See the board</button>`:''}</section>`
 }
 export function roamPause({mode,hesi},v,ready,driving=true){
   const broken=!!v?.retired
@@ -47,7 +48,7 @@ export function showRoamHud({mode,hesi}){
   box.hidden=false
   box.className=mode
   box.innerHTML=mode==='hesi'?`<div class="hesiScore"><b id="hesiPoints" lang="und">0</b><span id="hesiTimes" lang="und">×1</span><i></i></div>
-    <small><span>Best score</span> <b id="hesiBest" lang="und">${score(hesi.best)}</b></small><div id="hesiCall" aria-live="polite"></div>`:''
+    <small><span>Best score</span> <b id="hesiBest" lang="und">${score(hesi.best)}</b></small><div id="hesiCall" aria-live="polite"></div><div id="hesiShout" lang="und"></div>`:''
   return drawRoamHud({mode,hesi})
 }
 let until=0
@@ -60,6 +61,18 @@ export function call(text,kind=''){
   el.className='show '+kind
   until=performance.now()+1500
 }
+// The shouts of NO VECI, larger than the points and a little crooked.
+let quiet=0
+export function shout(text,kind=''){
+  const el=$('hesiShout')
+  if(!el)return
+  el.className=''
+  void el.offsetWidth
+  el.textContent=text
+  el.style.setProperty('--tilt',(Math.random()*6-3).toFixed(1)+'deg')
+  el.className='show '+kind
+  quiet=performance.now()+(kind==='wreck'?2600:1800)
+}
 export function drawRoamHud({mode,hesi}){
   if(mode!=='hesi')return
   $('hesiPoints').textContent=score(hesi.points)
@@ -68,5 +81,6 @@ export function drawRoamHud({mode,hesi}){
   $('roamHud').querySelector('i').style.transform='scaleX('+hesi.left/patience+')'
   setText($('hesiBest'),score(Math.max(hesi.best,hesi.points)))
   if(until&&performance.now()>until){until=0;$('hesiCall').className=''}
+  if(quiet&&performance.now()>quiet){quiet=0;$('hesiShout').className=''}
 }
 export const hideRoamHud=()=>{$('roamHud').hidden=true}
