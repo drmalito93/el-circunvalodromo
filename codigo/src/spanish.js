@@ -151,16 +151,20 @@ export const phrases={
   'Connect your wheel':'Conecta el timón','Plug it in and press any of its buttons.':'Conéctalo y oprime cualquiera de sus botones.',
   'Ready to drive':'Listo para manejar','Turn the wheel and press the pedals. The bars should follow you.':'Mueve el timón y los pedales. Las barras deben seguirte.',
   Repeat:'Repetir',Done:'Listo',Test:'Probar','Choose wheel':'Elegir timón',
-  'For the Logitech Driving Force GT and G29, also the G25 and G27. Connect the power adapter and choose the wheel in the window that your browser opens.':
-    'Para los Logitech Driving Force GT y G29, y también los G25 y G27. Conecta el adaptador de corriente y elige el timón en la ventana que abre el navegador.',
+  'For Logitech (Driving Force GT, G25, G27 and G29), Moza and PXN with a force motor. Connect the power adapter and choose the wheel in the window that your browser opens.':
+    'Para Logitech (Driving Force GT, G25, G27 y G29), Moza y PXN con motor de fuerza. Conecta el adaptador de corriente y elige el timón en la ventana que abre el navegador.',
   'This needs Chrome, Edge or Opera on a computer. The wheel and pedals do work in this browser.':
     'Necesita Chrome, Edge u Opera en un computador. En este navegador sí funcionan el timón y los pedales.',
   'Which wheel is it?':'¿Cuál timón es?','It started in a basic mode with little rotation. The game can switch it to its own.':'Arrancó en un modo básico, con poco giro. El juego lo puede pasar a su modo propio.',
   'Let go of the wheel':'Suelta el timón','It will turn a little to each side by itself, to learn its direction. Keep your hands and cables clear.':
     'Va a girar solo un poco a cada lado para reconocer la dirección. Aleja las manos y los cables.',
   'Force Feedback is on':'Force Feedback activado','Change its strength in Settings, Steering wheel & pedals.':'Cambia la fuerza en Ajustes, Timón y pedales.',
-  'No wheel was chosen. If yours is not on the list, check its power adapter. On a G29, set the switch to PS3 and plug it in again.':
-    'No elegiste un timón. Si el tuyo no sale en la lista, revisa el adaptador de corriente. En el G29, pon el interruptor en PS3 y vuelve a conectarlo.',
+  'No wheel was chosen. If yours is not on the list, check its power adapter. On a G29, set the switch to PS3. On a PXN, hold the mode button for three seconds to change to D-input.':
+    'No elegiste un timón. Si el tuyo no sale en la lista, revisa el adaptador de corriente. En el G29, pon el interruptor en PS3. En un PXN, sostén el botón de modo tres segundos para pasar a D-input.',
+  'This wheel does not offer Force Feedback in its current mode. On a PXN, change to D-input. On a Moza, use its normal PC mode.':
+    'En su modo actual, este timón no ofrece Force Feedback. En un PXN, pasa a D-input. En un Moza, usa su modo normal de PC.',
+  'Set Wheel rotation in Settings to the same degrees as on your wheel. Start with a low strength and raise it little by little.':
+    'En Ajustes, pon en Grados de giro los mismos de tu timón. Empieza con poca fuerza y súbela de a poco.',
   'The G29 is in PlayStation 4 mode. Set its switch to PS3, plug it in again and choose it once more.':'El G29 está en modo PlayStation 4. Pon el interruptor en PS3, vuelve a conectarlo y elígelo otra vez.',
   'Another program is using the wheel. Close it and try again.':'Otro programa está usando el timón. Ciérralo e intenta de nuevo.',
   'The browser could not open the wheel. Unplug it, plug it in and try again.':'El navegador no pudo abrir el timón. Desconéctalo, conéctalo e intenta de nuevo.',

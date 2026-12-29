@@ -1,9 +1,11 @@
 import {clamp} from './stages.js'
 import {smooth} from './surface.js'
 import {logitech} from './wheel.js'
+import {pidLayout,PidMotor,vendors} from './pidWheel.js'
 
-// Force feedback for Logitech wheels with the classic command set. They take
-// seven-byte reports with no driver in between, which WebHID can send from
+// Force feedback over WebHID. Moza and PXN follow the USB standard, which is
+// in pidWheel.js. Logitech wheels have the classic command set. They take
+// seven-byte reports with no driver in between, which works from
 // Chrome, Edge and Opera on a computer. The G920 and G923 speak another one.
 const forced={0xc29a:'Driving Force GT',0xc24f:'G29',0xc29b:'G27',0xc299:'G25'}
 // Until told otherwise, any of them can start up as a plain Driving Force.
@@ -13,6 +15,7 @@ export const nativeModes={
 }
 export const canForce=()=>!!globalThis.navigator?.hid&&globalThis.isSecureContext!==false
 const filters=[...Object.keys(forced).map(Number),plain,playstation].map(productId=>({vendorId:logitech,productId}))
+  .concat(Object.keys(vendors).map(id=>({vendorId:Number(id)})))
 
 export const level=force=>clamp(Math.round(128-127*force),1,255)
 export const lights=share=>(1<<clamp(Math.floor((share-.72)/.055)+1,0,5))-1
@@ -29,8 +32,10 @@ export class ForceWheel{
     hid?.addEventListener?.('connect',()=>this.resume())
   }
   get ready(){return !!this.device?.opened}
-  get name(){return this.device?forced[this.device.productId]:''}
-  forget(){this.device=null;this.trusted=false;this.busy=false;this.waiting=null;this.last=null;this.leds=null;this.onChange?.()}
+  // Logitech wheels take the rotation from the game, the others from their own
+  // program or a switch.
+  get turns(){return !this.motor}
+  forget(){this.device=null;this.motor=null;this.trusted=false;this.busy=false;this.waiting=null;this.last=null;this.leds=null;this.onChange?.()}
   // A wheel allowed on an earlier visit needs no question.
   async resume(){
     if(!this.hid||this.device)return this.ready
@@ -47,6 +52,9 @@ export class ForceWheel{
     const takes=d=>d.vendorId===logitech&&d.collections.some(c=>c.outputReports?.length)
     const device=list.find(d=>forced[d.productId]&&takes(d))
     if(!device){
+      const other=list.find(d=>vendors[d.vendorId]&&pidLayout(d))
+      if(other)return this.openStandard(other)
+      if(list.some(d=>vendors[d.vendorId]))return 'noForce'
       this.plain=list.find(d=>d.productId===plain&&takes(d))
       return this.plain?'plain':list.some(d=>d.productId===playstation)?'playstation':'failed'
     }
@@ -64,6 +72,17 @@ export class ForceWheel{
     this.onChange?.()
     return 'ready'
   }
+  async openStandard(device){
+    if(this.device===device&&device.opened)return 'ready'
+    try{if(!device.opened)await device.open()}catch{return 'busy'}
+    const motor=new PidMotor(device,pidLayout(device))
+    try{if(!await motor.begin())return 'failed'}catch{return 'failed'}
+    this.device=device
+    this.motor=motor
+    this.busy=false;this.waiting=null;this.last=null;this.leds=null
+    this.onChange?.()
+    return 'ready'
+  }
   // The wheel then leaves the USB port for a moment and comes back as itself.
   async goNative(kind){
     const device=this.plain,mode=nativeModes[kind]
@@ -78,7 +97,7 @@ export class ForceWheel{
     return true
   }
   async command(...bytes){
-    if(!this.ready)return false
+    if(!this.ready||this.motor)return false
     const data=new Uint8Array(this.size);data.set(bytes)
     try{await this.device.sendReport(this.report,data);return true}catch{return false}
   }
@@ -90,19 +109,23 @@ export class ForceWheel{
   // the newest value waits while the wheel takes the one before.
   push(force){
     if(!this.ready)return
-    const x=level(force*this.sign)
+    this.turn(clamp(force,-1,1)*this.sign)
+  }
+  turn(force){
+    // The classic wheels know 127 steps each way, the others many more.
+    const x=this.motor?Math.round(force*2000):level(force)
     if(x===this.last)return
     this.last=x
-    this.queue('force',x===128?[0x13]:[0x11,0x08,x,0x80])
+    this.queue('force',()=>this.motor?this.motor.force(force):x===128?this.command(0x13):this.command(0x11,0x08,x,0x80))
   }
   revs(share){
     const leds=lights(share)
-    if(!this.ready||leds===(this.leds||0)||![0xc24f,0xc29b].includes(this.device.productId))return
+    if(!this.ready||this.motor||leds===(this.leds||0)||![0xc24f,0xc29b].includes(this.device.productId))return
     this.leds=leds
-    this.queue('leds',[0xf8,0x12,leds])
+    this.queue('leds',()=>this.command(0xf8,0x12,leds))
   }
-  queue(kind,bytes){
-    this.waiting={...this.waiting,[kind]:bytes}
+  queue(kind,job){
+    this.waiting={...this.waiting,[kind]:job}
     if(!this.busy)this.drain()
   }
   async drain(){
@@ -111,20 +134,21 @@ export class ForceWheel{
     while(this.waiting&&this.device===device){
       const batch=Object.values(this.waiting)
       this.waiting=null
-      for(const bytes of batch)await this.command(...bytes)
+      for(const job of batch)try{await job()}catch{/* A wheel that left. */}
     }
     if(this.device===device)this.busy=false
   }
   stop(){
     if(!this.ready)return
-    if(this.last!==null&&this.last!==128)this.push(0)
+    if(this.last!==null)this.turn(0)
     this.revs(0)
   }
   // A page that is closing gets no second chance to let go of the wheel.
   release(){
     this.waiting=null
     if(!this.ready)return
-    this.last=128
+    this.last=null
+    if(this.motor){this.motor.force(0)?.catch(()=>{});return}
     this.command(0x13)
     this.command(0xf8,0x12,0)
   }
@@ -134,20 +158,20 @@ export class ForceWheel{
     if(!this.ready)return 'failed'
     const nudge=async force=>{
       const from=read()
-      this.last=null;this.queue('force',[0x11,0x08,level(force),0x80])
+      this.turn(force)
       await wait(260)
       const by=read()-from
-      this.last=null;this.queue('force',[0x13])
+      this.turn(0)
       await wait(320)
       return by
     }
     let right=0,left=0
-    for(const force of [.3,.5]){
+    // A direct drive base needs far less than the gears of a small wheel.
+    for(const force of this.motor?[.1,.2,.35,.5]:[.3,.5]){
       right=await nudge(force)
       left=await nudge(-force)
       if(Math.abs(right-left)>.012)break
     }
-    this.last=128
     if(Math.abs(right-left)<=.012)return 'still'
     this.sign=right>left?1:-1
     this.trusted=true

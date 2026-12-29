@@ -9,10 +9,11 @@ const asks={
   ...Object.fromEntries(buttonJobs.map(([job,,name])=>[job,[name,'Press the button or paddle that you want to use.']]))
 }
 const notes={
-  none:'No wheel was chosen. If yours is not on the list, check its power adapter. On a G29, set the switch to PS3 and plug it in again.',
+  none:'No wheel was chosen. If yours is not on the list, check its power adapter. On a G29, set the switch to PS3. On a PXN, hold the mode button for three seconds to change to D-input.',
   playstation:'The G29 is in PlayStation 4 mode. Set its switch to PS3, plug it in again and choose it once more.',
   busy:'Another program is using the wheel. Close it and try again.',
   failed:'The browser could not open the wheel. Unplug it, plug it in and try again.',
+  noForce:'This wheel does not offer Force Feedback in its current mode. On a PXN, change to D-input. On a Moza, use its normal PC mode.',
   still:'The wheel did not move. Check that its power adapter is plugged in.',
   mode:'The wheel is changing mode. Wait until it stops moving, then choose it again.'
 }
@@ -86,7 +87,7 @@ export class WheelPanel{
     }else if(state==='force'){
       title='Force Feedback'
       if(canForce()){
-        text='For the Logitech Driving Force GT and G29, also the G25 and G27. Connect the power adapter and choose the wheel in the window that your browser opens.'
+        text='For Logitech (Driving Force GT, G25, G27 and G29), Moza and PXN with a force motor. Connect the power adapter and choose the wheel in the window that your browser opens.'
         keys=button('close','Cancel')+button('ask','Choose wheel',1)
       }else{
         text='This needs Chrome, Edge or Opera on a computer. The wheel and pedals do work in this browser.'
@@ -100,7 +101,8 @@ export class WheelPanel{
       text='It will turn a little to each side by itself, to learn its direction. Keep your hands and cables clear.'
       keys=state==='test'?button('close','Cancel')+button('test','Test',1):''
     }else if(state==='forceDone'){
-      title='Force Feedback is on';text='Change its strength in Settings, Steering wheel & pedals.';bars=true;keys=button('close','Done',1)
+      title='Force Feedback is on';text=controls.force.turns?'Change its strength in Settings, Steering wheel & pedals.':
+        'Set Wheel rotation in Settings to the same degrees as on your wheel. Start with a low strength and raise it little by little.';bars=true;keys=button('close','Done',1)
     }
     const at=state==='setup'?`<small>${setup.index+1} / ${setupSteps.length}</small>`:''
     this.root.innerHTML=`<div>${at}<h2 id="wheelTitle">${title}</h2><p>${text}</p>

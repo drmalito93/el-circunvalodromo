@@ -150,3 +150,68 @@ test('the road pulls the wheel back to centre and a loose wheel settles',()=>{
     assert.ok(Math.abs(rate)<1.5,speed+' keeps swinging '+rate)
   }
 })
+
+// A wheel that follows the USB standard, with a memory of what it was told.
+const u=n=>0x0f0000+n
+const item=(usages,reportSize,logicalMaximum,o={})=>({usages,reportSize,reportCount:1,logicalMinimum:0,logicalMaximum,isArray:false,isConstant:false,...o})
+const array=(usages,min=1)=>item(usages,8,usages.length,{isArray:true,logicalMinimum:min})
+const shared={sort:list=>[...list].reverse()}
+function standard({vendorId=0x346e,productId=2,mix=x=>x,full=false,flags=1}={}){
+  const effects=[0x26,0x27,0x30,0x31,0x40,0x41].map(u)
+  const d={vendorId,productId,opened:false,on:false,sent:[],got:[],collections:[{usagePage:1,usage:4,
+    outputReports:[
+      {reportId:1,items:[item([u(0x22)],8,40),array(mix(effects)),item([u(0x50)],16,32767),item([u(0x54)],16,32767),item([u(0x52)],8,255),item([u(0x53)],8,8),
+        item([0x010030,0x010031],1,flags,{reportCount:2}),item([u(0x56)],1,flags),item([],5,0,{isConstant:true}),
+        item([0x0a0001,0x0a0002],16,35999,{reportCount:2})]},
+      {reportId:4,items:[item([u(0x22)],8,40),item([u(0x70)],16,10000),item([u(0x72)],16,10000)]},
+      {reportId:5,items:[item([u(0x22)],8,40),item([u(0x70)],16,10000,{logicalMinimum:-10000})]},
+      {reportId:10,items:[item([u(0x22)],8,40),array(mix([u(0x79),u(0x7a),u(0x7b)])),item([u(0x7c)],8,255)]},
+      {reportId:12,items:[array(mix([0x97,0x98,0x99,0x9a,0x9b,0x9c].map(u)))]},{reportId:13,items:[item([u(0x7e)],8,255)]}],
+    featureReports:[
+      {reportId:17,items:[array(mix(effects)),item([u(0x3b)],10,511),item([],6,0,{isConstant:true})]},
+      {reportId:18,items:[item([u(0x22)],8,40),array(mix([u(0x8c),u(0x8d),u(0x8e)])),item([u(0xac)],16,65535)]},
+      {reportId:19,items:[item([u(0x80)],16,65535),item([u(0x83)],8,255),item([u(0xa9)],1,1)]}]}],
+    async open(){this.opened=true},
+    async sendReport(id,data){this.sent.push([id,...data])},
+    async sendFeatureReport(id,data){this.got.push([id,...data])},
+    async receiveFeatureReport(id){return new DataView(Uint8Array.from(id===18?[18,full?0:3,full?2:1,0,0]:[id,0,0,40,1]).buffer)}}
+  return d
+}
+const agent=text=>Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent:text}})
+test('Moza and PXN get a constant force by the USB standard, also from a shuffled Windows description',async()=>{
+  for(const [name,options] of [['Macintosh',{}],['Windows NT 10.0',{mix:shared.sort,flags:0}]]){
+    agent(name)
+    const d=standard(options),wheel=new ForceWheel({requestDevice:async()=>[d]})
+    assert.equal(await wheel.ask(),'ready')
+    assert.deepEqual(d.sent.filter(x=>x[0]===12),[[12,4],[12,3],[12,1]],'reset, stop, enable')
+    assert.deepEqual(d.got,[[17,1,0,0]])
+    const effect=d.sent.find(x=>x[0]===1)
+    assert.deepEqual(effect,[1,3,1,255,255,0,0,255,0,4,9000&255,9000>>8,0,0])
+    assert.deepEqual(d.sent.at(-1),[10,3,1,1])
+    d.sent.length=0
+    wheel.push(1);await rest();wheel.push(-1);await rest();wheel.stop();await rest()
+    const newton=d.sent.map(x=>[x[0],x[1],(x[2]|x[3]<<8)<<16>>16])
+    assert.deepEqual(newton,[[5,3,5000],[5,3,-5000],[5,3,0]],'half of a 9 N m base')
+    d.sent.length=0;wheel.turnRange(540);wheel.revs(1);await rest()
+    assert.deepEqual(d.sent,[],'no Logitech commands')
+    wheel.push(.4);await rest();d.sent.length=0;wheel.release();await rest()
+    assert.deepEqual(d.sent,[[5,3,0,0]])
+    wheel.push(.4);await rest();assert.equal(d.sent.length,2,'works again after the tab returns')
+  }
+})
+test('a standard wheel learns its direction gently and says when it cannot help',async()=>{
+  agent('Macintosh')
+  const d=standard({vendorId:0x11ff,productId:0x3245}),wheel=new ForceWheel({getDevices:async()=>[d]})
+  let at=0,strongest=0
+  const send=d.sendReport
+  d.sendReport=async function(id,data){
+    await send.call(this,id,data)
+    if(id===5){const x=((data[1]|data[2]<<8)<<16>>16)/10000;at-=x*.3;strongest=Math.max(strongest,Math.abs(x))}
+  }
+  assert.equal(await wheel.resume(),true)
+  assert.equal(await wheel.test(()=>at,rest),'ready')
+  assert.equal(wheel.sign,-1);assert.ok(strongest<=.11)
+  assert.equal(await new ForceWheel({requestDevice:async()=>[standard({full:true})]}).ask(),'failed')
+  const mute={...standard(),collections:[{outputReports:[]}]}
+  assert.equal(await new ForceWheel({requestDevice:async()=>[mute]}).ask(),'noForce')
+})
