@@ -104,6 +104,24 @@ test('the Renault 4 shows both faces of its body panels',{skip:!cars.some(c=>c.i
   }finally{globalThis.fetch=fetched}
 })
 
+test('the Renault 4 dash lights up after dark, and its needle follows the dial',{skip:!cars.some(c=>c.id==='renault-4-lider')},async()=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch
+  globalThis.fetch=async()=>new Response(readFileSync(new URL('../public/renault4/car.bin',import.meta.url)))
+  try{
+    const {loadModel,dashLamps,needle}=await import('../src/cars/renault4/model.js')
+    const {m}=await loadModel({colour:'#6b8496'}),lamps=dashLamps(m),glow=name=>m[name].emissiveIntensity
+    lamps({rpm:2000,lights:true},1.2)
+    assert.equal(glow('tablero'),0,'dark dash in daylight')
+    lamps({rpm:2000,lights:true},.3)
+    assert.ok(glow('tablero')>.8&&glow('boton')>.8&&glow('aguja')>.4&&glow('testigo_luces')>.8)
+    assert.ok(!glow('testigo_aceite')&&!glow('testigo_freno'))
+    lamps({rpm:0,lights:false,handbrake:true},.3)
+    assert.ok(!glow('tablero')&&!glow('testigo_luces')&&glow('testigo_aceite')&&glow('testigo_freno'))
+    // Straight up halfway round, for either dial.
+    for(const top of [160,180])assert.ok(Math.abs(needle(top/2,top)-Math.PI/2)<1e-9)
+  }finally{globalThis.fetch=fetched}
+})
+
 test('the automatic Gordini leaves first gear on every climb',{skip:!own},()=>{
   const {dynamics}=cars.find(c=>c.id==='renault-12-gordini')
   for(const track of stages.filter(s=>s.andes))for(const gas of [0,.5,1]){

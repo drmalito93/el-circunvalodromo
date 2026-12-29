@@ -6,7 +6,8 @@ Writes car.bin (a JSON header, then quantised positions, normals, texture
 coordinates and indices) and the three textures. Needs numpy and scipy. The
 model is turned so its nose points at -Z, as every car in the game. The
 steering wheel and the speedometer needle are laid flat on their own axes.
-The stage builder can then turn each about its local Z.
+cabina.py then replaces
+the wheel, lever, dials and switches. The stage builder can then turn each about its local Z.
 """
 import json
 import math

@@ -10,11 +10,11 @@ import {driver} from '../dacia1300/driver.js'
 import {gate} from '../dacia1300/movements.js'
 import {perch,rollingMotion} from '../../drivingViews.js'
 import {ornaments} from '../bogota/adornos.js'
-import {needle,loadModel,trinkets} from './model.js'
+import {dashLamps,needle,loadModel,trinkets} from './model.js'
 
 /** The model's own cabin, seen from the seat it was built around. */
 export async function createCockpit(entry){
-  const {groups}=await loadModel(entry)
+  const {groups,m:finish}=await loadModel(entry)
   const {origin,rail:mount}=perch('renault4')
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(60.5,16/9,.022,5)
   const cabin=group(scene),car=new T.Group()
@@ -46,7 +46,9 @@ export async function createCockpit(entry){
   screen.scale.set(.72,.958,.36)
   const glass=fracturedPane(screen),sweepScreen=wiperAssembly(screen,pane),beads=rainOnGlass(screen)
   const pose=driver(cabin,volante,m,true)
-  const lightCabin=exposure(scene,cabin,origin)
+  const expose=exposure(scene,cabin,origin),lampsOf=dashLamps(finish)
+  let ambient
+  const lightCabin=(...light)=>{ambient=light[3];expose(...light)}
   const dents=pressParts(carroceria.children)
 
   const rest=palanca.position.clone(),motion={upright:false,knob:new T.Vector3(),handle:new T.Vector3(.04,-.6,-.72)}
@@ -56,7 +58,7 @@ export async function createCockpit(entry){
     gate(view,motion)
     const travel=view.gear?motion.longitudinal*-.028:0
     palanca.position.set(rest.x+(view.gear?motion.horizontal*.012:0),rest.y,rest.z+travel)
-    motion.knob.set(.0165,.865,-.284).add(palanca.position).add(car.position)
+    motion.knob.set(.0165,.889,-.284).add(palanca.position).add(car.position)
     return motion
   }
 
@@ -86,6 +88,7 @@ export async function createCockpit(entry){
     cabin.rotation.z=-clamp(roll*.11,-.012,.012)*shake*steady
     volante.rotation.z=-steeringAngle
     aguja.rotation.z=needle(speed,entry.topMark)
+    lampsOf(view,ambient)
     pose(view,shift(view))
     sway({time,lateral,forward,roll,pitch,heave})
     dents(view.condition)

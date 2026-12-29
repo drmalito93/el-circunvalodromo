@@ -7,14 +7,21 @@ import {assetBytes,assetURL} from '../../assetBytes.js'
 // and lider.py the white Líder's.
 const letters={lider:'/renault4/letreros.webp',master:'/renault4/letreros_master.webp',blanco:'/renault4/letreros_blanco.webp'}
 const files={tela:'/renault4/tela.webp',tapete:'/renault4/tapete.webp'}
+// Steering wheel, lever, instruments and switches come from the Renault 4 cabin
+// of Curva Ciega (CC BY 4.0). tools/renault4/cabina.py fits them to this dash.
+const grains={grano_aro:'/renault4/grano_aro.webp',grano_mandos:'/renault4/grano_mandos.webp'}
+const faces={
+  lider:{tablero:'/renault4/tablero_180.webp',noche:'/renault4/tablero_180_noche.webp'},
+  master:{tablero:'/renault4/tablero.webp',noche:'/renault4/tablero_noche.webp'}
+}
 const sheets={}
 let source
 
-async function picture(url){
+async function picture(url,data=false){
   if(typeof document==='undefined')return null
   const map=await new T.TextureLoader().loadAsync(assetURL(url))
   map.flipY=false
-  map.colorSpace=T.SRGBColorSpace
+  if(!data)map.colorSpace=T.SRGBColorSpace
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.anisotropy=8
   return map
@@ -36,10 +43,12 @@ async function unpack(){
       const flat=new Uint16Array(buffer,base+p.uv,p.vertices*2)
       p.coords=Float32Array.from(flat,(v,i)=>p.uvLow[i%2]+v/65535*p.uvSpan)
     }
+    if(p.shade!==undefined)p.tints=new Uint8Array(buffer,base+p.shade,p.vertices*4)
     p.faces=p.vertices<65536?new Uint16Array(buffer,base+p.index,p.indices):new Uint32Array(buffer,base+p.index,p.indices)
   }
   const images={}
   await Promise.all(Object.entries(files).map(async ([name,url])=>{images[name]=await picture(url)}))
+  await Promise.all(Object.entries(grains).map(async ([name,url])=>{images[name]=await picture(url,true)}))
   return {...header,images}
 }
 
@@ -62,17 +71,38 @@ function bulkhead(interior,m){
   interior.add(o)
 }
 
+// What the bulbs behind the dash light up, and the lamps that come on alone.
+const backlit=['tablero','boton','aguja']
+const telltales={
+  luces:v=>v.lights!==false,
+  freno:v=>v.handbrake,
+  // Both stay on with the ignition while the engine is not turning.
+  aceite:v=>v.rpm<350,
+  bateria:v=>v.rpm<350
+}
+
+/** Dash lighting. `ambient` is the light of the sky inside the cabin. */
+export function dashLamps(m){
+  return (view,ambient=1.2)=>{
+    const dark=1-T.MathUtils.smoothstep(ambient,.42,1.15),on=view.lights===false?0:1
+    for(const name of backlit)m[name].emissiveIntensity=on*(name==='aguja'?.55:.95)*dark
+    for(const [name,lit] of Object.entries(telltales))m['testigo_'+name].emissiveIntensity=lit(view)?.55+.45*dark:0
+  }
+}
+
 /** Build a private copy. Dents and the cabin light patch their own materials. */
 export async function loadModel({id,colour,master=false}){
   // A failed download can be retried from the garage.
   const sheet=master?'master':id==='blanco-perla'?'blanco':'lider'
-  const [{parts,materials,images:shared,pivots,wheelTilt},letreros]=await Promise.all([
+  const sheetOf=(key,url)=>sheets[key]??=picture(url).catch(e=>{sheets[key]=null;throw e})
+  const face=master?'master':'lider'
+  const [{parts,materials,images:shared,pivots,wheelTilt,needleTilt},letreros,tablero,noche]=await Promise.all([
     source??=unpack().catch(e=>{source=null;throw e}),
-    sheets[sheet]??=picture(letters[sheet]).catch(e=>{sheets[sheet]=null;throw e})])
-  const images={...shared,letreros}
+    sheetOf(sheet,letters[sheet]),sheetOf(face+' dials',faces[face].tablero),sheetOf(face+' night',faces[face].noche)])
+  const images={...shared,letreros,tablero}
   const m={}
   for(const [name,d] of Object.entries(materials)){
-    const paint=name==='pintura',glass=name==='vidrio'
+    const paint=name==='pintura',glass=d.opacity<1
     m[name]=new (paint?T.MeshPhysicalMaterial:T.MeshStandardMaterial)({
       name:'Renault 4 '+name,color:new T.Color().setRGB(...d.color),metalness:d.metalness,
       roughness:name==='espejos'?.08:d.roughness,map:images[d.map]||null,alphaTest:d.cutout?.5:0,
@@ -80,6 +110,10 @@ export async function loadModel({id,colour,master=false}){
       // mirrors and on the look back as often as from outside.
       side:T.DoubleSide,shadowSide:T.BackSide,transparent:glass,opacity:d.opacity,depthWrite:!glass
     })
+    if(d.grain){
+      m[name].normalMap=images[d.grain]
+      m[name].normalScale.setScalar(.7)
+    }
     if(paint){
       m[name].envMapIntensity=.62
       m[name].clearcoat=.6
@@ -90,16 +124,26 @@ export async function loadModel({id,colour,master=false}){
   for(const name of ['stop','direccionales_traseras','faros'])m[name].emissive.set(name==='stop'?0xff1206:name==='faros'?0xfff0d2:0xff6a08)
   m.faros.emissiveMap=m.faros.map
   for(const name of ['stop','direccionales_traseras','faros'])m[name].emissiveIntensity=0
+  for(const name of [...backlit,...Object.keys(telltales).map(k=>'testigo_'+k)]){
+    m[name].emissive.set(name==='aguja'?0xff6a10:0xffffff)
+    if(name!=='aguja')m[name].emissiveMap=noche
+    m[name].emissiveIntensity=0
+  }
   const groups={}
   for(const p of parts){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.BufferAttribute(p.points.slice(),3))
     g.setAttribute('normal',new T.BufferAttribute(p.normals.slice(),3))
     if(p.coords)g.setAttribute('uv',new T.BufferAttribute(p.coords,2))
+    // Light that the pieces keep from each other, baked at their corners.
+    if(p.tints){
+      g.setAttribute('color',new T.BufferAttribute(p.tints,4,true))
+      m[p.material].vertexColors=true
+    }
     g.setIndex(new T.BufferAttribute(p.faces,1))
     const o=new T.Mesh(g,m[p.material])
     o.name=p.part+' '+p.material
-    o.castShadow=p.material!=='vidrio'
+    o.castShadow=!m[p.material].transparent
     o.receiveShadow=true
     const group=groups[p.part]??=new T.Group()
     group.name=p.part
@@ -109,8 +153,10 @@ export async function loadModel({id,colour,master=false}){
   groups.volante.position.set(...pivots.volante)
   groups.volante.rotation.x=wheelTilt
   groups.aguja.position.set(...pivots.aguja)
+  groups.aguja.rotation.x=needleTilt
   return {groups,m,pivots,wheelTilt}
 }
 
-// 300 degrees of dial, up to 180 km/h or the Master's 160. Speed is in km/h.
-export const needle=(speed,top=180)=>-Math.min(top,Math.abs(speed))*300/top*Math.PI/180
+// The needle rests pointing right. 312 degrees of dial, up to 180 km/h or the
+// Master's 160, start 156 degrees left of the top. Speed is in km/h.
+export const needle=(speed,top=180)=>(246-Math.min(top,Math.abs(speed))*312/top)*Math.PI/180
