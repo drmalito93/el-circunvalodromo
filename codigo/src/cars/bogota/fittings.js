@@ -146,14 +146,14 @@ export const fittings={
     wheel:{at:[-.37,.855,-.294],tilt:-.44},eye:[0,0,0],
     screen:{low:[.977,-.872,.658],high:[1.344,-.363,.5]},
     dials:{at:[-.4,.98,-.489],width:.355,height:.098,tilt:-.18,top:180,dials:[[.105,-.008,.038],[-.105,-.008,.038]]},
-    centre:[0,1.27,-.322],glass:[-.857,.962,-.442,1.14,1.16,.03],knob:[0,.64,-.195],
+    centre:[0,1.27,-.322],glass:[-.857,.962,-.437,1.14,1.16,.03],knob:[0,.64,-.195],
     ride:.47,places:{front:[0,.44,-2.186],rear:[0,.705,2.177]}
   },
   leone:{
     wheel:{at:[-.355,.835,-.2825],tilt:-.42},eye:[0,0,0],
     screen:{low:[.993,-.828,.642],high:[1.321,-.342,.497]},
     dials:{at:[-.355,.862,-.514],width:.545,height:.106,tilt:-.12,top:180,style:'arc',dials:[[.085,0,.042],[-.095,0,.042]]},
-    centre:[0,1.255,-.299],glass:[-.826,1.03,-.48,1.15,1.18,.03],knob:[0,.65,-.2],
+    centre:[0,1.255,-.299],glass:[-.826,1.03,-.476,1.15,1.18,.03],knob:[0,.65,-.2],
     ride:.48,places:{front:[0,.44,-2.05],rear:[0,.654,2.1]},rack:{gutter:[.61,1.295],drop:.02}
   },
   mazda323:{
@@ -214,7 +214,7 @@ export const fittings={
     wheel:{at:[-.34,.845,-.30],tilt:-.42,style:'corsa'},eye:[0,0,0],
     screen:{low:[.925,-.87,.645],high:[1.325,-.24,.5]},
     dials:{at:[-.34,.875,-.482],width:.24,tilt:-.16,top:200},
-    centre:[0,1.262,-.33],glass:[-.814,.985,-.548,1.05,1.2,.2],mirror:[-.85,.985,-.56],lever:[0,.6,-.14],
+    centre:[0,1.262,-.33],glass:[-.814,.985,-.548,1.05,1.1,.03],mirror:[-.85,.985,-.56],lever:[0,.6,-.14],
     floor:[[.25,1.2],[.24,-.45],[.36,-.85],[.8,-.9]],floorHalf:.69,
     lining:0x24262b,furnish:corsaCabin,trinkets:{pine:{at:[0,1.227,-.33],size:.85},mirror:{at:[0,1.262,-.33],stalk:.045}},badges:[{width:.052,at:[0,.628,-1.897,-.12],colour:0xc9ccd0}],
     ride:.47,places:{front:[0,.488,-1.985],rear:[0,.722,1.692,-.09]}
@@ -231,7 +231,7 @@ export const fittings={
     wheel:{at:[-.30,.885,-.22],tilt:-.45,style:'escarabajo'},eye:[0,0,0],
     screen:{low:[1.045,-.532,.52],high:[1.325,-.365,.44]},
     dials:{at:beetleClock.at,width:beetleClock.size,height:beetleClock.size,shape:beetleFace,sweep:.72,tilt:0,top:160,needle:.82,face:beetleDial,dials:[null,beetleClock.dial]},
-    centre:[0,1.285,-.31],glass:[-.732,1.03,-.33,1.07,1.6,.2],mirror:[-.75,1.03,-.35],lever:[0,.60,-.18],
+    centre:[0,1.285,-.31],glass:[-.756,1.038,-.314,1.1,1.2,.03],mirror:[-.75,1.03,-.35],lever:[0,.60,-.18],
     lining:'pintura',furnish:beetleCabin,
     ride:.5,places:{front:[0,.36,-1.99],rear:[0,.665,1.905,-.57]}
   },

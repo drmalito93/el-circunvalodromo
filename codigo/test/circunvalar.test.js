@@ -142,7 +142,7 @@ test('every clutch holds the engine, so the revs come down after a shift',()=>{
 })
 
 test('each Bogotá car has its whole model, furnished and seen from both sides',{skip:!cars.some(c=>c.id==='renault-logan')},async t=>{
-  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{DoubleSide,FrontSide,BackSide,Box3}=await import('three')
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{DoubleSide,FrontSide,BackSide,Box3,Matrix4,Vector3,Quaternion,Euler}=await import('three')
   const {bogota}=await import('../src/cars/bogota/index.js'),{loadModel}=await import('../src/cars/bogota/model.js')
   globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
   try{
@@ -161,6 +161,16 @@ test('each Bogotá car has its whole model, furnished and seen from both sides',
       const [track,radius,base]=pivots.llanta
       assert.ok(Math.abs(track*2-d.track)<.006&&Math.abs(radius-d.wheelRadius)<.008&&Math.abs(base*2-d.wheelbase)<.004,JSON.stringify(pivots))
       assert.ok(spec.wheel.at[0]<0&&spec.dials.at[2]<spec.wheel.at[2],'dials ahead of a left-hand wheel')
+      // The live reflection lies over the model's own mirror, never behind it.
+      const [gx,gy,gz,wide,tall,turn]=spec.glass
+      const face=new Matrix4().compose(new Vector3(gx,gy,gz),new Quaternion().setFromEuler(new Euler(-.03,turn,0,'YXZ')),new Vector3(wide,tall,1)).invert()
+      for(const o of groups.carroceria.children.filter(o=>o.material.name==='Car espejo')){
+        const at=o.geometry.attributes.position,p=new Vector3()
+        for(let i=0;i<at.count;i++){
+          p.fromBufferAttribute(at,i).applyMatrix4(face)
+          if(Math.abs(p.x)<.066&&Math.abs(p.y)<.04&&Math.abs(p.z)<.1)assert.ok(p.z<.0131,`mirror ${(p.z*1000).toFixed(1)} mm`)
+        }
+      }
     })
   }finally{globalThis.fetch=fetched}
 })
