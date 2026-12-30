@@ -169,6 +169,8 @@ python3 tools/circunvalar/sierras.py
 python3 tools/circunvalar/miramonte.py
 PYTHONPATH=tools/circunvalar python3 -c 'import fachadas; fachadas.dibujos()'   # solo si cambian los dibujos o los colores
 python3 tools/circunvalar/medidos.py vias.json 7   # y despues 8 y 9: cada ronda tiene su tabla
+python3 tools/circunvalar/luces_med.py
+python3 tools/circunvalar/cai.py
 ```
 
 - `sierras.py` aclara el ladrillo de Sierras del Este, redibuja su fachada y pone blancas y mas gruesas las losas de los balcones.
@@ -177,6 +179,10 @@ python3 tools/circunvalar/medidos.py vias.json 7   # y despues 8 y 9: cada ronda
 - `medidos.py` rehace 22 edificios en la ronda 7, 25 en la 8 y 42 en la 9: su tabla dice, por edificio y por lado, que dibujo y que material le toca (ventanales, terrazas,
   franjas, columnas de vidrio, reticula blanca, casi ciego, machones). Quita las losas y balcones viejos de ese lado y pone los nuevos.
   La planta y el alto son los del catastro; cuanto sobresale cada pieza es a ojo. Para agregar uno, basta una linea en la tabla de una ronda nueva.
+- `cai.py` levanta el CAI de Rosales (Circunvalar con calle 76), su plazoleta, el parque de atras y su luz de noche. La planta sale de la
+  ortofoto 2025 y las alturas, de cruzar nueve fotos con ella: se corrige la posicion de cada foto hasta que las esquinas del techo caen
+  donde las muestra la ortofoto. Va despues de `luces_med.py`, porque agrega su propia capa de luces. Los arboles nuevos ocupan el puesto
+  de los que se quitan: si se corre la numeracion, todos los demas arboles cambian de forma. Con el, la hoja a queda llena (48 de 48).
 - `miramonte.py` levanta las casas de ladrillo claro de la curva de la Javeriana. La planta de cada casa sale de la ortofoto 2025
   (IDECA, CC BY 4.0). Las alturas salen de cruzar el angulo de cumbres y aleros en cuatro fotos de la avenida. Las casas de atras, que casi
   no se ven, usan la misma altura sobre su terreno. La porteria y la reja son aproximadas.
