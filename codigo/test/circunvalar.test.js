@@ -686,3 +686,18 @@ test('the menu has one button to play alone, next to Multiplayer, and it opens t
     ['Jugar en local','Contrarreloj','Rally Frailejones','NO VECI','Vuelta libre'])
   for(const [,about] of page.matchAll(/<small>([^<]+)<\/small>/g))assert.ok(phrases[about],about)
 })
+
+test('every plate carries the city of its years',{skip:!own},()=>{
+  const wrong=[]
+  for(const car of cars){
+    if(car.id.startsWith('renault-4'))continue // Painted on its own sheet.
+    const year=parseInt(car.era,10)
+    // The two photographed plates are later than the cars; the MX-5's is of 1992.
+    const known={'sentracoupe-rojo':'BOGOTA D.C.','buseta-porcelana':'STFE DE BOGOTA'}
+    for(const l of car.liveries){
+      const city=known[l.id]??(car.id==='mazda-mx5'||year>1991&&year<2001?'STFE DE BOGOTA':year<1992?'BOGOTA D.E.':'BOGOTA D.C.')
+      if(l.city!==city)wrong.push([l.id,l.city,city])
+    }
+  }
+  assert.deepEqual(wrong,[])
+})

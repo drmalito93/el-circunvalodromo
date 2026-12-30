@@ -336,8 +336,8 @@ function enamelBadge(family) {
   })
 }
 
-function plate(tour,classic,works,gordini,registration,family) {
-  if(own)return bogotaPlate(registration)
+function plate(tour,classic,works,gordini,registration,family,city) {
+  if(own)return bogotaPlate(registration,false,city)
   return texture(1024,232,(c,w,h)=>{
     if(family==='pickup'){
       c.fillStyle=paper;c.fillRect(0,0,w,h)
@@ -453,7 +453,7 @@ export function paint(entry) {
     emissiveMap:micro,emissive:color,emissiveIntensity:color===0xff7004 ? .31 : .11})
   const works=!!entry?.works
   const gordini=!!entry?.gordini
-  const plates=plate(tour,classic,works,gordini,entry?.registration,entry?.family)
+  const plates=plate(tour,classic,works,gordini,entry?.registration,entry?.family,entry?.city)
   return {
     family:entry?.family,raid:!!entry?.raid,estate:!!entry?.estate,rack:entry?.rack?entry.id:null,
     hatch:entry?.estate?makePaint('Tailgate enamel',texture(1536,768,(c,w,h)=>{

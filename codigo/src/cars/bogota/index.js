@@ -1,4 +1,5 @@
 import {weigh} from '../../mass.js'
+import {plateCity} from '../plateCity.js'
 import {penixTurbo} from './turbos.js'
 import {hauler,delivery,omnibus,tipper,compact,crossover,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
 
@@ -14,7 +15,7 @@ const watts=(w,rpm)=>w*30/(Math.PI*rpm)
 const trail=({chase:{height,distance},dynamics})=>dynamics.halfLength>2.7?{height:Math.min(4.25,height*1.11),distance:distance*1.18,aim:1.45}:{height,distance}
 function model(key,o){
   const liveries=o.finishes.map(([id,name,colour,extra])=>({id:key+'-'+id,name,colour,accent:'#20262b',number:o.number,model:o.name,
-    family:o.shape??key,model3d:o.shape??key,edition:o.edition,registration:o.registration,city:o.city,roadTrim:true,headlights:o.headlights,
+    family:o.shape??key,model3d:o.shape??key,edition:o.edition,registration:o.registration,city:o.city??plateCity(o.era),roadTrim:true,headlights:o.headlights,
     steeringRatio:o.dynamics.steeringRatio,redline:o.dynamics.redline,...extra}))
   const livery=liveries[0],mass=weigh(key)
   return {
@@ -165,7 +166,7 @@ const leone=model('leone',{
 // 1.6 twin-cam, five speeds and drive to the rear wheels.
 const mx5=model('mx5',{
   id:'mazda-mx5',name:'Mazda MX-5 NA',trim:'MX-5',number:'89',era:'1990',engine:'1,597 cc',power:'115 hp',layout:'RWD',
-  registration:'BBT 590',city:'STFE DE BOGOTA',headlights:pair(.51,.7,-1.73),
+  registration:'BBT 590',city:plateCity(1992),headlights:pair(.51,.7,-1.73),
   rearLights:{stop:[.6,.63,1.86],tail:[.66,.61,1.83],reverse:[.45,.63,1.89]},
   finishes:[['rojo','Rojo','#b3141b'],['blanco','Blanco','#e9e8e3'],['azul','Azul','#1d58a8',{fangs:true}],['verde','Verde inglés','#1c3a2c',{fangs:true}],['negro','Negro','#16171a']],
   dynamics:{
@@ -198,7 +199,7 @@ const sprint=model('sprint',{
 // nineties: 1.5 with eight valves, 75 hp and five speeds.
 const mazda323=model('mazda323',{
   id:'mazda-323-hatchback',name:'Mazda 323 Hatchback',trim:'323 Coupé',number:'15',era:'1990',engine:'1,498 cc',power:'75 hp',layout:'FWD',
-  registration:'BBK 115',city:'BOGOTA D.E.',headlights:pair(.48,.66,-1.92),
+  registration:'BBK 115',headlights:pair(.48,.66,-1.92),
   rearLights:{stop:[.62,.758,1.86],tail:[.66,.758,1.85],reverse:[.485,.678,1.865]},
   finishes:[['blanco','Blanco','#eceae4'],['rojo','Rojo','#b5151b'],['beige','Beige','#b9ae98',{metallic:true}],['azul','Azul','#1f3f72'],['verde','Verde oscuro','#1c3d33',{metallic:true}]],
   dynamics:{
@@ -215,7 +216,7 @@ const mazda323=model('mazda323',{
 // torque are the maker's. The steps of the gearbox are an estimate.
 const sentra=model('sentra',{
   id:'nissan-sentra',name:'Nissan Sentra',trim:'Sentra 1.6',number:'13',era:'1994',engine:'1,597 cc',power:'110 hp',layout:'FWD',
-  registration:'BGN 164',city:'STFE DE BOGOTA',headlights:pair(.52,.625,-2.0),
+  registration:'BGN 164',headlights:pair(.52,.625,-2.0),
   rearLights:{stop:[.65,.752,2.115],tail:[.67,.752,2.108],reverse:[.465,.752,2.15]},
   finishes:[['blanco','Blanco','#eae8e2'],['gris','Gris','#878c90',{metallic:true}],['rojo','Rojo','#9c151b'],['azul','Azul','#22395f',{metallic:true}],['verde','Verde oscuro','#1f3b34',{metallic:true}],['champana','Champaña','#b5a68c',{metallic:true}]],
   dynamics:{
@@ -542,10 +543,10 @@ const tunedNPR={
 }
 const buseta=model('buseta',{
   id:'chevrolet-buseta',name:'Chevrolet Buseta',trim:'Buseta',number:'2304',era:'1985',engine:'5,733 cc',power:'175 hp',layout:'RWD',
-  registration:'SNC 355',city:'BOGOTA D.E.',headlights:[-.79,-.59,.59,.79].map(x=>[x,1,-2.72]),
+  registration:'SNC 355',headlights:[-.79,-.59,.59,.79].map(x=>[x,1,-2.72]),
   rearLights:{stop:[.7,1.3,4.13],tail:[.7,1.0,4.13],reverse:[.62,1.0,4.13]},
   finishes:[['universo','Promotora Universo','#0f4a3a',{metallic:true,publicService:true}],
-    ['porcelana','La Porcelana','#141d47',{model3d:'busetaporcelana',metallic:true,number:'350',registration:'DBH 482',city:'STAFE DE BOGOTA',rearLights:{stop:[.76,1.26,4.14],tail:[.76,1.26,4.14],reverse:[.76,.62,4.2]},swap:tunedNPR}]],
+    ['porcelana','La Porcelana','#141d47',{model3d:'busetaporcelana',metallic:true,number:'350',registration:'DBH 482',city:'STFE DE BOGOTA',rearLights:{stop:[.76,1.26,4.14],tail:[.76,1.26,4.14],reverse:[.76,.62,4.2]},swap:tunedNPR}]],
   dynamics:{
     suspension:omnibus,track:1.74,wheelRadius:.39,tyreWidth:.215,halfWidth:1.06,halfLength:3.47,driven:'rear',
     ratios:[6.55,3.58,1.7,1],finalDrive:4.56,reverse:6.09,
@@ -564,11 +565,11 @@ const buseta=model('buseta',{
 const p300=model('p300',{
   shape:'busetap300',
   id:'dodge-p300',name:'Dodge P300',trim:'Buseta',number:'318',era:'1978',engine:'5,211 cc',power:'150 hp',layout:'RWD',
-  registration:'SBD 318',city:'BOGOTA D.E.',headlights:[-.79,-.59,.59,.79].map(x=>[x,1,-2.72]),
+  registration:'SBD 318',headlights:[-.79,-.59,.59,.79].map(x=>[x,1,-2.72]),
   rearLights:{stop:[.7,1.08,4.13],tail:[.7,1.08,4.13],reverse:[.35,1.05,4.13]},
   finishes:[['universal','Universal de Trans.','#f2c313',{publicService:true,cabin:'#3a0b0e'}],
     ['pajaro','Colcar “Pájaro Azul”','#eeece4',{model3d:'busetapajaro',publicService:true,cabin:'#3a0b0e',number:'300',registration:'SFA 300'}],
-    ['connalmicros','Connalmicros','#4c8c60',{model3d:'busetaplana',publicService:true,cabin:'#242322',number:'33',registration:'SDK 279',city:'BOGOTA D.C.'}]],
+    ['connalmicros','Connalmicros','#4c8c60',{model3d:'busetaplana',publicService:true,cabin:'#242322',number:'33',registration:'SDK 279'}]],
   dynamics:{
     suspension:omnibus,track:1.74,wheelRadius:.39,tyreWidth:.215,halfWidth:1.06,halfLength:3.47,driven:'rear',
     ratios:[6.68,3.34,1.66,1],finalDrive:4.88,reverse:8.26,
@@ -587,7 +588,7 @@ const p300=model('p300',{
 // five-speed box, the axle, the weights and the springs are estimates.
 const volqueta=model('volqueta',{
   id:'chevrolet-c70',name:'Chevrolet C70',trim:'Volqueta',number:'70',era:'1981',engine:'8,200 cc',power:'205 hp',layout:'RWD',
-  registration:'SGA 481',city:'BOGOTA D.E.',headlights:pair(.584,1.31,-2.42),
+  registration:'SGA 481',headlights:pair(.584,1.31,-2.42),
   rearLights:{stop:[.79,.878,2.78],tail:[.79,.878,2.78],reverse:[.455,.878,2.78]},
   finishes:[['blanco','Blanco','#eceae4','#b3141a'],['azul','Azul','#1f4a86'],['rojo','Rojo','#a3161c'],['verde','Verde','#23603f'],['amarillo','Amarillo','#e3ab17','#17181a']].map(([id,name,colour,letters])=>[id,name,colour,{publicService:true,letters}]),
   dynamics:{

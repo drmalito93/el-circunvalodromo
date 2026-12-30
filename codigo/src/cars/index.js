@@ -1,6 +1,7 @@
 import {raidPickup} from './raid/index.js'
 import {own,renault4} from '../variant.js'
 import {weigh} from '../mass.js'
+import {plateCity} from './plateCity.js'
 import {lider,master} from './renault4/index.js'
 import {bogota} from './bogota/index.js'
 import {sport,eleven,pickup} from './lineup.js'
@@ -119,7 +120,7 @@ const wagon={
 // El Circunvalódromo keeps the two Dacia 1300 bodies. Its Gordini is the
 // car the drivetrain came from, a Renault 12 with its own badges.
 const renault=()=>{
-  const entry={...bleu,renault:true,model:'Renault 12 Gordini',registration:'RGO 012'}
+  const entry={...bleu,renault:true,model:'Renault 12 Gordini',registration:'RGO 012',city:plateCity(1970)}
   return {...gordini,id:'renault-12-gordini',name:'Renault 12 Gordini',liveries:[entry],livery:entry,
     // Up a steep street the tyres slip just enough for the engine to reach its
     // limiter before the road speed asks for second. Shift ahead of that.
@@ -129,7 +130,7 @@ const renault=()=>{
 // Bogotá plates, one for each finish. Paint and records keep their IDs.
 const plates={ivory:'DAC 130',tour:'DAC 711',ruby:'DAC 970',pitesti:'BRK 073',salvamont:'BRK 004',carpati:'BRK 131',
   fulger:'BRK 909',delta:'BRK 324',posta:'BRK 062',mandarin:'BRK 976',visiniu:'BRK 978'}
-if(own)for(const entry of [...entries,...fleet])entry.registration=plates[entry.id]
+if(own)for(const entry of [...entries,...fleet])Object.assign(entry,{registration:plates[entry.id],city:plateCity(1970)})
 // Players brake with a key, all or nothing. Build it up over a moment, share it
 // between the axles by the weight they carry and let the foot ease as a wheel
 // locks. `push` is the grip a front-wheel drive car keeps in hand at the rear.
