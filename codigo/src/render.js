@@ -22,6 +22,7 @@ import { Spray } from './weather.js'
 import { Drizzle } from './rain.js'
 import { LensBloom } from './lenses.js'
 import { TitleScene } from './title.js'
+import {AvenueCover} from './circunvalar/title.js'
 import { Optics } from './optics.js'
 import { clamp } from './stages.js'
 import { localWeather,sunVector } from './climate.js'
@@ -151,6 +152,8 @@ export class RallyRenderer {
     const r=this.r=new T.WebGLRenderer({canvas,context,alpha:true})
     // A phone gets the simple cover and studio, and smaller pictures.
     this.light=light||phone
+    // The cover of the avenue is a single picture in relief, so phones get it too.
+    this.plainCover=own?light:this.light
     if(phone)r.capabilities.maxTextureSize=Math.min(r.capabilities.maxTextureSize,largestPicture())
     r.autoClear=false;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05
     r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
@@ -163,7 +166,7 @@ export class RallyRenderer {
     this.wall=backdrop()
     this.studio.add(this.wall)
     this.ready=light||phone?Promise.resolve():lighting('santa').then(t=>{this.env=t})
-    this.title=new TitleScene()
+    this.title=own?new AvenueCover():new TitleScene()
     pm.dispose();room.dispose()
     this.fleet=new CarCache(light||phone?1:3)
     this.probe=new RoadsideProbe()
@@ -320,7 +323,7 @@ export class RallyRenderer {
     this.resize()
   }
   async cover(){
-    if(this.light){
+    if(this.plainCover){
       this.showroom()
       this.garage=false
       this.ext.setFinish?.()
@@ -328,12 +331,12 @@ export class RallyRenderer {
       return
     }
     this.garage=false
-    if(this.r.extensions.has('EXT_color_buffer_float'))this.optics??=new Optics(this.r)
+    if(!this.light&&this.r.extensions.has('EXT_color_buffer_float'))this.optics??=new Optics(this.r)
     await this.title.show(this.r,this.ext,this.car,this.env,this.optics,this.quality)
   }
   drawCover(dt){
     this.scalePixels(1)
-    if(!this.light)return this.title.draw(this.r,this.aspect,dt)
+    if(!this.plainCover)return this.title.draw(this.r,this.aspect,dt)
     // Same driveable car, without allocating a second world for the menu.
     if(!this.title.dirty&&!this.title.photo)return
     const cam=this.coverCam??=new T.PerspectiveCamera(26,1,.05,30)
@@ -598,6 +601,7 @@ export class RallyRenderer {
   }
   async race(track,climate=localWeather(track),step=()=>{}){
     step('files')
+    if(phone)this.title.rest?.()
     this.garage=false;this.chaseHeading=null;this.frame=0
     this.budget.reset()
     // Auto may settle for a lower preset between two stages.

@@ -13,4 +13,4 @@ export const retitle=html=>!solo?html:html
   .replace(/\n\s*<link rel="preload"[^>]*>/,'')
   // An iPhone opens the game without browser bars from its Home Screen.
   .replace('</head>','  <link rel="apple-touch-icon" href="./circunvalar/icono.png">\n  <meta name="apple-mobile-web-app-title" content="Circunvalódromo">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-status-bar-style" content="black">\n</head>')
-  .replace('</head>','  <style>#cover{background-image:url(./circunvalar/photo.webp)!important}</style>\n</head>')
+  .replace('</head>','  <style>#cover{background-image:url(./circunvalar/portada.webp)!important}</style>\n</head>')
