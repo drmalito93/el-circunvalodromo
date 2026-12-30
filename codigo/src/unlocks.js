@@ -35,6 +35,26 @@ export class Unlocks{
   locked(car){return this.prizes.some(prize=>prize.id===car?.id)&&!this.open}
   holding(car){return this.locked(car)?this:undefined}
 }
+// The March, "El Marchserati", asks for a race won on the closed circuits,
+// against rivals that put up a fight. Any car and any number of laps will do.
+export const racer=['nissan-march']
+export const winLevels=['medium','hard','expert']
+export class RaceLock{
+  constructor({get,store,cars,ids=racer}){
+    Object.assign(this,{get,store})
+    this.prizes=cars.filter(car=>ids.includes(car.id))
+  }
+  race=true
+  get open(){return !this.prizes.length||!!this.get('unlocked').march}
+  // True only for the race that opens it.
+  win(place,level){
+    if(this.open||place!==1||!winLevels.includes(level))return false
+    this.store('unlocked',{...this.get('unlocked'),march:true})
+    return true
+  }
+  locked(car){return this.prizes.some(prize=>prize.id===car?.id)&&!this.open}
+  holding(car){return this.locked(car)?this:undefined}
+}
 /** Every padlock of the garage as one. */
 export class Padlocks{
   constructor(...groups){this.groups=groups}

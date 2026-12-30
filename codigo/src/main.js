@@ -41,7 +41,7 @@ import {TouchPads,steeringChoice} from './touch.js'
 import './touch.css'
 import {Board} from './board.js'
 import {boardScreen,physicsScreen,boardList,boardKinds,boardSpan,boardTabs,carRows,boardRows,localRows,boardMine,measure,finishBoard,refusalText,refusalMark} from './boardMenu.js'
-import {Unlocks,Padlocks,penix} from './unlocks.js'
+import {Unlocks,Padlocks,RaceLock,penix} from './unlocks.js'
 import './unlocks.css'
 import {Surprise} from './surprise.js'
 import './prize.css'
@@ -131,7 +131,8 @@ const music=new Music(audio,own?tracks:[],track=>{
 const board=new Board({get,store,cars,stages})
 const unlocks=new Unlocks({get,store,cars:own?cars:[],stages:unlockStages,board})
 const choachi=new Unlocks({get,store,cars:own?cars:[],stages:choachiStages,board,mark:'penix',ids:penix,zone:choachiZone})
-const padlocks=new Padlocks(unlocks,choachi)
+const circuitWin=new RaceLock({get,store,cars:own?cars:[]})
+const padlocks=new Padlocks(unlocks,choachi,circuitWin)
 // Whether the driver knows that the fast cars are open, and the run that
 // opened them.
 const surprise=new Surprise({get,store,cars:own?cars:[]})
@@ -601,8 +602,8 @@ function finish(){
   if(settings.films!=='off'&&tape.available>.2&&!vr)return cinema('finish',score)
   showResults()
 }
-// A car just won: the Captiva in the full rally, before the times, or the red
-// Sentra on the road to Choachí.
+// A car just won: the Captiva in the full rally, before the times, the red
+// Sentra on the road to Choachí, or the March on a circuit.
 async function showPrize({car:prize,won}=prizeDue){
   prizeDue=null
   page('prize',menus.prizeScreen(prize,won))
@@ -624,7 +625,8 @@ async function showPrize({car:prize,won}=prizeDue){
 function closePrize(){
   prizeShow?.close()
   prizeShow=null
-  if(vehicle)showResults()
+  if(cup&&vehicle)showCupEnd()
+  else if(vehicle)showResults()
   else home()
 }
 function showResults(){
@@ -1262,8 +1264,10 @@ function finishCup(){
   cup.record=!!best&&board.keepLap(car,cup.circuit,best)
   cup.note=''
   live?.finish(vehicle.time,[...vehicle.splits,vehicle.time].map(t=>Math.round(t*1000)))
-  audio.ui('watch')
-  showCupEnd()
+  if(circuitWin.win(cup.status(vehicle).place,cup.pick.level))prizeDue={car:circuitWin.prizes[0],won:'circuit'}
+  // With a friend the rivals go on running here, so the prize waits for the menu.
+  if(prizeDue&&!live)showPrize()
+  else{audio.ui('watch');showCupEnd()}
   if(cup.record)publishLap(cup,car)
 }
 // The lap goes up on its own once the driver is on the board.
@@ -2425,7 +2429,7 @@ home();requestAnimationFrame(frame)
 // While developing, ?premio shows the Captiva without driving the rally, and
 // ?premio=choachi the Sentra.
 if(import.meta.env.DEV&&asked.has('premio'))prepare(()=>{}).then(()=>
-  showPrize(asked.get('premio')==='choachi'?{car:choachi.prizes[0],won:'choachi'}:{car:surprise.prize,won:'rally'}))
+  showPrize(asked.get('premio')==='choachi'?{car:choachi.prizes[0],won:'choachi'}:asked.get('premio')==='circuito'?{car:circuitWin.prizes[0],won:'circuit'}:{car:surprise.prize,won:'rally'}))
 if(own){
   if(asked.get('reto'))openDuel(asked.get('reto'))
   else if(asked.get('vivo'))openRoomLink(asked.get('vivo'))

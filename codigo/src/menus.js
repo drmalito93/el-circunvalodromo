@@ -246,7 +246,12 @@ export function paintReadout({livery}){
 }
 const listed=names=>new Intl.ListFormat(current(),{type:'conjunction'}).format(names)
 // What a locked car asks for, and how far along the driver is.
-function lockNote({prizes,progress,offline,zone}){
+function lockNote({prizes,progress,offline,zone,race}){
+  if(race)return `<section class="lockNote" role="status"><h3>${icon('lock')} <span>Locked car</span></h3>
+    <p>To unlock it, win a race in Circuitos de Carreras on Medium difficulty or higher.</p>
+    <p>Any circuit, any car and any number of laps count.</p>
+    <p>You can already drive it in Multiplayer.</p>
+    <button class="gold" data-act="cup"><span>Circuitos de Carreras ${icon('go')}</span></button></section>`
   return `<section class="lockNote" role="status"><h3>${icon('lock')} <span>Locked car</span></h3>
     <p>${offline?'Finish these time trial stages to unlock it.':'To unlock it, finish these time trial stages and publish your times on the leaderboard.'}</p>
     <ol>${progress.map(({stage,done})=>`<li class="${done?'done':''}"><span>${stage.name}</span> ${done?icon('check'):'<small>Pending</small>'}</li>`).join('')}</ol>
@@ -256,7 +261,8 @@ function lockNote({prizes,progress,offline,zone}){
 }
 // Juan's words for whoever finishes the full rally, and ours for the road to
 // Choachí.
-const feats={rally:['You completed the rally','Take a Captiva, you earned it.'],choachi:['You completed every Choachí stage','Take Peñix’s car, you earned it.']}
+const feats={rally:['You completed the rally','Take a Captiva, you earned it.'],choachi:['You completed every Choachí stage','Take Peñix’s car, you earned it.'],
+  circuit:['You won on the circuits','Take the Marchserati, you earned it.']}
 export function prizeScreen(car,won='rally'){
   const [feat,gift]=feats[won]
   return `<section class="prize" role="status"><div><h2>Congratulations!</h2><p>${feat}</p></div>

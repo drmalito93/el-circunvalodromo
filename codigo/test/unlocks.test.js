@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {own} from '../src/variant.js'
 import {stages,unlockStages,choachiStages,choachiZone} from '../src/stages.js'
 import {cars,firstCar,inLivery} from '../src/cars/index.js'
-import {Unlocks,Padlocks,fast,penix} from '../src/unlocks.js'
+import {Unlocks,Padlocks,RaceLock,fast,penix} from '../src/unlocks.js'
 import {Surprise} from '../src/surprise.js'
 import {garageScreen,prizeScreen} from '../src/menus.js'
 import {phrases} from '../src/spanish.js'
@@ -99,6 +99,21 @@ test('every stage on the road to Choachí wins the red Sentra, and nothing else'
   assert.ok(choachi.open&&!padlocks.locked(coupe))
   assert.deepEqual(get('unlocked'),{fast:true,penix:true})
   for(const won of ['rally','choachi'])for(const [,words] of prizeScreen(coupe,won).matchAll(/<p>([^<]+)</g))assert.ok(phrases[words],words)
+})
+test('a race won on Medium or harder opens the March, and it stays open',{skip:!own},()=>{
+  const {get,store,unlocks}=driver(),march=cars.find(car=>car.id==='nissan-march')
+  const race=new RaceLock({get,store,cars}),padlocks=new Padlocks(unlocks,race)
+  store('unlocked',{fast:true})
+  assert.deepEqual(cars.filter(car=>padlocks.locked(car)),[march])
+  const page=garageScreen(march,cars,0,padlocks)
+  assert.match(page,/win a race in Circuitos de Carreras/)
+  assert.match(page,/class="gold" data-act="cup"/)
+  assert.ok(!race.win(1,'easy')&&!race.win(2,'expert')&&race.locked(march))
+  assert.ok(race.win(1,'medium'))
+  assert.ok(!race.win(1,'medium'),'told once')
+  assert.ok(!padlocks.locked(march)&&!garageScreen(march,cars,0,padlocks).includes('lockNote'))
+  assert.deepEqual(get('unlocked'),{fast:true,march:true})
+  for(const text of [page.slice(page.indexOf('lockNote')),prizeScreen(march,'circuit')])for(const [,words] of text.matchAll(/<p>([^<]+)</g))assert.ok(phrases[words],words)
 })
 test('cars opened when four stages were enough stay open',{skip:!own},()=>{
   const {unlocks,store}=driver()
