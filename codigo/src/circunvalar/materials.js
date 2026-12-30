@@ -167,6 +167,8 @@ export function trackMaterials(w){
     if(name==='senales'||name==='bordes'||name==='rotulos')mat.alphaTest=.45
     if(name==='bordes')Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
     if(name.startsWith('i_r'))Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
+    // Road paint: under the sky alone it read as grey-blue, darker than in the photographs.
+    if(name==='pintura')mat.color.setRGB(1.75,1.62,1.45)
     if(name==='pintura')Object.assign(mat,{transparent:true,depthWrite:false,
       polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
     mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(drawn||name==='bordes')naturalGreens(shader,w);if(tier)veil(shader,w,tier)}

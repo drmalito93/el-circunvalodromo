@@ -267,3 +267,10 @@ Si cambia lo que se ve desde el metro 2467 de la calzada sur-norte, hay que reha
 - Se corre una sola vez sobre el mapa anterior. Para repetirlo: recuperar `z-2.bin`, `z-3.bin`, `lejos.bin`, `luces.bin` y `src/circunvalar/pista.js`. Para cambiar solo dibujos: `python3 tools/circunvalar/hitos.py dibujos`.
 - Fenicia sale en el fondo del título: después hay que correr `node tools/circunvalar/titulo.mjs`.
 - Aproximado: la altura de cada piso, el reparto de ventanas prendidas, el remate de Bacatá y CityU y las fachadas que no se ven en fotos.
+
+## Demarcación
+
+`demarca.py vias.json corte`, una sola vez: vuelve a dibujar las flechas de `pintura.webp`, que medían 26 cm de ancho, pone la flecha de giro en la
+celda que estaba libre y agrega las flechas, letreros y zigzags de paradero que se ven en las fotos y faltaban. La hoja de pintura quedó llena.
+La pintura se veía gris azulada porque solo la alumbraba el cielo: `materials.js` le sube el tono hasta el blanco de las fotos.
+La cebra de La Calera (S 11170) es de `cerros/boca.bin` y no usa esa hoja.
