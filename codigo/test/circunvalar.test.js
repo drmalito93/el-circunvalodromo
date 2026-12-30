@@ -668,7 +668,7 @@ test('the garage lists every car under its maker',{skip:!own},()=>{
 })
 test('the cars assembled in Colombia carry the badge',{skip:!own},()=>{
   const without=cars.filter(car=>!garageScreen(car,cars).includes('class="assembled"')).map(car=>car.id)
-  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-picanto-taxi','mazda-323f','mazda-mx5','mercedes-w123','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
+  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-picanto-taxi','mazda-323f','mazda-mx5','mercedes-w123','nissan-march','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
   assert.ok(assembledInColombia({id:'mazda-323-hatchback',name:'Mazda 323 Hatchback'}))
 })
 test('every maker in the garage has its emblem',{skip:!own},()=>{

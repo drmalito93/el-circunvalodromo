@@ -7,6 +7,7 @@ export const carPace={
   'chevrolet-swift-twincam':[7.97,7.34,6.08,5.71,384.24],
   'mazda-323f':[7.86,7.1,6.09,5.59,387.06],
   'chevrolet-monza':[7.87,7.42,5.92,5.48,387.81],
+  'nissan-march':[7.73,7.15,5.95,5.63,388.2],
   'dodge-dart-special-edition':[7.8,7.02,6.14,5.43,391.07],
   'chevrolet-corsa':[7.76,6.95,6.01,5.47,395.27],
   'renault-logan':[7.75,7.05,6,5.54,395.77],

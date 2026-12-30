@@ -30,6 +30,10 @@ const files={
   bmw2002:{car:'/carros/bmw2002/car.bin'},
   twingo:{car:'/carros/twingo/car.bin'},
   picanto:{car:'/carros/picanto/car.bin'},
+  march:{car:'/carros/march/car.bin',t0:'/carros/march/t0.webp',t1:'/carros/march/t1.webp',
+    t2:'/carros/march/t2.webp',t4:'/carros/march/t4.webp',t5:'/carros/march/t5.webp',t8:'/carros/march/t8.webp',
+    t9:'/carros/march/t9.webp',t10:'/carros/march/t10.webp',t11:'/carros/march/t11.webp',t12:'/carros/march/t12.webp',
+    t13:'/carros/march/t13.webp',t16:'/carros/march/t16.webp'},
   swift:{car:'/carros/swift/car.bin'},
   corsa:{car:'/carros/corsa/car.bin'},
   fiat750z:{car:'/carros/fiat750z/car.bin'},
@@ -262,6 +266,11 @@ export async function loadModel(entry){
   // The mirror and what hangs from it. The cockpit has a live mirror instead.
   const {dados,retrovisor}=groups
   if(retrovisor)groups.interior.add(retrovisor)
+  // A lever that comes with the model turns about its foot.
+  if(source.pivots.palanca){
+    groups.palanca.position.set(...source.pivots.palanca)
+    groups.interior.add(groups.palanca)
+  }
   if(dados)dados.position.set(...source.pivots.dados)
   return {groups,of,all,spec,pivots:source.pivots}
 }
@@ -345,7 +354,9 @@ function flat(s,width,height){
 /** A dial face for the hood of the dash, with a needle for each dial. */
 export function dials(spec,redline=6000){
   const {at,width,tilt,top,height:h=width*.46}=spec
-  // Each dial as [x, y, radius] from the middle, the rev counter first.
+  // Each dial as [x, y, radius] from the middle, the rev counter first. A dial
+  // printed on the model adds where its needle starts and ends, in half turns
+  // to the left of the top, and how much of it a raised centre hides.
   const spots=spec.dials||[-1,1].map(s=>[s*width*.255,0,h*.47]),r=(spots[0]||spots[1])[2]
   const o=new T.Group()
   o.name='tablero'
@@ -357,8 +368,15 @@ export function dials(spec,redline=6000){
   if(!spec.bare)o.add(face)
   const needles=spots.map(spot=>{
     if(!spot)return null
-    const [x,y]=spot
-    const n=new T.Group(),long=spec.needle??1,hand=new T.Mesh(new T.PlaneGeometry(r*.05,r*.92*long),red)
+    const [x,y,own,,,hidden]=spot
+    const n=new T.Group()
+    if(hidden){
+      const hand=new T.Mesh(new T.PlaneGeometry(own*.05,own*(.9-hidden)),red)
+      hand.position.y=own*(.9+hidden)/2
+      n.add(hand);n.position.set(x,y,.0016);o.add(n)
+      return n
+    }
+    const long=spec.needle??1,hand=new T.Mesh(new T.PlaneGeometry(r*.05,r*.92*long),red)
     hand.position.y=r*.36*long
     const hub=new T.Mesh(new T.CircleGeometry(r*.13,20),cap)
     hub.position.z=.0006
@@ -378,10 +396,14 @@ export function dials(spec,redline=6000){
   }
   o.position.set(...at)
   o.rotation.x=tilt
-  const half=spec.sweep??.75,sweep=t=>half*(1-2*Math.min(1,Math.max(0,t)))*Math.PI
+  const half=spec.sweep??.75
+  const sweep=(i,t)=>{
+    const [,,,from=half,to=-half]=spots[i]
+    return (from+(to-from)*Math.min(1,Math.max(0,t)))*Math.PI
+  }
   return {object:o,set(rpm,speed){
-    if(needles[0])needles[0].rotation.z=sweep(rpm/(spec.revs||8000))
-    needles[1].rotation.z=sweep(Math.abs(speed)/top)
+    if(needles[0])needles[0].rotation.z=sweep(0,rpm/(spec.revs||8000))
+    needles[1].rotation.z=sweep(1,Math.abs(speed)/top)
   }}
 }
 // Clocks of the eighties: small dials on one black panel, the road speed on

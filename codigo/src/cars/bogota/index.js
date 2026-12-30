@@ -318,6 +318,24 @@ const picanto=model('picanto',{
   },
   sound:{cylinders:3,exhaustHz:430,warmth:.98},hood:{eye:[0,1.24,-.98],tilt:.083},chase:{height:1.88,distance:6.4}
 })
+// The K13 made in Aguascalientes, Mexico, as sold in Colombia in Advance trim:
+// HR16DE of 78 by 83.6 mm, 106 hp at 5,600 rpm and 142 N m at 4,000, with the
+// five ratios of the Colombian leaflet and 15-inch alloys.
+const march=model('march',{
+  id:'nissan-march',name:'Nissan March',trim:'March 1.6',number:'13',era:'2012',engine:'1,598 cc',power:'106 hp',layout:'FWD',
+  registration:'RHR 016',headlights:pair(.58,.79,-1.7),
+  rearLights:{stop:[.64,.86,1.66],tail:[.64,.78,1.68],reverse:[.64,.74,1.69]},
+  finishes:[['rojo','Rojo','#a8141c'],['azul','Azul','#1f5f8f',{metallic:true}],['plata','Plata','#adb1b5',{metallic:true}],['blanco','Blanco','#ebebe7'],['gris','Gris oscuro','#4b4e53',{metallic:true}],['negro','Negro','#141517']],
+  dynamics:{
+    suspension:{...compact,rollInertia:268,pitchInertia:905},track:1.397,wheelRadius:.2988,tyreWidth:.175,halfWidth:.8325,halfLength:1.89,
+    ratios:[3.727,2.048,1.393,1.029,.821],finalDrive:4.067,reverse:3.545,
+    clutchCapacity:182,idle:750,redline:6400,launchRise:2500,
+    torque:[[0,46],[1000,100],[2000,126],[3000,137],[4000,142],[4800,140],[5600,watts(106*745.7,5600)],[6200,116],[6700,84]],
+    flywheelInertia:.11,wheelInertia:.74,gearEfficiency:fiveSpeed,
+    drag:.41,maxSteer:.6,steeringRatio:16.4,brake:9.5,frontStiffness:51500,rearStiffness:46500,asphalt:.95,gravel:.665
+  },
+  sound:{cylinders:4,exhaustHz:505,warmth:1},hood:{eye:[0,1.24,-.86],tilt:.083},chase:{height:1.88,distance:6.5}
+})
 // The Active of 2002: three doors, 1.4 with eight valves.
 const corsa=model('corsa',{
   id:'chevrolet-corsa',name:'Chevrolet Corsa Active',trim:'Active 1.4',number:'14',era:'2002',engine:'1,389 cc',power:'84 hp',layout:'FWD',
@@ -564,4 +582,4 @@ const gasimba=model('gasimba',{
   },
   sound:{cylinders:6,exhaustHz:260,warmth:1.42,synth:'dt466',diesel:true,airBrakes:2,airServo:'servo'},hood:{eye:[0,2.02,-2.80],tilt:.12},chase:{height:4.1,distance:13.6},cabView:[.42,.12,.21]
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,r9,w123,bmw2002,twingo,picanto,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr,buseta,p300,volqueta,gasimba]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,r9,w123,bmw2002,twingo,picanto,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr,buseta,p300,volqueta,gasimba]

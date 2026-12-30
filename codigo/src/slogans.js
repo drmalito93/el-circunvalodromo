@@ -28,7 +28,8 @@ export const slogans={
   'fiat-147':'Soy de Venecia, el barrio',
   'fiat-750z':'TOPOLINO, un recuerdo Yugoslavo',
   'volkswagen-escarabajo':'El Vocho mexicano',
-  'international-4300':'Gasimba'
+  'international-4300':'Gasimba',
+  'nissan-march':'El Marchserati'
 }
 export const sloganOf=car=>slogans[Object.keys(slogans).find(key=>car.id===key||car.id.startsWith(key+'-'))]
 export function sloganBanner(car){

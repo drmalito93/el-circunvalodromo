@@ -71,6 +71,8 @@ export const installations={
   // LS trim with the four-cylinder and front drive: 3,760 lb.
   captiva:street(1680,.58,.66,2.7048,1.27,{z:1.0,y:.42,capacity:73},.03,.95,transverse(146,92,-1.52)),
   twingo:street(850,.62,.52,2.347,.96,{z:.72,y:.3,capacity:40},.1,.73,transverse(88,31,-1.33)),
+  // 916 kg empty, as published in Colombia, and a full tank of 41 litres.
+  march:street(946,.62,.53,2.4476,1.04,{z:.75,y:.3,capacity:41},.09,.78,transverse(108,33,-1.36)),
   picanto:street(882,.62,.53,2.4,.98,{z:.75,y:.3,capacity:35},.1,.78,transverse(82,31,-1.32)),
   renault4:{shell:renault4Shell,block:98,gearbox:31,blockZ:-.98,gearZ:-1.42},
   renault4Master:{shell:masterShell,block:98,gearbox:31,blockZ:-.98,gearZ:-1.42},

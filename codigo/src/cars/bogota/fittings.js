@@ -14,6 +14,7 @@ import {camabajaCabin,equip,twin} from './camabaja.js'
 import {volquetaCabin,volquetaEquip,volquetaTwin} from './volqueta.js'
 import {busetaCabin,busetaDials,busetaEquip,busetaTwin} from './buseta.js'
 import {clusterShape,gasimbaCabin,gasimbaDials,gasimbaEquip,gasimbaTwin} from './gasimba.js'
+import {marchCabin} from './march.js'
 import {captivaCabin,captivaDials} from './captiva.js'
 import {group,mesh,block,batch,tube,canvasMap} from '../dacia1300/cabParts.js'
 
@@ -290,6 +291,16 @@ export const fittings={
     dials:{at:[0,.9655,-.7875],width:.206,height:.0435,tilt:-.1,digital:'#7dffb0'},
     centre:[0,1.265,-.374],glass:[-.858,.955,-.717,1.25,1.5,.04],oval:true,mirror:[-.858,.955,-.75],lever:[0,.555,-.405],
     ride:.47,places:{front:[0,.46,-1.755],rear:[0,.7,1.6]}
+  },
+  // Everything but the needles comes with the model: march.py.
+  march:{
+    wheel:{at:[-.3202,.9259,-.3715],tilt:-.5287},eye:[0,0,0],
+    screen:{low:[1.012,-.997,.63],high:[1.376,-.386,.545]},
+    dials:{at:[-.3196,.9252,-.663],width:.21,tilt:-.262,top:220,bare:true,dials:[[-.069,0,.031,1.028,-.106],[0,0,.055,.663,-.489,.55]]},
+    centre:[-.008,1.283,-.305],glass:[-.8205,1.021,-.568,1.08,1.3,.2],mirror:[-.84,1.026,-.6],knob:[0,.65,-.27],
+    lining:0x232326,furnish:marchCabin,
+    badges:[{text:'MARCH',width:.115,height:.02,at:[-.36,.80,1.699,-.16,-.12]}],
+    ride:.48,places:{front:[0,.49,-1.962],rear:[0,.445,1.784,-.24]}
   },
   picanto:{
     wheel:{at:[-.325,.905,-.365],tilt:-.38,style:'picanto'},eye:[0,0,0],

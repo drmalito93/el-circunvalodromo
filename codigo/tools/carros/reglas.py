@@ -60,6 +60,18 @@ CARS = {
         ('polarizado', 'polarizado', (10, 12, 14)),
         ('forro', 'interior', (168, 166, 158)), ('alfombra', 'interior', (28, 28, 30)), ('interior', 'interior', (40, 41, 44)),
         ('', 'negro', (22, 22, 24))]),
+    # From march.py. It keeps the drawings of the source: dials, buttons, lamps.
+    'march': dict(length=3.780, turn=False, budget=1, error=.0004, whole=r'\|primary', own=[
+        dict(part='volante', of='^volante', at=(-.3202, .9259, -.3715), tilt=-.5287),
+        dict(part='palanca', of='^palanca', at=(0, .470, -.340)),
+        dict(part='retrovisor', of='^retrovisor', at=(0, 0, 0))], rules=[
+        ('^wheel.*wheel.2$', 'llanta', 'T'), ('^wheel', 'rin', 'T'),
+        # Lamps: clear lenses, reflectors behind them, and the printed tail lamp.
+        (r'^(wing_.f_ok.002|bump_front_ok.001)_glass', 'lente', None), (r'\|glass(.001)?$', 'vidrio', 0),
+        (r'^(wing.*(glass.002|cleber.4)|boot.*rear_light)$', 'stop', 'T'), (r'cleber.4$', 'direccional', AMBER), (r'_light$', 'cromo', 'T'),
+        (r'Interior.4$', 'espejo', 0), (r'\|primary', 'pintura', 0),
+        (r'\|(Interior|interior)|^(Interior|K13|volante|palanca|retrovisor|door.*Motor)', 'interior', 'T'),
+        (r'cleber.[125]$', 'negro', 'T'), ('', 'negro', (24, 24, 26))]),
     # From npr.py, which names each material by its kind. The eyes sit over the front axle.
     'npr': dict(length=7.6124, turn=False, budget=1, error=.0002, eyes=(0, .92, -2.5), rules=[
         ('pintura', 'pintura', 0), ('vidrio', 'vidrio', 0), ('espejo', 'espejo', 0), ('faro', 'faro', (214, 218, 222)),

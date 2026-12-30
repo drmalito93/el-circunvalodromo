@@ -94,6 +94,7 @@ Chevrolet Monza: "Monza SLE 2.0" by lael.eugenio, https://sketchfab.com/3d-model
 Fiat 147: "Fiat_147" by lael.eugenio, https://sketchfab.com/3d-models/fiat-147-6c643d284d144dcb8db46ab11285ec0b
 Toyota Land Cruiser FJ40: "1976 Toyota Land Cruiser FJ40" by tonielpro520, https://sketchfab.com/3d-models/1976-toyota-land-cruiser-fj40-a4e58b09ce48444ca6164834c310880d
 Fiat 750Z: "Fiat 600 E Ventanas Reparado" by FreshCanidae1571, https://sketchfab.com/3d-models/fiat-600-e-ventanas-reparado-9b14518fb06347de89c0db9e0500de46
+Nissan March: "Nissan Micra" by BHP3D, https://sketchfab.com/3d-models/nissan-micra-4920e8c5856848afb577d8a022fe5980
 Volkswagen Escarabajo 1600i: "Fusca" by joaomoyses, https://sketchfab.com/3d-models/fusca-0bf5a09fd6124ec4beb39830839b2c63
   (found in https://github.com/anabelle/curva-ciega-piezas)
   Changes: panels separated and smoothed; new glass, lamps, bumpers, wheels, badges and cabin.
