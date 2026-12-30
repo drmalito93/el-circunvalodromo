@@ -8,9 +8,9 @@ const topSpeed=65,launch=14,back=-40,jump=120
 const beat=8
 // The ceiling laps the centreline. Good drivers straighten linked bends over
 // the whole road and pass it by a quarter for a while. Weigh each metre by how
-// far it is over. The quickest real runs add up to .4 % of a stage, and the
-// same runs one eighth faster to 2 %.
-const slack=.015
+// far it is over. The quickest real runs add up to 2.4 % of a stage, and the
+// same runs one eighth faster to between 4 and 7 %.
+const slack=.035
 // Progress is measured along the centreline. On the inside of a bend a car
 // gains more of it than it travels, see the .7 in src/physics.js.
 const inside=.7
@@ -48,7 +48,8 @@ export function refuse(points,ms,stage,where={}){
     k+=poseBytes
     if(offset!==-32768&&Math.abs(offset)>(stage.width+4)*1000)return stop('line')
     if(!count){
-      if(tick||cm!==500||penalty)return stop('line')
+      // Someone who recovers on the line starts with that time already added.
+      if(tick||cm!==500)return stop('line')
       continue
     }
     const gap=(tick-from[0])/rate,metres=(cm-from[1])/100

@@ -10,11 +10,11 @@ import {RallyTape} from '../src/replay.js'
 import {driverInput} from '../tools/pilot.js'
 import {Music,shuffle,withMix} from '../src/music.js'
 import {tracks} from '../src/circunvalar/tracks.js'
-import {existsSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {safe,boardRows,carRows,boardMine,measure,refusalMark} from '../src/boardMenu.js'
 import {HesiScore} from '../src/hesi.js'
 import {refuseScore} from '../server/scores.js'
-import {packLine,recordKey,timesKey,lineKey,rallyKey,rallyTime,classify} from '../src/timing.js'
+import {packLine,unpackLine,recordKey,timesKey,lineKey,rallyKey,rallyTime,classify} from '../src/timing.js'
 import worker,{cleanName,cleanX} from '../server/worker.js'
 import {refuse} from '../server/check.js'
 import {limits} from '../server/limits.js'
@@ -145,6 +145,33 @@ test('the board takes real runs, ranks them and refuses invented ones',{skip:!ow
     }
     assert.equal(refuse(...path(1.24,1300),limit),undefined)
     assert.equal(refuse(...path(1.6,2800),limit),'bends')
+  })
+  await t.test('a real quick run passes, the same one an eighth faster does not',()=>{
+    // An MX-5 with good lines through the bends before the Calle 92, once refused by mistake.
+    const {stage,ms,line}=JSON.parse(readFileSync(new URL('./quickRun.json',import.meta.url))),limit=limits.stages[stage]
+    assert.equal(refuse(line,ms,limit),undefined)
+    const {points}=unpackLine({format:2,points:line},stages.find(t=>recordKey(t)===stage),{time:ms/1000}),trace=[]
+    const at=time=>{
+      const i=Math.max(1,points.findIndex(p=>p.time>=time)),a=points[i-1],b=points[i]
+      return a.s+(b.s-a.s)*(time-a.time)/(b.time-a.time)
+    }
+    const last=Math.round(ms/1000/1.125*120)
+    for(let tick=0;tick<last;tick+=8)trace.push({tick,s:at(tick/120*1.125)})
+    trace.push({tick:last,s:limit.length})
+    const poses=trace.map(p=>({offset:0,yaw:0,roll:0,pitch:0,heave:0,steer:0,u:17,penalty:0,...p}))
+    assert.equal(refuse(packLine({trace:poses,tick:last}).points,Math.round(last/120*1000),limit),'bends')
+  })
+  await t.test('a recovery on the start line only adds its time',()=>{
+    const poses=[{tick:0,s:0}]
+    for(let u=0;poses.at(-1).s<track.length;){
+      u=Math.min(10,u+.2)
+      const {tick,s}=poses.at(-1),left=track.length-s
+      poses.push(left<u/15?{tick:tick+Math.max(1,Math.round(left/u*120)),s:track.length}:{tick:tick+8,s:s+u/15})
+    }
+    const trace=poses.map(p=>({offset:0,yaw:0,roll:0,pitch:0,heave:0,steer:0,u:17,penalty:10,...p}))
+    const {tick}=trace.at(-1),line=packLine({trace,tick}).points
+    assert.equal(refuse(line,Math.round(tick/120*1000)+10000,limit),undefined)
+    assert.equal(refuse(line,Math.round(tick/120*1000),limit),'time')
   })
   await t.test('a refused run is sent again once the checks change',()=>{
     const p=player({}),run={key:timesKey(slowCar).slice(6)+'/'+recordKey(track),ms:ms(slow)}

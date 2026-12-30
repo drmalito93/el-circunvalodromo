@@ -232,7 +232,7 @@ var launch = 14;
 var back = -40;
 var jump = 120;
 var beat = 8;
-var slack = 0.015;
+var slack = 0.035;
 var inside = 0.7;
 function decode(text) {
   const raw = atob(text), bytes = new Uint8Array(raw.length);
@@ -274,7 +274,7 @@ function refuse(points, ms, stage, where = {}) {
     k += poseBytes;
     if (offset !== -32768 && Math.abs(offset) > (stage.width + 4) * 1e3) return stop("line");
     if (!count) {
-      if (tick2 || cm !== 500 || penalty) return stop("line");
+      if (tick2 || cm !== 500) return stop("line");
       continue;
     }
     const gap = (tick2 - from[0]) / rate, metres = (cm - from[1]) / 100;
@@ -813,7 +813,7 @@ var topSpeed3 = 65;
 var back2 = -40;
 var launch2 = 14;
 var inside2 = 0.7;
-var slack2 = 0.015;
+var slack2 = 0.02;
 var grid = -71;
 function refuseLap(log, ms, circuit) {
   if (!Number.isInteger(ms) || ms < circuit.fastest || ms > longest2) return "time";

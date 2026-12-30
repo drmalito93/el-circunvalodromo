@@ -12,8 +12,9 @@ export const tables=[
 const shown=300,longest=1800000
 // The game notes a step every 24 ticks of 120, see src/racing/lapLog.js.
 const step=.2,tick=1000/120
-// The same measures as for the stages, see server/check.js.
-const topSpeed=65,back=-40,launch=14,inside=.7,slack=.015
+// The same measures as for the stages, see server/check.js. Laps are short and
+// flowing, and the quickest rivals stay under the ceiling all the way round.
+const topSpeed=65,back=-40,launch=14,inside=.7,slack=.02
 // The first lap starts on the grid, up to seventy metres behind the line.
 const grid=-71
 

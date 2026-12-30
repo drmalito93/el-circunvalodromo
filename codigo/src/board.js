@@ -8,7 +8,7 @@ import {roads} from './roads.js'
 // keeps working with the times saved in this browser.
 const wait=12000
 // Raise it when server/check.js changes, to send refused runs once more.
-const checks=3
+const checks=4
 // Tables are kept for a few seconds on the way. Right after sending a run,
 // ask for a new one.
 const kept=20000
