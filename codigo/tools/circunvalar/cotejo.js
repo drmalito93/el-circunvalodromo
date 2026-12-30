@@ -36,4 +36,5 @@ window.shoot=p=>{
   for(let i=0;i<3;i++)view.draw(v,2,.016,0)
   camera.updateMatrixWorld=look
 }
+window.datum=track.datum
 document.title='listo'

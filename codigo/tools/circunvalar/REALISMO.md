@@ -248,3 +248,12 @@ Después van `dorso.py vias.json arregla repaso` y `cercas.mjs`.
 `tramos.py vias.json corte`, una sola vez después de `murales.py`: escaleras, murales y gaviones del Parque Nacional (N 1662 a 1784), el talud de N 2640,
 la reja de lamas, las ranuras del túnel y las jardineras de S 327 a 562, y el parqueadero de ladrillo de N 7464, con el terreno rebajado para que quepa.
 Reusa la tabla de `frentes.py` y las piezas de `murales.py`. Las calles no se mueven al rebajar el terreno. Después van `cercas.mjs` y `dorso.py vias.json arregla repaso`.
+## Edificios reconocibles del centro
+
+`hitos.py` rehace, uno por uno, los edificios que se reconocen desde la avenida: Residencias Fenicia, Torres Blancas, BD Bacatá, Hotel Tequendama, Hospital Militar (el bloque de 13 pisos), Fonade, Avianca, San Martín, Torres del Parque, CityU y World Service. También pone el aviso de la torre Davivienda sobre el concreto del último piso; el resto de esa torre no se toca.
+
+- Plantas y pisos: `datos/hitos.json`, de Catastro (CC BY 4.0). Formas, colores y ventanas: dibujos propios (`hitos_tex.py`), hechos mirando fotos de Mapillary; ninguna foto entra en el juego.
+- Los dibujos van en una hoja aparte, `h` (`h0.webp`), y sus ventanas encendidas en la segunda página de luces (`luces1.webp`, desde la capa 64). Caben tres más en la fila que hay y 64 en total.
+- Se corre una sola vez sobre el mapa anterior. Para repetirlo: recuperar `z-2.bin`, `z-3.bin`, `lejos.bin`, `luces.bin` y `src/circunvalar/pista.js`. Para cambiar solo dibujos: `python3 tools/circunvalar/hitos.py dibujos`.
+- Fenicia sale en el fondo del título: después hay que correr `node tools/circunvalar/titulo.mjs`.
+- Aproximado: la altura de cada piso, el reparto de ventanas prendidas, el remate de Bacatá y CityU y las fachadas que no se ven en fotos.

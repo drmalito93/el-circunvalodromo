@@ -13,7 +13,9 @@ const pages={
   a:['/circunvalar/pista/a0.webp','/circunvalar/pista/a1.webp','/circunvalar/pista/a2.webp'],
   b:['/circunvalar/pista/b0.webp','/circunvalar/pista/b1.webp'],
   c:['/circunvalar/pista/c0.webp'],
-  l:['/circunvalar/pista/luces.webp']
+  // The landmarks downtown, one by one (tools/circunvalar/hitos.py).
+  h:['/circunvalar/pista/h0.webp'],
+  l:['/circunvalar/pista/luces.webp','/circunvalar/pista/luces1.webp']
 }
 const single={
   pintura:'/circunvalar/pista/pintura.webp',senales:'/circunvalar/pista/senales.webp',
@@ -23,7 +25,7 @@ const single={
   i_rmural:'/circunvalar/pista/i_rmural.webp',i_rtoreto:'/circunvalar/pista/i_rtoreto.webp',
   i_rvolqueta:'/circunvalar/pista/i_rvolqueta.webp'
 }
-const sides={a:1024,b:512,c:512,l:512}
+const sides={a:1024,b:512,c:512,h:512,l:512}
 
 // The hills' own layers begin on a page after the avenue's.
 for(const k in layers)pages[k][layers[k].from/{a:16,b:64,c:32}[k]]=layers[k].page
@@ -110,7 +112,7 @@ export function trackMaterials(w){
     const mat=new T.MeshLambertMaterial({side:cutout?T.DoubleSide:T.FrontSide,alphaTest:cutout?.42:0,
       ...laid&&{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}})
     // Phones and the lower settings keep the flat pictures.
-    const kinds=w.textures==='full'&&!cutout&&facadeKinds(name,w.trackLayers?.[name])
+    const kinds=w.textures==='full'&&!cutout&&name!=='h'&&facadeKinds(name,w.trackLayers?.[name])
     const sward=name==='a'?w.texture('/ground/leafy_grass_diff.webp'):null
     // In the hills the strips beside the road run on into the land around them.
     const strips=name==='a'&&w.survey.cover?turfs.filter(n=>n!=='tierra').map(n=>slot('a',n)).filter(at=>at>=0):[]
