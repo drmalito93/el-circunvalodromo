@@ -18,7 +18,7 @@ window.portada=async id=>{
   await view.setCar(cars.find(c=>c.id===id)??car);await view.cover()
   if(id==='nadie'){
     const {title}=view
-    title.model.position.y=-50;title.model.updateMatrixWorld(true);title.halos.group.scale.setScalar(0)
+    title.model.position.y=-50;title.model.updateMatrixWorld(true);title.halos.group.scale.setScalar(0);title.rain.uniforms.lightGain.value=0
     title.ground.material.uniforms.toCar.value.copy(title.model.matrixWorld).invert()
   }
   view.drawCover(1)

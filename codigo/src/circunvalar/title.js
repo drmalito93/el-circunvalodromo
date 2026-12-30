@@ -1,10 +1,11 @@
 import * as T from 'three'
 import {LensBloom} from '../lenses.js'
+import {Drizzle} from '../rain.js'
 import {weatherProfiles} from '../climate.js'
 import {assetURL,assetBytes} from '../assetBytes.js'
 import {phone,spare} from '../phone.js'
 
-// The cover of El Circunvalódromo: the avenue at sunset after a shower, where
+// The cover of El Circunvalódromo: the avenue at sunset in the rain, where
 // it comes down to Calle 26 with Torre Colpatria and Atrio over the city.
 // The place is the one in the game, photographed from this very camera by
 // tools/circunvalar/titulo.js together with the distance of every point. The
@@ -32,7 +33,7 @@ export const spread=`
     return m*sinh(asinh(3.*a/(1.-k)/(p*m))/3.)*.5+.5;
   }`
 
-const dusk={...weatherProfiles.avenueDusk,wetness:1,shaft:0}
+const dusk={...weatherProfiles.avenueDusk,wetness:1,shaft:0,rain:1,wind:2.4}
 
 /** The surface of everything in the picture, from the distances stored with it. */
 export function relief({ancho,alto,ojo,frente},distances){
@@ -77,6 +78,8 @@ function surface(picture,place){
         float shine=max(c.r,max(c.g,c.b));
         vec3 wide=pow(textureLod(picture,placeOf(d),4.).rgb,vec3(2.2));
         c*=1.+.3*smoothstep(.06,.2,max(e.r,e.g)-max(wide.r,wide.g))*smoothstep(90.,160.,away)*sin(time*1.6+6.2832*hash(floor(d.xy*170.)));
+        // The shower veils the city and the sky behind it.
+        c=mix(c,vec3(.2,.185,.23),.2*smoothstep(50.,400.,away));
         // On the road: contact shadow, headlights and the car upside down in the wet.
         vec3 p=(toCar*vec4(at,1.)).xyz;
         float road=(1.-smoothstep(.05,.16,abs(p.y)))*(1.-smoothstep(25.,40.,away));
@@ -92,6 +95,18 @@ function surface(picture,place){
           c+=road*pool*vec3(1.,.8,.52)*(.055+.8*dot(c,vec3(.33)));
           vec4 m=toMirror*vec4(at,1.);
           vec2 u=m.xy/m.w;
+          // Drops open rings in the water.
+          float rings=0.;
+          for(int i=0;i<3;i++){
+            vec2 q=p.xz*(4.+.9*float(i))+float(i)*7.3,cell=floor(q);
+            float life=time*(1.9+.2*float(i))+hash(cell+float(i)),t=fract(life);
+            vec2 middle=.3+.4*vec2(hash(cell+floor(life)),hash(cell+floor(life)+19.));
+            float edge=(length(fract(q)-middle)-.28*t)/.035;
+            rings+=exp(-edge*edge)*(1.-t)*(1.-t);
+          }
+          rings*=1.-smoothstep(6.,13.,away);
+          u.y+=rings*.012;
+          c+=road*rings*(.05+.35*c);
           // Rough asphalt smears what it reflects, the more the taller it stands.
           float grain=hash(floor(at.xz*90.))-.5;
           vec4 car=vec4(0.);
@@ -119,7 +134,7 @@ export class AvenueCover{
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
     this.clock=this.gap=0
     window.addEventListener('pointermove',e=>{
-      if(!this.reduced)this.target=(e.clientX/innerWidth-.5)*.09
+      if(!this.reduced&&!phone)this.target=(e.clientX/innerWidth-.5)*.09
     })
   }
   async prepare(){
@@ -135,6 +150,10 @@ export class AvenueCover{
     view.anisotropy=4
     this.ground=new T.Mesh(relief(place,distances),surface(view,place))
     this.ground.frustumCulled=false
+    this.rain=new Drizzle(scene,dusk,true)
+    // Bright enough to be seen against a sunset.
+    this.rain.uniforms.lightGain.value=4
+    this.rain.uniforms.shutter.value=.026
     // The sun has just gone behind the towers. A street lamp keeps the near side of the car legible.
     const sun=this.sun=new T.DirectionalLight(dusk.sunColor,1.5),lamp=new T.DirectionalLight(0xffd9ae,1.05)
     sun.position.set(...place.sol).multiplyScalar(50)
@@ -173,6 +192,7 @@ export class AvenueCover{
     u.axles.value.set(track/2,wheelbase/2)
     u.reach.value=halfLength
     u.lamp.value.fromArray(car.headlights?.[0]??[.53,.61,-2]);u.lamp.value.x=Math.abs(u.lamp.value.x)
+    this.rain.uniforms.head.value.copy(u.lamp.value)
     this.offset=this.target=0
     this.dirty=true
   }
@@ -197,16 +217,15 @@ export class AvenueCover{
     const u=this.ground.material.uniforms,old=r.getRenderTarget(),clear=r.getClearAlpha(),glow=this.halos.group.visible
     u.toMirror.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(eye.projectionMatrix).multiply(eye.matrixWorldInverse)
     u.mirror.value=null
-    this.ground.visible=this.halos.group.visible=false
+    this.ground.visible=this.halos.group.visible=this.rain.mesh.visible=false
     r.setRenderTarget(this.under);r.setClearAlpha(0);r.clear();r.render(this.scene,eye)
     r.setRenderTarget(old);r.setClearAlpha(clear)
-    this.ground.visible=true;this.halos.group.visible=glow
+    this.ground.visible=this.rain.mesh.visible=true;this.halos.group.visible=glow
     u.mirror.value=this.under.texture
   }
   draw(renderer,aspect,dt){
     this.gap+=dt
-    // A phone draws the cover once and rests.
-    if(!this.dirty&&!this.photo&&(phone||this.reduced||this.gap<.029))return
+    if(!this.dirty&&!this.photo&&(this.reduced||this.gap<.029))return
     this.photo=false
     const elapsed=Math.min(this.gap,.083)
     this.gap=0
@@ -227,8 +246,10 @@ export class AvenueCover{
     this.ground.material.uniforms.time.value=this.clock
     this.exterior.setFinish?.(null,1,.5,true)
     this.exterior.update(pose)
-    this.halos.update(this.model,cam,.7,pose,3,true)
-    this.mirror(renderer)
+    this.halos.update(this.model,cam,1,pose,3,true)
+    this.rain.update(cam,elapsed,this.quality,renderer,this.model,null,true)
+    // On a phone the camera stays put, and so does the reflection of the car.
+    if(!phone||this.dirty)this.mirror(renderer)
     if(this.optics&&this.quality!=='low'){
       this.optics.draw(renderer,this.scene,cam,this.sun,dusk,{mode:3,focus:dist-.4,aperture:.35,reset:this.dirty})
     }else{
