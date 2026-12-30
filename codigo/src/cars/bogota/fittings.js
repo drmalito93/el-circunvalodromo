@@ -182,7 +182,7 @@ export const fittings={
     screen:{low:[.972,-.80,.68],high:[1.312,-.325,.52]},
     dials:{at:[-.358,.907,-.5505],width:.40,height:.136,tilt:-.20,top:200,face:r9Dials,dials:[[.092,-.002,.054],[-.092,-.002,.054]]},
     centre:[.125,1.232,-.255],glass:[-.872,.929,-.632,1.0,.98,.3],mirror:[-.885,.92,-.65],knob:[.006,.71,-.283],
-    lining:0x232526,furnish:r9Cloth,ride:.475,places:{front:[0,.372,-2.06],rear:[0,.792,2.018]}
+    lining:0x232526,furnish:r9Cloth,ride:.475,places:{front:[0,.372,-2.02],rear:[0,.792,2.018]}
   },
   mx5:{
     wheel:{at:[-.401,.717,-.108],tilt:-.36,style:'wood'},eye:[0,0,0],

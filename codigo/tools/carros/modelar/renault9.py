@@ -41,6 +41,30 @@ def islands(p):
     return connected_components(coo_matrix((np.ones(2 * len(t)), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), (n, n)), False)[1][t[:, 0]]
 
 
+def lean(x, z):
+    """The face with the lamps leans back twenty degrees, and the front of the
+    bonnet and of the wings goes with it."""
+    return x + .298 * np.clip(z - .56, 0, .160) * np.clip((.10 - x) / .60, 0, 1)
+
+
+def weld(v, f):
+    """The file has a pillar between the doors, with a slit at each side. Close
+    both slits: the doors of the real car meet in one line."""
+    u, w = np.unique(v.round(4), axis=0, return_inverse=True)
+    w = w.ravel()
+    t = w[f]
+    e = np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1)
+    e, n = np.unique(e, axis=0, return_counts=True)
+    rim = np.unique(e[(n == 1) & (e[:, 0] != e[:, 1])])
+    rim = rim[(np.abs(u[rim, 1]) > .5) & (u[rim, 0] > 1.3) & (u[rim, 0] < 1.5) & (u[rim, 2] < .95)]
+    new = u.copy()
+    for a in rim:
+        d = u[rim] - u[a]
+        for b in rim[(np.abs(d[:, 0] - .0033) < .0006) & (np.abs(d[:, 1:]) < .0006).all(1)]:
+            new[[a, b]] = (u[a] + u[b]) / 2
+    return np.where((new != u)[w], new[w], v)
+
+
 source = {int(p['obj'].split('_')[1]): p for p in load(sys.argv[1])[0]}
 PLASTIC = [('manija', lambda lo, hi: lo[2] > .78 and hi[2] < .90 and hi[0] - lo[0] < .2 and hi[1] > .82),
            ('escobilla', lambda lo, hi: lo[0] > .33 and hi[0] < .46 and lo[2] > .91 and hi[1] - lo[1] > .2),
@@ -63,17 +87,20 @@ for i, name, mat in ((39, 'casco', 'pintura'), (40, None, 'negro'), (41, 'mofle'
         if i == 39:
             # behind the rear bumper, which is narrower than this shell
             low = (v[:, 0] > 2.71) & (v[:, 2] < .58)
-            v[low, 1] = np.clip(v[low, 1], -.755, .755)
+            v[low, 1] = np.clip(v[low, 1], -.735, .735)
             corner = low & (v[:, 0] > 2.95)
             v[corner, 1] = np.clip(v[corner, 1], -.70, .70)
             v[corner, 0] = np.minimum(v[corner, 0], 3.10)
+            v[:, 0] = lean(v[:, 0], v[:, 2])
+            v = weld(v, f)
             shell = v[f]
         if i == 40:
             own = next((k for k, test in PLASTIC if test(np.r_[lo[0], np.abs(q[:, 1]).min(), lo[2]] if k in ('manija', 'espejo ext') else lo, np.r_[hi[0], np.abs(q[:, 1]).max(), hi[2]] if k in ('manija', 'espejo ext') else hi)), None)
             if own is None:
                 continue
         if i == 47 and hi[1] - lo[1] > 1:
-            own = 'parabrisas' if lo[0] < 1 else 'vidrio porton'
+            # both screens are drawn below, to fit their openings
+            continue
         # the winding of the file is the opposite of ours once y changes sign
         g = np.cross(v[f][:, 1] - v[f][:, 0], v[f][:, 2] - v[f][:, 0])
         flip = (g * n[f].sum(1)).sum(1) < 0
@@ -112,9 +139,10 @@ def side(x, z):
     return np.stack([x, y.reshape(x.shape), z], -1)
 
 
-def run(points, profile):
+def run(points, profile, calm=None):
     """A moulding round one end of the car. u runs along the plan from the
-    centre line, v up the profile, whose rows are (v, height, how far out)."""
+    centre line, v up the profile, whose rows are (v, height, how far out).
+    Between the two v of calm the hollow fades away towards the wheel."""
     p = spline(points, .004)
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
     t = unit(np.gradient(p, axis=0))
@@ -126,7 +154,11 @@ def run(points, profile):
     def f(a, b):
         a, b = np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float))
         k = np.abs(a)
-        q = np.stack([np.interp(k, s, p[:, i]) for i in range(2)], -1) + np.stack([np.interp(k, s, n[:, i]) for i in range(2)], -1) * deep(b)[..., None]
+        d = deep(b)
+        if calm:
+            w = step((k - .86) / .20) * ((b > calm[0]) & (b < calm[1]))
+            d = d * (1 - w) + np.interp(b, calm, deep(np.array(calm))) * w
+        q = np.stack([np.interp(k, s, p[:, i]) for i in range(2)], -1) + np.stack([np.interp(k, s, n[:, i]) for i in range(2)], -1) * d[..., None]
         return np.stack([q[..., 0], q[..., 1] * np.where(a < 0, -1, 1), high(b)], -1)
     f.end, f.low, f.high = s[-1], v[0], v[-1]
     # the u of a given half width, along the front
@@ -141,7 +173,16 @@ at = lambda f, u, v: f(np.array([float(u)]), np.array([float(v)]))[0]
 
 # ---- nose: a white panel with the rhombus over a slot, between wide lamps
 NOSE = [(-.700, 0), (-.699, .20), (-.694, .39), (-.684, .50), (-.668, .595), (-.646, .652), (-.618, .692), (-.592, .713), (-.570, .720), (-.540, .725)]
-nose = run(NOSE, flat([(.520, .010), (.565, .007), (.64, .003), (.716, -.003)]))
+upright = run(NOSE, flat([(.520, .010), (.565, .007), (.64, .003), (.716, -.003)]))
+
+
+def nose(a, b):
+    q = upright(a, b)
+    q[..., 0] = lean(q[..., 0], q[..., 2])
+    return q
+
+
+nose.at, nose.to = upright.at, upright.to
 U = nose.at
 end = nose.to(-.578)
 LAMP = Polygon(rounded([(U(.290), .566), (end, .566), (end, .7085), (U(.332), .7085)], [.008, .004, .004, .008]))
@@ -205,11 +246,13 @@ for k in (1., .55):
     rhombus('rombo', p + [-.002, 0, 0], (0, 1, 0), (.08, 0, 1), .0235 * k, .037 * k, .34)
 
 # ---- bumpers in body colour, with a bright line over a black strip. Below the
-# strip they draw in: the lower lip stays inside it, seen from any side.
-FRONT = [(-.798, 0), (-.794, .25), (-.783, .44), (-.760, .60), (-.727, .715), (-.686, .778), (-.62, .812), (-.52, .826), (-.40, .833), (-.20, .838)]
-front = run(FRONT, [(0, .222, -.145), (.02, .204, -.095), (.04, .202, -.052), (.055, .212, -.041), (.075, .238, -.041), (.095, .264, -.051), (.115, .282, -.054), (.20, .352, -.040), (.27, .412, -.020), (.297, .440, -.009), (.300, .4425, .003), (.355, .4975, .003), (.358, .500, -.001), (.372, .514, -.003), (.385, .525, -.010), (.40, .532, -.028), (.47, .540, -.105)])
-REAR = [(3.247, 0), (3.244, .30), (3.236, .52), (3.218, .665), (3.187, .752), (3.135, .800), (3.05, .820), (2.95, .828), (2.80, .832), (2.70, .834)]
-rear = run(REAR, [(0, .372, -.155), (.02, .352, -.100), (.04, .348, -.052), (.052, .356, -.043), (.10, .400, -.050), (.125, .425, -.064), (.15, .447, -.063), (.24, .535, -.034), (.285, .578, -.014), (.300, .5925, -.008), (.303, .595, .004), (.352, .644, .004), (.355, .647, 0), (.368, .660, -.003), (.382, .672, -.012), (.40, .679, -.032), (.46, .685, -.090)])
+# strip the face slopes in some twenty degrees, down to a lip that juts out of it
+# but stays inside the strip, seen from any side.
+# The strip stands some 40 mm clear of the lamps, at both ends of the car.
+FRONT = [(-.758, 0), (-.754, .25), (-.743, .44), (-.722, .60), (-.692, .715), (-.655, .778), (-.60, .812), (-.51, .826), (-.40, .833), (-.20, .838)]
+front = run(FRONT, [(0, .222, -.145), (.02, .204, -.085), (.04, .202, -.034), (.052, .210, -.027), (.093, .250, -.036), (.112, .260, -.068), (.122, .272, -.071), (.20, .345, -.043), (.27, .412, -.017), (.297, .440, -.006), (.300, .4425, .003), (.355, .4975, .003), (.358, .500, -.001), (.372, .514, -.003), (.385, .525, -.010), (.40, .532, -.028), (.47, .540, -.105)], (.04, .297))
+REAR = [(3.277, 0), (3.274, .30), (3.266, .52), (3.248, .665), (3.216, .752), (3.160, .800), (3.06, .820), (2.95, .828), (2.80, .832), (2.70, .834)]
+rear = run(REAR, [(0, .372, -.155), (.02, .352, -.090), (.04, .348, -.038), (.052, .356, -.030), (.110, .412, -.040), (.130, .423, -.070), (.142, .435, -.073), (.24, .535, -.032), (.285, .578, -.011), (.300, .5925, -.006), (.303, .595, .004), (.352, .644, .004), (.355, .647, 0), (.368, .660, -.003), (.382, .672, -.012), (.40, .679, -.032), (.46, .685, -.090)], (.04, .300))
 
 
 def moulded(f, strip, cuts, edge, name='bumper'):
@@ -221,7 +264,7 @@ def moulded(f, strip, cuts, edge, name='bumper'):
             folds=[np.array([(0, v), (3, v)]) for v in FOLDS[f is front]])
 
 
-FOLDS = {True: (.04, .055, .095, .115, .297, .300, .355, .358, .372, .385, .40), False: (.04, .052, .10, .125, .15, .300, .303, .352, .355, .368, .382, .40)}
+FOLDS = {True: (.04, .052, .093, .112, .297, .300, .355, .358, .372, .385, .40), False: (.04, .052, .110, .130, .300, .303, .352, .355, .368, .382, .40)}
 ZA = .287
 ARCH = {0: (.324, .342), BASE: (.306, .280)}
 
@@ -241,7 +284,7 @@ def wheel_edge(f, x0, sense):
 
 
 V = front.at
-mouth = Polygon(rounded([(-.1, .124), (V(.555), .124), (V(.605), .186), (-.1, .186)], [0, .008, .008, 0]))
+mouth = Polygon(rounded([(-.1, .128), (V(.555), .128), (V(.605), .190), (-.1, .190)], [0, .008, .008, 0]))
 step_ = Polygon(rounded([(-.1, .188), (V(.165), .188), (V(.165), .292), (-.1, .292)], 0))
 moulded(front, (.300, .355), [dict(at=mouth, mat='hueco', depth=.050, wall='pintura')], wheel_edge(front, 0, -1))
 # the wing goes on down behind the shelf of the bumper
@@ -249,11 +292,11 @@ x = np.linspace(-.585, -.262, 14)
 e = side(x, np.interp(x, [-.585, -.43, -.262], [.575, .585, .600]))
 c.sheet('casco', 'pintura', [e, e * [1, 1, 0] + [0, -.004, .50]], (0, 1, 0))
 # four slats and a few posts across the mouth, in white like the bumper
-for b, mat in ((.145, 'pintura'), (.166, 'pintura')):
+for b, mat in ((.149, 'pintura'), (.170, 'pintura')):
     q = np.linspace(0, V(.575), 30)
     c.sweep('persiana', mat, front(q, np.full(30, b)) + [.018, 0, 0], [(-.012, -.0035), (.012, -.0025), (.012, .0025), (-.012, .0035)], caps=False)
 for y in (.10, .20, .30, .40, .49):
-    p = at(front, V(y), .155)
+    p = at(front, V(y), .159)
     c.box('persiana', 'pintura', p + [.026, 0, 0], (.030, .008, .056), .001, cells=1)
 # the plinth for the plate
 c.box('bumper', 'pintura', at(front, 0, .245) + [.010, 0, 0], (.030, .34, .070), .004, cells=(1, 2, 1), mirror=False)
@@ -308,12 +351,16 @@ c.letters('letrero', 'cromo', 'MAXIMO', (3.2300, -.600, .908), .024, (0, -1, .05
 
 # ---- side strip, black with a bright line, in the pieces of the doors
 level = lambda x: .5560 + (np.asarray(x) - .50) * .0295
-for a, b in ((.325, .478), (.492, 1.332), (1.345, 1.436), (1.450, 2.296), (2.312, 2.735)):
+for a, b in ((.325, .478), (.492, 1.381), (1.396, 2.296), (2.312, 2.735)):
     x = np.linspace(a, b, max(3, int((b - a) / .08)))
     e = side(x, level(x)) + [0, .001, 0]
     e[:, 1] = np.convolve(np.pad(e[:, 1], 1, 'edge'), [.25, .5, .25], 'valid')
     c.sweep('moldura', 'negro', e, [(.010, -.026), (-.008, -.026), (-.0125, -.021), (-.0125, .021), (-.008, .026), (.010, .026)][::1], caps=True)
     c.sweep('moldura', 'cromo', e + [0, .0125, -.002], [(.002, -.0025), (-.0012, -.0025), (-.0012, .0025), (.002, .0025)], caps=True)
+
+# the one line where the doors meet, up the middle of the pillar
+slit = spline([(1.394, .416), (1.388, .557), (1.3855, .620), (1.3815, .760), (1.3835, .790), (1.392, .824), (1.407, .864), (1.425, .935), (1.472, 1.143), (1.506, 1.295)], .02)
+c.panel('junta', 'hueco', side, Polygon(np.r_[slit - [.0019, 0], (slit + [.0019, 0])[::-1]]), step=.02, out=(0, 1, 0), offset=.0020)
 
 # fuel flap with its lock, on the right only
 right = lambda a, b: side(a, b) * [1, -1, 1]
@@ -321,21 +368,60 @@ flap = Polygon(rounded([(2.835, .690), (2.965, .690), (2.965, .818), (2.835, .81
 c.panel('tapa gasolina', 'hueco', right, flap.buffer(.0018).difference(flap.buffer(-.0018)), step=.03, out=(0, -1, 0), mirror=False, offset=.0008)
 c.lathe('tapa gasolina', 'negro', [(0, .003), (.010, .003), (.012, -.002)], side(2.90, .762) * [1, -1, 1], 14)
 
-# ---- skirts between the arches: flush at the top and kicked out at the foot
-xs = np.linspace(.352, 2.150, 40)
-foot = lambda x: .222 + .032 * (x - .35)
-top = lambda x: np.interp(x, [.35, .55, 1.4, 2.0, 2.15], [.392, .400, .428, .446, .460])
+# ---- skirts from arch to arch. The doors come down to them, with a dark slit in
+# between, and the lower edge drops a little at both ends
+hem = lambda x: np.interp(x, [.30, .560, 1.344, 1.447, 2.17], [.3725, .381, .4115, .4155, .4400]) + .014
+sill = lambda x: .322 + (np.asarray(x) - .33) * .0275
+drop = lambda x: .020 * (np.clip(1 - (x - .324) / .30, 0, 1) ** 2 + np.clip(1 - (2.177 - x) / .30, 0, 1) ** 2)
+foot = lambda x: sill(x) - .124 - drop(x)
+edge_ = lambda x0, z: ARCH[x0][0] * (1 - np.clip((z - ZA) / ARCH[x0][1], 0, .97) ** 2.2) ** (1 / 2.2) + .002
+xs = np.linspace(.324, 2.177, 60)
+grid = np.linspace(.42, 2.08, 40)
+low = side(grid, hem(grid))[:, 1]
+low = np.convolve(np.pad(low, 3, 'edge'), np.ones(7) / 7, 'valid')
+ref = low - .12 * (hem(grid) - sill(grid))
+
+
+def door(x, z):
+    """The flank, carried on below the shell, which ends too high."""
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
+    y = np.interp(x, grid, low) - .12 * (hem(x) - z)
+    up = z > hem(x)
+    if up.any():
+        y = y.copy()
+        y[up] = side(x[up], z[up])[:, 1]
+    return np.stack([x, y, z], -1)
+
+
+t = np.linspace(0, 1, 50)
 rows = []
-ref = side(xs, np.maximum(top(xs), .40) + .012)[:, 1]
-ref = np.convolve(np.pad(ref, 3, 'edge'), np.ones(7) / 7, 'valid')
-for k, d in ((1, -.004), (1, .006), (.94, .008), (.70, .014), (.52, .040), (.44, .046), (.10, .046), (.02, .040), (0, .026), (0, -.035), (1, -.035), (1, -.004)):
-    rows.append(np.c_[xs, ref + d, foot(xs) + (top(xs) - foot(xs)) * k])
+for k in np.linspace(0, 1, 9):
+    a, b = (edge_(e, np.array([.50 - k * .18]))[0] + .030 for e in (0, BASE))
+    x = a + t * (BASE - b - a)
+    top = np.interp(x, [.36, .56, 2.0, 2.17], [.46, .47, .485, .50])
+    rows.append(door(x, top + (sill(x) - .012 - top) * k) + [0, .0006, 0])
+c.sheet('casco', 'pintura', rows, (0, 1, 0))
+for line_ in ([(.5085, .530), (.5107, .5234), (.5568, .378), (.5690, .330)], [(1.3895, .530), (1.394, .416), (1.396, .352)]):
+    q = spline(line_, .02)
+    c.panel('junta', 'hueco', door, Polygon(np.r_[q - [.0019, 0], (q + [.0019, 0])[::-1]]), step=.02, out=(0, 1, 0), offset=.0022)
+rows = []
+for k, d in ((1, -.030), (1, .004), (.985, .0085), (.94, .011), (.60, .022), (.20, .040), (.08, .043), (0, .041), (0, -.035), (1, -.035)):
+    z = foot(xs) + (sill(xs) - foot(xs)) * k
+    x0, x1 = edge_(0, z[0]), BASE - edge_(BASE, z[-1])
+    x = x0 + (xs - xs[0]) / (xs[-1] - xs[0]) * (x1 - x0)
+    rows.append(np.c_[x, np.interp(x, grid, ref) + d, z])
 rows = np.array(rows)
-for i in range(len(rows) - 1):
-    c.solid('faldon', 'pintura', np.concatenate(rows[i:i + 2]), np.r_[np.c_[np.arange(39), np.arange(39) + 40, np.arange(39) + 41], np.c_[np.arange(39), np.arange(39) + 41, np.arange(39) + 1]], 40)
+m = len(xs)
+i = np.arange(m - 1)
+c.sheet('faldon', 'pintura', rows[1:8], (0, 1, 0))
+for a, b in ((rows[0], rows[1]), (rows[7], rows[8]), (rows[8], rows[9])):
+    c.solid('faldon', 'pintura', np.r_[a, b], np.r_[np.c_[i, i + m, i + m + 1], np.c_[i, i + m + 1, i + 1]], 40)
 for k in (0, -1):
     r = rows[:, k]
-    c.solid('faldon', 'pintura', np.r_[r, [r.mean(0) - [0, .05, 0]]], [[i, (i + 1) % len(r), len(r)] for i in range(len(r))])
+    c.solid('faldon', 'pintura', np.r_[r, [r.mean(0) - [0, .02, 0]]], [[i, (i + 1) % len(r), len(r)] for i in range(len(r))])
+x = np.linspace(.40, 2.10, 40)
+e = door(x, sill(x) + .006) + [0, .0020, 0]
+c.sheet('junta', 'hueco', [e - [0, 0, .006], e, e + [0, 0, .0005]], (0, 1, 0))
 
 # ---- bar and small pane of the rear doors, slots of the bonnet, antenna
 for s0, s1 in (((2.030, 1.320), (2.118, .965)),):
@@ -343,11 +429,62 @@ for s0, s1 in (((2.030, 1.320), (2.118, .965)),):
     p = np.stack([q[:, 0], np.interp(q[:, 1], [.93, 1.33], [.773, .588]), q[:, 1]], 1)
     c.sweep('divisor', 'negro', p, [(-.009, -.006), (.009, -.006), (.009, .008), (-.009, .008)], up=(0, .9, .45))
 hood_z = lambda x, y: cast(np.array([[x, y]]), 2)[0]
-for y0, y1 in ((.095, .385),):
-    q = np.array([[a, b, .9285 + (a - .29) * .18 - .02 * (b / .7) ** 2] for b in np.linspace(y0, y1, 8) for a in (.288, .378)])
-    c.box('rejilla', 'hueco', q.mean(0) + [0, 0, .001], (.098, y1 - y0, .006), .002, np.array([[.984, 0, -.177], [0, 1, 0], [.177, 0, .984]]), 1)
+# the shell has its louvres against the windscreen: cover them, and draw the two
+# slots where they belong, a hand's breadth ahead of the glass
+flap = lambda a, b: np.stack([np.asarray(a, float) + 0 * b, b + 0 * np.asarray(a, float), np.interp(a, [.24, .27, .374], [.9255, .9280, .9431]) - .024 * np.clip(b - .28, 0, 1)], -1)
+c.panel('casco', 'pintura', flap, box(.262, .3735, .112, .388), step=.03, out=(0, 0, 1), offset=.0008)
+slot = Polygon(rounded([(.266, .105), (.302, .105), (.302, .372), (.266, .372)], .006))
+c.panel('rejilla', 'hueco', flap, slot, step=.03, out=(0, 0, 1), offset=.0016)
+for a in (.275, .284, .293):
+    c.panel('rejilla', 'negro', flap, box(a - .0014, a + .0014, .112, .365), step=.05, out=(0, 0, 1), offset=.0026)
 c.lathe('antena', 'negro', [(0, .022), (.010, .018), (.014, .004), (.016, -.010)], (.975, 0, 1.365), 14, axis=2)
 c.rod('antena', 'negro', [(.975, 0, 1.375), (1.045, 0, 1.60)], .0028, 6, mirror=False)
+
+# ---- windscreen and rear screen, drawn from the very edges of the body so that
+# they end flush with the roof and the pillars, under a black rubber
+def screen(obj, foot, rows, heights, sense, rubber):
+    tri = shell.reshape(-1, 3)
+
+    def cut(axis, value, good):
+        d = shell[:, :, axis] - value
+        out = []
+        for i, j in ((0, 1), (1, 2), (2, 0)):
+            k = d[:, i] * d[:, j] < 0
+            t = (d[k, i] / (d[k, i] - d[k, j]))[:, None]
+            out.append(shell[k, i] + (shell[k, j] - shell[k, i]) * t)
+        q = np.concatenate(out)
+        q = q[good(q)]
+        return q[np.argmin(q @ sense)]
+    top = np.array([cut(1, y, lambda q: (q[:, 2] > 1.25)) for y in rows])
+    post = np.array([cut(2, z, lambda q: (q[:, 1] > .5) & ((q[:, 0] < 1.05) if sense[0] > 0 else (q[:, 0] > 2.2) & (q[:, 0] < 2.80))) for z in heights])
+    foot = np.array(foot, float)
+    corner = post[-1]
+    top = np.r_[top[top[:, 1] < corner[1] - .02], [corner]]
+    side_ = np.r_[[foot[-1]], post]
+    chord = lambda p: (lambda k: (k - k[0]) / (k[-1] - k[0]))(np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+    A = [curve(*zip(foot[:, 1] / foot[-1, 1], foot[:, i])) for i in range(3)]
+    B = [curve(*zip(top[:, 1] / corner[1], top[:, i])) for i in range(3)]
+    C = [curve(*zip(chord(side_), side_[:, i])) for i in range(3)]
+
+    def f(a, b):
+        a, b = np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float))
+        k, t = np.abs(a) / .7, b / .6
+        out = [(1 - t) * A[i](k) + t * B[i](k) + k ** 2 * (C[i](t) - (1 - t) * foot[-1, i] - t * corner[i]) for i in range(3)]
+        out[1] = out[1] * np.where(a < 0, -1, 1)
+        return np.stack(out, -1)
+    out = -np.array(sense, float)
+    w = h = rubber
+    whole, hole = box(0, .6975, 0, .5975), Polygon(rounded([(-.2, h), (.7 - w * 1.15, h), (.7 - w * 1.35, .6 - h), (-.2, .6 - h)], [0, .03, .03, 0]))
+    c.panel(obj, 'vidrio', f, whole, step=.04, out=out, seam=True, offset=-.0015)
+    c.panel('caucho', 'negro', f, whole.difference(hole), step=.025, out=out, seam=True, offset=.0008)
+    # and the rubber goes in to the flange behind
+    n = np.linspace(0, 1, 30)
+    edge = np.r_[f(n * .69, 0 * n + .006), f(0 * n + .69, .006 + n * .585), f(n[::-1] * .69, 0 * n + .591)]
+    c.sheet('caucho', 'negro', [edge + out * .0008, edge - unit(out) * .030], None)
+
+
+screen('parabrisas', [(.369, 0, .926), (.374, .3, .926), (.386, .5, .927), (.43, .65, .928), (.471, .764, .930)], (.003, .15, .3, .42, .5, .55), (1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.30), np.array([.62, 0, -.78]), .024)
+screen('vidrio porton', [(2.754, 0, 1.043), (2.741, .3, 1.039), (2.725, .5, 1.032), (2.716, .6, 1.026), (2.700, .716, 1.022)], (.003, .15, .3, .42, .5, .54), (1.05, 1.1, 1.15, 1.2, 1.25, 1.30), np.array([-.62, 0, -.78]), .024)
 
 # ---- round lips over the coarse openings of the shell
 for x0, (a, b) in ARCH.items():
@@ -368,7 +505,7 @@ for x0, (a, b) in ARCH.items():
         for _ in range(2):
             w = np.convolve(np.pad(w, n, 'edge'), np.ones(2 * n + 1) / (2 * n + 1), 'valid')
         w += .003 if x0 else .002
-        w = np.where((q[:, 0] > 2.71) & (q[:, 1] < .585), np.minimum(w, .755), w)
+        w = np.where((q[:, 0] > 2.71) & (q[:, 1] < .585), np.minimum(w, .735), w)
         return np.c_[q[:, 0], w + d, q[:, 1]]
     near = put(1.08, .0065)
     slim = lambda k, d: np.c_[ring(k)[:, 0], near[:, 1] - .0065 + d, ring(k)[:, 1]]
@@ -387,7 +524,7 @@ for x0, a, b in ((0, .345, .372), (BASE, .335, .305)):
 c.solid('piso', 'chasis', [[-.70, .56, .29], [-.34, .70, .27], [-.34, .50, .26], [.34, .50, .23], [.34, .74, .245], [2.15, .74, .29], [2.15, .50, .28], [2.82, .50, .36], [2.82, .72, .39], [3.16, .68, .41],
                             [-.72, 0, .27], [-.34, 0, .24], [.34, 0, .215], [2.15, 0, .26], [2.82, 0, .35], [3.17, 0, .40]],
         [[0, 1, 11], [0, 11, 10], [1, 2, 11], [2, 3, 12], [2, 12, 11], [3, 4, 12], [4, 5, 13], [4, 13, 12], [5, 6, 13], [6, 7, 14], [6, 14, 13], [7, 8, 14], [8, 9, 15], [8, 15, 14]])
-c.box('radiador', 'hueco', (-.600, 0, .47), (.02, 1.12, .44), .004, cells=1, mirror=False)
+c.box('radiador', 'hueco', (-.590, 0, .415), (.02, 1.12, .33), .004, cells=1, mirror=False)
 
 
 # ---- wheel: 175/70 R13 under the wide silver cap that Pipe calls "starfish"
@@ -431,6 +568,23 @@ COLOURS = dict(pintura=G(236, 235, 229, rough=.3), vidrio=G(28, 38, 40, rough=.0
                ahumado=G(44, 30, 32, rough=.2), reversa=G(228, 230, 230, rough=.2), espejo=G(190, 200, 206, rough=.04, metal=1), llanta=G(27, 27, 28, rough=.9), rin=G(184, 187, 190, rough=.4, metal=.4), chasis=G(22, 22, 23, rough=.95),
                escape=G(110, 106, 102, rough=.6, metal=.5), dash=G(47, 49, 49, rough=.75), panel=G(56, 58, 58, rough=.75), tela=G(98, 100, 102, rough=.95), vinilo=G(44, 45, 46, rough=.6), alfombra=G(38, 38, 40, rough=1),
                pantalla=G(12, 12, 13, rough=.35), lamina=G(84, 120, 104, rough=.3), direccional=G(222, 106, 14, rough=.2), techo_int=G(150, 147, 138, rough=.95), gris=G(120, 123, 124, rough=.7), filete=G(176, 178, 178, rough=.4), azul=G(60, 90, 150, rough=.4))
+
+
+def slim_pillar(v):
+    """The pillar between the doors is thin: from 104 to 60 mm, about the line
+    where they meet. The openings on both sides grow by that much."""
+    u = v[:, 0] - np.interp(v[:, 2], slit[:, 1], slit[:, 0])
+    k = np.abs(u)
+    new = np.sign(u) * np.interp(k, [0, .052, .40], [0, .030, .40])
+    some = np.clip((v[:, 2] - .895) / .035, 0, 1) * (np.abs(v[:, 1]) > .5) * (k < .40)
+    return v + ((new - u) * some)[:, None] * [1, 0, 0]
+
+
+for (name, _), parts in c.pieces.items():
+    if name.startswith(('silla', 'banca', 'timon', 'volante')):
+        continue
+    for i, (v, n, f, uv) in enumerate(parts):
+        parts[i] = slim_pillar(v), n, f, uv
 for parts in c.pieces.values():
     for i, (v, n, f, uv) in enumerate(parts):
         parts[i] = v, n, f[~(np.abs(v[f][:, :, 1]) < 1e-6).all(1)], uv
