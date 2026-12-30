@@ -17,7 +17,7 @@ import './finish.css'
 import './hud.css'
 import {cars,firstCar,inLivery,stepLivery} from './cars/index.js'
 import {brandOf} from './brands.js'
-import {stages,rallyStages,unlockStages} from './stages.js'
+import {stages,rallyStages,unlockStages,choachiStages,choachiZone} from './stages.js'
 import {Vehicle,stepSize} from './physics.js'
 import {Controls} from './controls.js'
 import {StageGuide} from './stageGuide.js'
@@ -41,7 +41,7 @@ import {TouchPads,steeringChoice} from './touch.js'
 import './touch.css'
 import {Board} from './board.js'
 import {boardScreen,physicsScreen,boardList,boardKinds,boardSpan,boardTabs,carRows,boardRows,localRows,boardMine,measure,finishBoard,refusalText,refusalMark} from './boardMenu.js'
-import {Unlocks} from './unlocks.js'
+import {Unlocks,Padlocks,penix} from './unlocks.js'
 import './unlocks.css'
 import {Surprise} from './surprise.js'
 import './prize.css'
@@ -130,15 +130,26 @@ const music=new Music(audio,own?tracks:[],track=>{
 })
 const board=new Board({get,store,cars,stages})
 const unlocks=new Unlocks({get,store,cars:own?cars:[],stages:unlockStages,board})
+const choachi=new Unlocks({get,store,cars:own?cars:[],stages:choachiStages,board,mark:'penix',ids:penix,zone:choachiZone})
+const padlocks=new Padlocks(unlocks,choachi)
 // Whether the driver knows that the fast cars are open, and the run that
 // opened them.
 const surprise=new Surprise({get,store,cars:own?cars:[]})
 // `hidden` is the car that the driver chose, while its stand-in runs.
-let hidden=null,prizeDue=false,prizeShow=null
+let hidden=null,prizeDue=null,prizeShow=null
 // The garage and every list of cars leave out what would give the joke away.
 const fleet=()=>surprise.shown(cars)
 let fastOpen=unlocks.open,prizeRun=null
 const newlyOpen=()=>!fastOpen&&(fastOpen=unlocks.open)
+// The run that wins the red Sentra counts once the leaderboard takes it, a
+// moment after the results are on screen. Its prize follows from there.
+let choachiOpen=choachi.open
+function winChoachi(){
+  if(choachiOpen||!(choachiOpen=choachi.open))return
+  prizeDue={car:choachi.prizes[0],won:'choachi'}
+  setTimeout(offerPrize,1500)
+}
+const offerPrize=()=>{if(prizeDue&&['results','home','board'].includes(screen))showPrize()}
 const duels=new Duels(board)
 // `duel` is the ghost challenge being driven and `live` the race in real time.
 let duel=null,live=null,duelCard=null,duelBusy=false,duelNote='',duelOrigin='home',ownCar=null
@@ -155,7 +166,7 @@ const getCar=(base,paint=settings.liveries?.[base.id])=>inLivery(base,paint)
 // The garage shows locked cars, but never leaves with one.
 const chosenCar=()=>{
   const chosen=cars.find(c=>c.id===settings.carId)
-  return getCar(chosen&&!unlocks.locked(chosen)?chosen:firstCar)
+  return getCar(chosen&&!padlocks.locked(chosen)?chosen:firstCar)
 }
 // Before an event, look up the times of the car that will run it.
 function readTimes(entry=surprise.raced(car)){
@@ -174,7 +185,7 @@ function backFromEvent(){
   readTimes()
 }
 function returnLocked(){
-  if(!unlocks.locked(car))return
+  if(!padlocks.locked(car))return
   car=chosenCar()
   readTimes()
 }
@@ -291,6 +302,8 @@ function page(kind,html='',which=0){
   if(vr)headsetMenu(kind)
   select(which)
   if(kind==='results')paintFinishBoard()
+  // One that came while the driver was elsewhere.
+  if(prizeDue&&kind==='home')setTimeout(offerPrize,700)
   if(kind==='loading')music.play(html.includes('loadingShot')?null:'menu')
   else if(play||film||both||kind==='replay')music.play('race')
   else if(kind==='pause'||kind==='photo'||overlay&&kind!=='results')music.play('race',.4)
@@ -412,7 +425,7 @@ async function load(garage=false){
       if(screen!=='loading')return
       view.showroom()
       if(own)openBrands()
-      else page('garage',menus.garageScreen(car,fleet(),0,unlocks))
+      else page('garage',menus.garageScreen(car,fleet(),0,padlocks))
     }else{
       if(own)await view.setRival(live?.rival?getCar(car,live.rival.paint):null)
       if(own)await view.setField(cup?cup.rivals.map(car=>({car})):null)
@@ -584,21 +597,22 @@ function finish(){
     return showVersus()
   }
   if(own&&!full)settleDuel()
-  if(own&&score.complete&&surprise.win())prizeDue=true
+  if(own&&score.complete&&surprise.win())prizeDue={car:surprise.prize,won:'rally'}
   if(settings.films!=='off'&&tape.available>.2&&!vr)return cinema('finish',score)
   showResults()
 }
-// The car won in the full rally, before the times.
-async function showPrize(){
-  prizeDue=false
-  page('prize',menus.prizeScreen(surprise.prize))
+// A car just won: the Captiva in the full rally, before the times, or the red
+// Sentra on the road to Choachí.
+async function showPrize({car:prize,won}=prizeDue){
+  prizeDue=null
+  page('prize',menus.prizeScreen(prize,won))
   audio.ui('watch')
   if(vr)return
   let show
   try{
     const {PrizeShow}=await import('./prizeShow.js')
     if(screen!=='prize')return
-    show=prizeShow=new PrizeShow(view,getCar(surprise.prize))
+    show=prizeShow=new PrizeShow(view,getCar(prize))
     await show.load()
   }catch(error){
     // The words are enough if the car can't be drawn.
@@ -657,6 +671,7 @@ function paintFinishBoard(){
   if(duelCard?.kind==='offer'&&panel.querySelector('#duelName'))duels.rename($('duelName').value)
   if(duelCard?.kind==='offer')duelCard.name=duels.who().name
   if(newlyOpen())prizeRun=finishState
+  winChoachi()
   panel.innerHTML=(prizeRun&&prizeRun===finishState?menus.unlockedNote(unlocks.prizes):'')+duelPanel(duelCard)+finishBoard(state,board)
   panel.hidden=!panel.innerHTML
 }
@@ -992,7 +1007,7 @@ function turnRoamPick(what,step){
     roamPick.from=next(ids,placeOf(roamPick.way,roamPick.from).id)
   }
   else if(what==='car'){
-    const open=fleet().filter(c=>!unlocks.locked(c)),at=open.findIndex(c=>c.id===car.id)
+    const open=fleet().filter(c=>!padlocks.locked(c)),at=open.findIndex(c=>c.id===car.id)
     car=getCar(open[(at+step+open.length)%open.length])
     settings.carId=car.id;store('settings',settings)
     readTimes()
@@ -1138,7 +1153,7 @@ function paintCup(which=selected){
 }
 function turnCupPick(what,step){
   if(what==='car'){
-    const open=fleet().filter(c=>!unlocks.locked(c)),at=open.findIndex(c=>c.id===car.id)
+    const open=fleet().filter(c=>!padlocks.locked(c)),at=open.findIndex(c=>c.id===car.id)
     car=getCar(open[(at+step+open.length)%open.length])
     settings.carId=car.id;store('settings',settings)
     readTimes()
@@ -1549,6 +1564,7 @@ async function loadBoard(){
 }
 function paintPilot(){
   if(newlyOpen())toast('Fast cars unlocked!')
+  winChoachi()
   const panel=ui.querySelector('.boardMine')
   if(panel)panel.innerHTML=board.online?boardMine(board,boardOwn,pilotEdit||{},measure(boardNow().kind)):''
 }
@@ -1727,7 +1743,7 @@ function openBrands(){
 }
 function brandCar(name){
   const list=fleet().filter(c=>brandOf(c)===name)
-  return list.find(c=>c.id===car.id)||list.find(c=>c.id===lastOfBrand[name])||list.find(c=>!unlocks.locked(c))||list[0]
+  return list.find(c=>c.id===car.id)||list.find(c=>c.id===lastOfBrand[name])||list.find(c=>!padlocks.locked(c))||list[0]
 }
 // Up and down move between the rows on screen, however many columns fit.
 function stepGrid(code){
@@ -1752,11 +1768,11 @@ async function showCar(base){
       await view.setCar(next)
       view.showroom(true)
       car=next
-      if(!unlocks.locked(car)){settings.carId=car.id;store('settings',settings)}
+      if(!padlocks.locked(car)){settings.carId=car.id;store('settings',settings)}
       readTimes()
     }
     if(own)lastOfBrand[brandOf(car)]=car.id
-    page('garage',menus.garageScreen(car,fleet(),view.fixed,unlocks)+(change?sloganBanner(car):''))
+    page('garage',menus.garageScreen(car,fleet(),view.fixed,padlocks)+(change?sloganBanner(car):''))
   }catch(error){
     console.error(error)
     await view.setCar(car)
@@ -1781,7 +1797,7 @@ async function action(act){
   }
   switch(type){
     case 'skip':endFilm();break
-    case 'trial':startMenu(false);break
+    case 'trial':arg?turnZone(Number(arg)):startMenu(false);break
     case 'rally':startMenu(true);break
     case 'select':startMenu(full);break
     case 'stage':select(Number(arg),true);break
@@ -2406,8 +2422,10 @@ if(phone)askSteering()
 // Going home clears a challenge from the address, so read it first.
 const asked=new URLSearchParams(location.search)
 home();requestAnimationFrame(frame)
-// While developing, ?premio shows the prize without driving the rally.
-if(import.meta.env.DEV&&asked.has('premio'))prepare(()=>{}).then(showPrize)
+// While developing, ?premio shows the Captiva without driving the rally, and
+// ?premio=choachi the Sentra.
+if(import.meta.env.DEV&&asked.has('premio'))prepare(()=>{}).then(()=>
+  showPrize(asked.get('premio')==='choachi'?{car:choachi.prizes[0],won:'choachi'}:{car:surprise.prize,won:'rally'}))
 if(own){
   if(asked.get('reto'))openDuel(asked.get('reto'))
   else if(asked.get('vivo'))openRoomLink(asked.get('vivo'))

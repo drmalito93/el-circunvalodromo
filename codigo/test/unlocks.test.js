@@ -1,10 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {own} from '../src/variant.js'
-import {stages,unlockStages} from '../src/stages.js'
+import {stages,unlockStages,choachiStages,choachiZone} from '../src/stages.js'
 import {cars,firstCar,inLivery} from '../src/cars/index.js'
-import {Unlocks,fast} from '../src/unlocks.js'
+import {Unlocks,Padlocks,fast,penix} from '../src/unlocks.js'
 import {Surprise} from '../src/surprise.js'
+import {garageScreen,prizeScreen} from '../src/menus.js'
+import {phrases} from '../src/spanish.js'
 import {recordKey,timesKey} from '../src/timing.js'
 import {sloganOf,sloganBanner} from '../src/slogans.js'
 import {Board} from '../src/board.js'
@@ -76,6 +78,28 @@ test('a copy without a leaderboard counts the times saved in it',{skip:!own},()=
   store(timesKey(firstCar),Object.fromEntries(stages.map(stage=>[recordKey(stage),{time:200,splits:[1,2]}])))
   assert.ok(unlocks.open)
 })
+test('every stage on the road to Choachí wins the red Sentra, and nothing else',{skip:!own},async()=>{
+  const {get,store,board,answers,unlocks}=driver(),coupe=cars.find(car=>car.id===penix[0]),saloon=cars.find(car=>car.id==='nissan-sentra')
+  const choachi=new Unlocks({get,store,cars,stages:choachiStages,board,mark:'penix',ids:penix,zone:choachiZone}),padlocks=new Padlocks(unlocks,choachi)
+  store('pilot',{token:'t',name:'Ana',id:1})
+  // The fast cars being open doesn't give it away.
+  store('unlocked',{fast:true})
+  assert.deepEqual(cars.filter(car=>padlocks.locked(car)),[coupe])
+  assert.ok(!padlocks.locked(saloon)&&!fast.includes(coupe.id))
+  const page=garageScreen(coupe,cars,0,padlocks)
+  assert.equal(choachiStages.length,6)
+  for(const stage of choachiStages)assert.ok(page.includes(`<span>${stage.name}</span>`),stage.id)
+  assert.ok(page.includes(`data-act="trial:${choachiZone}"`))
+  assert.ok(!garageScreen(saloon,cars,0,padlocks).includes('lockNote'))
+  for(const stage of choachiStages){
+    assert.ok(!choachi.open)
+    answers.push([200,{id:1,name:'Ana',x:''}])
+    await board.send(run(firstCar,stage))
+  }
+  assert.ok(choachi.open&&!padlocks.locked(coupe))
+  assert.deepEqual(get('unlocked'),{fast:true,penix:true})
+  for(const won of ['rally','choachi'])for(const [,words] of prizeScreen(coupe,won).matchAll(/<p>([^<]+)</g))assert.ok(phrases[words],words)
+})
 test('cars opened when four stages were enough stay open',{skip:!own},()=>{
   const {unlocks,store}=driver()
   store('unlocked',{fast:true})
@@ -96,6 +120,8 @@ test('each car says its own line, in every version of it',{skip:!own},()=>{
   assert.equal(says('fiat-750z'),'TOPOLINO, un recuerdo Yugoslavo')
   assert.equal(says('volkswagen-escarabajo'),'El Vocho mexicano')
   assert.equal(says('international-4300-gasimba'),'Gasimba')
+  assert.equal(says('nissan-sentra'),'Sentra, sentra el agua, sentra el ruido')
+  assert.equal(says('nissan-sentra-coupe'),'El carro de Peñix')
   // A car without a line shows nothing. The banner keeps out of the dictionary.
   assert.equal(sloganBanner({id:'another-car'}),'')
   assert.match(sloganBanner({id:'chevrolet-aveo'}),/lang="es"[^>]*>Chancletéelo</)

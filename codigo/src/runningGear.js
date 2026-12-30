@@ -67,6 +67,14 @@ export const compact={
   rollInertia:300,pitchInertia:1060,tyreRate:172000,jounce:.078,droop:.092,antiDive:.13,beamInertia:12,
   camberGain:.72,compliance:.05,tyreResponse:.262
 }
+// Short, hard springs on the struts of a small car, with thicker bars, and less
+// travel left.
+export const lowered={
+  ...compact,
+  front:{mass:30.5,spring:30500,compression:1480,rebound:2720,bar:9800,centre:.06},
+  rear:{mass:25.5,spring:25500,compression:1230,rebound:2290,bar:7600,centre:.12},
+  jounce:.052,droop:.066,tyreRate:184000,camberGain:.86,compliance:.043,tyreResponse:.235
+}
 export const bogotaRigid={
   ...compact,
   front:{mass:32,spring:20600,compression:1010,rebound:1870,bar:6900,centre:.085},

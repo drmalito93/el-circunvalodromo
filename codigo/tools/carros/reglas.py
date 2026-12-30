@@ -21,6 +21,27 @@ OURS = [('pintura', 'pintura', 0), ('vidrio$', 'vidrio', 0), ('lente', 'lente', 
         ('grafito', 'negro', (62, 64, 68)), ('negro|chasis', 'negro', (26, 26, 28)), ('hueco|pantalla', 'negro', (9, 9, 10)), ('felpa', 'interior', (178, 24, 32)),
         ('puntos', 'interior', (244, 242, 236))]
 
+# The Sentra B13 in its two bodies. Its two turbo gauges get their faces from the game.
+# The grey of the coupé's cabin has a warmer, lighter tone than the saloon's.
+PENIX = [('bandera_amarilla', 'negro', (250, 208, 30)), ('bandera_azul', 'negro', (28, 56, 142)), ('bandera_roja', 'negro', (200, 24, 36)),
+         ('manometro.aro', 'interior', (186, 187, 190)), ('manometro.cobre', 'interior', (172, 92, 46)), ('dash', 'interior', (92, 86, 84)), ('panel', 'interior', (102, 96, 94)),
+         ('tela', 'interior', (112, 104, 105)), ('vinilo', 'interior', (84, 78, 77)), ('timon', 'interior', (56, 54, 55))]
+
+
+def sentra(length, drop=0, first=()):
+    return dict(length=length, turn=False, budget=150000, paint=48000, whole=WHOLE + r'|^(bumper|capo|baul|hella|rueda.rpf|faldon delantero|manometro|parabrisas|vidrio porton|persiana|frente|luz esquina|porton\|(negro|stop|adorno))', wipers='^escobilla', own=[
+    dict(part='volante', of='^volante', at=(-.350, .828 - drop, -.350), tilt=-.42),
+    dict(part='retrovisor', of=r'^retrovisor\|(negro|espejo)', at=(0, 0, 0))], rules=[
+    ('^relojes', 'x', 0), *first, ('negro_claro', 'negro', (60, 61, 64)), ('adorno_oscuro', 'lustre', (98, 11, 16)), ('polarizado', 'polarizado', (10, 12, 14)),
+    ('cubierta', 'negro', (236, 236, 233)), ('rpf_aro', 'rin', (158, 150, 134)), ('rpf', 'rin', (92, 84, 74)), ('rueda.freno', 'rin', (112, 104, 90)),
+    ('^(consola|tablero|visera|columna).direccional', 'interior', (222, 118, 30)), ('^(consola|silla|detalle).*stop', 'interior', (150, 14, 18)),
+    ('^reflector.ambar', 'lustre', (190, 88, 18)), ('^reflector.adorno_rojo', 'lustre', (150, 16, 20)),
+    (r'^rueda\|cromo', 'rin', CHROME), ('tapacubos', 'rin', (172, 174, 176)), (r'rueda\|rin', 'rin', (20, 20, 22)), ('rueda.(hueco|chasis|negro)', 'rin', (20, 20, 21)),
+    ('plastico', 'negro', (40, 42, 45)), *OURS, ('dash', 'interior', (45, 47, 50)), ('timon', 'interior', (62, 64, 67)), ('panel', 'interior', (60, 64, 71)),
+    ('gris', 'interior', (104, 108, 112)), ('tela', 'interior', (92, 96, 106)), ('vinilo', 'interior', (52, 49, 50)), ('alfombra', 'interior', (44, 44, 47)),
+    ('blanco', 'interior', (238, 238, 234)), ('lamina', 'interior', (70, 92, 84)), ('techo_int', 'interior', (176, 172, 162)), ('', 'negro', (30, 30, 32))])
+
+
 CARS = {
     'logan': dict(length=4.247, turn=True, wipers='Dvorniki', steering=dict(at=(-.395, .994, -.478), tilt=-.379, r=.19, span=(-.07, .05)), skip='Antana', budget=0, rules=[
         ('Nomer|Ramka', 'x', 0), ('Rezina', 'llanta', 'T'), ('Disk|Bolt', 'rin', 'T'), ('Fara_1', 'lente', None),
@@ -116,6 +137,9 @@ CARS = {
         ('^relojes', 'x', 0), ('negro_claro', 'negro', (60, 61, 64)), *OURS, ('gris_oscuro', 'interior', (64, 67, 71)), ('gris_claro', 'interior', (134, 137, 139)),
         ('gris', 'interior', (104, 108, 112)), ('tela', 'interior', (118, 120, 128)), ('vinilo', 'interior', (70, 72, 76)), ('alfombra', 'interior', (40, 40, 43)),
         ('lamina', 'interior', (70, 92, 84)), ('techo_int', 'interior', (176, 172, 162)), ('', 'negro', (30, 30, 32))]),
+    # Drawn by tools/carros/modelar/sentra.py, which gives the saloon and, with --coupe, the coupé.
+    'sentra': sentra(4.313),
+    'sentracoupe': sentra(4.325, .004, PENIX),
     # Drawn by tools/carros/modelar/mazda323.py.
     'mazda323': dict(length=3.950, turn=False, budget=134000, paint=46000, whole=WHOLE + r'|^(bumper|capo|parabrisas|vidrio porton|persiana|frente|luz esquina|porton\|(negro|stop|adorno|ahumado|ambar))', wipers='^escobilla', own=[
         dict(part='volante', of='^volante', at=(-.350, .822, -.335), tilt=-.42),

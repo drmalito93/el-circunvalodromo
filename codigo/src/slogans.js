@@ -10,6 +10,8 @@ export const slogans={
   'dodge-dart':'Tremenda lancha colombogringa',
   'chevrolet-captiva-sport':'Me la recomendó el Mecánico',
   'chevrolet-sprint':'La gasolina está cara',
+  'nissan-sentra-coupe':'El carro de Peñix',
+  'nissan-sentra':'Sentra, sentra el agua, sentra el ruido',
   'mazda-323-hatchback':'Made in Bogotá',
   'renault-4':'El amigo fiel',
   'renault-9':'El Nalgas de Pipe',

@@ -1,5 +1,6 @@
 import {weigh} from '../../mass.js'
-import {hauler,delivery,omnibus,tipper,compact,crossover,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard} from '../../runningGear.js'
+import {penixTurbo} from './turbos.js'
+import {hauler,delivery,omnibus,tipper,compact,crossover,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
 // gearing follow the makers' figures for the versions sold here or their
@@ -209,6 +210,43 @@ const mazda323=model('mazda323',{
     drag:.42,maxSteer:.59,steeringRatio:18.6,brake:8.9,frontStiffness:47000,rearStiffness:42500,asphalt:.92,gravel:.66
   },
   sound:{cylinders:4,exhaustHz:475,warmth:1.03},hood:{eye:[0,1.13,-.74],tilt:.083},chase:{height:1.82,distance:6.6}
+})
+// Sentra B13 with the GA16DE: twin cam, sixteen valves and no turbo. Power and
+// torque are the maker's. The steps of the gearbox are an estimate.
+const sentra=model('sentra',{
+  id:'nissan-sentra',name:'Nissan Sentra',trim:'Sentra 1.6',number:'13',era:'1994',engine:'1,597 cc',power:'110 hp',layout:'FWD',
+  registration:'BGN 164',city:'STFE DE BOGOTA',headlights:pair(.52,.625,-2.0),
+  rearLights:{stop:[.65,.752,2.115],tail:[.67,.752,2.108],reverse:[.465,.752,2.15]},
+  finishes:[['blanco','Blanco','#eae8e2'],['gris','Gris','#878c90',{metallic:true}],['rojo','Rojo','#9c151b'],['azul','Azul','#22395f',{metallic:true}],['verde','Verde oscuro','#1f3b34',{metallic:true}],['champana','Champaña','#b5a68c',{metallic:true}]],
+  dynamics:{
+    suspension:{...compact,rollInertia:300,pitchInertia:1120},track:1.4375,wheelRadius:.288,tyreWidth:.175,halfWidth:.833,halfLength:2.157,
+    ratios:[3.333,1.955,1.286,.926,.733],finalDrive:3.895,reverse:3.417,
+    clutchCapacity:200,idle:800,redline:6600,launchRise:2500,shift:{full:6200,part:4300,down:2700,light:1800},
+    torque:[[0,50],[1000,100],[2000,124],[3000,135],[4000,140],[5000,136],[6000,watts(110*745.7,6000)],[6500,116],[7000,82]],
+    flywheelInertia:.115,wheelInertia:.74,gearEfficiency:fiveSpeed,
+    drag:.41,maxSteer:.58,steeringRatio:17.8,brake:9.1,frontStiffness:53000,rearStiffness:47500,asphalt:.935,gravel:.665
+  },
+  sound:{cylinders:4,exhaustHz:480,warmth:1.05},hood:{eye:[0,1.15,-.76],tilt:.083},chase:{height:1.84,distance:6.95}
+})
+// Peñix's cherry red two-door, with its real number plate, by leave of its
+// owner. The figures are the owner's too: GA16DE with a Garrett T2 and an intercooler, 180 hp,
+// five speeds and an open differential, a 2.5-inch steel exhaust, Manzo springs
+// and 15-inch Toyo R888R. It still has the factory injection computer, so the rev
+// limit is the factory's. The torque curve is an estimate.
+const sentraCoupe=model('sentracoupe',{
+  id:'nissan-sentra-coupe',almanejo:true,name:'Nissan Sentra Coupé',trim:'Sentra Turbo',number:'93',era:'1993',engine:'1,597 cc turbo',power:'180 hp',layout:'FWD',
+  registration:'BFQ 293',city:'BOGOTA D.C.',headlights:pair(.52,.621,-2.0),
+  rearLights:{stop:[.65,.748,2.115],tail:[.67,.748,2.108],reverse:[.465,.748,2.15]},
+  finishes:[['rojo','Rojo cereza','#92172c',{metallic:true}]],
+  dynamics:{
+    suspension:{...lowered,rollInertia:296,pitchInertia:1120},track:1.4375,wheelRadius:.288,tyreWidth:.195,halfWidth:.833,halfLength:2.162,
+    ratios:[3.333,1.955,1.286,.926,.733],finalDrive:3.895,reverse:3.417,
+    clutchCapacity:330,idle:900,redline:6600,launchRise:2900,shift:{full:6250,part:4500,down:2900,light:1900},
+    torque:[[0,48],[1000,98],[1900,146],[2700,208],[3300,238],[4500,236],[5300,227],[6000,watts(180*745.7,6000)],[6600,176],[7100,116]],
+    flywheelInertia:.11,wheelInertia:.78,gearEfficiency:fiveSpeed,
+    drag:.42,maxSteer:.58,steeringRatio:16.8,brake:9.6,frontStiffness:61000,rearStiffness:55000,asphalt:1.03,gravel:.625
+  },
+  sound:{cylinders:4,exhaustHz:400,warmth:1.18,sixteenValve:true,turbo:{...penixTurbo,hz:2250,level:.075}},hood:{eye:[0,1.146,-.76],tilt:.083},chase:{height:1.83,distance:6.9}
 })
 // Pipe's own car, "El Nalgas": the last and best equipped Renault 9 of Sofasa,
 // with the 1.6 C2L, its double carburettor and five speeds. Power and torque
@@ -585,4 +623,4 @@ const gasimba=model('gasimba',{
   },
   sound:{cylinders:6,exhaustHz:260,warmth:1.42,synth:'dt466',diesel:true,airBrakes:2,airServo:'servo'},hood:{eye:[0,2.02,-2.80],tilt:.12},chase:{height:4.1,distance:13.6},cabView:[.42,.12,.21]
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,r9,w123,bmw2002,twingo,picanto,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr,buseta,p300,volqueta,gasimba]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr,buseta,p300,volqueta,gasimba]

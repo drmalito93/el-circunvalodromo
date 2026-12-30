@@ -35,6 +35,7 @@ export const phrases={
   'Locked car':'Carro bloqueado','Finish these time trial stages to unlock it.':'Para desbloquearlo, completa estos tramos de contrarreloj.',
   'To unlock it, finish these time trial stages and publish your times on the leaderboard.':'Para desbloquearlo, completa estos tramos de contrarreloj y registra tus tiempos en el ranking.',
   Pending:'Pendiente','You unlock':'Desbloqueas','You can already drive it in Multiplayer.':'En Multijugador ya lo puedes usar.','Congratulations!':'¡Felicitaciones!',Continue:'Continuar','You completed the rally':'Completaste el rally','Take a Captiva, you earned it.':'Toma una Captiva, te la ganaste.',
+  'You completed every Choachí stage':'Completaste todos los tramos de Choachí','Take Peñix’s car, you earned it.':'Toma el carro de Peñix, te lo ganaste.',
   'Fast cars unlocked!':'¡Carros rápidos desbloqueados!',
   // Pause and results
   Retired:'Abandono',Paused:'Pausa',Resume:'Continuar','Restart stage':'Reiniciar etapa','Instant replay':'Repetición',

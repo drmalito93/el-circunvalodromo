@@ -3,6 +3,8 @@ import {bmwCabin,swiftCabin,corsaCabin} from './interior.js'
 import {furnishW123,w123Clocks} from './w123.js'
 import {sprintCloth} from './sprint.js'
 import {mazdaCloth,mazdaDials} from './mazda323.js'
+import {sentraCloth,sentraDials,penixGauges,milesDials,coupeCloth} from './sentra.js'
+import {penixTurbo} from './turbos.js'
 import {r9Cloth,r9Dials} from './renault9.js'
 import {aveoCabin,aveoDials} from './aveoCabin.js'
 import {aveoBowtie,aveoGrille} from './aveoGrille.js'
@@ -73,6 +75,14 @@ const DICE={trinkets:{...BUSETA.trinkets,dice:{at:[-.045,2.065,-2.410]}}}
 // half width] at its lower and upper edge on the centre line. Glass is the
 // driver's door mirror and centre the face of the one on the roof. Trinkets are
 // the owner's own, from adornos.js.
+// The Sentra B13. Both bodies share the cabin.
+const SENTRA={
+  wheel:{at:[-.35,.828,-.35],tilt:-.42},eye:[0,0,0],
+  screen:{low:[.999,-.86,.675],high:[1.327,-.224,.54]},
+  dials:{at:[-.35,.902,-.501],width:.31,height:.128,tilt:-.21,top:220,face:sentraDials,dials:[[.092,-.003,.050],[-.092,-.003,.050]]},
+  centre:[0,1.251,-.211],glass:[-.85,.973,-.452,1.18,1.22,.3],mirror:[-.867,.975,-.457],knob:[0,.61,-.217],
+  lining:0x24262b,furnish:sentraCloth,ride:.475,places:{front:[0,.41,-2.092],rear:[0,.715,2.161]}
+}
 export const fittings={
   logan:{
     wheel:{at:[-.395,.994,-.478],tilt:-.379,style:'logan'},eye:[0,-.02,0],
@@ -175,6 +185,17 @@ export const fittings={
     dials:{at:[-.35,.902,-.486],width:.31,height:.128,tilt:-.21,top:220,face:mazdaDials,dials:[[.092,-.003,.050],[-.092,-.003,.050]]},
     centre:[0,1.243,-.222],glass:[-.841,.970,-.45,1.24,1.22,.3],mirror:[-.858,.972,-.455],knob:[0,.61,-.202],
     lining:0x24262b,furnish:mazdaCloth,ride:.475,places:{front:[0,.435,-1.997],rear:[0,.445,1.973]}
+  },
+  sentra:SENTRA,
+  // The same cabin, four millimetres lower, with the instruments of its owner.
+  sentracoupe:{
+    ...SENTRA,film:{cabin:.22,street:.84},wheel:{at:[-.35,.824,-.35],tilt:-.42},
+    screen:{low:[.995,-.86,.675],high:[1.323,-.224,.54]},
+    dials:{...SENTRA.dials,at:[-.35,.898,-.501],top:200,face:milesDials,dials:[null,[-.082,-.003,.052]]},
+    centre:[0,1.247,-.211],glass:[-.85,.969,-.452,1.18,1.22,.3],mirror:[-.867,.971,-.457],knob:[0,.606,-.217],
+    lining:0x24262b,furnish:coupeCloth,
+    instruments:penixGauges({turbo:penixTurbo,shift:6000,eye:[-.35,1.126,.015],tach:[-.585,.988,-.5,.062],boost:[-.335,.898,-.44,.026],light:[.093,.01,.0152,.0172]}),
+    ride:.471,places:{front:[0,.410,-2.092],rear:[0,.710,2.161]}
   },
   // The mirror hangs right of the middle: the first owner did not fit otherwise.
   r9:{

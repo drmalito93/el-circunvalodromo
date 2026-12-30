@@ -246,18 +246,21 @@ export function paintReadout({livery}){
 }
 const listed=names=>new Intl.ListFormat(current(),{type:'conjunction'}).format(names)
 // What a locked car asks for, and how far along the driver is.
-function lockNote({prizes,progress,offline}){
+function lockNote({prizes,progress,offline,zone}){
   return `<section class="lockNote" role="status"><h3>${icon('lock')} <span>Locked car</span></h3>
     <p>${offline?'Finish these time trial stages to unlock it.':'To unlock it, finish these time trial stages and publish your times on the leaderboard.'}</p>
     <ol>${progress.map(({stage,done})=>`<li class="${done?'done':''}"><span>${stage.name}</span> ${done?icon('check'):'<small>Pending</small>'}</li>`).join('')}</ol>
     <p class="lockPrizes"><span>You unlock</span> <b lang="und">${listed(prizes.map(car=>car.name))}</b></p>
     <p>You can already drive it in Multiplayer.</p>
-    <button class="gold" data-act="trial"><span>Time trial ${icon('go')}</span></button></section>`
+    <button class="gold" data-act="trial${zone>=0?':'+zone:''}"><span>Time trial ${icon('go')}</span></button></section>`
 }
-// Juan's words for whoever finishes the full rally.
-export function prizeScreen(car){
-  return `<section class="prize" role="status"><div><h2>Congratulations!</h2><p>You completed the rally</p></div>
-    <footer><p>Take a Captiva, you earned it.</p><strong lang="und">${car.name}</strong>
+// Juan's words for whoever finishes the full rally, and ours for the road to
+// Choachí.
+const feats={rally:['You completed the rally','Take a Captiva, you earned it.'],choachi:['You completed every Choachí stage','Take Peñix’s car, you earned it.']}
+export function prizeScreen(car,won='rally'){
+  const [feat,gift]=feats[won]
+  return `<section class="prize" role="status"><div><h2>Congratulations!</h2><p>${feat}</p></div>
+    <footer><p>${gift}</p><strong lang="und">${car.name}</strong>
       <button class="gold" data-act="prize" data-option><span>Continue ${icon('go')}</span></button></footer></section>`
 }
 export const unlockedNote=prizes=>`<h3>Fast cars unlocked!</h3><p lang="und">${listed(prizes.map(car=>car.name))}</p>`
@@ -300,7 +303,7 @@ export function garageScreen(car,choices,angle=0,unlocks){
         <span>Rear &nbsp; ${back}% · ${Math.round(mass*(1-frontShare))} kg</span>
         <span><kbd>A</kbd><kbd>D</kbd> Steer &nbsp;<kbd>S</kbd> Test suspension</span></div>
       <div class="benchPan"><kbd>←</kbd><kbd>→</kbd> Pan</div>
-    </div>${unlocks?.locked(car)?lockNote(unlocks):''}`
+    </div>${unlocks?.locked(car)?lockNote(unlocks.holding(car)):''}`
 }
 export function pauseScreen(track,ready,v,driving=true){
   if(v?.retired)return `<section class="pane retirement">${header('Retired',v.condition.failure)}${options([

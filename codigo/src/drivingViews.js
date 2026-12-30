@@ -54,6 +54,8 @@ const perches={
   sprint:{driver:[.01,-.135,.06],rear:[1.17,.75],deck:[1.15,1.8]},
   r9:{driver:[-.01,-.095,.055],rear:[1.24,.85],deck:[1.2,1.98]},
   mazda323:{driver:[-.005,-.11,.08],rear:[1.2,.8],deck:[1.2,1.88]},
+  sentra:{driver:[-.005,-.105,.065],rear:[1.2,.85],deck:[1.12,2.05]},
+  sentracoupe:{driver:[-.005,-.135,.065],rear:[1.17,.85],deck:[1.09,2.05]},
   bmw2002:{driver:[-.005,-.129,.088],rear:[1.22,.8],deck:[1.16,2.15]},
   dart:{driver:[-.05,-.075,.11],rear:[1.25,.95],deck:[1.2,2.6]},
   captiva:{driver:[.005,.1,.05],rear:[1.52,.9],deck:[1.5,2.2]},

@@ -60,6 +60,7 @@ export async function createExterior(entry){
   if(dados)shell.add(dados)
   const equipment=await spec.equip?.(shell,entry)
   const swing=dangle(dados),sway=spec.trinkets&&ornaments(shell,spec.trinkets,true)
+  const instruments=spec.instruments?.(shell)
   const carrier=entry.rack?roofRack(shell,root,spec.rack):null
   const {min,max}=new T.Box3().setFromObject(shell)
   root.userData.shutterBounds=new T.Vector4(Math.max(-min.x,max.x)+.071,max.y+.14,min.z-.084,max.z+.084)
@@ -100,7 +101,7 @@ export async function createExterior(entry){
   // From the street a dark film hides the cabin. From the seats it only shades.
   for(const m of of('polarizado')){
     m.color.set(0x22262a)
-    m.opacity=.9
+    m.opacity=spec.film?.street??.9
   }
   if(spec.signals)shadeSignals(vidrios.children.filter(lens),carroceria.children.filter(o=>o.material.name==='Car direccional'))
   for(const m of [...lenses,...lamps]){
@@ -129,6 +130,7 @@ export async function createExterior(entry){
     volante.rotation.z=-steeringAngle
     swing(view)
     sway?.(view)
+    instruments?.(view)
     carrier?.(shell,view.carrier)
     equipment?.(view,lit)
     suspension.rotation.set(pitch,0,-roll)

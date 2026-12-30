@@ -1,5 +1,6 @@
 import {cues} from './soundBank.js'
-import {SynthEngine} from './engineSynth.js'
+import {SynthEngine,synthRate,turboClip} from './engineSynth.js'
+import {Spool} from './turbo.js'
 
 const ramp=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)))
 const intake=new Set(['followers','valveTrain','ram','mechanical','twins'])
@@ -12,6 +13,34 @@ function outputSpeed(v){
   const speed=axle==='4x4'&&v.drive.coupled?(lf.speed+lr.speed+rf.speed+rr.speed)*.25:
     axle==='rear'||(axle==='4x4'&&!v.spec.centreDiff&&v.spec.mainAxle!=='front')?(lr.speed+rr.speed)*.5:(lf.speed+rf.speed)*.5
   return Math.abs(speed)*v.spec.finalDrive/(2*Math.PI*v.spec.wheelRadius)
+}
+
+function turbine(sound,spec){
+  const {ctx}=sound,at=(sound.renderTime??ctx.currentTime)+.019,spool=new Spool(spec)
+  const clip=ctx.createBuffer(1,synthRate,synthRate),air=ctx.createBuffer(1,synthRate,synthRate)
+  clip.getChannelData(0).set(turboClip(spec))
+  const hiss=air.getChannelData(0)
+  let seed=5021,last=0
+  for(let i=0;i<hiss.length;i++){
+    seed=seed*16807%2147483647
+    const x=seed/1073741823.5-1
+    hiss[i]=.6*(x-last)+.25*x
+    last=x
+  }
+  const whistle=sound.loop(clip,sound.engineBus,at),valve=sound.loop(air,sound.engineBus,at)
+  let held=0,clock=0
+  return (set,v,level,source,shift)=>{
+    if(!v){set(whistle.gain,0,.05);set(valve.gain,0,.05);return}
+    const now=v.time||0,dt=Math.max(0,Math.min(.1,now-clock)),before=spool.bar
+    clock=now
+    const gas=v.gas*(1-shift),bar=spool.follow(now,v.rpm,gas),press=Math.max(0,bar)/spec.peak
+    if(gas<.2&&before>.45*spec.peak)held=Math.max(held,before/spec.peak)
+    else held*=Math.exp(-dt/.13)
+    set(whistle.rate,source*(.62+.78*press),.09)
+    set(whistle.gain,spec.level*press**1.4*level,.09)
+    set(valve.rate,source*(.7+.4*held),.03)
+    set(valve.gain,.16*held*level,.03)
+  }
 }
 
 // Each recording has been retimed in crank angle. All sources start on
@@ -27,6 +56,7 @@ export function powertrain(sound,clips,start){
     engine.push({...voice,rpm,name,air})
   }
   const weights={},own={}
+  let blower=null
   const gears=sound.loop(clips.gears,sound.engineBus,start)
   function drive(set,v,crank,load,cam,shift,field,profile,startFade=1){
     const interior=cam===0,hood=cam===1
@@ -70,6 +100,10 @@ export function powertrain(sound,clips,start){
       set(voice.gain,synth?0:weights[voice.name]*volume*(voice.air?inlet:pipe),voice.name==='followers'||voice.name==='valveTrain'?.012:.028)
     }
 
+    // A turbo on a recorded engine: the whistle climbs with the pressure, and
+    // the valve lets the air out when the pedal comes up.
+    if(profile.turbo)blower??=turbine(sound,profile.turbo)
+    blower?.(set,profile.turbo?v:null,inlet*startFade,field.source,shift)
     // Gear mesh follows shaft speed, even when the clutch is released.
     const shaft=outputSpeed(v)
     const reverse=v.gear<0

@@ -205,6 +205,9 @@ const pickStages=ids=>ids.map(id=>stages.find(t=>t.id===id))
 export const rallyStages=own?hillStages.filter(t=>t.rally):stages
 // The stages that open the fast cars. New ones don't move the goal.
 export const unlockStages=own?pickStages(order):stages
+// The ones that win the red Sentra: the whole zone of the road to Choachí.
+export const choachiZone=zones.findIndex(zone=>zone.id==='choachi')
+export const choachiStages=own?stages.filter(t=>zones[choachiZone].stages.includes(t.id)):[]
 // What each zone of the time trial lists. The rest of the game sees one list.
 export const zoneStages=zones.map(zone=>stages.filter(t=>zone.stages.includes(t.id)))
 export function stagePoint(track,s,offset=0,lift=0){

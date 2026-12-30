@@ -208,6 +208,8 @@ export const limits={
   "mazda-mx5",
   "mercedes-w123",
   "nissan-march",
+  "nissan-sentra",
+  "nissan-sentra-coupe",
   "renault-4-lider",
   "renault-4-master",
   "renault-9-maximo",

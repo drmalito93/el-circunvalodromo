@@ -7,7 +7,7 @@ import {steeringWheel} from './steeringWheel.js'
 import {fittings} from './fittings.js'
 
 // Everyday cars of Bogotá, most from CC BY models on Sketchfab. The makers are
-// named in the credits. The Renault 18, the Leone, the Sprint, the Mazda 323, the Swift, the Corsa, the buseta, the C70 and the International come from tools/carros/modelar, and
+// named in the credits. The Renault 18, the Leone, the Sprint, the Mazda 323, the two Sentra, the Swift, the Corsa, the buseta, the C70 and the International come from tools/carros/modelar, and
 // tools/carros/fiat750z.py turns a Fiat 600 E into the 750Z. tools/carros/npr.py joins a truck and a flat bed. tools/carros/pack.py scales and turns each one, sorts
 // its pieces and thins them. Keep every path whole, for the offline copy.
 // The Twingo is our own, from tools/carros/twingo. Its special editions share
@@ -26,6 +26,8 @@ const files={
   w123:{car:'/carros/w123/car.bin'},
   sprint:{car:'/carros/sprint/car.bin'},
   mazda323:{car:'/carros/mazda323/car.bin'},
+  sentra:{car:'/carros/sentra/car.bin'},
+  sentracoupe:{car:'/carros/sentracoupe/car.bin'},
   r9:{car:'/carros/r9/car.bin'},
   bmw2002:{car:'/carros/bmw2002/car.bin'},
   twingo:{car:'/carros/twingo/car.bin'},

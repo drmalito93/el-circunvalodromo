@@ -1,6 +1,7 @@
 // Written by tools/circunvalar/parejos.mjs, quickest first: grip in bends and
 // under braking, dry and then wet, and the lap of the Monserrate circuit.
 export const carPace={
+  'nissan-sentra-coupe':[8.38,7.16,6.9,6.13,353.97],
   'bmw-2002':[7.78,7.5,5.74,5.63,375.97],
   'mazda-mx5':[8.14,7.22,6.73,5.89,376.15],
   'renault-12-gordini':[7.88,7.23,6.05,5.67,381.02],
@@ -8,6 +9,7 @@ export const carPace={
   'chevrolet-swift-twincam':[7.97,7,6.4,5.83,383.18],
   'nissan-march':[7.65,6.95,6.18,5.77,388.38],
   'chevrolet-monza':[7.69,7.13,6.1,5.63,388.42],
+  'nissan-sentra':[7.76,6.79,6.32,5.69,389.84],
   'dodge-dart-special-edition':[7.8,7.02,6.14,5.43,391.07],
   'chevrolet-corsa':[8.1,7.02,6.3,5.59,391.35],
   'renault-logan':[8.08,7.15,6.28,5.65,391.69],
