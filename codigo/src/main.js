@@ -82,6 +82,8 @@ import './racing/cup.css'
 import './stageDeck.css'
 import './stageMap.css'
 import './curvaCiega.css'
+import {isWednesday,miataScreen} from './miata.js'
+import './miata.css'
 
 const $=id=>document.getElementById(id)
 const session=new Map()
@@ -938,11 +940,15 @@ function retireLive(){
 }
 
 // The game modes for one driver, behind the first button of the menu.
+let greeted=false,modeAfterGreeting=0
 function openModes(which=0){
   endDuel();endSplit();returnLocked()
   vehicle=tape=null;carry=null;results=''
   full=false;times=[]
-  page('modes',menus.modesScreen(),which)
+  if(!greeted&&isWednesday()){
+    greeted=true;modeAfterGreeting=which
+    page('miata',miataScreen(menus.modesScreen()))
+  }else page('modes',menus.modesScreen(),which)
 }
 
 // ---- Free Roam and NO VECI ----
@@ -1675,6 +1681,7 @@ function back(){
   if(screen==='duel'){if(duel&&duelOrigin==='duels')openDuels();else home();return}
   if(screen==='lobby'||screen==='wait'){home(menus.homeIndex('duels'));return}
   if(screen==='prize'){closePrize();return}
+  if(screen==='miata'){openModes(modeAfterGreeting);return}
   if(screen==='versus'||screen==='duoEnd'||screen==='cupEnd')return
   if(screen==='cup'){openModes(menus.modeIndex('cup'));return}
   if(screen==='cupFriends'){openCup();return}
@@ -1881,6 +1888,7 @@ async function action(act){
     case 'retake':photo?.reset();break
     case 'back':back();break
     case 'prize':if(screen==='prize')closePrize();break
+    case 'miata':if(screen==='miata')back();break
     case 'home':home();break
     case 'resume':resume();break
     case 'restart':if(roam)mendRoam();else if(!live)resetStage();break

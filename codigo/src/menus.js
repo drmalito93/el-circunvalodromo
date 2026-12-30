@@ -124,6 +124,7 @@ export function controlsFooter(kind,full,car){
   if(kind==='results')return `<aside>${nav}</aside>${tip}<aside>
     ${full?'<button class="hint" data-act="details"><kbd>S</kbd> <span>Stage sectors</span></button>':''}
     <button class="hint" data-act="finishPhoto"><kbd>K</kbd> Save photo</button></aside>`
+  if(kind==='miata')return ''
   if(kind==='duoPause')return `<aside>${nav}</aside>`
   if(kind==='pause')return `<aside>${nav}</aside>${kind==='pause'?help:''}`
   return ''

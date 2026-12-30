@@ -1,0 +1,13 @@
+/* The Wednesday greeting, over the game modes. */
+.miata{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#05070ac9;pointer-events:auto;
+  padding:max(2.5vh,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right)) max(2.5vh,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left))}
+/* As wide as the page allows, leaving height for the button. */
+.miata>div{--button:clamp(56px,13vh,104px);width:min(100%,1100px,(95vh - var(--button))*1024/532);animation:miataIn .35s cubic-bezier(.2,1.4,.4,1) both}
+.miata img{display:block;width:100%;height:auto;background:#fff}
+.miata .gold{width:100%;height:var(--button);justify-content:center;padding:0 .6em;font-size:clamp(24px,min(6.4vw,6vh),54px);text-align:center}
+.miata .gold:before{transform:none}
+.miata .gold:is(:hover,:focus-visible):before{background:#ffda5c}
+@keyframes miataIn{from{opacity:0;transform:scale(.86)}}
+@media(prefers-reduced-motion:reduce){.miata>div{animation:none}}
+/* The music and sound buttons would cover the lettering. */
+body[data-screen=miata] :is(#meta,#song){visibility:hidden}
