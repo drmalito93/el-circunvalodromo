@@ -19,6 +19,8 @@ import {alpinePine,treeline} from './krummholz.js'
 
 const V=T.Vector3
 const storageCell=48
+// Height of the lowest bough of the broadleaved specimens, as a fraction of the tree
+const streetTrees={4:.32,6:.26,12:.31}
 const cells=(x,z)=>Math.floor(x/storageCell)*65536+Math.floor(z/storageCell)
 // Sorting and uploading the forest costs much more than updating its eye.
 // Always have the next detailed specimen available before its fade begins.
@@ -349,6 +351,7 @@ export function treeLocations(w){
     }
     // Let high branches span a lane. A tree growing out of a deep cutting
     // can bring the lowest boughs right down to windscreen height.
+    if(w.andes&&w.survey&&q.surveyed&&kind===11&&near.d<half+6)kind=6
     const specimen=kind===15?w.pine:w.trees?.[kind]
     if(specimen&&!track.layby){
       // Trees may overhang the clearing, but only above the ridge of
@@ -368,7 +371,14 @@ export function treeLocations(w){
         }
       }
       const top=near.y-y+3.68
-      if(Math.min(specimen.foot,.178)*h<top){
+      const bough=w.andes&&w.survey&&q.surveyed&&!median&&h>5&&!evergreen(kind)?streetTrees[kind]:0
+      if(bough&&top/bough<16&&near.d<half+12){
+        // The avenue's street trees are pruned: a tall clear stem, and the
+        // crown reaching over the kerb lane as the photographs show it.
+        h=Math.max(h,top/bough)
+        const scale=clamp((near.d-half+2.4)/(Math.max(width,depth)*specimen.aspect*.5),.5,1)
+        width*=scale;depth*=scale
+      }else if(Math.min(specimen.foot,.178)*h<top){
         const margin=near.d-half-.26-Math.abs(lean)*clamp(top,0,h)
         const reach=Math.max(width,depth)*specimen.aspect*.5
         const scale=Math.min(1,margin/reach)

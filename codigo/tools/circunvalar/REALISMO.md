@@ -248,6 +248,16 @@ Después van `dorso.py vias.json arregla repaso` y `cercas.mjs`.
 `tramos.py vias.json corte`, una sola vez después de `murales.py`: escaleras, murales y gaviones del Parque Nacional (N 1662 a 1784), el talud de N 2640,
 la reja de lamas, las ranuras del túnel y las jardineras de S 327 a 562, y el parqueadero de ladrillo de N 7464, con el terreno rebajado para que quepa.
 Reusa la tabla de `frentes.py` y las piezas de `murales.py`. Las calles no se mueven al rebajar el terreno. Después van `cercas.mjs` y `dorso.py vias.json arregla repaso`.
+
+## Árboles de las orillas
+
+`arbolado.py vias.json corte carpeta [carpeta...]` compara, vista por vista, cuánto tapan las copas en la foto y en el juego, y siembra donde faltan.
+Se corrió dos veces: con 1.233 vistas (al frente cada 40 m y a los lados) y otra vez con las 188 que seguían cortas. Repetir más no sirve: donde aún falta no hay sitio libre.
+`src/world/woodland.js` adelgazaba o quitaba los árboles junto a la calzada para que las ramas no dieran en el parabrisas. En la avenida
+ahora son como los podados de la calle: el tronco limpio sube hasta 3,7 m sobre la vía y la copa pasa por encima del carril de la orilla.
+El juego apoya cada árbol en el suelo y no lee la altura de la tabla: para quitar uno hay que achicarlo (h y w), no hundirlo.
+Si cambia lo que se ve desde el metro 2467 de la calzada sur-norte, hay que rehacer el título con `titulo.mjs`.
+
 ## Edificios reconocibles del centro
 
 `hitos.py` rehace, uno por uno, los edificios que se reconocen desde la avenida: Residencias Fenicia, Torres Blancas, BD Bacatá, Hotel Tequendama, Hospital Militar (el bloque de 13 pisos), Fonade, Avianca, San Martín, Torres del Parque, CityU y World Service. También pone el aviso de la torre Davivienda sobre el concreto del último piso; el resto de esa torre no se toca.
