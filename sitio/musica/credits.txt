@@ -1,10 +1,13 @@
 Music of El Circunvalódromo
 
-Ten original songs, composed with Claude for this game:
-  Cerros Orientales, Neblina en Monserrate (menus)
+Twenty original songs, composed with Claude for this game:
+  Cerros Orientales, Neblina en Monserrate, Lluvia en Teusaquillo,
+  Garaje en Galerías (menus)
   Curva de la Javeriana, Acelerador a Fondo, Paso Inferior,
   Montuno Circunvalar, Persecución en la 92, Mirador de La Calera,
-  Motor Trasero, Última Curva (road)
+  Motor Trasero, Última Curva, Derrape en la 26, Luces de Chapinero,
+  Piano en la 85, Amanecer en Guadalupe, Semáforo en Rojo,
+  Tambores del Oriente, Piques en la Boyacá, Autopista Norte (road)
 
 Instruments: FluidR3 GM soundfont by Frank Wen, MIT license.
 
