@@ -19,6 +19,7 @@ from malla import Car, along, arch, curve, line, rounded, spline, unit
 BASE, S = 2.265, .03
 c = Car()
 F = c.frame
+FOLD = .734
 fl = lambda f, u, v: f(np.array([float(u)]), np.array([float(v)]))[0]
 step = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
 
@@ -28,24 +29,42 @@ section = curve((.18, .742), (.25, .752), (.35, .762), (.45, .768), (.55, .769),
 plan = curve((-.75, -.050), (-.50, -.020), (-.34, -.009), (-.1, -.003), (.3, 0), (1.2, .002), (2.0, 0), (2.4, -.004), (2.70, -.014), (3.0, -.040))
 
 
-def side(x, z):
+def flank(x, z):
     y = section(z) + plan(x)
     for x0 in (0, BASE):
         r = np.hypot(x - x0, (z - ZA) * 1.02)
         # the front one swells less and fades into the wing without an edge
         high, wide = (.017, .105) if x0 == 0 else (.026, .078)
         y = y + high * np.exp(-(np.maximum(r - RA, 0) / wide) ** 2) * step((.80 - z) / .16)
-    # above the front wheel the wing leans in, one long curve up to the bonnet
-    y = y - .030 * np.clip((z - .56) / .24, 0, 1.4) ** 2 * step((.62 - x) / .45)
+    return y
+
+
+def side(x, z):
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
+    y = flank(x, z)
+    # Above the front wheel the wing leans in to meet the fold by the bonnet.
+    # The fold is dead straight from the lamp to the door: the top edge follows
+    # a line in plan and the lean there changes evenly along it.
+    a, b = JF, .41
+    q = np.clip(x, a, b)
+    top = shut_z(q) - roll_down(q)
+    k, high = (q - a) / (b - a), top - .56
+    here, over = flank(q, top), (flank(q, top) - flank(q, top - .002)) / .002
+    ends = lambda x0: (flank(x0, float(shut_z(x0) - roll_down(x0))), float(shut_z(x0) - roll_down(x0)))
+    door, zd = ends(b)
+    miss = FOLD + (door - FOLD) * k - here
+    turn = (-.40 + ((door - flank(b, zd - .002)) / .002 + .40) * k - over) * high
+    w = np.clip((z - .56) / high, 0, 1.15)
+    y = y + ((3 * miss - turn) * w ** 2 + (turn - 2 * miss) * w ** 3) * (x < b)
     # the crease that runs between the arches
     y = y - .005 * step((.493 - z) / .008) * step((x - .36) / .22) * step((1.92 - x) / .05)
     return np.stack([x, y, z], -1)
 
 
-def wrap(joint, sense, power, rows, crown, reach=1.06):
+def wrap(joint, sense, power, rows, crown, lean=None):
     """Skin round one end. u is the way round from the centre line, in metres,
     and v runs up a list of (v, x at the centre line, z). It meets the flank
-    at x = joint. crown(u) lifts the top edge."""
+    at x = joint. crown(u) lifts the top edge and lean(u, v) lays the skin back."""
     v, x, z = np.array(rows, float).T
     px, pz = PchipInterpolator(v, x), PchipInterpolator(v, z)
     a = np.linspace(0, np.pi / 2, 6001)
@@ -65,6 +84,8 @@ def wrap(joint, sense, power, rows, crown, reach=1.06):
         deep = np.maximum(np.cos(t), 0) ** n
         beyond = np.maximum(np.abs(u) - end, 0)
         xx = joint + (px(w_) - joint) * deep - sense * beyond
+        if lean:
+            xx = xx + lean(np.abs(u) / end, w_)
         zz = pz(w_) + (w - w_) + crown(np.abs(u) / end) * step((w_ - .57) / (v[-1] - .57))
         yy = side(xx, zz)[..., 1] * np.maximum(np.sin(t), 0) ** n * np.sign(np.where(u == 0, 1, u))
         return np.stack([xx, yy, zz], -1)
@@ -73,31 +94,31 @@ def wrap(joint, sense, power, rows, crown, reach=1.06):
 
 
 JF, JR = -.36, 2.655
-crest = curve((-.60, .650), (-.45, .690), (-.36, .714), (-.20, .752), (0, .790), (.2, .822), (.33, .846), (.40, .860))
-nose = wrap(JF, -1, 3.0, [(.185, -.600, .196), (.205, -.628, .200), (.232, -.650, .224), (.27, -.660, .270), (.315, -.667, .315), (.345, -.700, .345), (.375, -.722, .372), (.42, -.727, .42), (.468, -.726, .468), (.490, -.718, .488),
-                             (.515, -.694, .508), (.540, -.666, .526), (.560, -.647, .542), (.575, -.638, .556), (.62, -.624, .600), (.66, -.592, .636), (.685, -.556, .660)], lambda q: .021 * step((q - .25) / .4) * (1 - .95 * step((q - .70) / .30)))
+# The bonnet: its shut line runs almost straight from the split in the lamps to
+# the corner of the windscreen. shut is how far out it lies, shut_z how high.
+shut = curve((-.56, .630), (-.47, .634), (-.36, .638), (0, .636), (.385, .633))
+shut_z = curve((-.56, .692), (-.50, .710), (-.36, .746), (-.20, .784), (0, .822), (.2, .853), (.385, .889))
+nose = wrap(JF, -1, 3.0, [(.185, -.600, .196), (.205, -.628, .200), (.232, -.650, .224), (.27, -.660, .270), (.315, -.667, .315), (.345, -.700, .345), (.375, -.722, .372), (.42, -.727, .42), (.468, -.727, .468), (.496, -.725, .494),
+                             (.507, -.716, .506), (.530, -.707, .530), (.555, -.702, .555), (.575, -.698, .575), (.62, -.686, .62), (.66, -.656, .655), (.685, -.612, .675)], lambda q: .035 * step((q - .25) / .4) - .029 * step((q - .70) / .13) + .008 * step((q - .82) / .18),
+            lambda q, w: .055 * step((q - .28) / .32) * (1 - step((q - .74) / .26)) * np.clip((w - .575) / .1, 0, 1.1)
+            - .044 * np.clip((w - .655) / .030, 0, 1) ** 1.5 * step((q - .64) / .22) * np.clip(1 - q ** 4, 0, 1) ** .4)
 belt = curve((.40, .862), (.9, .862), (1.5, .872), (2.2, .888), (2.70, .902))
 tail = wrap(JR, 1, 4.2, [(.215, 2.800, .240), (.24, 2.850, .250), (.27, 2.872, .276), (.33, 2.888, .33), (.40, 2.905, .40), (.47, 2.920, .47), (.525, 2.925, .525), (.552, 2.922, .550), (.572, 2.905, .567),
                              (.590, 2.872, .580), (.605, 2.856, .592), (.66, 2.853, .645), (.74, 2.852, .735), (.80, 2.850, .80), (.85, 2.846, .85), (.890, 2.838, .888)], lambda q: .012 * q)
 
-hood_mid = curve((-.60, .640), (-.55, .668), (-.50, .692), (-.42, .725), (-.30, .766), (-.15, .807), (0, .841), (.15, .866), (.31, .886))
-
-
-# The wing rolls over into the bonnet: how far the round reaches in from the
-# flank and how far down it.
-roll_in = curve((-.62, .030), (-.36, .062), (-.24, .088), (-.08, .112), (.08, .112), (.22, .080), (.33, .034), (.42, .012))
-roll_down = curve((-.62, .030), (-.36, .054), (-.24, .066), (-.08, .080), (.08, .076), (.22, .046), (.33, .010), (.39, 0), (.42, 0))
+hood_mid = curve((-.68, .664), (-.60, .698), (-.50, .729), (-.42, .751), (-.30, .780), (-.15, .815), (0, .847), (.15, .879), (.26, .901), (.40, .925))
+# Past the shut line the wing goes on level for a hand's breadth at most and
+# rolls over: this edge is as straight as the line, and parallel to it.
+EDGE = .012
+roll_down = curve((-.36, .054), (.41, .036))
 
 
 def hood(x, y):
-    ye = side(x, crest(x))[..., 1] - .012
-    lo = np.minimum(crest(x) + .012, hood_mid(x))
-    q = np.abs(y / ye)
-    return np.stack([x, y, hood_mid(x) - (hood_mid(x) - lo) * q ** 3 + .006 * step((.52 - np.abs(y)) / .10) * step((x + .55) / .2) * step((.3 - x) / .2)], -1)
+    return np.stack([x, y, hood_mid(x) - (hood_mid(x) - shut_z(x)) * np.abs(y / shut(x)) ** 3], -1)
 
 
-roof_mid = curve((1.00, 1.276), (1.10, 1.301), (1.25, 1.317), (1.45, 1.326), (1.65, 1.329), (1.95, 1.322), (2.2, 1.305), (2.45, 1.281), (2.6, 1.266))
-rail = curve((1.0, 1.214), (1.08, 1.238), (1.2, 1.254), (1.45, 1.266), (1.7, 1.270), (2.0, 1.262), (2.2, 1.249), (2.36, 1.234))
+roof_mid = curve((.96, 1.284), (1.10, 1.307), (1.25, 1.319), (1.45, 1.326), (1.65, 1.329), (1.95, 1.322), (2.2, 1.305), (2.45, 1.281), (2.6, 1.266))
+rail = curve((1.0, 1.236), (1.08, 1.250), (1.2, 1.260), (1.45, 1.267), (1.7, 1.270), (2.0, 1.262), (2.2, 1.249), (2.36, 1.234))
 
 
 def roof(x, y):
@@ -118,14 +139,17 @@ def glass(bottom, top, swell, bend):
     return f
 
 
-screen = glass((.268, .385, .888, .872, .635), (1.005, 1.070, 1.272, 1.232, .500), (-.012, 0, .018), 2.3)
+screen = glass((.262, .398, .910, .900, .662), (.955, 1.015, 1.287, 1.254, .514), (-.012, 0, .018), 2.3)
 back = glass((2.842, 2.775, .900, .904, .612), (2.430, 2.385, 1.258, 1.226, .480), (.046, 0, .038), 3)
 
 # ---- outlines of the flank
-hx = np.linspace(JF, .39, 34)
-hood_side = np.c_[hx, crest(hx) - roll_down(hx)]
-pillar_a = spline(np.r_[[hood_side[-1]], [(.46, .910), (.69, 1.064), (.90, 1.182), (1.00, 1.222), (1.10, 1.242)]], S)
-gx = np.linspace(1.10, 2.34, 48)
+hx = np.linspace(JF, .41, 34)
+hood_side = np.c_[hx, shut_z(hx) - roll_down(hx)]
+# the front pillar keeps one width: the glass, the edge of the door and its
+# window run side by side
+glass_edge = screen(np.ones(30), np.linspace(.02, 1, 30))[:, [0, 2]]
+pillar_a = np.r_[[hood_side[-1]], glass_edge + [.012, -.012]]
+gx = np.linspace(pillar_a[-1, 0], 2.34, 48)
 gutter = np.c_[gx, rail(gx)]
 gutter[0] = pillar_a[-1]
 low_rear = (JR, float(fl(tail, tail.end, tail.top)[2]))
@@ -141,17 +165,18 @@ outline = np.r_[bottom[:-1], rear_side, pillar_d[::-1][1:], gutter[::-1][1:], pi
 
 # ---- flanks: a black band of glass from the mirror to the tail, no pillars in paint
 B = lambda x: float(belt(x))
-band = Polygon(np.r_[[(.560, B(.56) + .006), (1.0, B(1) + .004), (1.5, B(1.5) + .004), (2.1, B(2.1) + .004), (2.80, B(2.70) + .003)], [(2.80, 1.228), (2.30, 1.226), (2.1, 1.240), (1.8, 1.252), (1.4, 1.250), (1.20, 1.240), (1.08, 1.216), (.96, 1.168), (.80, 1.084), (.66, .990)]])
-WF = Polygon(rounded([(.700, .892), (.735, 1.000), (.86, 1.095), (.98, 1.165), (1.09, 1.206), (1.22, 1.228), (1.628, 1.236), (1.575, .892)], [.02, .06, .1, .1, .1, .06, .02, .02]))
+band = Polygon(np.r_[[(.505, B(.505) + .006), (1.0, B(1) + .004), (1.5, B(1.5) + .004), (2.1, B(2.1) + .004), (2.80, B(2.70) + .003)], [(2.80, 1.228), (2.30, 1.226), (2.1, 1.240), (1.8, 1.252), (1.4, 1.250), (1.20, 1.243), (1.07, 1.224), (.94, 1.172), (.78, 1.083), (.615, .982), (.545, .925)]])
+WF = Polygon(rounded([(.655, .892), (.668, .993), (.82, 1.086), (.965, 1.168), (1.09, 1.212), (1.22, 1.229), (1.628, 1.236), (1.575, .892)], [.02, .06, .1, .1, .1, .06, .02, .02]))
 WQ = Polygon(rounded([(1.738, .898), (1.712, 1.238), (1.95, 1.234), (2.20, 1.214), (2.345, 1.172), (2.500, 1.062), (2.585, .962), (2.570, .926), (2.40, .914)], [.02, .02, .1, .08, .08, .08, .03, .03, .1]))
 door_rear = np.r_[[(1.676, 1.262), (1.668, .885)], spline([(1.668, .885), (1.668, .78), (1.668, .60), (1.666, .40), (1.650, .32), (1.590, .287)], S)[1:]]
-door_front = spline([(.432, .866), (.420, .78), (.414, .62), (.416, .42), (.428, .312)], S)
+door_front = spline([(.410, .872), (.413, .78), (.412, .62), (.415, .42), (.428, .312)], S)
 gaps = [door_rear, door_front, np.array([(.428, .312), (.60, .290), (1.590, .287)]), np.array([(1.71, .186), (1.725, .30)])]
 handle = rounded([(1.412, .712), (1.542, .712), (1.542, .772), (1.412, .772)], .010)
 flap = rounded([(2.375, .650), (2.535, .650), (2.535, .812), (2.375, .812)], .035)
 ring = Polygon(flap).buffer(.0022).difference(Polygon(flap).buffer(-.0022))
-seam_r, seam_f = fl(tail, tail.end, .605)[2], fl(nose, nose.end, .5735)[2]
-seam_r, seam_f = np.array([(BASE + .25, seam_r - .012), (JR + .02, seam_r)]), np.array([(JF - .02, seam_f), (-.25, seam_f - .012)])
+SEAM = .507
+seam_r, seam_f = fl(tail, tail.end, .605)[2], fl(nose, nose.end, SEAM)[2]
+seam_r, seam_f = np.array([(BASE + .25, seam_r - .012), (JR + .02, seam_r)]), np.array([(JF - .02, seam_f), (-.24, seam_f - .010)])
 cuts = [dict(at=line(g, .0045), mat='hueco', depth=.012, wall='hueco') for g in gaps[1:]]
 cuts += [dict(at=line(g, .0045), mat='hueco', depth=.010, wall='hueco') for g in (seam_r, seam_f)]
 cuts += [dict(at=band, mat='brillante', depth=.002, wall='brillante'),
@@ -166,7 +191,7 @@ c.box('manija', 'negro', (1.484, y - .004, .749), (.104, .014, .030), .005, cell
 c.box('manija', 'cromo', (1.424, y - .008, .735), (.014, .006, .020), .002, cells=1)
 c.panel('tapa gasolina', 'hueco', side, ring, step=.02, offset=.0006, mirror=False)
 # the strip under the band
-bx = np.linspace(.560, JR, 50)
+bx = np.linspace(.505, JR, 50)
 c.sweep('bocel', 'negro', side(bx, belt(bx) + .004) + [0, .002, 0], [(-.004, -.006), (.004, -.006), (.004, .006), (-.004, .006)], caps=False)
 
 # ---- skirts that stand out from the body, wider towards each wheel
@@ -191,14 +216,25 @@ for A, x0 in ((FA, 0), (BA, BASE)):
 E_, T_ = nose.end, nose.top
 u = np.linspace(0, E_, 44)
 frame = np.r_[[[0, nose.bottom]], [[E_, nose.bottom]], [[E_, T_]], [[0, T_]]]
-# clear lamps: an even arch over a straight base, with sharp corners below
-t = np.linspace(-1, 1, 61)
-La, Lb = .322, E_ - .006
-lamp = np.r_[np.c_[(La + Lb) / 2 + (Lb - La) / 2 * t, .557 + .113 * (1 - np.abs(t) ** 3.3)], np.c_[np.linspace(Lb, La, 40)[1:-1], np.full(38, .557)]]
-# drawn at true height; the skin climbs towards the corner, so find its own rows
+# Clear lamps over a straight base. Both ends rise in the same wide curve: one
+# from the grille, the other from the wing. The split carries on the shut line
+# of the bonnet. Points are (y, x where the skin turns too much for y, height).
 rows = np.linspace(nose.bottom, nose.top, 400)
-lamp = Polygon([(a, np.interp(b, nose(np.full(400, a), rows)[:, 2], rows)) for a, b in np.array(lamp)])
-grille = Polygon(rounded([(-.02, .548), (.272, .548), (.306, .628), (-.02, .628)], [0, .010, .010, 0]))
+round_ = np.linspace(0, E_, 3000)
+skin = nose(round_, np.full(3000, .60))
+at_y = lambda y: np.interp(y, skin[:, 1], round_)
+La, Lb, LS = at_y(.304), float(np.interp(-.458, skin[:, 0], round_)), at_y(.644)
+Z_, H_ = .575, .122
+rise = np.array([(0, 0), (.006, .13), (.013, .27), (.022, .41), (.034, .55), (.050, .69), (.070, .80), (.095, .885), (.13, .935), (.19, .97), (.27, .992), (.34, 1.)])
+fall = np.array([(1, 0), (.95, .13), (.89, .27), (.81, .41), (.71, .55), (.59, .69), (.45, .80), (.31, .89), (.16, .955), (0, 1.)])[::-1]
+top_ = np.r_[np.c_[La + rise[:, 0] / .34 * (LS - La), rise[:, 1]], np.c_[LS + fall[:, 0] * (Lb - LS), fall[:, 1]][1:]]
+top_ = spline(top_ * [1, H_] + [0, Z_], .008)
+lamp = np.r_[top_, np.c_[np.linspace(Lb, La, 40)[1:-1], np.full(38, Z_)]]
+# drawn at true height; the skin climbs towards the corner, so find its own rows
+true = lambda q: np.array([(a, np.interp(b, nose(np.full(400, a), rows)[:, 2], rows)) for a, b in np.array(q, float)])
+lamp = Polygon(true(lamp)).buffer(0)
+GL, GH = float(at_y(.287)), float(at_y(.307))
+grille = Polygon(rounded([(-.02, .553), (GL, .553), (GH, .624), (-.02, .624)], [0, .010, .010, 0]))
 signal = rounded([(.492, .398), (.662, .398), (.662, .462), (.492, .462)], .012)
 fog = rounded([(.462, .250), (.640, .250), (.640, .328), (.462, .328)], .012)
 duct = rounded([(.668, .250), (.775, .250), (.775, .328), (.668, .328)], .012)
@@ -208,8 +244,10 @@ bulge = Polygon(rounded([(.446, .236), (.800, .236), (.800, .340), (.446, .340)]
 fins = [[(-.02, z), (.80, z), (.80, z + .009), (-.02, z + .009)] for z in (.268, .291, .314)]
 # rows that follow the fold on top of the bumper, so its light runs clean
 folds = lambda end, *rows: [dict(at=[(0, a), (end, a), (end, b), (0, b)], mat='pintura') for a, b in zip(rows[:-1], rows[1:])]
-c.panel('frente', 'pintura', nose, frame, folds(E_, .455, .47, .485, .50, .515, .53, .545) + [
-    dict(at=line([(.30, .5735), (E_, .5735)], .004), mat='hueco', depth=.010, wall='hueco'),
+c.panel('frente', 'pintura', nose, frame, folds(E_, .455, .47, .485, .496, .507, .518, .53, .545) + [
+    dict(at=line([(0, SEAM), (E_, SEAM)], .004), mat='hueco', depth=.008, wall='hueco'),
+    dict(at=line(true([(0, .634), (La + .04, .634)]), .004), mat='hueco', depth=.008, wall='hueco'),
+    dict(at=line([(Lb - .004, Z_), (Lb + .035, SEAM)], .003), mat='hueco', depth=.006, wall='hueco'),
     dict(at=grille, mat='negro', depth=.030, wall='negro'),
     dict(at=lamp.buffer(.003), mat='negro', depth=.005, wall='negro'), dict(at=lamp, mat=None, wall='negro', deep=.035),
     dict(at=bulge, mat='pintura', depth=.010, wall='pintura'),
@@ -218,18 +256,20 @@ c.panel('frente', 'pintura', nose, frame, folds(E_, .455, .47, .485, .50, .515, 
     + [dict(at=Polygon(q).intersection(Polygon(a)), mat='pintura', depth=.008, wall='pintura') for q in fins for a in (lower, duct)], .024, out=(-1, 0, 0))
 # mesh of the little grille
 for k in range(3):
-    z = .566 + .021 * k
-    q = np.linspace(0, .270 + .009 * k, 34)
-    w = .0045 * np.where(np.arange(34) % 2, 1, -1)
+    z = .571 + .018 * k
+    q = np.linspace(0, GL + (GH - GL) * (z - .553) / .071 - .004, 34)
+    w = .0040 * np.where(np.arange(34) % 2, 1, -1)
     for sign in (1, -1):
         c.sweep('persiana', 'negro_claro', nose(q, z + sign * w) + [.012, 0, 0], [(-.002, -.0018), (.002, -.0018), (.002, .0018), (-.002, .0018)], caps=False)
 # lamps: a fluted bowl, a clear corner and the lens in front
-split = .715
-main, end_ = lamp.intersection(Polygon([(0, .5), (split - .006, .5), (split - .006, .8), (0, .8)])), lamp.intersection(Polygon([(split + .006, .5), (1.2, .5), (1.2, .8), (split + .006, .8)]))
+# the split leans in towards the grille as it goes down
+ST, SB = true([(LS, Z_ + H_ + .01)])[0], true([(at_y(.641) - .012, Z_ - .01)])[0]
+split = np.array([ST, SB])
+main, end_ = lamp.intersection(Polygon([(0, .5), SB - [.006, 0], ST - [.006, 0], (0, .8)])), lamp.intersection(Polygon([SB + [.006, 0], (1.2, .5), (1.2, .8), ST + [.006, 0]]))
 bowl = lambda u, v: nose(u, v) + np.stack([.022 + .0022 * np.abs(np.sin(u * 150)), 0 * u, 0 * u], -1)
 c.panel('frente', 'faro', bowl, main, step=.010, out=(-1, 0, 0))
 c.panel('frente', 'faro', lambda u, v: nose(u, v) + np.stack([.012 + .0015 * np.abs(np.sin(u * 230)), -.010 + 0 * u, 0 * u], -1), end_, step=.010, out=(-1, 0, 0))
-c.panel('frente', 'cromo', lambda u, v: nose(u, v) + np.stack([.006 + 0 * u, -.004 + 0 * u, 0 * u], -1), line([(split, .57), (split, .70)], .010).intersection(lamp), step=.02, out=(-1, 0, 0))
+c.panel('frente', 'cromo', lambda u, v: nose(u, v) + np.stack([.006 + 0 * u, -.004 + 0 * u, 0 * u], -1), line(split, .010).intersection(lamp), step=.02, out=(-1, 0, 0))
 c.panel('farola', 'lente', nose, lamp, step=.04, out=(-1, 0, 0), offset=-.002)
 # turn signals and fog lamps set into the bumper
 inset = lambda shape, d: Polygon(shape).buffer(-d)
@@ -240,27 +280,35 @@ c.panel('antiniebla', 'faro', ribs(.012, 200), inset(fog, .010), step=.014, out=
 # ---- bonnet
 top = nose(u, np.full(44, T_))
 front = top.copy()
-inward = np.c_[np.interp(u / E_, [0, .7, 1], [.095, .080, 0]), np.zeros(44)]
-hood_front = np.c_[top[:, 0] + inward[:, 0], np.minimum(top[:, 1] * .984, side(top[:, 0] + inward[:, 0], crest(top[:, 0] + inward[:, 0]))[:, 1] - roll_in(top[:, 0] + inward[:, 0]))]
-hood_edge = np.c_[hx, side(hx, crest(hx))[:, 1] - roll_in(hx)]
+inward = np.c_[np.interp(u / E_, [0, .40, .62, .72, 1], [.095, .084, .066, .050, 0]), np.zeros(44)]
+fx = top[:, 0] + inward[:, 0]
+hood_front = np.c_[fx, np.minimum(top[:, 1] * .984, shut(fx) + EDGE)]
+hood_edge = np.c_[hx, shut(hx) + EDGE]
 hood_edge[0] = hood_front[-1]
 zs = np.linspace(0, 1, 26)
 base = screen(zs, np.zeros(26))
 cowl = np.c_[base[:, 0] - .014, base[:, 1]]
-fender = spline([(-.590, .552), (-.50, .558), (-.36, .563), (0, .574), (.20, .594), (.33, .622)], S)
-hinge = np.c_[.185 + .130 * (np.linspace(0, .622, 16) / .625) ** 2.3, np.linspace(0, .622, 16)]
+fender = np.c_[np.linspace(-.60, .39, 60), shut(np.linspace(-.60, .39, 60))]
+hinge = cowl - [.016, 0]
+hinge = hinge[hinge[:, 1] < .628]
 c.panel('capo', 'pintura', hood, np.r_[hood_front, hood_edge[1:], cowl[::-1]], [
     dict(at=Polygon(np.r_[hinge, cowl[::-1]]), mat='negro', depth=.006, wall='negro'),
     dict(at=line(fender, .0045), mat='hueco', depth=.012, wall='hueco'), dict(at=line(hinge, .005), mat='hueco', depth=.012, wall='hueco')], S, out=(0, 0, 1))
 # both joints end on the same line at the corner, over the lamp
 (na, da), (nb, db) = F(nose, np.c_[u, np.full(44, T_)], (-1, 0, .5)), F(side, hood_side, (0, 1, 0))
 da[-1], na[-1] = db[0], nb[0]
-HN = c.blend('capo', 'pintura', *F(hood, hood_front, (0, 0, 1)), na, da, 10, 1.)
+HN = c.blend('capo', 'pintura', *F(hood, hood_front, (0, 0, 1)), na, da, 10, .8)
 # the shut line of the bonnet goes on over the round, down to the lamp
-gy = np.interp(np.linspace(0, 1, 11), [0, 1], [float(np.interp(hood_front[-12:, 0].mean(), fender[:, 0], fender[:, 1])), .545])
-gap = np.array([[np.interp(y_, r[:36, 1], r[:36, k]) for k in range(3)] for r, y_ in zip(HN, gy)])
+gy = np.interp(np.linspace(0, 1, 11), [0, 1], [.632, .629])
+gap = np.array([[np.interp(y_, r[:40, 1], r[:40, k]) for k in range(3)] for r, y_ in zip(HN, gy)])
+gap = np.r_[gap, nose(np.full(3, LS), np.linspace(nose.top, ST[1] - .010, 4)[1:])]
 c.sweep('ranura', 'hueco', gap + [-.0002, 0, .0004], [(-.0024, -.0012), (.0024, -.0012), (.0024, .0012), (-.0024, .0012)], up=(-.5, 0, .8), caps=False)
-HS = c.blend('capo', 'pintura', *F(hood, hood_edge, (0, 0, 1)), *F(side, hood_side, (0, 1, 0)), 10, 1.)
+HS = c.blend('capo', 'pintura', *F(hood, hood_edge, (0, 0, 1)), *F(side, hood_side, (0, 1, 0)), 10, .8)
+
+# a narrow strip of paint just under each joint: no pinholes between two panels
+for p, n in (F(hood, hood_front, (0, 0, 1)), (na, da), F(hood, hood_edge, (0, 0, 1)), F(side, hood_side, (0, 1, 0)), F(side, front_side[front_side[:, 1] < seam_f[0, 1] - .004], (0, 1, 0)), F(side, front_side[front_side[:, 1] > seam_f[0, 1] + .004], (0, 1, 0))):
+    across = unit(np.cross(n, np.gradient(p, axis=0)))
+    c.sheet('capo', 'pintura', [p - n * .0012 + across * w for w in (-.006, .006)], n.mean(0))
 
 # ---- screen, roof, tail glass
 ps = c.pane('parabrisas', screen, (-1, 0, 1), (.035, .05))
@@ -284,15 +332,20 @@ BS = c.blend('paral', 'brillante', *F(back, pb['edge'][::-1], (1, 0, 1)), *F(sid
 c.corner('techo', 'pintura', PS[:, -1], RS[:, 0], PR[:, -1], (-1, 1, 1))
 c.corner('techo', 'brillante', BS[:, 0], RS[:, -1], BR[:, -1], (1, 1, 1))
 # trim inside: no bare paint round the glass or down by the pedals
-inner = Polygon([(.30, .20), (2.60, .20), (2.60, B(2.6) - .004), (1.5, B(1.5) - .004), (.44, B(.44) - .004), (.30, .70)])
+inner = Polygon([(.30, .20), (2.60, .20), (2.60, B(2.6) - .004), (1.5, B(1.5) - .004), (.44, B(.44) - .004), (.30, .82)])
 for x0 in (0, BASE):
     inner = inner.difference(Polygon(arch(x0, ZA, RA + .02, RA + .02)))
 c.panel('forro', 'negro', side, inner, step=.08, offset=-.030)
 upper_half = Polygon(outline).buffer(0).intersection(Polygon([(.41, .80), (2.70, .83), (2.70, 1.4), (.41, 1.4)]))
 c.panel('forro', 'negro', side, upper_half.difference(WF.buffer(.004)).difference(WQ.buffer(.004)), step=.06, offset=-.008)
 c.sheet('forro', 'negro', PS + [.010, -.016, -.010], (1, -1, 0))
+# the two corners of the screen, where three linings meet
+c.sheet('forro', 'negro', np.concatenate([HS[:, -9:], HS[:, -1:] + [.030, -.004, .020], HS[:, -1:] + [.070, -.010, .045]], 1) + [.006, -.019, -.015], (0, -1, -1))
+c.corner('forro', 'negro', HS[:, -1] + [.010, -.016, -.010], PS[:, 0] + [.010, -.016, -.010], HP[:, -1] + [.010, -.016, -.010], (1, -1, -1))
+c.corner('forro', 'negro', PS[:, -1] + [.014, -.020, -.030], RS[:, 0] + [.014, -.020, -.030], PR[:, -1] + [.014, -.020, -.030], (1, -1, -1))
 c.panel('techo int', 'techo_int', roof, np.r_[roof_front, roof_side[1:], roof_rear[::-1][1:]], step=.08, out=(0, 0, -1), offset=.016)
-c.sheet('techo int', 'techo_int', RS + [0, -.014, -.016], (0, -1, 0))
+c.sheet('techo int', 'techo_int', RS[:, 4:] + [0, -.014, -.016], (0, -1, 0))
+c.sheet('forro', 'negro', RS[:, :6] + [0, -.016, -.018], (0, -1, 0))
 c.sheet('forro', 'negro', PR + [.012, 0, -.024], (1, 0, -1))
 c.sheet('forro', 'negro', BR + [-.010, 0, -.014], (-1, 0, -1))
 # the lip of the tail gate: a thin wing that carries the roof on over the glass
@@ -373,7 +426,7 @@ def wiper(s0, s1, y0):
     q = [screen(np.array(s), np.array(t)) + [-.012, 0, .012] for s, t in zip(np.linspace(s0, s1, 7), np.linspace(.055, .085, 7))]
     c.sweep('escobilla', 'negro', q, [(-.004, -.009), (.004, -.009), (.005, .008), (-.005, .008)], mirror=False)
     m = q[3] + np.array([-.010, 0, .012])
-    foot = np.array([.222, y0, .862])
+    foot = screen(np.array(y0 / .662), np.array(.0)) + [-.006, 0, -.004]
     c.rod('escobilla', 'negro', [foot, foot + [0, 0, .018], (foot + m) / 2 + [-.012, 0, .012], m], .0055, 8, mirror=False)
 
 
@@ -427,6 +480,19 @@ COLOURS = dict(pintura=dict(rgb=(176, 22, 28), rough=.3), vidrio=dict(rgb=(28, 3
                negro=dict(rgb=(24, 24, 26), rough=.5), negro_claro=dict(rgb=(74, 75, 78), rough=.5), hueco=dict(rgb=(8, 8, 9), rough=.9), cromo=dict(rgb=(208, 210, 213), rough=.15, metal=1), faro=dict(rgb=(176, 182, 188), rough=.22, metal=.85),
                stop=dict(rgb=(150, 10, 16), rough=.2), direccional=dict(rgb=(214, 104, 14), rough=.2), reversa=dict(rgb=(214, 216, 216), rough=.2), espejo=dict(rgb=(190, 200, 206), rough=.04, metal=1),
                llanta=dict(rgb=(27, 27, 28), rough=.9), rin=dict(rgb=(84, 86, 91), rough=.4, metal=.4), freno=dict(rgb=(70, 66, 62), rough=.7), chasis=dict(rgb=(20, 20, 21), rough=.95), techo_int=dict(rgb=(167, 162, 148), rough=.95))
+# the joints of the wing, the bonnet and the front pillar share their normals,
+# so that the light runs over them without a step
+joints = [(k, i) for k in (('capo', 'pintura'), ('paral', 'pintura'), ('flanco', 'pintura'), ('frente', 'pintura')) for i in range(len(c.pieces[k]))]
+V, N = (np.concatenate([c.pieces[k][i][j] for k, i in joints]) for j in (0, 1))
+_, w = np.unique(V.round(4), axis=0, return_inverse=True)
+total = np.zeros((w.max() + 1, 3))
+np.add.at(total, w.ravel(), N)
+mean, at = unit(total)[w.ravel()], 0
+for k, i in joints:
+    v, n, f, uv = c.pieces[k][i]
+    m = mean[at:at + len(v)]
+    near = ((n * m).sum(1) > .5) & (v[:, 2] > .60) & (v[:, 0] < 1.1)
+    c.pieces[k][i], at = (v, np.where(near[:, None], m, n), f, uv), at + len(v)
 # recesses that cross the centre line need no wall there
 for parts in c.pieces.values():
     for i, (v, n, f, uv) in enumerate(parts):

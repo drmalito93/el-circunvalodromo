@@ -326,7 +326,7 @@ const twingo=model('twingo',{
 // The hot hatch of the nineties: 1.3 twin-cam with sixteen valves, 810 kg.
 const swift=model('swift',{
   id:'chevrolet-swift-twincam',name:'Chevrolet Swift Twincam',trim:'El Matagomelos',number:'16',era:'1992',engine:'1,298 cc',power:'101 hp',layout:'FWD',
-  registration:'BBK 313',headlights:pair(.53,.615,-1.735),
+  registration:'BBK 313',headlights:pair(.50,.630,-1.80),
   rearLights:{stop:[.47,.675,1.73],tail:[.47,.675,1.73],reverse:[.24,.675,1.74]},
   finishes:[['rojo','Rojo','#b0161c'],['blanco','Blanco','#e9e8e2'],['negro','Negro','#17181a'],['azul','Azul','#1d3f86'],['plata','Plata','#a6aaae']],
   dynamics:{

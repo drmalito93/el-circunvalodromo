@@ -245,11 +245,11 @@ export const fittings={
   },
   swift:{
     wheel:{at:[-.33,.79,-.275],tilt:-.42,style:'swift'},eye:[0,0,0],
-    screen:{low:[.874,-.8,.62],high:[1.25,-.09,.485]},
+    screen:{low:[.900,-.79,.645],high:[1.266,-.14,.495]},
     dials:{at:[-.33,.82,-.465],width:.24,tilt:-.14,top:220},
     centre:[0,1.195,-.15],glass:[-.829,.935,-.396,1.05,1.2,.2],mirror:[-.86,.935,-.405],lever:[0,.555,-.12],
     floor:[[.25,1.2],[.24,-.45],[.36,-.85],[.8,-.9]],floorHalf:.69,
-    lining:0x1c1d1f,furnish:swiftCabin,badges:[{width:.095,at:[0,.668,-1.694,-.62],colour:0xc9ccd0}],
+    lining:0x1c1d1f,furnish:swiftCabin,badges:[{width:.095,at:[0,.662,-1.788,-.72],colour:0xc9ccd0}],
     ride:.46,places:{front:[0,.425,-1.868],rear:[0,.665,1.739]}
   },
   corsa:{
