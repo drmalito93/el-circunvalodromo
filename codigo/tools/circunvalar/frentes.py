@@ -296,6 +296,7 @@ def principal(vias, corte, K=None):
     tipos = np.array([x[2] for x in K.nombres])[K.I[:, 0]]
     quita = np.isin(K.clase, [6, 7, 8]) | (tipos == 'cerca') & np.isin(K.clase, [12, 14])   # 14: los hitos reflectivos de la baranda
     quita &= np.ptp(K.p[K.f][:, :, 1], 1) < 5   # los postes de luz
+    quita |= getattr(K, 'viejo', False)   # lo que marque el script que llama
     hoja = np.array([x[3] for x in K.nombres])[K.I[:, 0]]
     senal = cKDTree(K.cen[(hoja == 'c') & (K.I[:, 2] == K.R['c'].index('senal_dorso'))][:, [0, 2]])
     quita[quita] = ~((tipos[quita] == 'cerca') & (senal.query(K.cen[quita][:, [0, 2]])[0] < .6))   # el tubo de cada senal se queda

@@ -233,3 +233,12 @@ python3 tools/circunvalar/frentes.py vias.json corte
 - La capa `mural2` ya no es un dibujo: arriba es pintura blanca escurrida y abajo gris oscura, para el mural y las barandas.
 - `ARBOLES` llena los bosques que en las fotos tapan la ciudad detrás de esas rejas. Las matas se copian de las que ya hay.
 - Las cercas y rejas nuevas son barrera a toda su altura.
+
+## Murales
+
+`murales.py vias.json corte`, una sola vez después de `izquierda.py`. Va por paneles: cada uno dice en qué metro empieza y qué pieza lleva (`PZ`).
+`murales_tex.py` pinta los doce paneles propios que ocupan la capa `mural1`; la última celda son tiras de color para los letreros, que van en
+polígonos y se leen nítidos de cerca. Ninguno copia una obra: se toman el tema y los colores. Los letreros sí dicen lo que dicen en la calle.
+`talud` tapa con pasto el corte vertical del terreno, `doble` es el muro de dos pisos con reja y `sobre` pinta paredes que ya están (el paso bajo el puente y los paisajes del muro de ladrillo).
+Los muros pintados viejos están en la clase de las casas y sus espaldas miden más de 5 m: por eso el script los marca en `K.viejo` antes de quitarlos.
+Después van `dorso.py vias.json arregla repaso` y `cercas.mjs`.
