@@ -242,3 +242,9 @@ polígonos y se leen nítidos de cerca. Ninguno copia una obra: se toman el tema
 `talud` tapa con pasto el corte vertical del terreno, `doble` es el muro de dos pisos con reja y `sobre` pinta paredes que ya están (el paso bajo el puente y los paisajes del muro de ladrillo).
 Los muros pintados viejos están en la clase de las casas y sus espaldas miden más de 5 m: por eso el script los marca en `K.viejo` antes de quitarlos.
 Después van `dorso.py vias.json arregla repaso` y `cercas.mjs`.
+
+## Tramos que faltaban
+
+`tramos.py vias.json corte`, una sola vez después de `murales.py`: escaleras, murales y gaviones del Parque Nacional (N 1662 a 1784), el talud de N 2640,
+la reja de lamas, las ranuras del túnel y las jardineras de S 327 a 562, y el parqueadero de ladrillo de N 7464, con el terreno rebajado para que quepa.
+Reusa la tabla de `frentes.py` y las piezas de `murales.py`. Las calles no se mueven al rebajar el terreno. Después van `cercas.mjs` y `dorso.py vias.json arregla repaso`.
