@@ -14,6 +14,7 @@ import {distantTreeLine} from './copse.js'
 import {treeCard,orientCard} from './treeCards.js'
 import {standAt} from './pasture.js'
 import {trackTrees} from '../circunvalar/scene.js'
+import {naturalGreens,roundShrub} from '../circunvalar/greens.js'
 import {alpinePine,treeline} from './krummholz.js'
 
 const V=T.Vector3
@@ -258,6 +259,7 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
         `)
     }
     if(!distant)receiveLamps(shader,w,leaves?.93:1.04)
+    if(leaves||distant)naturalGreens(shader,w)
   }
   trunk.onBeforeCompile=s=>surface(s,false,false)
   crown.onBeforeCompile=s=>surface(s,false,true)
@@ -338,7 +340,13 @@ export function treeLocations(w){
       }
     }
     const strip=kind===7||kind===14?1.06:h<6?1.58:2.17
-    if(near.d<half+strip&&!track.layby)return
+    // The avenue's median is three metres wide, with a row of tall trees on it.
+    const median=q.surveyed&&h>4&&near.d<half+strip+.4&&near.d>half+.75&&w.survey.green(x,z)
+    if(near.d<half+strip&&!track.layby&&!median)return
+    if(median){
+      h=Math.max(h,8.2)
+      if(!evergreen(kind))kind=4
+    }
     // Let high branches span a lane. A tree growing out of a deep cutting
     // can bring the lowest boughs right down to windscreen height.
     const specimen=kind===15?w.pine:w.trees?.[kind]
@@ -364,8 +372,8 @@ export function treeLocations(w){
         const margin=near.d-half-.26-Math.abs(lean)*clamp(top,0,h)
         const reach=Math.max(width,depth)*specimen.aspect*.5
         const scale=Math.min(1,margin/reach)
-        if(scale<.42)return
-        width*=scale;depth*=scale
+        if(scale<.42&&!median)return
+        width*=median?Math.max(.95,scale):scale;depth*=median?Math.max(.95,scale):scale
         if(specimen.foot<.141)h*=Math.sqrt(scale)
       }
     }
@@ -609,6 +617,7 @@ export function forestBeds(w){
   })
   if(w.trees?.length===14)models.push(treeShape(7))
   if(w.pine)models.push(w.pine)
+  if(w.andes)for(const i of [7,14])if(models[i])models[i]=roundShrub(models[i])
   w.woodland={beds,models,cell:storageCell}
   return w.woodland
 }

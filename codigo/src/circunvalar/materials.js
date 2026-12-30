@@ -3,6 +3,7 @@ import {receiveLamps} from '../world/lamps.js'
 import {shadeCanopy} from '../world/canopy.js'
 import {sheets} from './sheets.js'
 import {layers,photographs} from './cerros.js'
+import {naturalGreens} from './greens.js'
 import {shadeLand} from './fields.js'
 import {facadeKinds,shadeFacades} from './facades.js'
 
@@ -143,6 +144,8 @@ export function trackMaterials(w){
           #include <opaque_fragment>
         `)
       if(kinds)shadeFacades(shader,w,kinds)
+      const grown=name==='a'&&turfs.filter(n=>n!=='tierra').map(n=>slot('a',n)).filter(at=>at>=0)
+      if(grown?.length)naturalGreens(shader,w,`(${grown.map(n=>'slice=='+n.toFixed(1)).join('||')}?.5:0.)`,'1.5')
       if(strips.length)shadeLand(shader,w,strips.map(n=>'slice=='+n.toFixed(1)).join('||'),'diffuseColor*=texel;')
     }
     mat.customProgramCacheKey=()=>'bogota-track-'+name+tier+(name==='a'?turf:green)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips:'')
@@ -164,8 +167,8 @@ export function trackMaterials(w){
     if(name.startsWith('i_r'))Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
     if(name==='pintura')Object.assign(mat,{transparent:true,depthWrite:false,
       polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
-    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(tier)veil(shader,w,tier)}
-    mat.customProgramCacheKey=()=>'bogota-plain-'+(name==='senales')+tier+(soft?'fringe':drawn?name.startsWith('o-')?'land':'remote':'')
+    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(drawn||name==='bordes')naturalGreens(shader,w);if(tier)veil(shader,w,tier)}
+    mat.customProgramCacheKey=()=>'bogota-plain-'+(name==='senales')+(name==='bordes')+tier+(soft?'fringe':drawn?name.startsWith('o-')?'land':'remote':'')
     return mat
   }
   // Lit windows are added to the facade behind them. A distant tower averages its

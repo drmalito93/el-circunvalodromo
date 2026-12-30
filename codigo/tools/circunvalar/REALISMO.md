@@ -210,3 +210,14 @@ python3 tools/circunvalar/frentes.py vias.json corte
   al ras, `tope` deja pasar muros de más de 3 m y `firme` permite ponerlos sobre pavimento.
 - `bocas` arma la entrada a Choachí, la rampa del Roosevelt y su aviso para las etapas de la avenida (`boca.bin` y `boca-cortes.bin`), con los
   polígonos de `bocas.json`. Allí también van el ala blanca y azul del instituto y el muro de ladrillo que se quita.
+
+## Vegetación y separador
+
+- `src/circunvalar/greens.js` acerca los verdes a los de las fotos. En 233 fotos las hojas tienen 0,88 de rojo y 0,67 de
+  azul por cada unidad de verde; el juego daba 0,65 y 0,30. Solo toca los verdes de árboles, matas y pasto. También
+  redondea las matas, que parecían cajas.
+- `separador.py vias.json corte fotos` va una sola vez, después de `frentes.py`: pone piedra y concreto fotografiados
+  (Poly Haven, CC0) en los muros, cambia la piel de los del separador, agrega árboles y levanta dos muros que faltaban.
+  `fotos` es una carpeta con los `_diff_1k.jpg` que nombra `PIELES`, más `concrete_layers_02`.
+- El juego dejaba fuera los árboles a menos de 2,2 m de la calzada. En el separador ahora quedan si están sobre pasto.
+- `dorso.py … arregla repaso desde=poses.json` busca caras transparentes desde donde se tomaron las fotos, a los dos costados.

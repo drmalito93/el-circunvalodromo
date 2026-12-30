@@ -85,3 +85,9 @@ Rusty Metal 04 (Poly Haven CC0) https://polyhaven.com/a/rusty_metal_04
 Timing controls and verge protection
 Rough Linen (Poly Haven CC0), grey fabric detail https://polyhaven.com/a/rough_linen
 Dry Straw Grass / Hay, Ground 0018 (TextureCan CC0), reduced albedo, AO and normal maps https://www.texturecan.com/details/190/
+
+Retaining walls of the avenue (Poly Haven CC0, layers of circunvalar/pista/a0.webp to a2.webp)
+Rock Wall 13 https://polyhaven.com/a/rock_wall_13
+Rock Wall https://polyhaven.com/a/rock_wall
+Rustic Stone Wall https://polyhaven.com/a/rustic_stone_wall
+Concrete Layers 02 https://polyhaven.com/a/concrete_layers_02

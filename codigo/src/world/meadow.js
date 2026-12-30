@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {naturalGreens} from '../circunvalar/greens.js'
 import {shadeCanopy} from './canopy.js'
 import {geometry,clamp,smooth,random,color,noise,point,TAU} from './core.js'
 import {plantBatch} from './plantVisibility.js'
@@ -91,8 +92,9 @@ export function vergeMaterial(w,field=false){
           diffuseColor.rgb=grass*silk*mix(vec3(1.),vColor.rgb,.64);
         `)
     }
+    naturalGreens(shader,w,'.5','1.5')
   }
-  mat.customProgramCacheKey=()=>field?(w.steppe?'stubble':'standing-hay'):'roadside-meadow'
+  mat.customProgramCacheKey=()=>(field?(w.steppe?'stubble':'standing-hay'):'roadside-meadow')+!!w.andes
   return mat
 }
 
@@ -155,6 +157,9 @@ export function vergePlants(w) {
         const patch=noise(q.x*.62,q.z*.62)*.56+group*.44
         const probability=.07+1.79*(patch-.08)+.61*(bare-.49)-verge*.16
         if(r()>clamp(probability,.11,1))continue
+        // On a mown lawn single clumps read as dark stars. Few stay, as light as the turf.
+        const mown=w.survey?.lawn?.(q.x,q.z)
+        if(mown&&patch<.62)continue
         const h=w.ground(q.x,q.z)
         const rise=w.ground(q.x+.52,q.z)-h,run=w.ground(q.x,q.z+.52)-h
         const slope=Math.hypot(rise,run)
@@ -162,13 +167,13 @@ export function vergePlants(w) {
         const ledge=1-smooth(.24,.57,slope)*.68
         const size=.49+.47*noise(q.x*.32,q.z*.32)+.49*r()
         const short=smooth(.41,1.36,d-half)
-        const height=(.22+patch*.47+.23*r()**2)*size*(.51+short*.63)*ledge*(w.steppe?.81:forest?.88:1)*(w.survey?.lawn?.(q.x,q.z)?.42:1)
+        const height=(.22+patch*.47+.23*r()**2)*size*(.51+short*.63)*ledge*(w.steppe?.81:forest?.88:1)*(mown?.42:1)
         const width=height*(.73+r()*.68)
         const warm=clamp(noise(q.x*.21,q.z*.21)*1.43+r()*.49-(w.steppe?.254:w.gorge||w.andes?.98:forest?.73:.51))
         const c=green.clone().lerp(dry,warm).lerp(shadow,.54*verge*bare)
         // The páramo is yellow right down to the road.
         if(w.survey?.cover?.(q.x,q.z)===2)c.lerp(paramo,.45+.4*patch)
-        c.multiplyScalar((.76+r()*.61)*(.91+.25*patch))
+        c.multiplyScalar((.76+r()*.61)*(.91+.25*patch)*(mown?2.1:1))
         blades.add(q.x,h-height*.076-.009,q.z,0,r()*TAU,0,width,height,width,c,1)
       }
     }

@@ -179,7 +179,7 @@ export function trackTrees(w,plant,r,noise){
     const kind=type>31?(pick<.5?14:7):pine?(column<2?0:column<3?1:2):row===3?11:[4,6,12,4][(column+row)%4]
     const tone=.6*noise(x*.031,z*.037)+.4*r()
     const tint=pine?0x4a5d45:type>31?(tone>.6?0x6f8038:0x5a7033):tone>.68?0x717e47:tone>.5?0x5b6d3d:tone>.33?0x495e37:0x53674a
-    plant({x,z},kind,h,widths[i]*.05*(.9+.2*r()),color(tint,.72+.56*r()))
+    plant({x,z,surveyed:type<32},kind,h,widths[i]*.05*(.9+.2*r()),color(tint,.72+.56*r()))
   }
   if(!cover)return
   hillWoods(w,plant)

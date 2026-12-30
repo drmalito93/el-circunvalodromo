@@ -287,8 +287,8 @@ class Calle:
         return en, np.where(en, d, 99), v.y[i]
 
 
-def principal(vias, corte):
-    K, azar, cuenta = Calle(vias, corte), np.random.default_rng(14), collections.Counter()
+def principal(vias, corte, K=None):
+    K, azar, cuenta = K or Calle(vias, corte), np.random.default_rng(14), collections.Counter()
     A = K.A
     # 1. Lo que se cambia: el muro o la reja que hay ahora en ese frente.
     fuera = np.zeros(len(K.f), bool)

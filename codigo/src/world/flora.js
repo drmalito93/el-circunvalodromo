@@ -5,11 +5,13 @@ import {plantBatch} from './plantVisibility.js';
 import {shadeCanopy} from './canopy.js';
 import {makeStone} from './stone.js';
 import {vergePlants,hayFields,stubble} from './meadow.js';
+import {naturalGreens} from '../circunvalar/greens.js';
 import {growFields} from '../circunvalar/fields.js';
 import {Instances, clamp, color, geometry, noise, point, random, TAU} from './core.js';
 
 function leafMaterial(w,map){
   const m=new T.MeshLambertMaterial({map,alphaTest:.39,alphaToCoverage:true,side:T.DoubleSide,vertexColors:true});
+  m.customProgramCacheKey=()=>'leaf'+!!w.andes;
   // Upright foliage is lit like the canopy, independent of which way its card faces.
   m.onBeforeCompile=shader=>{
     shadeCanopy(shader,w,.85);
@@ -18,6 +20,7 @@ function leafMaterial(w,map){
       #include <normal_fragment_begin>
       normal=normalize(mix((viewMatrix*vec4(0.,1.,0.,0.)).xyz,normal,.23));
     `);
+    naturalGreens(shader,w,'.55','1.5');
   };
   return m;
 }
@@ -310,6 +313,8 @@ function undergrowth(w){
         const grade=Math.hypot(w.ground(q.x+.52,q.z)-h,w.ground(q.x,q.z+.52)-h);
         if(grade>.46)continue;
         if(w.survey?.lawn?.(q.x,q.z))continue;
+        // The avenue's verges are mown. Broad weeds only come up here and there.
+        if(w.andes&&!w.track.hills&&tone<1.36)continue;
         (f?ferns:herbs).add(q.x,h-(.075+.31*grade)*v,q.z,rx,angle,rz,
           breadth,v,breadth,tint.clone().multiplyScalar(tone));
         if(v>.41){

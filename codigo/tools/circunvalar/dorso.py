@@ -1,11 +1,12 @@
 """Busca superficies que se ven transparentes desde la via, y las arregla.
 
-Uso: python3 tools/circunvalar/dorso.py vias.json [arregla] [cerros] [repaso]     (vias.json: ver vias.mjs)
+Uso: python3 tools/circunvalar/dorso.py vias.json [arregla] [cerros] [repaso] [desde=poses.json]     (vias.json: ver vias.mjs)
 El juego solo pinta una cara de cada triangulo (hojas a y b). Desde las vias se lanzan rayos en todas las
 direcciones, a la altura del chofer y de la camara de atras, y se anota que triangulos se ven por detras.
 Una pieza que solo se ve por detras esta al reves: se voltea. A una cara suelta que se ve por los dos lados se
 le agrega el otro lado. Las caras nuevas van al final de su malla, para no mover la numeracion de cerros/cortes.bin.
 `repaso` lanza el doble de rayos en otras direcciones y ya no voltea nada: solo agrega el lado que falte.
+`desde=` mira tambien desde donde se tomaron las fotos (poses.json, con `y` en metros sobre el mar), hacia los dos costados.
 """
 import collections
 import json
@@ -39,6 +40,23 @@ def mira(P, F, E, simple, vias, semilla=3, n=2500):
                 np.add.at(atras, b, 1)
                 np.add.at(frente, i[de_cara < -.02], 1)
     return atras, frente
+
+
+def desde_fotos(E, F, simple, ruta, ancho=120, alto=80):
+    atras = np.zeros(len(F), int)
+    for p in json.load(open(ruta)):
+        f = np.array([p['fx'], p['fy'], p['fz']])
+        f /= np.linalg.norm(f)
+        r = np.array([-f[2], 0, f[0]]) / np.hypot(f[0], f[2])
+        t = np.tan(np.radians(p['fov'] / 2))
+        a, b = np.meshgrid(((np.arange(ancho) + .5) / ancho * 2 - 1) * t * ancho / alto, ((np.arange(alto) + .5) / alto * 2 - 1) * t)
+        D = f + a.ravel()[:, None] * r + b.ravel()[:, None] * np.cross(r, f)
+        D /= np.linalg.norm(D, axis=1)[:, None]
+        i, d = E.rayo(np.tile([p['x'], p['y'], p['z']], (len(D), 1)), D)
+        k = (i >= 0) & (d < 220)
+        i = i[k]
+        np.add.at(atras, i[((D[k] * E.n[i]).sum(1) > .02) & simple[i]], 1)
+    return atras
 
 
 def apunta(P, F, E, cuales, vias, lejos=38):
@@ -106,12 +124,16 @@ def adentro(P, F, n, area, par):
     return mal
 
 
-def principal(ruta, arregla, cerros, repaso=False):
+def principal(ruta, arregla, cerros, repaso=False, fotos=None):
     P, F, _, I, nombres = carga(cerros)
     simple, vias = una_cara(nombres, I), json.load(open(ruta))
     vias = {k: v for k, v in vias.items() if (k not in 'SN') == cerros}
     E = Escena(P, F)
     atras, frente = mira(P, F, E, simple, vias, 7, 5000) if repaso else mira(P, F, E, simple, vias)
+    if fotos:
+        vistas = desde_fotos(E, F, simple, fotos)
+        print('desde las fotos, por detras:', (vistas > 0).sum(), 'triangulos')
+        atras += SOLO * vistas
     menudas = np.flatnonzero(simple & (E.area > .002) & (E.area < 4) & np.array([t != 'suelo' for _, _, t, _ in nombres])[I[:, 0]])
     puntas = apunta(P, F, E, menudas, vias)
     pieza, R = piezas(P, F, I), hojas(cerros)
@@ -163,4 +185,5 @@ def principal(ruta, arregla, cerros, repaso=False):
 
 
 if __name__ == '__main__':
-    principal(sys.argv[1], 'arregla' in sys.argv[2:], 'cerros' in sys.argv[2:], 'repaso' in sys.argv[2:])
+    principal(sys.argv[1], 'arregla' in sys.argv[2:], 'cerros' in sys.argv[2:], 'repaso' in sys.argv[2:],
+              next((a[6:] for a in sys.argv[2:] if a.startswith('desde=')), None))
