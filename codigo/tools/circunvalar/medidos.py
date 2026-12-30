@@ -101,7 +101,25 @@ RONDA10 = [
     (-297.7, 1709.4, 'gL*', []), (-283.0, 1464.7, 'dB', []),
     (-1367.5, 2551.2, 'gL', []), (-1391.0, 2541.3, 'gL', []),
     (-1431.5, 2636.9, 'gL', []), (-1439.2, 2624.7, 'fL', [])]
-TABLAS = {'7': RONDA7, '8': RONDA8, '9': RONDA9, '10': RONDA10}
+RONDA11 = [
+    (-1592.3, 3973.2, 'fL', []), (-1859.3, 4278.0, 'fL', []),
+    (-1618.5, 4101.7, 'fL', []), (-1628.9, 4114.7, 'gL', []),
+    (383.7, -1551.3, 'gL', []), (-1287.7, 2830.6, 'gL', []), (260.1, -1367.9, 'mA', []),
+    (-1331.9, 2698.1, 'fW', []), (-1351.5, 2685.3, 'gL', []), 
+    (-2034.9, 4897.7, 'gL*', []), (-2070.4, 4903.9, 'dL', []),
+    (-1903.1, 4630.7, 'fL', []), (-1894.8, 4612.1, 'fL', []), (-1881.3, 4616.7, 'gL', []), 
+    (-1493.3, 3328.3, 'fL', []),
+    (-1372.0, 2673.6, 'mL', []), (-1389.5, 2673.8, 'fL', []), (-1354.7, 2680.0, 'dW', []),
+    (-1423.1, 3169.0, 'mA', []),
+    (75.8, 353.1, 'gA', []), (69.1, 363.4, 'gL', []),
+    (-1530.5, 3352.2, 'gL', [])]
+CLARO_L = {'f_med_mO': 'f_med_mL', 'lad_osc': 'ladrillo', 'f_pb_osc': 'f_pb_torre'}
+ROJO = {'f_casa_rosa0': 'f_casa_rojo0', 'f_casa_rosa1': 'f_casa_rojo1'}
+BLANCA = {'f_casa_rosa0': 'f_casa_blanca0', 'f_casa_rosa1': 'f_casa_blanca1'}
+# Mismo dibujo en otro color: solo cambia la capa.
+REPINTA = {'11': [(-1673.8, 4165.8, CLARO_L), (-127.2, 565.0, ROJO), (-144.5, 557.7, ROJO), (-139.6, 646.2, ROJO), (111.1, -1128.4, ROJO),
+                  (-147.1, 623.6, BLANCA)]}
+TABLAS = {'7': RONDA7, '8': RONDA8, '9': RONDA9, '10': RONDA10, '11': RONDA11}
 ALETAS = {(-1549.6, 3456.7): (1., .02, 11.)}   # machones que suben por encima del techo, cada tantos metros
 MURO = dict(G='concreto', L='ladrillo', O='lad_osc', A='lad_ocr', B='panete', W='i_sierrab', C='lad_par')
 PB = dict(G='f_pb_con', L='f_pb_torre', O='f_pb_osc', A='f_pb_ocr', B='f_pb_bla', W='f_pb_bla', C='f_pb_ocr')
@@ -270,7 +288,7 @@ def curvas(T, T3, n, area, nom, nueva, luces, clase, sesgo):
 HEREDA = dict(f_med_sA='f_ocr_b', f_med_sL='f_con_b', f_med_sC='f_osc_c')
 
 
-def principal(vias, tabla, previas=()):
+def principal(vias, tabla, previas=(), repinta=()):
     from capas_b import pon
     if 'metal_osc' not in hojas()['b']: # la hoja se comprime con perdida: no repetirlo
         pon('b', dict(metal_osc=np.ones((64, 64, 3)) * (62, 63, 65)))
@@ -361,10 +379,12 @@ def principal(vias, tabla, previas=()):
                 fuera[np.flatnonzero(suelta)[quita]] = True
                 c = r * (a + b) / 2 + q * fondo
                 afuera = not cubre((c + q * .5)[[0, 2]])
+                mismo = T[(n[T] @ q > .97) & (np.abs(T3[T] @ q - fondo).max(1) < .3) & (area[T] > .02)]   # el primer piso puede ir unos centimetros atras
+                XM, YM = T3[mismo] @ r, T3[mismo][:, :, 1]
                 for t in S[en] if afuera else ():   # en la ladera, lo que queda en el aire baja hasta el suelo
                     h = T3[t][:, 1].min() + .05
                     u = np.sort((T3[t] @ r)[T3[t][:, 1] < h])
-                    bajo = (X[en].min(1) < u.mean()) & (X[en].max(1) > u.mean()) & (Y[en].min(1) < h - 1)
+                    bajo = (XM.min(1) < u.mean()) & (XM.max(1) > u.mean()) & (YM.min(1) < h - 1)
                     if len(u) == 2 and h > ybase + 1 and not bajo.any():
                         p = lambda x, y: (r * x + q * fondo) * (1, 0, 1) + ARRIBA * y
                         w = u[1] - u[0]
@@ -400,6 +420,11 @@ def principal(vias, tabla, previas=()):
                 nueva[t] = (MURO[base[1]], None)
     if tabla is RONDA9:
         nueva |= {t: (HEREDA[nom[t]], None) for t in np.flatnonzero(np.isin(nom, list(HEREDA))) if t not in nueva and area[t] > 1e-4}
+    for ex, ez, colores in repinta:
+        d, e = sitio.query([ex, ez])
+        assert d < 1.5, (ex, ez, d)
+        cerca = ~es & (cen[:, [0, 2]] > lo[e][[0, 2]] - 1.3).all(1) & (cen[:, [0, 2]] < hi[e][[0, 2]] + 1.3).all(1)
+        nueva |= {t: (colores[nom[t]], None) for t in np.flatnonzero(((num == e) | cerca) & np.isin(nom, list(colores))) if t not in nueva and area[t] > 1e-4}
     remates(Z, caras)
     # Triangulos: los que cambian se aplastan en su puesto y se agregan con su dibujo nuevo.
     donde = {x: k for k in 'ba' for x in R[k]}
@@ -504,6 +529,6 @@ def tapas():
 
 if __name__ == '__main__':
     principal(json.loads(pathlib.Path(sys.argv[1]).read_text()), TABLAS[sys.argv[2]],
-              sum((T for k, T in TABLAS.items() if int(k) < int(sys.argv[2])), []))
+              sum((T for k, T in TABLAS.items() if int(k) < int(sys.argv[2])), []), REPINTA.get(sys.argv[2], ()))
     if sys.argv[2] == '7':
         tapas()
