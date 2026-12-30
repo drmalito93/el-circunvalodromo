@@ -99,6 +99,7 @@ export function readHills(data,track,route){
     return unpackMeshes(buffer,datum).map((m,i)=>cutOut(m,list[i])).filter(m=>m.index.length)
   })
   survey.walls=join(data.walls&&without(table(data.walls,8),cuts.choques),table(data.hillWalls,8))
+  survey.walls=join(survey.walls,table(data.fences,8))
   survey.trees=join(data.trees&&without(table(data.trees,6),cuts.arboles),table(data.hillTrees,6))
   survey.rosettes=table(data.rosettes,6)
   return survey

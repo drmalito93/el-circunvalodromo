@@ -20,6 +20,7 @@ const files={
   far:'/circunvalar/pista/lejos.bin',marks:'/circunvalar/pista/marcas.bin',
   glow:'/circunvalar/pista/luces.bin',
   walls:'/circunvalar/pista/choques.bin',trees:'/circunvalar/pista/arboles.bin',
+  fences:'/circunvalar/cercas.bin',
   truck:'/circunvalar/camabaja.bin',shrines:'/circunvalar/cerros.bin',
   hills:'/circunvalar/far.bin',land:'/circunvalar/land.bin',
   mouth:'/circunvalar/cerros/boca.bin',mouthCuts:'/circunvalar/cerros/boca-cortes.bin'
@@ -65,13 +66,13 @@ export function avenueFiles(track){
   if(track.hills){
     const {need,bands:beside,closest,lights}=hillNeeds(track,route)
     const extra=[...beside,...beside.length?['walls','trees','hills']:[],...closest<5500?['far','shrines',...lights?['glow']:[]]:[]]
-    return {...need,...hillFiles,...Object.fromEntries(extra.map(k=>[k,files[k]]))}
+    return {...need,...hillFiles,fences:files.fences,...Object.fromEntries(extra.map(k=>[k,files[k]]))}
   }
   const near=bands.filter(b=>b*1024<to+1300&&(b+1)*1024>from-1300)
   // The lit windows are only fetched for a stage with the street lamps on.
   const lights=localWeather(track).street?['glow']:[]
   return Object.fromEntries([...near,...lights,...passesTruck(route)?['truck']:[],
-    ...route.distance(mouth.x,mouth.z)<900?['mouth','mouthCuts']:[],'far','shrines','marks','walls','trees','hills','land'].map(k=>[k,files[k]]))
+    ...route.distance(mouth.x,mouth.z)<900?['mouth','mouthCuts']:[],'far','shrines','marks','walls','fences','trees','hills','land'].map(k=>[k,files[k]]))
 }
 export const inflate=buffer=>new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 
@@ -97,7 +98,7 @@ const table=(buffer,columns)=>{
 export function readAvenue(data,track){
   return track.hills?readHills(data,track,routeReach(track)):readBands(data,track)
 }
-function readBands({hills,land,far,marks,walls,trees,truck,shrines,mouth,mouthCuts,...near},track){
+function readBands({hills,land,far,marks,walls,fences,trees,truck,shrines,mouth,mouthCuts,...near},track){
   // The stage's own origin sits a few centimetres off the track's.
   const datum=track.datum+(levels[sourceOf(track)]??0)
   const survey=wideRelief(hills,track.datum)
@@ -118,6 +119,7 @@ function readBands({hills,land,far,marks,walls,trees,truck,shrines,mouth,mouthCu
     survey.walls=join(without(survey.walls,cuts.choques),cuts.mas_choques.map(list=>Int32Array.from(list)))
     survey.trees=join(without(survey.trees,cuts.arboles),cuts.mas_arboles.map(list=>Int32Array.from(list)))
   }
+  survey.walls=join(survey.walls,table(fences,8))
   survey.route=routeReach(track)
   const cover=new Uint8Array(land),{x:x0,z:z0,step,nx,nz}=area.land
   survey.stand=(x,z)=>{

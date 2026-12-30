@@ -206,6 +206,9 @@ python3 tools/circunvalar/frentes.py vias.json corte
 3. `compone_cerros.py nuevo viejo public/circunvalar/cerros vias.json CAL,ROO` junta las dos: lo nuevo a menos de 110 m de esas vías, lo demás igual.
 4. `filo.py ... --solo=cortes,bocas` y `filo.mjs`. Hay que repetir este paso cada vez que cambien las losas de la avenida.
 
+5. `VITE_STAGE=circunvalar node tools/circunvalar/cercas.mjs`, siempre de último. Escribe `cercas.bin`, las barreras de las cercas de alambre y de las
+   rejas que no tienen choque propio. También hay que correrlo cuando cambien las rejas o los choques de la avenida. Se puede repetir sin problema.
+
 - En la tabla, `quita_obra` quita todo lo construido entre dos distancias al borde, `borde` fija a mano el borde de la calzada donde el andén está
   al ras, `tope` deja pasar muros de más de 3 m y `firme` permite ponerlos sobre pavimento.
 - `bocas` arma la entrada a Choachí, la rampa del Roosevelt y su aviso para las etapas de la avenida (`boca.bin` y `boca-cortes.bin`), con los

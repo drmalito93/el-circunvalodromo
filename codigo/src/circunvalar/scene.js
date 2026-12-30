@@ -158,7 +158,7 @@ export function trackWalls(w){
     const a={x:x0[i]/100,y,z:z0[i]/100},b={x:x1[i]/100,y,z:z1[i]/100},post=kind[i]===3
     if(route.distance(a.x,a.z)>70)continue
     if(post)course.post(a,Math.max(.04,b.x),h,'steel')
-    else course.panel(a,b,h,0,0,['concrete','steel','stone'][kind[i]])
+    else course.panel(a,b,h,0,0,['concrete','steel','stone',,'wood'][kind[i]])
   }
   truckWalls(w)
 }
