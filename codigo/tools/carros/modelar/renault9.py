@@ -184,36 +184,38 @@ def nose(a, b):
 
 nose.at, nose.to = upright.at, upright.to
 U = nose.at
-end = nose.to(-.578)
-LAMP = Polygon(rounded([(U(.290), .566), (end, .566), (end, .7085), (U(.332), .7085)], [.008, .004, .004, .008]))
-SLOT = Polygon([(-.1, .5695), (U(.281), .5695), (U(.2925), .612), (-.1, .612)])
+# The outer edge stands upright seen from the side, while the face leans: the
+# corner lamp is narrower above. The inner edge drops straight beside the slot.
+end = nose.to(-.572)
+LAMP = Polygon(rounded([(U(.290), .566), (end, .566), (nose.to(-.624), .7085), (U(.325), .7085), (U(.290), .614)], [.004, .004, .004, .008, .004]))
+SLOT = Polygon([(-.1, .5695), (U(.281), .5695), (U(.281), .612), (-.1, .612)])
 part = lambda a, b: LAMP.buffer(-.0055).intersection(box(a, b, .5, .8))
 MAIN, INNER, CORNER = part(U(.424), U(.632)), part(0, U(.418)), part(U(.641), 3)
 cap = box(-.1, end + .03, .520, .7125, 0)
 c.panel('frente', 'pintura', nose, cap, [
     dict(at=line([(0, .5625), (end + .03, .5625)], .0035), mat='hueco', depth=.006, wall='hueco'),
-    dict(at=line([(U(.2885), .5625), (U(.329), .715)], .004), mat='hueco', depth=.006, wall='hueco'),
+    dict(at=line([(U(.2855), .5625), (U(.2855), .614), (U(.322), .715)], .004), mat='hueco', depth=.006, wall='hueco'),
     dict(at=SLOT, mat='hueco', depth=.050, wall='negro'),
     dict(at=LAMP, mat='negro', depth=.003, wall='negro'),
-    *(dict(at=g, mat=None, wall='negro', deep=.03) for g in (MAIN, INNER, CORNER))], .022, out=(-1, 0, 0), seam=True)
+    *(dict(at=g, mat=None, wall='negro', deep=.009 if g is CORNER else .03) for g in (MAIN, INNER, CORNER))], .022, out=(-1, 0, 0), seam=True)
 for z in (.583, .598):
     q = np.linspace(0, U(.283), 14)
     c.sweep('persiana', 'negro', nose(q, np.full(14, z)) + [.020, 0, 0], [(-.014, -.004), (.014, -.002), (.014, .002), (-.014, .004)], caps=False)
 
 
-def bowl(g, deep, flute):
+def bowl(g, deep, flute, back=.010):
     """Reflector behind a lens: a dish with fluting."""
     a0, b0, a1, b1 = g.bounds
 
     def f(u, v):
         k = np.clip(1 - ((u - (a0 + a1) / 2) / ((a1 - a0) / 2)) ** 4, 0, 1) * np.clip(1 - ((v - (b0 + b1) / 2) / ((b1 - b0) / 2)) ** 4, 0, 1)
         p, n = c.frame(nose, np.stack([u, v], -1), (-1, .2, 0))
-        return p - n * (.010 + deep * k + flute * np.abs(np.sin(u * 230)))[..., None]
+        return p - n * (back + deep * k + flute * np.abs(np.sin(u * 230)))[..., None]
     return f
 
 
-for g, deep, flute in ((MAIN, .040, .0012), (INNER, .036, .0006), (CORNER, .008, .0016)):
-    c.panel('frente', 'faro', bowl(g, deep, flute), g, step=.010, out=(-1, 0, 0))
+for g, deep, flute in ((MAIN, .040, .0012), (INNER, .036, .0006), (CORNER, .003, .0016)):
+    c.panel('frente', 'faro', bowl(g, deep, flute, .004 if g is CORNER else .010), g, step=.010, out=(-1, 0, 0))
     c.panel('farola', 'lente', nose, g, step=.03, out=(-1, 0, 0), offset=-.001)
 for y, r in ((.528, .016), (.363, .013)):
     c.lathe('frente', 'cromo', [(0, .012), (r * .8, .013), (r, .020), (r, .045)], at(nose, U(y), .637), 18, axis=0, mirror=True)
@@ -380,7 +382,7 @@ c.lathe('tapa gasolina', 'negro', [(0, .003), (.010, .003), (.012, -.002)], side
 hem = lambda x: np.interp(x, [.30, .560, 1.344, 1.447, 2.17], [.3725, .381, .4115, .4155, .4400]) + .014
 sill = lambda x: .322 + (np.asarray(x) - .33) * .0275
 drop = lambda x: .020 * (np.clip(1 - (x - .324) / .30, 0, 1) ** 2 + np.clip(1 - (2.177 - x) / .30, 0, 1) ** 2)
-foot = lambda x: sill(x) - .124 - drop(x)
+foot = lambda x: sill(x) - .104 - drop(x)
 edge_ = lambda x0, z: ARCH[x0][0] * (1 - np.clip((z - ZA) / ARCH[x0][1], 0, .97) ** 2.2) ** (1 / 2.2) + .002
 xs = np.linspace(.324, 2.177, 60)
 grid = np.linspace(.42, 2.08, 40)
@@ -431,9 +433,9 @@ e = door(x, sill(x) + .006) + [0, .0020, 0]
 c.sheet('junta', 'hueco', [e - [0, 0, .006], e, e + [0, 0, .0005]], (0, 1, 0))
 
 # ---- bar and small pane of the rear doors, slots of the bonnet, antenna
-for s0, s1 in (((2.030, 1.320), (2.118, .965)),):
+for s0, s1 in (((2.026, 1.320), (2.040, .965)),):
     q = along([s0, s1], count=9)
-    p = np.stack([q[:, 0], np.interp(q[:, 1], [.93, 1.33], [.773, .588]), q[:, 1]], 1)
+    p = np.stack([q[:, 0], np.interp(q[:, 1], [.93, 1.33], [.783, .598]), q[:, 1]], 1)
     c.sweep('divisor', 'negro', p, [(-.009, -.006), (.009, -.006), (.009, .008), (-.009, .008)], up=(0, .9, .45))
 hood_z = lambda x, y: cast(np.array([[x, y]]), 2)[0]
 # the shell has its louvres against the windscreen: cover them, and draw the two
@@ -509,6 +511,9 @@ for x0, (a, b) in ARCH.items():
         own = cast(q, 1)
         w = np.fmax(y, np.where(own > .70, own, np.nan))
         n = 11 if x0 else 2
+        if not x0:
+            # a fold of the shell pokes out behind the front wheel: go over it
+            w = np.max([np.interp(np.arange(61) + k, np.arange(61), w) for k in range(-4, 5)], 0)
         for _ in range(2):
             w = np.convolve(np.pad(w, n, 'edge'), np.ones(2 * n + 1) / (2 * n + 1), 'valid')
         w += .003 if x0 else .002
