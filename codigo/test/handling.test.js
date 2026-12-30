@@ -60,3 +60,15 @@ test('cars reach the top speed their power allows and stop in a believable dista
     assert.ok(v.s-from>42&&v.s-from<54,`${id} ${v.s-from}`)
   }
 })
+test('front-wheel drive cars still turn in, and the Swift puts its power down in third',{skip},()=>{
+  // Lateral pull after a second on the key at 80 km/h, off the gas.
+  for(const [id,least] of [['chevrolet-swift-twincam',1.02],['renault-logan',.87],['chevrolet-corsa',.92]]){
+    const v=start(named(id),{u:80/3.6,gear:3});let pull=0
+    drive(v,.5,{turn:1});drive(v,.75,{turn:1},v=>pull+=v.rate*v.u/9.81/90,'manual')
+    assert.ok(pull>least,`${id} ${pull.toFixed(2)} g`)
+  }
+  const v=start(named('chevrolet-swift-twincam'),{u:75/3.6,gear:3});let spin=0
+  drive(v,.5,{turn:1},null,'manual')
+  drive(v,1.5,{turn:1,gas:1},v=>{for(const t of v.tyres)if(t.front)spin=Math.max(spin,(t.speed-t.vx)/t.vx)},'manual')
+  assert.ok(spin<.11,`${(spin*100).toFixed(0)} %`)
+})

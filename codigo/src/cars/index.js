@@ -136,7 +136,7 @@ if(own)for(const entry of [...entries,...fleet])entry.registration=plates[entry.
 const softPedal=car=>{
   const {dynamics}=car
   return {...car,dynamics:{...dynamics,brakeBias:Math.min(.76,Math.max(.56,dynamics.frontShare+.15)),
-    push:car.layout==='FWD'||dynamics.mainAxle==='front'?.03:0,pedalRate:9,pedalEase:.62}}
+    push:car.layout==='FWD'||dynamics.mainAxle==='front'?.02:0,pedalRate:9,pedalEase:.62}}
 }
 // Every list of cars follows the name on screen, so a new car finds its own
 // place. Renault 4 goes before Renault 12.

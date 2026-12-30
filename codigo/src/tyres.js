@@ -53,8 +53,9 @@ export function tyreForces(v,hand,p,dt){
   const valve=own?clamp(.6*(v.tyres[1].normal+v.tyres[3].normal)-.1,.3,1)*(1-.7*Math.min(1,v.ay*v.ay/64)):1
   const rearBrake=(c.brakeBias==null?.16:.5*(1-c.brakeBias))*valve
   // Makers have front-wheel drive cars lose the nose first. The rear tyres keep
-  // a little in hand for when the driver lifts off or brakes in a bend.
-  const push=c.push||0
+  // a little in hand for when the driver lifts off, and more under braking. It
+  // is never taken from the front, which has to steer and pull.
+  const push=(c.push||0)*(1+4*v.brake)
   let steps=2
   const first=!v.tyres[0].rolling
   let x=0,y=0,slide=0,scrub=0,powerSlip=0,drag=0,lockup=0
@@ -76,7 +77,7 @@ export function tyreForces(v,hand,p,dt){
     const wetLoss=(.194+.073*smooth(6,29,a)-.105*dirt)*t.wet*(v.climate.slick??1)
     const patch=(1-t.lift)*(1-.095*film)
     const flat=t.flat||0
-    t.grip=grade*(1-.67*flat)*t.compound*(1-wetLoss)*patch*(1-clamp(.088*(ratio-1),-.08,.09))*(front?1-push:1+push)
+    t.grip=grade*(1-.67*flat)*t.compound*(1-wetLoss)*patch*(1-clamp(.088*(ratio-1),-.08,.09))*(front?1:1+push)
     const stiffness=(front?c.frontStiffness:c.rearStiffness)*.5*ratio**.78
       *(1-.193*dirt-.124*t.wet)*(.8+.2*t.pressureRatio)*(1-.76*flat)*patch**1.19
     t.angle=align;t.cos=cos;t.sin=sin

@@ -292,7 +292,10 @@ const swift=model('swift',{
   rearLights:{stop:[.47,.675,1.73],tail:[.47,.675,1.73],reverse:[.24,.675,1.74]},
   finishes:[['rojo','Rojo','#b0161c'],['blanco','Blanco','#e9e8e2'],['negro','Negro','#17181a'],['azul','Azul','#1d3f86'],['plata','Plata','#a6aaae']],
   dynamics:{
-    suspension:{...compact,rollInertia:236,pitchInertia:800,tyreResponse:.25},track:1.388,wheelRadius:.283,tyreWidth:.175,halfWidth:.795,halfLength:1.826,
+    // The Twincam's thicker rear bar: the nose turns in and the inside front
+    // wheel stays loaded enough to put the power down.
+    suspension:{...compact,rollInertia:236,pitchInertia:800,tyreResponse:.25,
+      front:{...compact.front,bar:4600},rear:{...compact.rear,bar:6500}},track:1.388,wheelRadius:.283,tyreWidth:.175,halfWidth:.795,halfLength:1.826,
     ratios:[3.416,1.894,1.28,.914,.757],finalDrive:4.1,reverse:2.916,
     clutchCapacity:160,idle:900,redline:7400,launchRise:3000,shift:{full:6750,part:4700,down:3050,light:1900},
     torque:[[0,36],[1000,72],[2000,92],[3000,102],[4000,109],[4950,113],[5800,111],[6450,watts(101*745.7,6450)],[7000,100],[7600,76]],
