@@ -113,6 +113,14 @@ CARS = {
         (r'rueda\|rin', 'rin', (190, 189, 184)), *OURS, ('dash', 'interior', (45, 47, 50)), ('timon', 'interior', (96, 98, 100)), ('panel', 'interior', (60, 64, 71)),
         ('gris', 'interior', (104, 108, 112)), ('tela', 'interior', (88, 90, 94)), ('vinilo', 'interior', (52, 49, 50)), ('alfombra', 'interior', (52, 52, 55)),
         ('lamina', 'interior', (70, 92, 84)), ('techo_int', 'interior', (176, 172, 162)), ('', 'negro', (30, 30, 32))]),
+    # The shell comes from ardmation's Broadway; modelar/renault9.py draws the rest.
+    'r9': dict(length=None, turn=False, budget=150000, paint=60000, error=.0004, whole=WHOLE + r'|^(casco|bumper|cola|persiana|frente|farola|faldon|rejilla|divisor|gancho)', wipers='^escobilla', own=[
+        dict(part='volante', of='^volante', at=(-.350, .826, -.3615), tilt=-.42),
+        dict(part='retrovisor', of=r'^retrovisor\|(negro|espejo)', at=(0, 0, 0))], rules=[
+        ('^relojes', 'x', 0), ('negro_claro', 'negro', (62, 64, 65)), ('adorno_rojo', 'stop', (176, 20, 24)), (r'^cola\|stop', 'stop', (124, 12, 18)), ('ahumado', 'lustre', (46, 38, 40)), ('ambar', 'lustre', (76, 62, 60)),
+        ('filete', 'interior', (186, 188, 188)), (r'^(consola|palanca|tablero)\|direccional', 'interior', (206, 104, 34)), (r'^(consola|silla|banca|detalle.*)\|stop', 'interior', (150, 14, 18)), (r'^(consola|palanca)\|reversa', 'interior', (214, 214, 208)),
+        (r'rueda\|rin', 'rin', (182, 185, 189)), *OURS, ('dash', 'interior', (56, 60, 60)), ('panel', 'interior', (60, 63, 63)), ('gris', 'interior', (128, 127, 120)),
+        ('tela', 'interior', (92, 95, 97)), ('vinilo', 'interior', (38, 39, 40)), ('alfombra', 'interior', (40, 40, 42)), ('lamina', 'interior', (84, 120, 104)), ('techo_int', 'interior', (150, 147, 138)), ('', 'negro', (30, 30, 32))]),
     'mx5': dict(length=3.97, turn=True, lids='popuplight|^lightin', lamps='flightin|flight_glass', budget=42000, paint=30000,
         rules=[
         # The bay of the engine, the boot, and a second panel for Europe.

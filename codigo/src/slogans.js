@@ -12,6 +12,7 @@ export const slogans={
   'chevrolet-sprint':'La gasolina está cara',
   'mazda-323-hatchback':'Made in Bogotá',
   'renault-4':'El amigo fiel',
+  'renault-9':'El Nalgas de Pipe',
   '1300-17':'¿Sumercé hace acarreos?',
   '1300-break':'¿A cómo el merengón?',
   'mazda-mx5':'Severa Flor!',

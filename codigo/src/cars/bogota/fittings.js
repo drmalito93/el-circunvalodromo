@@ -3,6 +3,7 @@ import {bmwCabin,swiftCabin,corsaCabin} from './interior.js'
 import {furnishW123,w123Clocks} from './w123.js'
 import {sprintCloth} from './sprint.js'
 import {mazdaCloth,mazdaDials} from './mazda323.js'
+import {r9Cloth,r9Dials} from './renault9.js'
 import {aveoCabin,aveoDials} from './aveoCabin.js'
 import {aveoBowtie,aveoGrille} from './aveoGrille.js'
 import {fiat750zCabin,fiat750zClock,fiat750zDial,fiat750zFace} from './fiat750z.js'
@@ -173,6 +174,14 @@ export const fittings={
     dials:{at:[-.35,.902,-.486],width:.31,height:.128,tilt:-.21,top:220,face:mazdaDials,dials:[[.092,-.003,.050],[-.092,-.003,.050]]},
     centre:[0,1.243,-.222],glass:[-.841,.970,-.45,1.24,1.22,.3],mirror:[-.858,.972,-.455],knob:[0,.61,-.202],
     lining:0x24262b,furnish:mazdaCloth,ride:.475,places:{front:[0,.435,-1.997],rear:[0,.445,1.973]}
+  },
+  // The mirror hangs right of the middle: the first owner did not fit otherwise.
+  r9:{
+    wheel:{at:[-.35,.826,-.3615],tilt:-.42},eye:[0,0,0],
+    screen:{low:[.972,-.80,.68],high:[1.312,-.325,.52]},
+    dials:{at:[-.358,.907,-.5505],width:.40,height:.136,tilt:-.20,top:200,face:r9Dials,dials:[[.092,-.002,.054],[-.092,-.002,.054]]},
+    centre:[.125,1.232,-.255],glass:[-.872,.929,-.632,1.0,.98,.3],mirror:[-.885,.92,-.65],knob:[.006,.71,-.283],
+    lining:0x232526,furnish:r9Cloth,ride:.475,places:{front:[0,.372,-2.06],rear:[0,.792,2.018]}
   },
   mx5:{
     wheel:{at:[-.401,.717,-.108],tilt:-.36,style:'wood'},eye:[0,0,0],

@@ -63,6 +63,7 @@ export const installations={
   w123:street(1445,.52,.54,2.8353,1.28,{z:1.55,y:.5,capacity:65},.25,.72,inline(228,42,-1.36,-.55)),
   sprint:street(720,.62,.51,2.345,.95,{z:.75,y:.3,capacity:33},.27,.55,transverse(72,28,-1.3)),
   mazda323:street(900,.61,.52,2.4,1.02,{z:.78,y:.3,capacity:48},.2,.62,transverse(102,33,-1.32)),
+  r9:street(935,.61,.52,2.483,1.08,{z:.82,y:.32,capacity:47},.2,.63,transverse(122,34,-1.36)),
   bmw2002:street(990,.54,.52,2.5118,1.12,{z:1.6,y:.38,capacity:46},.27,.64,inline(138,34,-1.22,-.45)),
   // The Dart in both versions: 225 six, and 318 V8 with everything fitted.
   dart:street(1480,.55,.55,2.9065,1.35,{z:1.75,y:.42,capacity:68},.35,.68,inline(215,42,-1.45,-.55)),

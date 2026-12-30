@@ -17,7 +17,7 @@ function model(key,o){
     steeringRatio:o.dynamics.steeringRatio,redline:o.dynamics.redline,...extra}))
   const livery=liveries[0],mass=weigh(key)
   return {
-    id:o.id,name:o.name,trim:o.trim,number:o.number,era:o.era,engine:o.engine,power:o.power,layout:o.layout,
+    id:o.id,name:o.name,...(o.almanejo&&{almanejo:true}),trim:o.trim,number:o.number,era:o.era,engine:o.engine,power:o.power,layout:o.layout,
     gears:o.dynamics.ratios.length+'-speed'+(o.dynamics.converter?' automatic':''),weight:Math.round(mass.mass)+' kg',liveries,livery,headlights:o.headlights,
     // One closed body in the source model, with no engine or opening bonnet.
     sealed:true,rearLights:o.rearLights,
@@ -209,6 +209,24 @@ const mazda323=model('mazda323',{
     drag:.42,maxSteer:.59,steeringRatio:18.6,brake:8.9,frontStiffness:47000,rearStiffness:42500,asphalt:.92,gravel:.66
   },
   sound:{cylinders:4,exhaustHz:475,warmth:1.03},hood:{eye:[0,1.13,-.74],tilt:.083},chase:{height:1.82,distance:6.6}
+})
+// Pipe's own car, "El Nalgas": the last and best equipped Renault 9 of Sofasa,
+// with the 1.6 C2L, its double carburettor and five speeds. Power and torque
+// are the ones Juan gave; the ratios are those of the 1.6 sold in Argentina.
+const r9=model('r9',{
+  id:'renault-9-maximo',name:'Renault 9 Máximo',almanejo:true,trim:'Máximo',number:'93',era:'1993',engine:'1,565 cc',power:'74 hp',layout:'FWD',
+  registration:'PIP 993',headlights:pair(.53,.637,-1.93),
+  rearLights:{stop:[.6,.757,1.985],tail:[.7,.757,1.97],reverse:[.31,.836,1.99]},
+  finishes:[['blanco','Blanco','#ecebe4']],
+  dynamics:{
+    suspension:{...compact,rollInertia:278,pitchInertia:985},track:1.388,wheelRadius:.2875,tyreWidth:.175,halfWidth:.825,halfLength:2.0315,
+    ratios:[3.727,2.052,1.32,.967,.794],finalDrive:4.066,reverse:3.545,
+    clutchCapacity:175,idle:800,redline:5800,launchRise:2200,
+    torque:[[0,45],[1000,97],[2000,121],[3000,128],[3800,123],[4400,115],[5000,watts(74*745.7,5000)],[5500,90],[6000,68]],
+    flywheelInertia:.12,wheelInertia:.7,gearEfficiency:fiveSpeed,
+    drag:.43,maxSteer:.58,steeringRatio:20,brake:8.8,frontStiffness:49000,rearStiffness:44000,asphalt:.92,gravel:.66
+  },
+  sound:{cylinders:4,exhaustHz:425,warmth:1.14},hood:{eye:[0,1.14,-.76],tilt:.083},chase:{height:1.84,distance:6.7}
 })
 // 300 D, as its badges say: the five-cylinder OM617 diesel, four speeds.
 const w123=model('w123',{
@@ -546,4 +564,4 @@ const gasimba=model('gasimba',{
   },
   sound:{cylinders:6,exhaustHz:260,warmth:1.42,synth:'dt466',diesel:true,airBrakes:2,airServo:'servo'},hood:{eye:[0,2.02,-2.80],tilt:.12},chase:{height:4.1,distance:13.6},cabView:[.42,.12,.21]
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,w123,bmw2002,twingo,picanto,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr,buseta,p300,volqueta,gasimba]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,r9,w123,bmw2002,twingo,picanto,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr,buseta,p300,volqueta,gasimba]

@@ -209,6 +209,7 @@ export const limits={
   "mercedes-w123",
   "renault-4-lider",
   "renault-4-master",
+  "renault-9-maximo",
   "renault-12-gordini",
   "renault-18",
   "renault-logan",

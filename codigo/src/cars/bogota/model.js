@@ -26,6 +26,7 @@ const files={
   w123:{car:'/carros/w123/car.bin'},
   sprint:{car:'/carros/sprint/car.bin'},
   mazda323:{car:'/carros/mazda323/car.bin'},
+  r9:{car:'/carros/r9/car.bin'},
   bmw2002:{car:'/carros/bmw2002/car.bin'},
   twingo:{car:'/carros/twingo/car.bin'},
   picanto:{car:'/carros/picanto/car.bin'},
