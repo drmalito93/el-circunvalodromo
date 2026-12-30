@@ -1,7 +1,7 @@
 """Edificios de la avenida rehechos segun sus fotos: fachada propia por cada lado, balcones, machones, miradores y remates.
 
 Uso, desde codigo/, una sola vez y despues de fachadas.dibujos(), sierras.py y miramonte.py:
-  python3 tools/circunvalar/medidos.py vias.json 7     (y despues, tambien una sola vez, 8)
+  python3 tools/circunvalar/medidos.py vias.json 7     (y despues, tambien una sola vez cada una, 8 y 9)
 La planta y el alto son los del catastro, que ya estaban. De las fotos salen el tipo de cada lado (ver MEDIDOS en
 fachadas_tex.py), el material y lo que sobresale; cuanto sobresale es a ojo.
 """
@@ -19,7 +19,7 @@ from bordes import PISTA, Piezas, guarda, lee
 from fachadas_fotos import edificios
 from mundo import archivos, carga, hojas, normales, une
 from sierras import bloque
-from volumen import caja, tramos
+from volumen import caja as media_caja, tramos
 
 ARRIBA = np.array([0, 1., 0])
 # x, z del edificio; tipo y material de sus lados; excepciones por rumbo (hacia donde mira el lado, x y z).
@@ -63,7 +63,33 @@ RONDA8 = [
     (-1573.7, 3576.9, 'dL', []),
     (-1525.7, 3672.8, 'fL', []),
     (-319.8, 1722.1, 'gL', []), (-319.0, 1741.3, 'fL', []), (-311.4, 1732.1, 'fL', [])]
-TABLAS = {'7': RONDA7, '8': RONDA8}
+# `*` al final: tiene un muro ciego que en la foto si tiene ventanas. `=`: conserva sus muros ciegos como estan.
+RONDA9 = [
+    (-1823.6, 4314.7, 'sC', []), (-1895.5, 4402.6, 'sC', []),
+    (-1376.7, 3184.2, 'gL', []),
+    (-1828.4, 4259.0, 'fL', []), (-1612.1, 3972.6, 'fL', []),
+    (-1321.7, 2586.4, 'gA', []), (-1104.7, 2308.9, 'gA', []),
+    (-1511.9, 3355.4, 'gL', []), (-1530.5, 3350.1, 'gL', []),
+    (-1260.0, 2536.4, 'sL*', []),
+    (-1653.4, 3827.4, 'mL', []),
+    (-1902.4, 4641.2, 'fL', []), (-1902.7, 4655.8, 'mA', []), (-1906.7, 4645.6, 'mA', []),
+    (-1271.7, 2834.2, 'gL', []), (-1266.8, 2850.0, 'gL', []),
+    (-573.6, 1759.4, 'tA', []),
+    (-2051.2, 4820.6, 'fW', []),
+    (-1504.2, 3555.6, 'gL', []),
+    (-1262.6, 2940.9, 'gL', []),
+    (-240.9, 1538.5, 'fL', []), (-240.8, 1542.1, 'fL', []),
+    (-1872.0, 4373.0, 'gL', [(.58, -.81, 'hO')]), (-1876.3, 4380.1, 'gL', []),
+    (-1599.1, 3936.1, 'gL', []), (-1601.6, 3928.0, 'gL', []),
+    (-1405.9, 2586.3, 'mL=', []), (-1377.9, 2603.3, 'gL*', []), (-1349.2, 2594.2, 'gL', []),
+    (-1487.2, 2605.4, 'kW', []), (-1497.1, 2577.9, 'gL', []),
+    (-400.4, 1799.5, 'gL', []), (-385.0, 1791.7, 'gL', []),
+    (-1350.0, 2539.8, 'dL*', []),
+    (-1684.4, 4098.5, 'sA', []), (-1672.7, 4071.0, 'sA', []), (-1663.4, 4042.9, 'sA', []), (-1698.6, 4124.0, 'sA', []),
+    (-1675.3, 4008.2, 'dB', []),
+    (-271.4, 1437.6, 'gL', []),
+    (-1526.2, 3604.7, 'dL', []), (-1531.3, 3618.7, 'xL', [])]
+TABLAS = {'7': RONDA7, '8': RONDA8, '9': RONDA9}
 ALETAS = {(-1549.6, 3456.7): (1., .02, 11.)}   # machones que suben por encima del techo, cada tantos metros
 MURO = dict(G='concreto', L='ladrillo', O='lad_osc', A='lad_ocr', B='panete', W='i_sierrab', C='lad_par')
 PB = dict(G='f_pb_con', L='f_pb_torre', O='f_pb_osc', A='f_pb_ocr', B='f_pb_bla', W='f_pb_bla', C='f_pb_ocr')
@@ -80,6 +106,14 @@ def baranda(Z, a, b, y):
     e = .025 / np.linalg.norm(b - a)
     for t in np.linspace(e, 1 - e, n + 1):
         bloque(Z, a, b, t - e, t + e, .05, y, y + 1., 'metal_osc')
+
+
+def caja(Z, c, r, q, ancho, fondo, y0, y1, piel, abajo=True):
+    """La de volumen.py con espalda: en una esquina, lo que pasa de la pared se ve por detras."""
+    media_caja(Z, c, r, q, ancho, fondo, y0, y1, piel, abajo)
+    p = lambda x, y: (c + r * x) * (1, 0, 1) + ARRIBA * y
+    h, w = y1 - y0, ancho
+    Z.cara([p(-w / 2, y0), p(w / 2, y0), p(w / 2, y1), p(-w / 2, y1)], [[0, h / 4], [w / 4, h / 4], [w / 4, 0], [0, 0]], -q, piel, 'medio')
 
 
 def machon(Z, c, r, q, ancho, fondo, y0, y1, techo, piel):
@@ -140,13 +174,18 @@ def volumen(Z, tipo, m, a, b, q, r, fondo, pisos, y0, y1, uv, luz, escalon=False
     elif tipo == 'f':
         for y in pisos:
             caja(Z, en((a + b) / 2), r, q, w + .3, .35, y - .28, y + 1., CLARO if m == 'W' else piel)
+    elif tipo == 's':   # el marco sale medio metro alrededor del vidrio
+        for i in range(n):
+            for u in (.05, .95):
+                caja(Z, en(a + (i + u) * p), r, q, p * .1, .5, y0, y1, piel)
+        caja(Z, en((a + b) / 2), r, q, w, .5, y1 - .8, y1 + .06, piel)
     elif tipo == 'h':
         for i in range(n):
             u, v = a + (i + .05) * p, a + (i + .52) * p
             for y in pisos:
                 bloque(Z, xz(u, .5), xz(v, .5), 0, 1, 1., y - .2, y + .12, CLARO)
                 baranda(Z, xz(u, .95), xz(v, .95), y + .12)
-    if tipo not in 'fk':
+    if tipo not in 'fks':
         caja(Z, en((a + b) / 2), r, q, w + .2, .12, y1 - .3, y1 + .06, piel if tipo in 'gx' else 'concreto')
 
 
@@ -215,7 +254,11 @@ def curvas(T, T3, n, area, nom, nueva, luces, clase, sesgo):
             va += b - a
 
 
-def principal(vias, tabla):
+# En la ronda 9 la hoja b se lleno: f_ocr_p, f_con_c y f_ros_c, casi sin uso, dejaron su lugar a estos tres dibujos.
+HEREDA = dict(f_med_sA='f_ocr_b', f_med_sL='f_con_b', f_med_sC='f_osc_c')
+
+
+def principal(vias, tabla, previas=()):
     from capas_b import pon
     pon('b', dict(metal_osc=np.ones((64, 64, 3)) * (62, 63, 65)))
     P, F, I, N, nom, num = edificios()
@@ -245,6 +288,7 @@ def principal(vias, tabla):
             s = [np.sign((techo[:, (i + 1) % 3, 0] - techo[:, i, 0]) * (p[1] - techo[:, i, 1]) - (techo[:, (i + 1) % 3, 1] - techo[:, i, 1]) * (p[0] - techo[:, i, 0])) for i in range(3)]
             return (np.abs(sum(s)) == 3).any()
         de = lambda q, w=99: max([(q[0] * x + q[2] * z, c) for x, z, c in otros if q[0] * x + q[2] * z > .93 and (c != 'GL' or w > 12)] or [(0, base)])[1]
+        guia = max((t for t in T if nom[t].startswith('f_') and not nom[t].startswith('f_pb') and abs(n[t, 1]) < .1), key=lambda t: area[t])
         lados = collections.defaultdict(list)
         for t in T:
             if abs(n[t, 1]) > .1 or area[t] < .02:
@@ -254,6 +298,11 @@ def principal(vias, tabla):
             if nom[t].startswith('f_'):
                 lados[(*np.round(q, 1), round(float(T3[t, 0] @ q) * 2))].append(t)
             elif nom[t] in VIEJAS:
+                if base.endswith('='):
+                    continue
+                if base.endswith('*') and np.ptp(T3[t][:, 1]) > 6 and area[t] > 12:   # muro ciego que lleva ventanas
+                    lados[(*np.round(q, 1), round(float(T3[t, 0] @ q) * 2))].append(t)
+                    continue
                 m = de(q)[1]
                 nueva[t] = (MURO[m], None)
         suelo = max((T3[t][:, 1].min() for t in T if nom[t].startswith('f_pb')), default=T3[T][:, :, 1].min())
@@ -275,6 +324,7 @@ def principal(vias, tabla):
                         nueva[t] = (MURO[m], None)
                     continue
                 k = S[en & alta][area[S[en & alta]].argmax()]
+                k = k if nom[k].startswith('f_') else guia
                 A = np.linalg.lstsq(np.c_[T3[k] @ r, T3[k][:, 1], np.ones(3)], UV[F[k]], rcond=None)[0][:, 1]
                 assert abs(A[1] + 1 / 9) < .02, (ex, ez, A)
                 nb = tex.MEDIDOS[tipo]
@@ -323,6 +373,20 @@ def principal(vias, tabla):
                     volumen(Z, tipo, m, a, b, q, r, fondo, pisos, y0, y1, uv, luces, clase.endswith('+'))
         if base[0] == 'g' and sesgo:
             curvas(T, T3, n, area, nom, nueva, luces, base, sesgo)
+    # Muros sueltos (pretiles, esquinas) levantados sobre la planta de un edificio de la tabla: toman su material.
+    solos = np.flatnonzero(~es & np.isin(nom, VIEJAS) & (np.abs(n[:, 1]) < .1) & (area > .02))
+    for ex, ez, base, otros in [*tabla, *previas]:
+        d, e = sitio.query([ex, ez])
+        if d > 1.5 or base.endswith('='):
+            continue
+        T = np.flatnonzero(num == e)
+        cerca = solos[np.hypot(*(cen[solos][:, [0, 2]] - [ex, ez]).T) < 90]
+        dd = cKDTree(T3[T].reshape(-1, 3)[:, [0, 2]]).query(T3[cerca][:, :, [0, 2]])[0].max(1)
+        for t in cerca[(dd < .12) & (T3[cerca][:, :, 1].min(1) > T3[T][:, :, 1].min() - 1)]:
+            if t not in nueva and nom[t] != MURO[base[1]]:
+                nueva[t] = (MURO[base[1]], None)
+    if tabla is RONDA9:
+        nueva |= {t: (HEREDA[nom[t]], None) for t in np.flatnonzero(np.isin(nom, list(HEREDA))) if t not in nueva and area[t] > 1e-4}
     remates(Z, caras)
     # Triangulos: los que cambian se aplastan en su puesto y se agregan con su dibujo nuevo.
     donde = {x: k for k in 'ba' for x in R[k]}
@@ -426,6 +490,7 @@ def tapas():
 
 
 if __name__ == '__main__':
-    principal(json.loads(pathlib.Path(sys.argv[1]).read_text()), TABLAS[sys.argv[2]])
+    principal(json.loads(pathlib.Path(sys.argv[1]).read_text()), TABLAS[sys.argv[2]],
+              sum((T for k, T in TABLAS.items() if k < sys.argv[2]), []))
     if sys.argv[2] == '7':
         tapas()

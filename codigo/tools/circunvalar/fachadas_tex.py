@@ -294,12 +294,14 @@ def lienzo(tipo, material):
 
 
 # Tipos sacados de edificios concretos (ver medidos.py), y cuantas veces se repite el dibujo en 12 m.
-MEDIDOS = dict(g=2, d=2, f=2, x=2, k=8, m=1, q=3, h=2)
+MEDIDOS = dict(g=2, d=2, f=2, x=2, k=8, m=1, q=3, h=2, t=2, s=1)
 
 
 def medido(tipo, material):
     """g ventanales, d terraza corrida, f franjas de panete, x columna de vidrio, k vidrio con reticula blanca, m casi ciego,
-    q machones de ladrillo con terrazas entre ellos, h balcon pequeno de losa blanca y una ventana."""
+    q machones de ladrillo con terrazas entre ellos, h balcon pequeno de losa blanca y una ventana,
+    t ventanas de piso a techo entre franjas oscuras,
+    s marco de ladrillo alrededor de un ventanal de abajo arriba."""
     L, n = Lienzo(material, 21 + list(MEDIDOS).index(tipo)), MEDIDOS[tipo]
     a, claro = ANCHO / n, (206, 202, 193)
     if tipo == 'k':
@@ -333,6 +335,18 @@ def medido(tipo, material):
                 L.sombra(x + .4, y + 2.2, x + 3., y + 2.75, .4, .12)
                 L.pinta(x + .3, y - .02, x + 3.1, y + .26, claro, 0)
                 L.ventana(x + 3.95, y + 1., x + 5.4, y + 2.45, 2, .16)
+            elif tipo == 's':
+                losa = (66, 64, 62) if material == 'C' else (150, 149, 145)
+                L.pinta(x + 1.2, y, x + 10.8, y + 3, L.c * .4, .3)
+                for u, v in ((1.25, 4.35), (4.45, 7.55), (7.65, 10.75)):
+                    L.ventana(x + u, y + .3, x + v, y + 2.9, 3, .3, False, base=.3)
+                L.pinta(x + 1.2, y, x + 10.8, y + .3, losa, .12)
+                L.pinta(x + 1.2, y + 1.18, x + 10.8, y + 1.23, (70, 70, 72), .12)
+            elif tipo == 't':
+                k = i + round(y)   # las ventanas no caen una encima de otra
+                L.ventana(x + (.5, .9, .3)[k % 3], y + .4, x + (1.7, 2., 1.4)[k % 3], y + 2.78, 1, .16, False)
+                L.ventana(x + (3.4, 3.1, 3.8)[k % 3], y + .4, x + (4.4, 4.5, 5.1)[k % 3], y + 2.78, 2, .16, False)
+                L.pinta(x, y, x + a, y + .38, (58, 58, 58), 0)
             elif tipo == 'x':
                 L.ventana(x + .5, y + .75, x + 2.5, y + 2.98, 2, .1, False)
                 L.pinta(x + .53, y, x + 2.47, y + .75, (92, 116, 126), .17)

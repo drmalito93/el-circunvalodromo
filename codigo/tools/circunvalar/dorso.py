@@ -1,10 +1,11 @@
 """Busca superficies que se ven transparentes desde la via, y las arregla.
 
-Uso: python3 tools/circunvalar/dorso.py vias.json [arregla] [cerros]     (vias.json: ver vias.mjs)
+Uso: python3 tools/circunvalar/dorso.py vias.json [arregla] [cerros] [repaso]     (vias.json: ver vias.mjs)
 El juego solo pinta una cara de cada triangulo (hojas a y b). Desde las vias se lanzan rayos en todas las
 direcciones, a la altura del chofer y de la camara de atras, y se anota que triangulos se ven por detras.
-Una pieza que se ve casi siempre por detras esta al reves: se voltea. A una cara suelta que se ve por los dos lados se
+Una pieza que solo se ve por detras esta al reves: se voltea. A una cara suelta que se ve por los dos lados se
 le agrega el otro lado. Las caras nuevas van al final de su malla, para no mover la numeracion de cerros/cortes.bin.
+`repaso` lanza el doble de rayos en otras direcciones y ya no voltea nada: solo agrega el lado que falte.
 """
 import collections
 import json
@@ -43,7 +44,7 @@ def mira(P, F, E, simple, vias, semilla=3, n=2500):
 def apunta(P, F, E, cuales, vias, lejos=38):
     """Los rayos al azar no alcanzan a las puntas y los travesanos: a cada cara menuda se le apunta desde la via."""
     vistas = np.zeros(len(F), int)
-    ojos = np.vstack([np.array(vias[v])[::3, 1:4] for v in vias]) + [0, 1.6, 0]
+    ojos = np.vstack([np.array(vias[v])[::3, 1:4] for v in vias if vias[v]]) + [0, 1.6, 0]
     c = P[F[cuales]].mean(1)
     K = cKDTree(ojos[:, [0, 2]])
     for a in range(0, len(cuales), 40000):
@@ -83,21 +84,48 @@ def con_par(P, F, n):
     return (np.bincount(g, signo) > 0)[g] & (np.bincount(g, ~signo) > 0)[g]
 
 
-def principal(ruta, arregla, cerros):
+def adentro(P, F, n, area, par):
+    """Paredes de edificio que solo se pintan hacia adentro: su cara de afuera falta, aunque desde la via casi no se vea."""
+    from fachadas_fotos import edificios
+    P2, F2, _, _, _, num = edificios()
+    assert len(F2) == len(F)
+    T, mal = P[F][:, :, [0, 2]], np.zeros(len(F), bool)
+    orden = np.argsort(num, kind='stable')
+    ids, ini = np.unique(num[orden], return_index=True)
+    for e, a, b in zip(ids, ini, [*ini[1:], len(F)]):
+        t = orden[a:b]
+        techo, pared = T[t[n[t, 1] > .8]], t[(np.abs(n[t, 1]) < .1) & (area[t] > 2) & ~par[t]]
+        if e < 0 or not len(techo) or not len(pared):
+            continue
+        c, q = T[pared].mean(1), n[pared][:, [0, 2]]
+
+        def cubre(p):
+            x = [(techo[:, (i + 1) % 3, 0] - techo[:, i, 0]) * (p[:, None, 1] - techo[:, i, 1]) - (techo[:, (i + 1) % 3, 1] - techo[:, i, 1]) * (p[:, None, 0] - techo[:, i, 0]) for i in range(3)]
+            return (np.abs(sum(map(np.sign, x))) == 3).any(1)
+        mal[pared] = cubre(c + q * .3) & ~cubre(c - q * .3)
+    return mal
+
+
+def principal(ruta, arregla, cerros, repaso=False):
     P, F, _, I, nombres = carga(cerros)
     simple, vias = una_cara(nombres, I), json.load(open(ruta))
     vias = {k: v for k, v in vias.items() if (k not in 'SN') == cerros}
     E = Escena(P, F)
-    atras, frente = mira(P, F, E, simple, vias)
+    atras, frente = mira(P, F, E, simple, vias, 7, 5000) if repaso else mira(P, F, E, simple, vias)
     menudas = np.flatnonzero(simple & (E.area > .002) & (E.area < 4) & np.array([t != 'suelo' for _, _, t, _ in nombres])[I[:, 0]])
     puntas = apunta(P, F, E, menudas, vias)
     pieza, R = piezas(P, F, I), hojas(cerros)
     A, B = np.bincount(pieza, atras), np.bincount(pieza, frente)
-    reves = (A > np.maximum(B, SOLO))[pieza] & simple & (np.array([t != 'suelo' for _, _, t, _ in nombres])[I[:, 0]])
+    reves = ((A > SOLO) & (B == 0))[pieza] & simple & (np.array([t != 'suelo' for _, _, t, _ in nombres])[I[:, 0]]) & (not repaso)
     doble = ~reves & ((atras >= SOLO) | (puntas > 0))
     par = con_par(P, F, E.n)   # los que se ven de canto
     doble &= ~par
     puntas = puntas * ~par
+    if repaso:   # al suelo no hace falta mirarlo desde abajo
+        hacia = adentro(P, F, E.n, E.area, par)
+        print('paredes que miran hacia adentro:', hacia.sum())
+        doble |= hacia
+        doble &= np.array([t != 'suelo' for _, _, t, _ in nombres])[I[:, 0]]
     tela = lambda m, c: R[nombres[m][3]][c] if nombres[m][3] in R else 'foto'
     cuenta = lambda q: collections.Counter(tela(m, c) for (m, _, c), w in zip(I[q], atras[q]) for _ in range(w)).most_common(9)
     print('rayos por detras', atras.sum(), 'de', atras.sum() + frente.sum())
@@ -135,4 +163,4 @@ def principal(ruta, arregla, cerros):
 
 
 if __name__ == '__main__':
-    principal(sys.argv[1], 'arregla' in sys.argv[2:], 'cerros' in sys.argv[2:])
+    principal(sys.argv[1], 'arregla' in sys.argv[2:], 'cerros' in sys.argv[2:], 'repaso' in sys.argv[2:])

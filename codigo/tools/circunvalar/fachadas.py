@@ -29,7 +29,7 @@ TIPO = dict(v='luz_f_ventana', c='luz_f_cinta', b='luz_f_balcon', p='luz_f_pilar
 # Dibujos que cambian en su puesto y dibujos nuevos: nombre -> (tipo, material), (pb, material) o (liso, material).
 MISMO = dict(f_ventana='vL', f_cinta='cL', f_balcon='bL', f_pilares='pL', f_beige='vA', f_blanco='bB', f_gris='vG', f_pb_torre='1L', ladrillo='0L')
 NUEVO = dict(a=dict(f_osc_v='vO', f_osc_c='cO', f_osc_b='bO', f_osc_p='pO'),
-             b=dict(f_ocr_c='cA', f_ocr_b='bA', f_ocr_p='pA', f_bla_v='vB', f_bla_c='cB', f_con_c='cG', f_con_b='bG', f_con_p='pG', f_ros_c='cR',
+             b=dict(f_ocr_c='cA', f_ocr_b='bA', f_bla_v='vB', f_bla_c='cB', f_con_b='bG', f_con_p='pG',
                     f_pb_osc='1O', f_pb_ocr='1A', f_pb_bla='1B', f_pb_con='1G', lad_osc='0O', lad_ocr='0A'))
 DE = {v: k for d in (MISMO, NUEVO['a'], NUEVO['b']) for k, v in d.items()}
 DE.update({'0B': 'panete', '0G': 'concreto', '0R': 'panete', '1R': 'f_pb_bla', 'V': 'f_vidrio', '1V': 'f_pb_vidrio', '0V': 'concreto'})
@@ -39,7 +39,7 @@ CASAS = {f'f_casa_{c}{k}': (f'casa{k}', c) for c in tex.CASAS if c != 'colonial'
 CASAS |= {f'f_colonial{k}': (f'casa{k}', 'colonial') for k in (0, 1)} | dict(f_pb_comercio=('local0', 'blanca'), f_pb_local=('local1', 'blanca'))
 NUEVO['b'] |= {n: q for n, q in CASAS.items() if q[1] not in (*VIEJAS, 'colonial') or n == 'f_pb_local'}
 MISMO |= {n: q for n, q in CASAS.items() if n not in NUEVO['b']} | dict(f_vidrio=('vidrio', 'G'), f_pb_vidrio=('pbv', 'G'))
-MEDIDOS = {f'f_med_{q}': q for q in 'gL gA dL dA dO dB fW xA xL kW mL mO mA qC hO hA fL fG dW'.split()}   # los que usa medidos.py
+MEDIDOS = {f'f_med_{q}': q for q in 'gL gA dL dA dO dB fW xA xL kW mL mO mA qC hO hA fL fG dW tA sA sL sC'.split()}   # los que usa medidos.py
 NUEVO['b'] |= MEDIDOS | dict(lad_par='0C')
 NOCHE = {f'luz_med_{t}': t + 'L' for t in tex.MEDIDOS}
 RELIEVES = ['v', 'c', 'b', 'p', '1', 'casa0', 'casa1', 'local0', 'local1', 'vidrio', 'pbv', *tex.MEDIDOS]

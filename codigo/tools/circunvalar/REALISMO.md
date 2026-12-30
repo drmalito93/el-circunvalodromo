@@ -33,7 +33,7 @@ sh tools/circunvalar/ronda.sh /tmp/ronda fotos    # vuelve a leer Mapillary
 | 3 | `corte.mjs` | Mide la sección del terreno a lo largo de cada vía. |
 | 4 | `ronda.py quita` | Quita lo que las fotos no muestran. |
 | 5 | `ronda.py pone` | Pone lo que falta: postes con cables, canecas, tapas, barandas, muros, rejas, separadores, andén y pasto. |
-| 6 | `dorso.py` | Busca superficies que se ven por detrás, que en el juego son transparentes. Voltea las que están al revés y completa las que se ven por los dos lados. |
+| 6 | `dorso.py` | Busca superficies que se ven por detrás, que en el juego son transparentes. Voltea las que están al revés y completa las que se ven por los dos lados. Con `repaso` lanza más rayos, no voltea nada y completa también las paredes de edificio que solo miran hacia adentro. |
 | 7 | `huecos.py` | Busca huecos en el suelo y los tapa. En los cerros solo avisa. |
 | 8 | `perfil.mjs` | Rehace los perfiles de altura de las etapas. |
 
@@ -161,19 +161,19 @@ python3 tools/circunvalar/dorso.py vias.json arregla
 
 ## Edificios medidos uno por uno
 
-Van despues de `rendijas.py`, una sola vez, y al final otra vez `dorso.py vias.json arregla`:
+Van despues de `rendijas.py`, una sola vez, y al final otra vez `dorso.py vias.json arregla` y luego `dorso.py vias.json arregla repaso`:
 
 ```
 python3 tools/circunvalar/sierras.py
 python3 tools/circunvalar/miramonte.py
 PYTHONPATH=tools/circunvalar python3 -c 'import fachadas; fachadas.dibujos()'   # solo si cambian los dibujos o los colores
-python3 tools/circunvalar/medidos.py vias.json 7   # y despues 8: cada ronda tiene su tabla
+python3 tools/circunvalar/medidos.py vias.json 7   # y despues 8 y 9: cada ronda tiene su tabla
 ```
 
 - `sierras.py` aclara el ladrillo de Sierras del Este, redibuja su fachada y pone blancas y mas gruesas las losas de los balcones.
   Tambien separa las tres torres, pone los puentes de los pisos altos y copia en la del medio los balcones anchos de la torre norte
   (`sierras.py costado` hace solo ese ultimo paso, sobre un mapa que ya tiene los puentes).
-- `medidos.py` rehace 22 edificios en la ronda 7 y 25 en la 8: su tabla dice, por edificio y por lado, que dibujo y que material le toca (ventanales, terrazas,
+- `medidos.py` rehace 22 edificios en la ronda 7, 25 en la 8 y 42 en la 9: su tabla dice, por edificio y por lado, que dibujo y que material le toca (ventanales, terrazas,
   franjas, columnas de vidrio, reticula blanca, casi ciego, machones). Quita las losas y balcones viejos de ese lado y pone los nuevos.
   La planta y el alto son los del catastro; cuanto sobresale cada pieza es a ojo. Para agregar uno, basta una linea en la tabla de una ronda nueva.
 - `miramonte.py` levanta las casas de ladrillo claro de la curva de la Javeriana. La planta de cada casa sale de la ortofoto 2025
