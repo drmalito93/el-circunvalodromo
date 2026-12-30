@@ -165,7 +165,7 @@ const leone=model('leone',{
 // 1.6 twin-cam, five speeds and drive to the rear wheels.
 const mx5=model('mx5',{
   id:'mazda-mx5',name:'Mazda MX-5 NA',trim:'MX-5',number:'89',era:'1990',engine:'1,597 cc',power:'115 hp',layout:'RWD',
-  registration:'BGM 590',headlights:pair(.51,.7,-1.73),
+  registration:'BBT 590',city:'STFE DE BOGOTA',headlights:pair(.51,.7,-1.73),
   rearLights:{stop:[.6,.63,1.86],tail:[.66,.61,1.83],reverse:[.45,.63,1.89]},
   finishes:[['rojo','Rojo','#b3141b'],['blanco','Blanco','#e9e8e3'],['azul','Azul','#1d58a8',{fangs:true}],['verde','Verde inglés','#1c3a2c',{fangs:true}],['negro','Negro','#16171a']],
   dynamics:{
