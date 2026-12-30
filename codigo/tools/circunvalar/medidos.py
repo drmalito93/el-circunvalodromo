@@ -89,7 +89,19 @@ RONDA9 = [
     (-1675.3, 4008.2, 'dB', []),
     (-271.4, 1437.6, 'gL', []),
     (-1526.2, 3604.7, 'dL', []), (-1531.3, 3618.7, 'xL', [])]
-TABLAS = {'7': RONDA7, '8': RONDA8, '9': RONDA9}
+RONDA10 = [
+    (-1278.9, 2545.1, 'hA', []), (-2065.6, 5001.6, 'dL', []),
+    (-1595.1, 3953.0, 'gL', []),
+    (-1294.0, 3068.1, 'dL', []), (-2040.9, 4928.6, 'fL', []),
+    (-1452.3, 3343.4, 'gL', []), (-1597.1, 4045.8, 'gL', []),
+    (-1852.9, 4281.0, 'fL', []), (-1859.0, 4285.9, 'fL', []),
+    (45.2, 383.8, 'gL', []), (54.4, 360.8, 'gL', []), (-421.9, 1800.0, 'gL', []),
+    (-1244.6, 2531.9, 'dA', []), (-1219.5, 2511.4, 'gL', []),
+    (-1905.1, 4486.9, 'gL', []),
+    (-297.7, 1709.4, 'gL*', []), (-283.0, 1464.7, 'dB', []),
+    (-1367.5, 2551.2, 'gL', []), (-1391.0, 2541.3, 'gL', []),
+    (-1431.5, 2636.9, 'gL', []), (-1439.2, 2624.7, 'fL', [])]
+TABLAS = {'7': RONDA7, '8': RONDA8, '9': RONDA9, '10': RONDA10}
 ALETAS = {(-1549.6, 3456.7): (1., .02, 11.)}   # machones que suben por encima del techo, cada tantos metros
 MURO = dict(G='concreto', L='ladrillo', O='lad_osc', A='lad_ocr', B='panete', W='i_sierrab', C='lad_par')
 PB = dict(G='f_pb_con', L='f_pb_torre', O='f_pb_osc', A='f_pb_ocr', B='f_pb_bla', W='f_pb_bla', C='f_pb_ocr')
@@ -260,7 +272,8 @@ HEREDA = dict(f_med_sA='f_ocr_b', f_med_sL='f_con_b', f_med_sC='f_osc_c')
 
 def principal(vias, tabla, previas=()):
     from capas_b import pon
-    pon('b', dict(metal_osc=np.ones((64, 64, 3)) * (62, 63, 65)))
+    if 'metal_osc' not in hojas()['b']: # la hoja se comprime con perdida: no repetirlo
+        pon('b', dict(metal_osc=np.ones((64, 64, 3)) * (62, 63, 65)))
     P, F, I, N, nom, num = edificios()
     R = hojas()
     M = {(f, j): m for f in archivos() for j, m in enumerate(lee(f))}
@@ -320,8 +333,8 @@ def principal(vias, tabla, previas=()):
                 tipo, m = clase[0].lower(), clase[1]
                 en = (X.min(1) > a - .1) & (X.max(1) < b + .1)
                 if b - a < 1.6 or not (en & alta).any():
-                    for t in S[en]:
-                        nueva[t] = (MURO[m], None)
+                    for t in S[en]:   # un primer piso en otro plano conserva sus puertas
+                        nueva[t] = (PB[m] if b - a > 1.6 and nom[t].startswith('f_pb') else MURO[m], None)
                     continue
                 k = S[en & alta][area[S[en & alta]].argmax()]
                 k = k if nom[k].startswith('f_') else guia
@@ -491,6 +504,6 @@ def tapas():
 
 if __name__ == '__main__':
     principal(json.loads(pathlib.Path(sys.argv[1]).read_text()), TABLAS[sys.argv[2]],
-              sum((T for k, T in TABLAS.items() if k < sys.argv[2]), []))
+              sum((T for k, T in TABLAS.items() if int(k) < int(sys.argv[2])), []))
     if sys.argv[2] == '7':
         tapas()

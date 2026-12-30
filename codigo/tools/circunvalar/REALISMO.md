@@ -34,6 +34,7 @@ sh tools/circunvalar/ronda.sh /tmp/ronda fotos    # vuelve a leer Mapillary
 | 4 | `ronda.py quita` | Quita lo que las fotos no muestran. |
 | 5 | `ronda.py pone` | Pone lo que falta: postes con cables, canecas, tapas, barandas, muros, rejas, separadores, andén y pasto. |
 | 6 | `dorso.py` | Busca superficies que se ven por detrás, que en el juego son transparentes. Voltea las que están al revés y completa las que se ven por los dos lados. Con `repaso` lanza más rayos, no voltea nada y completa también las paredes de edificio que solo miran hacia adentro. |
+| 7 | `luces_med.py` | Va de último. Rehace las luces de noche de las fachadas medidas para que caigan sobre sus ventanas. |
 | 7 | `huecos.py` | Busca huecos en el suelo y los tapa. En los cerros solo avisa. |
 | 8 | `perfil.mjs` | Rehace los perfiles de altura de las etapas. |
 
