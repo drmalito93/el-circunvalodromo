@@ -1,4 +1,4 @@
-"""Dibujos de las fachadas: edificios (cuatro tipos por seis materiales, y otros siete para los medidos), casas (once acabados), locales y sus ventanas de noche.
+"""Dibujos de las fachadas: edificios (cuatro tipos por seis materiales, y otros ocho para los medidos), casas (once acabados), locales y sus ventanas de noche.
 
 Los edificios miden 12 m de ancho por 9 m de alto (tres pisos) y las casas 12 x 3 m (un piso); casan por los cuatro lados. Las
 paredes salen de fotos de superficies con licencia CC0 (Poly Haven, public/ground). Cada dibujo tiene ademas un
@@ -294,12 +294,12 @@ def lienzo(tipo, material):
 
 
 # Tipos sacados de edificios concretos (ver medidos.py), y cuantas veces se repite el dibujo en 12 m.
-MEDIDOS = dict(g=2, d=2, f=2, x=2, k=8, m=1, q=3)
+MEDIDOS = dict(g=2, d=2, f=2, x=2, k=8, m=1, q=3, h=2)
 
 
 def medido(tipo, material):
     """g ventanales, d terraza corrida, f franjas de panete, x columna de vidrio, k vidrio con reticula blanca, m casi ciego,
-    q machones de ladrillo con terrazas entre ellos."""
+    q machones de ladrillo con terrazas entre ellos, h balcon pequeno de losa blanca y una ventana."""
     L, n = Lienzo(material, 21 + list(MEDIDOS).index(tipo)), MEDIDOS[tipo]
     a, claro = ANCHO / n, (206, 202, 193)
     if tipo == 'k':
@@ -317,8 +317,8 @@ def medido(tipo, material):
                 L.ventana(x + 4.5, y + .1, x + 5.7, y + 2.55, 1, .05, False, base=1.05)
                 L.sombra(x, y + 2.1, x + a, y + 2.8, .4, .14)
                 L.pinta(x, y + 2.8, x + a, y + 3, claro, 0)
-                if material in 'LAO':
-                    color, clase = (tuple(L.c), 'ladrillo') if material != 'O' else (claro, 'panete')
+                if material in 'LAOW':
+                    color, clase = (tuple(L.c), 'ladrillo') if material in 'LA' else (claro, 'panete')
                     L.pinta(x, y, x + a, y + .95, (1.,) * 3, 0, pared(color, clase, 9.))
                 else:
                     L.pinta(x, y, x + a, y + .12, claro, 0)
@@ -327,6 +327,12 @@ def medido(tipo, material):
             elif tipo == 'f':
                 L.ventana(x, y + 1.05, x + a, y + 2.6, 4, .22, False)
                 L.sombra(x, y + .7, x + a, y + 1.02, .08, .1)
+            elif tipo == 'h':
+                L.pinta(x + .4, y + .1, x + 3., y + 2.75, L.c * .5, .8)
+                L.ventana(x + .55, y + .12, x + 2.85, y + 2.6, 3, .05, False, base=.8)
+                L.sombra(x + .4, y + 2.2, x + 3., y + 2.75, .4, .12)
+                L.pinta(x + .3, y - .02, x + 3.1, y + .26, claro, 0)
+                L.ventana(x + 3.95, y + 1., x + 5.4, y + 2.45, 2, .16)
             elif tipo == 'x':
                 L.ventana(x + .5, y + .75, x + 2.5, y + 2.98, 2, .1, False)
                 L.pinta(x + .53, y, x + 2.47, y + .75, (92, 116, 126), .17)

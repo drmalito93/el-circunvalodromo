@@ -39,7 +39,7 @@ CASAS = {f'f_casa_{c}{k}': (f'casa{k}', c) for c in tex.CASAS if c != 'colonial'
 CASAS |= {f'f_colonial{k}': (f'casa{k}', 'colonial') for k in (0, 1)} | dict(f_pb_comercio=('local0', 'blanca'), f_pb_local=('local1', 'blanca'))
 NUEVO['b'] |= {n: q for n, q in CASAS.items() if q[1] not in (*VIEJAS, 'colonial') or n == 'f_pb_local'}
 MISMO |= {n: q for n, q in CASAS.items() if n not in NUEVO['b']} | dict(f_vidrio=('vidrio', 'G'), f_pb_vidrio=('pbv', 'G'))
-MEDIDOS = {f'f_med_{q}': q for q in 'gL gA dL dA dO dB fW xA xL kW mL mO mA qC'.split()}   # los que usa medidos.py
+MEDIDOS = {f'f_med_{q}': q for q in 'gL gA dL dA dO dB fW xA xL kW mL mO mA qC hO hA fL fG dW'.split()}   # los que usa medidos.py
 NUEVO['b'] |= MEDIDOS | dict(lad_par='0C')
 NOCHE = {f'luz_med_{t}': t + 'L' for t in tex.MEDIDOS}
 RELIEVES = ['v', 'c', 'b', 'p', '1', 'casa0', 'casa1', 'local0', 'local1', 'vidrio', 'pbv', *tex.MEDIDOS]
@@ -62,7 +62,7 @@ def pinta(nombre_tipo):
     return n, im
 
 
-def dibujos():
+def dibujos(solo=()):
     """Agrega los nombres nuevos a las hojas, pinta lo nuevo y lo que cambia, y escribe el relieve."""
     js = JS.read_text('utf8')
     R = hojas()
@@ -77,6 +77,7 @@ def dibujos():
     pide = [(n, q, lado) for k, lado in (('a', 1024), ('b', 512)) for n, q in todo.items() if n in R[k]]
     pide += [('luz_' + n, q, 512) for n, q in todo.items() if 'luz_' + n in R['l'] and q[0] != 'vidrio']
     pide += [(n, q, 512) for n, q in NOCHE.items()]
+    pide = [x for x in pide if not solo or x[0] in solo]   # con `solo`, los demas quedan como estan
     with cf.ProcessPoolExecutor(4) as ex:
         hechos = dict(ex.map(pinta, pide))
     for k, lado, por in (('a', 1024, 4), ('b', 512, 8), ('l', 512, 8)):

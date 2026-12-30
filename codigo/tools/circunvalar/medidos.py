@@ -1,7 +1,7 @@
 """Edificios de la avenida rehechos segun sus fotos: fachada propia por cada lado, balcones, machones, miradores y remates.
 
 Uso, desde codigo/, una sola vez y despues de fachadas.dibujos(), sierras.py y miramonte.py:
-  python3 tools/circunvalar/medidos.py vias.json
+  python3 tools/circunvalar/medidos.py vias.json 7     (y despues, tambien una sola vez, 8)
 La planta y el alto son los del catastro, que ya estaban. De las fotos salen el tipo de cada lado (ver MEDIDOS en
 fachadas_tex.py), el material y lo que sobresale; cuanto sobresale es a ojo.
 """
@@ -23,7 +23,7 @@ from volumen import caja, tramos
 
 ARRIBA = np.array([0, 1., 0])
 # x, z del edificio; tipo y material de sus lados; excepciones por rumbo (hacia donde mira el lado, x y z).
-TABLA = [
+RONDA7 = [
     (-492.4, 1797.3, 'xA', []),                                          # torre de ladrillo claro con columnas de vidrio
     (-2090.0, 5057.5, 'kW', []),                                         # torre blanca de vidrio
     (-1173.9, 2978.1, 'gL', [(-.73, -.69, 'GL')]),                       # dos machones blancos de abajo arriba y marquesina
@@ -46,9 +46,27 @@ TABLA = [
     (-1468.9, 3356.9, 'dO', []),
     (-1470.1, 3369.7, 'dO', []),
     (-2093.8, 5044.6, 'kW', [])]
+# `+` al final: terrazas escalonadas, cada piso un poco mas afuera que el de arriba.
+RONDA8 = [
+    (-1917.5, 4454.2, 'hO', []),
+    (-1640.6, 3973.4, 'fG', []),
+    (-1923.4, 4668.0, 'gL', []), (-1920.5, 4681.8, 'gL', []),
+    (-1844.5, 4347.1, 'hA', [(.48, -.88, 'mA')]),
+    (-1539.5, 3516.6, 'dW+', []), (-1552.9, 3514.9, 'fG', []),
+    (-1367.0, 3062.0, 'gL', []), (-1374.2, 3090.8, 'dW', []),
+    (-2028.6, 4915.4, 'dL', []), (-2036.8, 4908.9, 'dL', []),
+    (-2052.6, 4982.3, 'dA', []), (-2049.8, 4964.7, 'fL', []), (-2047.8, 4943.2, 'fW', []),
+    (-1406.9, 3247.0, 'fL', []),
+    (-1973.8, 4765.1, 'fL', []), (-1962.4, 4747.1, 'gL', []),
+    (-2075.6, 5151.2, 'hO', []),
+    (-1490.2, 3302.9, 'gL', []), (-1493.0, 3313.2, 'fW', []),
+    (-1573.7, 3576.9, 'dL', []),
+    (-1525.7, 3672.8, 'fL', []),
+    (-319.8, 1722.1, 'gL', []), (-319.0, 1741.3, 'fL', []), (-311.4, 1732.1, 'fL', [])]
+TABLAS = {'7': RONDA7, '8': RONDA8}
 ALETAS = {(-1549.6, 3456.7): (1., .02, 11.)}   # machones que suben por encima del techo, cada tantos metros
-MURO = dict(L='ladrillo', O='lad_osc', A='lad_ocr', B='panete', W='i_sierrab', C='lad_par')
-PB = dict(L='f_pb_torre', O='f_pb_osc', A='f_pb_ocr', B='f_pb_bla', W='f_pb_bla', C='f_pb_ocr')
+MURO = dict(G='concreto', L='ladrillo', O='lad_osc', A='lad_ocr', B='panete', W='i_sierrab', C='lad_par')
+PB = dict(G='f_pb_con', L='f_pb_torre', O='f_pb_osc', A='f_pb_ocr', B='f_pb_bla', W='f_pb_bla', C='f_pb_ocr')
 VIEJAS = ['concreto', 'ladrillo', 'lad_osc', 'lad_ocr', 'panete']
 CLARO = 'i_sierrab'
 
@@ -73,7 +91,7 @@ def machon(Z, c, r, q, ancho, fondo, y0, y1, techo, piel):
            [[0, h / 4], [ancho / 4, h / 4], [ancho / 4, 0], [0, 0]], -q, piel, 'medio')
 
 
-def volumen(Z, tipo, m, a, b, q, r, fondo, pisos, y0, y1, uv, luz):
+def volumen(Z, tipo, m, a, b, q, r, fondo, pisos, y0, y1, uv, luz, escalon=False):
     """Lo que sobresale de un lado: a y b son sus puntas a lo largo de r; uv(x, y) es el dibujo."""
     en = lambda x, d=0: r * x + q * (fondo + d)
     xz = lambda x, d=0: en(x, d)[[0, 2]]
@@ -82,15 +100,16 @@ def volumen(Z, tipo, m, a, b, q, r, fondo, pisos, y0, y1, uv, luz):
     if w < 3:
         return
     if tipo == 'd':
-        for y in pisos:
-            bloque(Z, xz(a, .55), xz(b, .55), 0, 1, 1.1, y - .2, y + .1, piel if m in 'LA' else CLARO)
-            if m in 'LAO':
+        for i, y in enumerate(pisos):
+            s = min(.4 * (len(pisos) - 1 - i), 2.4) if escalon else 0.   # lo que sale de mas
+            bloque(Z, xz(a, .55 + s / 2), xz(b, .55 + s / 2), 0, 1, 1.1 + s, y - .2, y + .1, piel if m in 'LA' else 'concreto' if m == 'W' else CLARO)
+            if m in 'LAOW':
                 k = piel if m in 'LA' else CLARO
-                bloque(Z, xz(a, 1.03), xz(b, 1.03), 0, 1, .14, y + .1, y + 1.02, k)
+                bloque(Z, xz(a, 1.03 + s), xz(b, 1.03 + s), 0, 1, .14, y + .1, y + 1.02, k)
                 for x in (a + .07, b - .07):
-                    bloque(Z, xz(x, 0), xz(x, .96), 0, 1, .14, y + .1, y + 1.02, k)
+                    bloque(Z, xz(x, 0), xz(x, .96 + s), 0, 1, .14, y + .1, y + 1.02, k)
             else:
-                baranda(Z, xz(a, 1.04), xz(b, 1.04), y + .1)
+                baranda(Z, xz(a, 1.04 + s), xz(b, 1.04 + s), y + .1)
         for i in range(1, n) if p * 1 > 4 else ():
             caja(Z, en(a + i * p), r, q, .22, .98, pisos[0], y1 - .1, piel)   # muro entre apartamentos
     elif tipo == 'g':
@@ -120,7 +139,13 @@ def volumen(Z, tipo, m, a, b, q, r, fondo, pisos, y0, y1, uv, luz):
             caja(Z, en(a + i * p), r, q, .08, .25, y0, y1, CLARO, False)
     elif tipo == 'f':
         for y in pisos:
-            caja(Z, en((a + b) / 2), r, q, w + .3, .35, y - .28, y + 1., CLARO)
+            caja(Z, en((a + b) / 2), r, q, w + .3, .35, y - .28, y + 1., CLARO if m == 'W' else piel)
+    elif tipo == 'h':
+        for i in range(n):
+            u, v = a + (i + .05) * p, a + (i + .52) * p
+            for y in pisos:
+                bloque(Z, xz(u, .5), xz(v, .5), 0, 1, 1., y - .2, y + .12, CLARO)
+                baranda(Z, xz(u, .95), xz(v, .95), y + .12)
     if tipo not in 'fk':
         caja(Z, en((a + b) / 2), r, q, w + .2, .12, y1 - .3, y1 + .06, piel if tipo in 'gx' else 'concreto')
 
@@ -190,7 +215,7 @@ def curvas(T, T3, n, area, nom, nueva, luces, clase, sesgo):
             va += b - a
 
 
-def principal(vias):
+def principal(vias, tabla):
     from capas_b import pon
     pon('b', dict(metal_osc=np.ones((64, 64, 3)) * (62, 63, 65)))
     P, F, I, N, nom, num = edificios()
@@ -210,7 +235,7 @@ def principal(vias):
     medio = np.array([m[2] == 'medio' for m in N])[I[:, 0]]
     suelta = medio & ~es & np.isin(nom, VIEJAS)
     Z, fuera, nueva, luces, planos, caras = Piezas(R), np.zeros(len(F), bool), {}, [], [], {}
-    for ex, ez, base, otros in TABLA:
+    for ex, ez, base, otros in tabla:
         d, e = sitio.query([ex, ez])
         assert d < 1.5, (ex, ez, d)
         T = np.flatnonzero(num == e)
@@ -231,6 +256,7 @@ def principal(vias):
             elif nom[t] in VIEJAS:
                 m = de(q)[1]
                 nueva[t] = (MURO[m], None)
+        suelo = max((T3[t][:, 1].min() for t in T if nom[t].startswith('f_pb')), default=T3[T][:, :, 1].min())
         L, sesgo = caras.setdefault((ex, ez), []), None
         for S in lados.values():
             S = np.array(S)
@@ -258,7 +284,7 @@ def principal(vias):
                     uv = lambda x, y, a=a, b=b, A=A: [1 + .5 * ((x - a) / (b - a) - .3) / .4, y * A[1] + A[2]]
                 for t in S[en]:
                     if nom[t].startswith('f_pb'):
-                        nueva[t] = (f'f_med_{clase[0].lower()}{m}', uv) if tipo in 'fkq' else (PB[m], None)
+                        nueva[t] = (f'f_med_{clase[0].lower()}{m}', uv) if clase in ('fW', 'kW', 'qC') else (PB[m], None)
                     else:
                         nueva[t] = (f'f_med_{tipo}{m}' if clase != 'GL' else 'f_cinta', uv)
                     planos.append((t, r, uv, tipo))
@@ -271,20 +297,30 @@ def principal(vias):
                 quita = (h.min(1) > -.03) & (h.max(1) < 1.2) & (h.max(1) > .02) & (x.min(1) > a - .4) & (x.max(1) < b + .4) & (y.min(1) > ybase + 2.) & (y.max(1) < y1 + .2)
                 fuera[np.flatnonzero(suelta)[quita]] = True
                 c = r * (a + b) / 2 + q * fondo
-                if cubre((c + q * .5)[[0, 2]]) or y1 - y0 < 2.5:
+                afuera = not cubre((c + q * .5)[[0, 2]])
+                for t in S[en] if afuera else ():   # en la ladera, lo que queda en el aire baja hasta el suelo
+                    h = T3[t][:, 1].min() + .05
+                    u = np.sort((T3[t] @ r)[T3[t][:, 1] < h])
+                    bajo = (X[en].min(1) < u.mean()) & (X[en].max(1) > u.mean()) & (Y[en].min(1) < h - 1)
+                    if len(u) == 2 and h > ybase + 1 and not bajo.any():
+                        p = lambda x, y: (r * x + q * fondo) * (1, 0, 1) + ARRIBA * y
+                        w = u[1] - u[0]
+                        Z.cara([p(u[0], ybase), p(u[1], ybase), p(u[1], h), p(u[0], h)],
+                               [[0, (h - ybase) / 4], [w / 4, (h - ybase) / 4], [w / 4, 0], [0, 0]], q, MURO[m], 'medio')
+                if not afuera or y1 - y0 < 2.5:
                     continue
                 d, j = K.query(c[[0, 2]])
                 if d > 85 or (ejes[j] - c) @ q < -.35 * d:
                     continue
                 pisos = [y for y in (np.arange(np.ceil((y0 * A[1] + A[2]) * 3 - 1e-3) - 200, 400) / 3 - A[2]) / A[1] if y0 - .1 < y < y1 - 2.2]
-                pisos = sorted(pisos)
+                pisos = sorted(y for y in pisos if tipo != 'h' or y > suelo + 2)   # sin balcon a ras del suelo
                 if not pisos:
                     continue
                 if any(np.allclose(q, w[0], atol=.05) and abs(fondo - w[2]) < .3 and w[3] < b - .5 and w[4] > a + .5 and w[5] < y1 - 1 and w[6] > y0 + 1 for w in L):
                     continue   # el mismo lado, dibujado dos veces
                 L.append((q, r, fondo, a, b, y0, y1, clase))
                 if clase != 'GL':
-                    volumen(Z, tipo, m, a, b, q, r, fondo, pisos, y0, y1, uv, luces)
+                    volumen(Z, tipo, m, a, b, q, r, fondo, pisos, y0, y1, uv, luces, clase.endswith('+'))
         if base[0] == 'g' and sesgo:
             curvas(T, T3, n, area, nom, nueva, luces, base, sesgo)
     remates(Z, caras)
@@ -390,5 +426,6 @@ def tapas():
 
 
 if __name__ == '__main__':
-    principal(json.loads(pathlib.Path(sys.argv[1]).read_text()))
-    tapas()
+    principal(json.loads(pathlib.Path(sys.argv[1]).read_text()), TABLAS[sys.argv[2]])
+    if sys.argv[2] == '7':
+        tapas()
