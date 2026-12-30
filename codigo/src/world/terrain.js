@@ -26,7 +26,8 @@ const key=(ix,iz)=>ix*32768+iz;
 function surface(w) {
   const {track,alpine,forest,survey}=w;
   const samples=[],cells=new Map(),lattice=new Map();
-  const margin=track.layby?100:liaisonLength+26;
+  // A circuit meets itself where it ends, so there is no road beyond.
+  const margin=track.circuit?0:track.layby?100:liaisonLength+26;
   for(let s=-margin;s<track.length+margin+12;s+=4) samples.push(track.sample(s));
   const pad=track.width*.5;
   const valley=forest&&track.bridge?oppositeBank(track):null;

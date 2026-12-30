@@ -76,7 +76,7 @@ export class TrafficView{
     this.library=library
     this.root=new T.Group()
     this.root.name='City traffic'
-    this.dark=climate.night?1:climate.sunAt?.7:climate.rain?.55:0
+    this.dark=climate.night?1:climate.sunAt&&!climate.noon?.7:climate.rain?.55:0
     this.material=bodywork(shader=>world.receiveLamps(shader,.75))
     this.rich=rich
     this.meshes=library.map(entry=>entry.lods.map((lod,far)=>{
@@ -175,7 +175,7 @@ export class TrafficView{
 }
 const shadeAt=new T.Matrix4(),grow=new T.Matrix4()
 // Soft shade on the asphalt, so that no car floats when shadows are off.
-function shadows(count){
+export function shadows(count){
   const g=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,.03,0)
   const material=new T.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
     vertexShader:'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',

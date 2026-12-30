@@ -4,6 +4,7 @@ import {current} from './i18n.js'
 import {clamp,paceNotes} from './stages.js'
 import {warning} from './damage.js'
 import {setText,noteHTML} from './hud.js'
+import {cupFacts,cupTable,ordinal as placeName} from './racing/cupMenu.js'
 
 const header=(title,sub='')=>`<header>${badge}<h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</header>`
 const options=rows=>`<div class="options">${rows.map(([act,name,i])=>`<button data-act="${act}" data-option><span>${icon(i)}${name}</span>${icon('go')}</button>`).join('')}</div>`
@@ -23,26 +24,33 @@ function picker(what,label,value,own=false){
     <button aria-label="Previous ${label}" data-act="splitPick:${what},-1">${icon('left')}</button>
     <b${own?' lang="und"':''}>${value}</b><button aria-label="Next ${label}" data-act="splitPick:${what},1">${icon('right')}</button></div>`
 }
-export function splitScreen({stage,stacked,cars,seats}){
+export function splitScreen({stage,stacked,cars,seats,race=null}){
   return `<section class="splitPage">
-    ${header('Split screen','Two players on this computer')}
-    <div class="splitStage">${picker('stage','Stage',stage.name)}${picker('layout','Screen',stacked?'Top and bottom':'Side by side')}</div>
+    ${header('Split screen',race?cupFacts(race):'Two players on this computer')}
+    <div class="splitStage">${race?'':picker('stage','Stage',stage.name)}${picker('layout','Screen',stacked?'Top and bottom':'Side by side')}</div>
     ${cars.map((car,i)=>`<div class="splitDriver p${i+1}"><h3>${driverName(i)}</h3>
       ${picker('car'+i,'Car',car.name)}
       ${picker('paint'+i,'Livery',car.livery.name)}
       ${picker('seat'+i,'Controls',seatName(seats[i]))}
       ${legend(seats[i])}</div>`).join('')}
-    <div class="splitGo"><button class="gold" data-act="splitStart" data-option><span>Start stage ${icon('go')}</span></button>
+    <div class="splitGo"><button class="gold" data-act="splitStart" data-option><span>${race?'To the grid':'Start stage'} ${icon('go')}</span></button>
       <p class="formNote">Press a button on a gamepad to see it here. The cars don’t touch each other, and these times don’t go to the leaderboard.</p></div>
   </section>`
 }
-export function splitPause(track,racing){
-  return `<section class="pane">${header('Paused',track.name)}${options([['splitResume','Resume','play'],['splitAgain','Restart stage','restart'],
+export function splitPause(track,racing,circuit=false){
+  return `<section class="pane">${header('Paused',track.name)}${options([['splitResume','Resume','play'],['splitAgain',circuit?'Restart race':'Restart stage','restart'],
     ...(racing?[['splitEnd','End the race','check']]:[]),['splitSetup','Change cars','settings'],['home','Main menu','home']])}</section>`
 }
 const how=result=>result?.time?time(result.time):result?.out
 export function splitEnd(race){
-  const {lanes,winner,wins,track}=race,best=Math.min(...lanes.map(lane=>lane.result?.time??Infinity))
+  const {lanes,winner,wins,track,cup,field}=race,best=Math.min(...lanes.map(lane=>lane.result?.time??Infinity))
+  if(cup){
+    const rows=field.standings(),first=winner!==null&&rows[0].driver.number===winner+1
+    return `<section class="pane versus cupEnd">${header(winner===null?lanes.some(lane=>lane.result?.time)?'Level':'Nobody finished':driverName(winner)+(first?' wins!':' finished ahead'),`<span>${cup.circuit.name}</span>`)}
+      <div class="cupBoard"><div><table class="duelRuns"><thead><tr><td></td><td></td><td>Time</td><td>Best lap</td></tr></thead><tbody id="cupRows">${cupTable(cup,rows)}</tbody></table>
+      ${wins[0]+wins[1]>1?`<p class="splitScore"><span>Races won</span> <b>${wins.join(' – ')}</b></p>`:''}</div>
+      ${options([['splitAgain','Rematch','restart'],['splitSetup','Change cars','settings'],['home','Main menu','home']])}</div></section>`
+  }
   return `<section class="pane versus">${header(winner===null?lanes.some(lane=>lane.result?.time)?'Level':'Nobody finished':driverName(winner)+' wins!',track.name)}
     <table class="duelRuns"><tbody>${lanes.map(({result,car},i)=>`<tr class="${winner===i?'mine':''}"><th><b>${driverName(i)}</b> <small lang="und">${car.name}</small></th>
       <td>${how(result)}</td><td>${result?.time>best?difference(result.time-best):''}</td></tr>`).join('')}</tbody></table>
@@ -73,6 +81,7 @@ export class SplitHud{
   }
   draw(){
     const {race}=this,{length}=race.track
+    const rows=race.field?.standings(),laps=race.track.laps
     race.lanes.forEach((lane,i)=>{
       const p=this.parts[i],{vehicle:v,result}=lane,gap=race.racing?race.gap(i):null
       setText(p.time,time(v.time))
@@ -81,6 +90,12 @@ export class SplitHud{
       p.place.textContent=shown?ordinal()[gap<=0?0:1]:''
       setText(p.gap,text)
       p.gap.className=gap<=0?'faster':'slower'
+      if(rows){
+        // Among all six, and the lap in place of the gap.
+        setText(p.place,placeName(rows.findIndex(row=>row.v===v)+1))
+        setText(p.gap,`Lap ${clamp(1+Math.floor(v.s/race.cup.circuit.length),1,laps)}/${laps}`)
+        p.gap.className=''
+      }
       setText(p.speed,Math.round(v.speed));setText(p.gear,v.gear===-1?'R':v.gear)
       const rev=v.rpm/v.spec.redline
       p.rev.style.width=Math.min(100,rev*100)+'%';p.rev.style.backgroundColor=rev>.89?'#ff513c':'var(--gold)'

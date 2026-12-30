@@ -19,7 +19,7 @@ export function makeSky(w) {
       breeze:w.lampUniforms.rainClock,
       skyLight:{value:w.scene.environment},
       skySun:{value:new T.Vector3(...sunVector(w.track)).normalize()},
-      opening:{value:0},night:{value:w.climate.night?1:0},dusk:{value:w.climate.sunAt?1:0},overcast:{value:w.climate.overcast||0},
+      opening:{value:0},night:{value:w.climate.night?1:0},dusk:{value:w.climate.sunAt&&!w.climate.noon?1:0},overcast:{value:w.climate.overcast||0},
       haze:{value:w.scene.fog.color},
       altitude:{value:w.alpine?.039:.078},
       climate:{value:w.alpine?.65:w.forest?.84:.08},

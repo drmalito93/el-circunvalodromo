@@ -95,7 +95,7 @@ const avenue={
 let chosen=null
 export function chooseWeather(name=null,track=null){
   chosen=null
-  chosen=weatherProfiles[name]??(track&&localWeather(track))
+  chosen=typeof name==='object'&&name?name:weatherProfiles[name]??(track&&localWeather(track))
 }
 export function localWeather(track){
   if(chosen&&track.andes)return chosen

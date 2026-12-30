@@ -64,7 +64,7 @@ export function replayScreen(session,stageIndex,car){
   return `<section class="replay">
     <div class="replayHeader">
       <h2>Replay</h2>
-      <p>${flag(car)} ${stageNumber(stageIndex)} · ${vehicle.track.name}</p>
+      <p>${flag(car)} ${vehicle.track.circuit?'':stageNumber(stageIndex)+' · '}${vehicle.track.name}</p>
       <span class="replaySpeed"></span>
       <span class="momentLabel"></span>
     </div>

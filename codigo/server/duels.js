@@ -4,7 +4,9 @@
 // when the network between them doesn't allow one.
 import {limits} from './limits.js'
 import {refuse} from './check.js'
+import {lapLimits} from './lapLimits.js'
 import {Refusal,cleanName,hash} from './common.js'
+import {readRoom} from '../src/racing/rules.js'
 
 export const tables=[
   `CREATE TABLE IF NOT EXISTS duels(
@@ -116,7 +118,9 @@ const view=(room,side,now)=>({id:room.id,stage:room.stage,car:room.car,side,now,
   host:seat(room,'host'),guest:room.guest?seat(room,'guest'):null})
 async function openRoom(db,data,now){
   const token=await hash(data.token),name=nameOf(data.name)
-  course(data)
+  // A live race may also run on a circuit. Its line names the whole race.
+  const race=typeof data.stage==='string'&&readRoom(data.stage)
+  if(!(race&&Object.hasOwn(lapLimits,race.circuit)&&limits.cars.includes(data.car)))course(data)
   await tidy(db,now)
   const own=await db.prepare('SELECT COUNT(*) AS n FROM rooms WHERE host=?1').bind(token).first()
   const all=await db.prepare('SELECT COUNT(*) AS n FROM rooms WHERE at>?1').bind(now-3600000).first()

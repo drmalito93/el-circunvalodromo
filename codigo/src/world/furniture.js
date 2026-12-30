@@ -1,6 +1,7 @@
 import {tagged,bindParts} from './propMotion.js'
 import {waterLayer} from './wetMirror.js';
 import {timingGates} from './timingGate.js'
+import {dressCircuit} from './circuit.js'
 import * as T from 'three';
 import {valleySide} from '../edges.js';
 import {makeBarriers} from './barriers.js';
@@ -128,7 +129,8 @@ export function makeFurniture(w) {
   const half=track.width/2;
   const sign=plates(w);
   timingGates(w);
-  for(let i=0;i<track.splits.length;i++){
+  if(track.circuit)dressCircuit(w);
+  if(!track.circuit)for(let i=0;i<track.splits.length;i++){
     const p=track.sample(track.splits[i]);
     sign.put(p,(track.edge?.(p.s,1)??half)+1.04,1.44,.65,.82,12+i);
   }

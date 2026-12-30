@@ -30,16 +30,17 @@ const events=[...(own?[['local','Play locally','play'],['duels','Multiplayer','d
   ...(own?[['board','Leaderboards','board']]:[]),['settings','Settings','settings']]
 export const homeIndex=act=>events.findIndex(event=>event[0]===act)
 // What one driver can do alone, each with the photograph of a stage.
-const localModes=[
+export const localModes=[
   ['trial','Time trial','time','One stage against the clock.','sur-norte'],
   ['rally',rallyName,'rally','Stages of its own, on tarmac and dirt. The times add up.','rally-camino-viejo'],
   ['roam:hesi','NO VECI','sign','Pass close to the traffic, score points and do not crash.','candelaria-javeriana'],
-  ['roam:free','Free Roam','road','The whole avenue with traffic, at your own pace.','calle92-javeriana']]
+  ['roam:free','Free Roam','road','The whole avenue with traffic, at your own pace.','calle92-javeriana'],
+  ['cup','Circuitos de Carreras','board','Closed circuits against five rivals, from 1 to 10 laps.','circuitos']]
 export const modeIndex=act=>localModes.findIndex(mode=>mode[0]===act)
 export function modesScreen(){
   return `<section class="modesPage">${header('Play locally','Choose a game mode')}
     <nav class="modes" aria-label="Game mode">${localModes.map(([act,name,i,about,stage])=>
-      `<button data-act="${act}" data-option><img alt="" draggable="false" src="${eventPhoto(stages.find(t=>t.id===stage))}">
+      `<button data-act="${act}" data-option><img alt="" draggable="false" src="${eventPhoto(stages.find(t=>t.id===stage)??{id:stage,andes:true})}">
         <strong>${icon(i)}<span>${name}</span></strong><small>${about}</small></button>`).join('')}</nav></section>`
 }
 const socials=[['X','https://x.com/isjuanma'],['Instagram','https://www.instagram.com/isjuanma/']]
@@ -110,16 +111,16 @@ export function controlsFooter(kind,full,car){
   }
   if(kind==='stages')return `<aside>${back}<span class="hint"><kbd>↑</kbd><kbd>↓</kbd> ${full?'Preview':'Stage'}</span>${own&&!full?'<span class="hint"><kbd>←</kbd><kbd>→</kbd> Zone</span>':''}${own&&!full?'':`<span class="hint"><kbd>Enter</kbd> ${full?'Start rally':'Start stage'}</span>`}</aside>${paintDial(car,true)}<aside>${own&&!full?`<button class="hint" data-act="board">${icon('board')} Leaderboards</button>`:''}${help}</aside>`
   if(kind==='duels')return `<aside>${back}${nav}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>${paintDial(car)}`
-  if(kind==='duel')return `<aside>${back}${nav}</aside>`
+  if(kind==='duel'||kind==='cupFriends')return `<aside>${back}${nav}</aside>`
   if(kind==='lobby')return `<aside><button class="hint" data-act="duelLeave"><kbd>Esc</kbd> Leave the race</button>${nav}</aside>`
-  if(kind==='roam')return `<aside>${back}${nav}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>${paintDial(car)}`
+  if(kind==='roam'||kind==='cup')return `<aside>${back}${nav}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>${paintDial(car)}`
   if(kind==='split')return `<aside>${back}${nav}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>`
   const tip=own?tipButton(current()):''
-  if(kind==='versus')return `<aside>${nav}</aside>`
+  if(kind==='versus'||kind==='cupEnd')return `<aside>${nav}</aside>`
   if(kind==='duoEnd')return `<aside>${nav}</aside>${tip}`
-  if(kind==='board')return `<aside>${back}<span class="hint"><kbd>↑</kbd><kbd>↓</kbd> Stage</span><span class="hint"><kbd>←</kbd><kbd>→</kbd> Car</span></aside>`
+  if(kind==='board')return `<aside>${back}<span class="hint"><kbd>↑</kbd><kbd>↓</kbd> Table</span><span class="hint"><kbd>Q</kbd><kbd>E</kbd> List</span><span class="hint"><kbd>←</kbd><kbd>→</kbd> Car</span></aside>`
   if(isSettings(kind))return `<aside>${back}<span class="hint"><kbd>←</kbd><kbd>→</kbd> Adjust</span></aside>${help}`
-  if(kind==='controls'||kind==='credits'||kind==='tip'||kind==='error')return back
+  if(kind==='controls'||kind==='credits'||kind==='physics'||kind==='tip'||kind==='error')return back
   if(kind==='results')return `<aside>${nav}</aside>${tip}<aside>
     ${full?'<button class="hint" data-act="details"><kbd>S</kbd> <span>Stage sectors</span></button>':''}
     <button class="hint" data-act="finishPhoto"><kbd>K</kbd> Save photo</button></aside>`
@@ -433,7 +434,7 @@ export function resultsScreen(v,full,score,idx,top){
 }
 export function loadingScreen(track,i,car){
   return `${track?`<div class="stageShots loadingShot">${photograph(track,car)}</div>`:''}<section class="loading">${badge}<h2>${track?track.name:'Garage'}</h2>
-    <div class="loadingBar"></div><p role="status">${track?`Loading ${stageNumber(i)} · ${km(track)} · ${surfaceName(track)}`:'Loading '+car.name}</p></section>`
+    <div class="loadingBar"></div><p role="status">${track?`Loading ${track.circuit?'the grid':stageNumber(i)} · ${km(track)} · ${surfaceName(track)}`:'Loading '+car.name}</p></section>`
 }
 export function errorScreen(issue,lightMode){
   const normal=['reload',lightMode?'Standard mode':'Reload game','restart']

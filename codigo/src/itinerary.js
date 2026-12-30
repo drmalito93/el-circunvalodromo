@@ -142,7 +142,13 @@ const avenue={
   'rally-camino-viejo':'/circunvalar/stages/rally-camino-viejo.webp',
   'rally-guadalupe':'/circunvalar/stages/rally-guadalupe.webp',
   'rally-canelazo':'/circunvalar/stages/rally-canelazo.webp',
-  'rally-parque':'/circunvalar/stages/rally-parque.webp'
+  'rally-parque':'/circunvalar/stages/rally-parque.webp',
+  // The circuits borrow the picture of a stage on the same roads.
+  'circuitos':'/circunvalar/stages/circuitos.webp',
+  'circuito-parque':'/circunvalar/stages/circuitos.webp',
+  'circuito-javeriana':'/circunvalar/stages/calle72-javeriana.webp',
+  'circuito-monserrate':'/circunvalar/stages/monserrate-parque.webp',
+  'circuito-completo':'/circunvalar/stages/norte-sur.webp'
 }
 export function eventPhoto(t,car){
   if(t.andes)return assetURL(!own||!renault4&&withRenault4.includes(t.id)?'/circunvalar/photo.webp':avenue[t.id])

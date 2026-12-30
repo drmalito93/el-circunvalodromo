@@ -1,5 +1,7 @@
 import {Vehicle,neutralInput,stepSize} from './physics.js'
 import {clamp} from './stages.js'
+import {gridPlace} from './circunvalar/circuits.js'
+import {placeCar} from './racing/field.js'
 
 // Two drivers at one computer. Each one holds a seat: half of the keyboard,
 // the whole of it, or a gamepad.
@@ -79,8 +81,9 @@ export class Seat{
 
 const mark=10
 export class SplitRace{
-  constructor({track,climate,course,entries}){
-    Object.assign(this,{track,climate,course})
+  // With a `cup` four rivals start ahead of both, see racing/cup.js.
+  constructor({track,climate,course,entries,cup=null}){
+    Object.assign(this,{track,climate,course,cup})
     this.wins=[0,0]
     this.lanes=entries.map(({car,seat,mode=2})=>({car,seat,mode}))
     this.reset()
@@ -96,6 +99,17 @@ export class SplitRace{
       Object.assign(lane,{result:null,marks:[],splits:0,note:'',until:0})
       lane.seat.pending=0
     })
+    if(!this.cup)return
+    const field=this.field=this.cup.line(this.climate,this.course)
+    field.log=null
+    const first=this.cup.rivals.length
+    field.others=this.lanes.map(({car,vehicle},i)=>{
+      const place=gridPlace(this.track,first+i)
+      placeCar(vehicle,place.s,place.offset)
+      // Each one sees the rivals, but the race moves them once for both.
+      vehicle.traffic=Object.create(field,{advance:{value(){}}})
+      return {v:vehicle,driver:{id:'p'+i,number:i+1,car,laps:vehicle.splits},done:null,away:false}
+    })
   }
   get racing(){return !this.countdown}
   get over(){return this.lanes.every(lane=>lane.result)}
@@ -105,6 +119,7 @@ export class SplitRace{
   count(dt){
     const old=Math.ceil(this.countdown)
     for(const lane of this.lanes)lane.vehicle.stage(lane.seat.read().gas,Math.min(dt,this.countdown))
+    this.field?.stage(Math.min(dt,this.countdown))
     this.countdown=Math.max(0,this.countdown-dt)
     const now=Math.ceil(this.countdown)
     return now===old?null:now
@@ -116,27 +131,44 @@ export class SplitRace{
       this.bank-=stepSize
       this.ticks++
       for(const lane of this.lanes)if(!lane.result)this.step(lane,settings)
+      this.field?.advance(null)
     }
     for(const lane of this.lanes)if(lane.note&&this.clock>lane.until)lane.note=''
   }
   step(lane,settings){
-    const {vehicle:v,marks}=lane,off=!!v.excursion
+    const {vehicle:v,marks}=lane,off=!!v.excursion,{field}=this
     v.advance(lane.seat.read(),settings)
     while(marks.length*mark<=v.s)marks.push(v.elapsed)
     if(v.excursion&&!off)this.say(lane,'Off the road',3)
     if(!v.excursion&&off)lane.back=true
-    if(v.splits.length>lane.splits)this.say(lane,'Split '+ ++lane.splits,2.2)
-    if(v.finished)lane.result={time:v.time}
+    if(v.splits.length>lane.splits){
+      lane.splits++
+      this.say(lane,!field?'Split '+lane.splits:lane.splits===this.track.laps-1?'Last lap':'Lap '+(lane.splits+1),2.2)
+    }
+    if(v.finished){
+      lane.result={time:v.time}
+      if(field){
+        const own=field.others[this.lanes.indexOf(lane)]
+        own.done=v.time;own.driver.laps=[...v.splits,v.time]
+      }
+    }else if(v.retired&&field)this.mend(lane)
     else if(v.retired)lane.result={out:v.condition.failure||'Retired'}
     if(lane.result&&this.over)this.score()
   }
   recover(lane){
     if(lane.result||!this.racing)return
     const {vehicle}=lane
+    if(this.field)return this.mend(lane)
     vehicle.recover(Math.max(0,vehicle.s))
     vehicle.penalty+=5
     lane.back=true
     this.say(lane,'Road recovery   +5 s')
+  }
+  // Back on the circuit with a sound car. The time lost is the price.
+  mend(lane){
+    this.field.putBack(lane.vehicle)
+    lane.back=true
+    this.say(lane,'Road recovery')
   }
   // Seconds behind the other driver where the last of the two is now.
   gap(i){
@@ -162,6 +194,7 @@ export class SplitRace{
   end(){
     if(this.over)return
     for(const lane of this.lanes)lane.result??={out:'Did not finish'}
+    this.field?.others.forEach((o,i)=>{o.out=this.lanes[i].result.out})
     this.score()
   }
   score(){

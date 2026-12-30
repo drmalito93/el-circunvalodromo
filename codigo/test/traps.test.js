@@ -10,7 +10,7 @@ import {timesKey} from '../src/timing.js'
 import {SpeedTrap} from '../src/speedTrap.js'
 import {traps,leastSpeed} from '../src/trapRules.js'
 import {Board} from '../src/board.js'
-import {boardRows,carRows,localRows,boardMine,boardList,boardScreen,measure} from '../src/boardMenu.js'
+import {boardRows,carRows,localRows,boardMine,boardList,boardKinds,boardSpan,boardScreen,measure} from '../src/boardMenu.js'
 import {refuseReading} from '../server/traps.js'
 import {trapLimits} from '../server/trapLimits.js'
 import worker from '../server/worker.js'
@@ -103,8 +103,13 @@ test('the Ranking de los Valientes: a line per driver and car, by way or togethe
   await leo.forget()
   assert.deepEqual([...new Set((await ana.valiants()).map(r=>r.name))],['Ana'])
 })
-test('NO VECI and the Valientes come before the stages in the list',only,()=>{
-  assert.deepEqual(boardList(stages).map(t=>t.kind),['hesi','traps',...stages.map(()=>'stage')])
-  assert.match(boardScreen(stages,1,null,''),/boardWay:south/)
-  assert.doesNotMatch(boardScreen(stages,0,null,null),/boardWay/)
+test('four lists: NO VECI, Los Valientes, laps and stages',only,()=>{
+  const kinds=boardList(stages).map(t=>t.kind)
+  assert.deepEqual([...new Set(kinds)],boardKinds.map(([kind])=>kind))
+  assert.deepEqual(boardKinds.map(([kind])=>boardSpan(stages,kind).count),[2,3,4,stages.length])
+  for(const [kind] of boardKinds){
+    const {from,count}=boardSpan(stages,kind),html=boardScreen(stages,from,null)
+    assert.equal(html.match(/data-option/g).length,count,kind)
+    assert.match(html,new RegExp(`boardKind:${kind}" aria-pressed="true"`))
+  }
 })

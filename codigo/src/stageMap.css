@@ -81,7 +81,7 @@ body.mapped .stageShots:after{background:
 
 /* Free Roam: the checkpoints of the avenue, to press on the map. NO VECI: its
    roads and their legs. */
-body.mapped[data-screen=roam] #ui:before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#070f14f0,#070f14cc 30%,transparent 58%),linear-gradient(0deg,#070f14d9,transparent 20%)}
+body.mapped:is([data-screen=roam],[data-screen=cup]) #ui:before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#070f14f0,#070f14cc 30%,transparent 58%),linear-gradient(0deg,#070f14d9,transparent 20%)}
 .roamPage{pointer-events:auto}
 #ui>.roamPage.mapped{animation:none}
 .roamPage.mapped>:not(.mapLayer,.mapWindow){position:relative;z-index:1}
@@ -106,11 +106,11 @@ body.mapped[data-screen=roam] #ui:before{content:'';position:fixed;inset:0;z-ind
   .roamPage.hesi .roamBoards{grid-area:6/1;margin:.5em 0 0}
   .roamPage.mapped.hesi .gold{grid-row:6}
   .roamPage.mapped .roamBest small{display:none}
-  body.mapped[data-screen=roam] #ui:before{background:linear-gradient(90deg,#070f14f0,#070f14cc 46%,transparent 66%)}
+  body.mapped:is([data-screen=roam],[data-screen=cup]) #ui:before{background:linear-gradient(90deg,#070f14f0,#070f14cc 46%,transparent 66%)}
 }
 @media(max-aspect-ratio:1.05/1){
-  body.mapped[data-screen=roam] #ui{align-items:end}
-  body.mapped[data-screen=roam] #ui:before{background:linear-gradient(0deg,#070f14 46%,transparent 62%),linear-gradient(180deg,#070f14b0,transparent 14%)}
+  body.mapped:is([data-screen=roam],[data-screen=cup]) #ui{align-items:end}
+  body.mapped:is([data-screen=roam],[data-screen=cup]) #ui:before{background:linear-gradient(0deg,#070f14 46%,transparent 62%),linear-gradient(180deg,#070f14b0,transparent 14%)}
   .roamPage.mapped{width:auto;margin-bottom:10vh}
   .roamPage.mapped .roamAbout{display:none}
   .roamPage.mapped header{margin-bottom:1.5vh}

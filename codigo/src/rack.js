@@ -1,6 +1,7 @@
 import {clamp} from './stages.js'
 import {smooth} from './surface.js'
 import {touring} from './runningGear.js'
+import {own} from './variant.js'
 
 export const steeringRatio=20
 
@@ -12,18 +13,31 @@ export function steerRack(v,input,settings,dt){
   const bind=v.condition?.rack||0
   const ratio=c.steeringRatio||steeringRatio,handLimit=10.3/ratio*(1-.63*bind)
   if(input.wheel)return turnedByHand(v,input,handLimit*2.4,c.maxSteer*(1-.32*bind),dt)
-  const max=Math.min(c.maxSteer,.048+25/(42+v.u*v.u))*(1-.32*bind)
   const turn=input.analog?input.turn*(.45+.55*Math.abs(input.turn)):input.turn
-  const target=clamp(turn*max*(settings.sensitivity||1),-c.maxSteer,c.maxSteer)
-  const returning=!turn||turn*v.steer<0
-  const speed=returning?handLimit:8.7/ratio
+  // The lock shrinks with speed, except for steering into a slide.
+  const slide=own?tailOut(v,c):0,into=turn*slide>0
+  const max=Math.min(c.maxSteer,.048+25/(42+v.u*v.u)+(into?Math.abs(slide):0))*(1-.32*bind)
+  const caster=slide*.6*(1-Math.abs(turn))
+  const target=clamp(turn*max*(settings.sensitivity||1)+caster,-c.maxSteer,c.maxSteer)
+  const returning=!turn||turn*v.steer<0||into
+  const speed=slide&&(into||!turn)?quickHands:returning?handLimit:8.7/ratio
   const aim=(target-v.aim)*(1-Math.exp(-dt*(returning?13.5:input.analog?20:9.2)))
   v.aim+=clamp(aim,-speed*dt,speed*dt)
   const deflection=clamp(k.compliance*v.feedback,-.23,.23)/ratio
   const error=v.aim+deflection-v.steer
   v.rackRate+=dt*(error*2000-v.rackRate*74)
-  v.rackRate=clamp(v.rackRate,-handLimit,handLimit)
+  const reach=slide?quickHands:handLimit
+  v.rackRate=clamp(v.rackRate,-reach,reach)
   v.steer=clamp(v.steer+dt*v.rackRate,-c.maxSteer,c.maxSteer)
+}
+
+// How far the tail runs wide of where the car points, past what any bend asks
+// of the rear tyres. Left alone, the front wheels turn that way by themselves.
+const usual=.075,quickHands=1.7
+export function tailOut(v,c){
+  if(v.u<3)return 0
+  const angle=Math.atan2(v.v-c.wheelbase*c.frontShare*v.rate,v.u)
+  return Math.sign(angle)*clamp(Math.abs(angle)-usual,0,.6)
 }
 
 // With a real steering wheel the driver's own arms do what the lines above

@@ -41,7 +41,7 @@ function marks(w,s,finish){
 }
 
 export function timingGates(w){
-  const {track,details:m}=w
+  const {track,details:m}=w,{circuit}=track
   const print=paintedCloth(w),straw=strawMaterial(w)
   const pair=[]
   const ground=(s,d,up=0)=>{
@@ -50,8 +50,9 @@ export function timingGates(w){
     return q
   }
   const rope=(a,b,width=.012)=>w.cables?.run([a,b],width)
-  for(const finish of [false,true]){
-    const s=finish?track.length:9
+  // A circuit starts and finishes at the same line.
+  for(const finish of circuit?[true]:[false,true]){
+    const s=circuit?0:finish?track.length:9
     const base=track.sample(s)
     const halves=[-1,1].map(side=>track.edge?.(s,side)??track.width*.5),halfAt=side=>halves[side<0?0:1]
     // Next to the other carriageway there's only the divider to stand on.
@@ -160,7 +161,8 @@ export function timingGates(w){
       cloth.put(print,start.clone().addScaledVector(horizontal,-height*.5),start.clone().addScaledVector(horizontal,height*.5),
         height,{cols:1,rows:1,plain:true})
     }
-    if(finish){
+    if(circuit);
+    else if(finish){
       for(const side of [-1,1]){
         board(s-101,side,'warning',.796,1.51)
         board(s-3.72,side,'stop')

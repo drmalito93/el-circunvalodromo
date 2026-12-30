@@ -5,7 +5,7 @@ import {ticksPerSecond} from './replay.js'
 // A race against a friend in real time. Both simulations run on the server's
 // clock from the same start, so neither a slow computer nor an open menu
 // stops time. The cars don't touch each other.
-const version=1
+const version=2
 const sendEvery=50,lead=4500,slowLead=7000
 const mostSteps=1800
 
@@ -42,7 +42,7 @@ export class RivalTrack{
   add(p,now){
     if(![p?.t,p?.s,p?.o,p?.y,p?.vs,p?.vo].every(Number.isFinite)||this.last&&p.t<=this.last.t)return
     const {width,length}=this.track
-    p={...p,s:clamp(p.s,-5,length),o:clamp(p.o,-width-4,width+4),vs:clamp(p.vs,-12,70),vo:clamp(p.vo,-15,15)}
+    p={...p,s:clamp(p.s,this.track.entryLimit??-5,length),o:clamp(p.o,-width-4,width+4),vs:clamp(p.vs,-12,70),vo:clamp(p.vo,-15,15)}
     const shown=this.pose(now)
     this.last=p
     const next=this.project(now),jump=!shown||p.pen!==this.pen||Math.abs(shown.s-next.s)>25
@@ -70,7 +70,7 @@ export function report(v){
   const a=Math.cos(v.yaw),b=Math.sin(v.yaw)
   return {t:round(v.elapsed),s:round(v.s,100),o:round(v.offset),y:round(v.yaw),vs:round(v.u*a-v.v*b,100),vo:round(v.u*b+v.v*a,100),
     st:round(v.steer),b:round(v.brake,100),r:round(v.roll+v.kickRoll),p:round(v.pitch+v.kickPitch),h:round(v.heave),
-    pen:v.penalty,l:+!!v.lights,...(v.excursion||v.field?{out:1}:{})}
+    pen:v.penalty,l:+!!v.lights,...(v.excursion||v.field&&!(v.track.base&&Math.abs(v.offset)<v.track.width/2+4)?{out:1}:{})}
 }
 
 export class LiveRace{
@@ -85,9 +85,13 @@ export class LiveRace{
     this.round=0
     this.trouble=''
     this.onChange=this.onLoad=this.onGo=this.onRivalPaint=()=>{}
+    // The rivals of a race on a circuit, once it has begun.
+    this.field=null
     link.onNote=note=>this.take(note)
     link.onPose=pose=>{
-      if(this.track&&this.rivalTrack&&pose.round===this.round)this.rivalTrack.add(pose,this.clock)
+      if(!this.track||!this.rivalTrack||pose.round!==this.round)return
+      this.rivalTrack.add(pose,this.clock)
+      if(pose.field)this.field?.correct(pose.field)
     }
     link.onState=state=>this.state(state)
     link.onRoom=()=>{
@@ -148,7 +152,8 @@ export class LiveRace{
       case 'loaded':this.rivalLoaded=true;break
       case 'again':this.rivalAgain=true;break
       case 'go':if(this.side==='guest'&&Number.isFinite(note.at))this.go(note.at,note.round);break
-      case 'finish':if(Number.isFinite(note.ms)&&note.round===this.round)this.rivalResult={ms:note.ms};break
+      case 'finish':if(Number.isFinite(note.ms)&&note.round===this.round)this.rivalResult={ms:note.ms,laps:Array.isArray(note.laps)?note.laps.filter(Number.isFinite).slice(0,10):[]};break
+      case 'home':if(note.round===this.round)this.field?.home(note.i,note.ms,note.laps);break
       case 'out':
         this.rivalAgain=false
         if(note.why==='left'){
@@ -195,16 +200,28 @@ export class LiveRace{
       this.steps++
       this.own.add(vehicle.time,vehicle.s)
     }
-    const now=this.link.clock()
-    if(now-this.sentAt>=sendEvery){
-      this.sentAt=now
-      this.link.pose({...report(vehicle),round:this.round})
-    }
+    this.post(vehicle)
   }
-  finish(seconds){
+  post(vehicle){
+    const now=this.link.clock()
+    if(now-this.sentAt<sendEvery)return
+    this.sentAt=now
+    this.link.pose({...report(vehicle),round:this.round,...(this.field?.host&&!this.field.settled?{field:this.field.report()}:{})})
+  }
+  // Home already: the rivals, and the friend among them, race on.
+  follow(vehicle){
+    if(!this.field||this.phase!=='done')return
+    const target=Math.min(Math.floor(this.clock*ticksPerSecond),this.steps+mostSteps)
+    for(;this.steps<target;this.steps++)this.field.advance(vehicle)
+    this.post(vehicle)
+  }
+  // Nobody left to wait for, so the last cars may come home at once. The
+  // host says when they did, unless it is not there any more.
+  get canHurry(){return !!this.rivalResult&&(this.side==='host'||!!this.left||this.trouble==='lost')}
+  finish(seconds,laps){
     this.phase='done'
     this.result={ms:Math.round(seconds*1000)}
-    this.link.send({kind:'finish',ms:this.result.ms,round:this.round})
+    this.link.send({kind:'finish',ms:this.result.ms,round:this.round,...(laps?{laps}:{})})
   }
   retire(){
     this.phase='done'

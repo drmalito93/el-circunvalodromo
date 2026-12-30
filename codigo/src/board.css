@@ -3,8 +3,12 @@
 .opening.five button{padding-inline:.8em;font-size:clamp(15px,min(1.86vw,3.6vh),50px)}
 #ui>.boardPage{position:fixed;left:var(--edge);right:var(--edge);top:6vh;bottom:12vh;display:grid;
   grid-template:auto minmax(0,1fr)/min(25vw,46vh) minmax(0,1fr);gap:2.6vh 3vw;pointer-events:auto}
-.boardPage header{grid-column:1/-1;margin:0}
+.boardPage header{margin:0}
 .boardPage h2{font-size:min(5.2vw,8vh)}
+.boardKinds{align-self:end;display:flex;gap:.35em;font-size:clamp(13px,min(1.35vw,2.6vh),30px)}
+.boardKinds button{font:800 italic 1.15em/1 var(--display);text-transform:uppercase;padding:.6em .9em;background:#1a2429cc;border-bottom:3px solid #ffffff50;white-space:nowrap}
+.boardKinds button:hover{border-bottom-color:#fff}
+.boardKinds [aria-pressed=true]{background:var(--gold);color:var(--ink);border-bottom-color:#fff8}
 .boardStages{display:grid;grid-auto-rows:max(4.6vh,26px);gap:.5vh;align-content:start;min-height:0;overflow-y:auto;scrollbar-width:none}
 .boardStages button{display:flex;align-items:center;gap:.7em;text-align:left;padding:0 .8em;background:#1a2429cc;border-left:3px solid #ffffff50;
   font:800 italic min(1.4vw,2.7vh)/1.05 var(--display);text-transform:uppercase}
@@ -16,7 +20,6 @@
 .boardCar nav{display:flex;gap:.3em}
 .boardCar nav button{font:800 italic 1.3em/1 var(--display);text-transform:uppercase;padding:.45em .8em;background:#1a2429cc;white-space:nowrap}
 .boardCar [aria-pressed=true]{background:var(--gold);color:var(--ink)}
-.boardCar .boardWays{margin-left:1.4em}
 .boardCar span{display:flex;align-items:center;margin-left:auto}
 .boardCar b{min-width:11em;text-align:center;font:800 italic 1.25em/1.1 var(--display);text-transform:uppercase}
 .boardCar span button{width:2.3em;height:2.1em;font-size:1.1em}
@@ -41,6 +44,9 @@
 .boardNote{padding:.9em 0;color:#e0e3e1}
 .boardMine{display:flex;align-items:center;gap:1.4em;border-top:1px solid #ffffff52;padding-top:.7em;min-height:3em}
 .boardMine:empty{display:none}
+.boardPhysics{align-self:start;margin-top:.5em;padding:.25em 0;font-size:.85em;text-align:left;color:#d3dadd}
+.boardPhysics u{color:var(--gold);text-underline-offset:.2em}
+.boardPhysics:hover u{color:#fff}
 .boardMine>p{flex:1}
 .boardMine span{margin-left:.8em}
 .boardMine .gold span{margin:0}
@@ -80,7 +86,9 @@
   .opening.five button{grid-column:span 2;font-size:clamp(14px,min(3.7vw,3vh),30px);padding-inline:.7em}
   .opening.five button:nth-child(-n+2){grid-column:span 3}
   .startLine:has(.five) .entrant{bottom:calc(15vh + min(22vh,34vw))}
-  #ui>.boardPage{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);gap:1.6vh}
+  #ui>.boardPage{grid-template:auto auto auto minmax(0,1fr)/minmax(0,1fr);gap:1.6vh}
+  .boardKinds{display:grid;grid-template-columns:1fr 1fr;font-size:min(3.6vw,2.2vh)}
+  .boardKinds button{padding:.75em .3em}
   .boardStages{grid-template-columns:1fr 1fr;grid-auto-rows:4.4vh}
   .boardStages button{font-size:min(3.1vw,1.9vh)}
   .boardCar{flex-wrap:wrap}

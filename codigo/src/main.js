@@ -40,7 +40,7 @@ import {phone,stopped,loadingStep} from './phone.js'
 import {TouchPads,steeringChoice} from './touch.js'
 import './touch.css'
 import {Board} from './board.js'
-import {boardScreen,boardList,boardTabs,carRows,boardRows,localRows,boardMine,measure,finishBoard,refusalText,refusalMark} from './boardMenu.js'
+import {boardScreen,physicsScreen,boardList,boardKinds,boardSpan,boardTabs,carRows,boardRows,localRows,boardMine,measure,finishBoard,refusalText,refusalMark} from './boardMenu.js'
 import {Unlocks} from './unlocks.js'
 import './unlocks.css'
 import {Surprise} from './surprise.js'
@@ -69,12 +69,16 @@ import {placesOf,placeOf} from './circunvalar/places.js'
 import {HesiScore} from './hesi.js'
 import {Shouter} from './shouts.js'
 import {SpeedTrap} from './speedTrap.js'
-import {marks,ways as cameraWays} from './trapRules.js'
+import {marks} from './trapRules.js'
 import {chooseWeather} from './climate.js'
 import {trapCall,trapAhead,trapReading,hideTrap,roamScreen,roamPause,roamArrival,showRoamHud,drawRoamHud,hideRoamHud,call,shout,score as points,modes,skies,levels} from './roamMenu.js'
 import {passing,shutter} from './trafficSound.js'
 import './roam.css'
 import './modes.css'
+import {Cup,readPick,circuitOf,turnPick as turnCup} from './racing/cup.js'
+import {cupScreen,cupFacts,cupFriendsScreen,cupPause,cupEnd,cupTable,showCupHud,hideCupHud,drawCupHud,skyFor} from './racing/cupMenu.js'
+import {roomKey,readRoom} from './racing/rules.js'
+import './racing/cup.css'
 import './stageDeck.css'
 import './stageMap.css'
 import './curvaCiega.css'
@@ -141,8 +145,10 @@ const pick={car:null,stage:0}
 let twoUp=null,duo=null,duoAudio=null
 // Free Roam and NO VECI: what the driver chose, and the drive itself.
 let roamPick=null,roam=null
+// Circuitos de Carreras: the race as chosen, and the one being driven.
+let cupPick=null,cup=null,cupAudio=null
 const shouter=new Shouter()
-let boardStage=0,boardCar=null,boardWay='',boardOrigin=null,boardTurn=0,boardOwn=null,pilotEdit=null,finishState=null
+let boardStage=0,boardCar=null,boardOrigin=null,boardTurn=0,boardOwn=null,pilotEdit=null,finishState=null
 const getCar=(base,paint=settings.liveries?.[base.id])=>inLivery(base,paint)
 // The garage shows locked cars, but never leaves with one.
 const chosenCar=()=>{
@@ -203,6 +209,8 @@ function toast(message,ms=1250){
 function updateButtons(){
   audio.set(settings.muted,settings.volume,settings)
   duoAudio?.set(settings.muted,settings.volume,settings)
+  // Heard from inside another car, and without a second rain.
+  cupAudio?.set(settings.muted,settings.volume*.55,{...settings,weatherVolume:0})
   music.set(settings.musicVolume)
   const sound=settings.muted||!settings.volume
   $('sound').innerHTML=icon(sound?'off':'on')
@@ -230,7 +238,10 @@ function select(i,blip=false){
     menus.previewStage(ui,t,idx,full,records,car,s=>stageMap?.mark(s))
     showOnMap(t)
   }
-  if(screen==='board'&&moved&&boardStage!==idx){boardStage=idx;loadBoard()}
+  if(screen==='board'&&moved){
+    const {from}=boardSpan(stages,boardNow().kind)
+    if(boardStage!==from+idx){boardStage=from+idx;loadBoard()}
+  }
 }
 function panelSwitch(){
   const lid=view.panels.active,button=$('panelSwitch')
@@ -253,7 +264,7 @@ function page(kind,html='',which=0){
   screen=kind
   titleReady=false
   const play=kind==='race'||kind==='count', film=kind==='film', both=kind==='duo'
-  const overlay=kind==='roamEnd'||kind==='duoPause'||kind==='duoEnd'||kind==='pause'||kind==='results'||kind==='versus'||(menus.isSettings(kind)&&previous==='pause')||
+  const overlay=kind==='roamEnd'||kind==='cupEnd'||kind==='duoPause'||kind==='duoEnd'||kind==='pause'||kind==='results'||kind==='versus'||(menus.isSettings(kind)&&previous==='pause')||
       (kind==='controls'&&(returnTo==='pause'||returnTo==='settings'&&previous==='pause'))
   document.body.dataset.screen=kind
   document.body.classList.toggle('render',play||film||both||overlay||kind==='garage'||kind==='brands'||kind==='photo'||kind==='replay'||kind==='prize')
@@ -268,7 +279,7 @@ function page(kind,html='',which=0){
   if(kind==='garage')document.querySelector('.fullNames [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})
   $('footer').innerHTML=kind==='photo'?photoFooter():kind==='replay'?replayFooter():menus.controlsFooter(kind,full,kind==='duels'?pick.car:car)
   if(kind==='garage'){panelSwitch();lampSwitch()}
-  if(!play&&!film){audio.stop();duoAudio?.stop();controls.clear();pads?.clear()}
+  if(!play&&!film){audio.stop();duoAudio?.stop();cupAudio?.stop();controls.clear();pads?.clear()}
   // The first seconds on the road can still be too much for a phone.
   if(kind==='count'||film){
     loadingStep('road')
@@ -384,7 +395,7 @@ const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 async function load(garage=false){
   if(garage)backFromEvent()
   else toTheStart()
-  const track=garage?null:stages[stageIndex]
+  const track=garage?null:cup?.circuit??stages[stageIndex]
   page('loading',menus.loadingScreen(track,place(),hidden||car))
   if(track){music.prepare('race');loadingStep('render')}
   await tick();await tick()
@@ -402,6 +413,7 @@ async function load(garage=false){
       else page('garage',menus.garageScreen(car,fleet(),0,unlocks))
     }else{
       if(own)await view.setRival(live?.rival?getCar(car,live.rival.paint):null)
+      if(own)await view.setField(cup?cup.rivals.map(car=>({car})):null)
       await view.race(track,undefined,loadingStep)
       if(screen!=='loading')return
       if(live){
@@ -410,7 +422,8 @@ async function load(garage=false){
         view.draw(vehicle,mode,0,settings.shake,null,0,null,{rival:{s:15,offset:0,yaw:0,speed:0,steer:0,brake:0,roll:0,pitch:0,heave:0}})
         page('wait',waitScreen(live.rival.name))
         live.setLoaded()
-      }else if(roam)setOffRoam()
+      }else if(cup)lineUpCup()
+      else if(roam)setOffRoam()
       else resetStage(!duel)
     }
   } catch(e){
@@ -425,6 +438,7 @@ function turnZone(to,which=0){
   ui.querySelector('.zones [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})
 }
 function resetStage(showFilm=false){
+  if(cup)return lineUpCup()
   vehicle=new Vehicle(stages[stageIndex],car.dynamics,view.climate,view.world.course,car.livery)
   enterLeg(vehicle,carry)
   tape=new RallyTape()
@@ -450,7 +464,7 @@ function showChoke(){
   pads?.root.querySelector('.chokeKey').classList.toggle('down',!!vehicle?.choke)
 }
 function startCountdown(){
-  startGuide.start(controls,settings,false,!!vehicle.spec.exhaustBrake)
+  startGuide.start(controls,settings,cup?'cup':false,!!vehicle.spec.exhaustBrake)
   showChoke()
   pads?.root.classList.toggle('manualGears',settings.transmission==='manual')
   page('count')
@@ -482,7 +496,7 @@ function countCue(n){
   $('cue').textContent=n||'GO'
   audio.ui(n?'count':'green')
 }
-function pauseMenu(){return roam?roamPause(roam,vehicle,tape.available>=1,raceState==='race'):live?livePause(vehicle.track,raceState==='race'):menus.pauseScreen(vehicle.track,tape.available>=1,vehicle,raceState==='race')}
+function pauseMenu(){return live&&cup?livePause(cup.circuit,raceState==='race',true):cup?cupPause(cup,vehicle,tape.available>=1,raceState==='race'):roam?roamPause(roam,vehicle,tape.available>=1,raceState==='race'):live?livePause(vehicle.track,raceState==='race'):menus.pauseScreen(vehicle.track,tape.available>=1,vehicle,raceState==='race')}
 function pause(){
   if(screen==='film'){endFilm();if(screen==='count')pause();return}
   if(screen==='replay'){replay.desk?.pause();replay.pause();return}
@@ -493,7 +507,7 @@ function pause(){
 function openReplay(){
   if(live||vr)return
   if(screen==='race')pause()
-  if(!['pause','results'].includes(screen)||!view)return
+  if(!['pause','results','cupEnd'].includes(screen)||!view)return
   if(tape.available<1){toast('Drive for a second to start a replay');return}
   tape.mark(vehicle)
   replay=new ReplaySession(tape,view,audio,settings,toast,screen,selected)
@@ -512,6 +526,7 @@ function closeReplay(){
   if(origin==='results')finishPhoto.restore()
   else view.draw(vehicle,mode,0,settings.shake)
   page(origin,origin==='pause'?pauseMenu():results,selected)
+  if(origin==='cupEnd')paintCupEnd()
 }
 function openPhoto(){
   if(live||vr)return
@@ -542,6 +557,7 @@ function resume(){
 }
 function recover(){
   if(roam)return mendRoam()
+  if(cup)return recoverCup()
   if(screen==='pause')resume()
   if(screen!=='race')return
   vehicle.recover(Math.max(0,vehicle.s))
@@ -551,6 +567,7 @@ function recover(){
   feedback('Road recovery   +5 s')
 }
 function finish(){
+  if(cup)return finishCup()
   if(roam)return roam.road==='choachi'?leaveLeg():turnRoam()
   const v=vehicle,t=v.track
   times.push(v.time)
@@ -649,7 +666,7 @@ function borrowCar(base){
 }
 // Leave whatever challenge is on, and give the driver their own car back.
 function endDuel(){
-  endRoam()
+  endRoam();endCup()
   backFromEvent()
   if(live){live.leave();live=null;view?.setRival()}
   duel=duelCard=null
@@ -841,8 +858,9 @@ async function openRoomLink(id){
 }
 function paintInvite(){
   if($('duelName'))duels.rename($('duelName').value)
-  const {room}=duel,stage=duels.stageOf(room.stage),entry=board.carOf(room.car)
-  page('duel',inviteScreen({room,stage,car:getCar(entry),index:stages.indexOf(stage),name:duels.who().name,note:duelNote,busy:duelBusy}))
+  const {room}=duel,race=readRoom(room.stage),stage=race?circuitOf(race):duels.stageOf(room.stage),entry=board.carOf(room.car)
+  if(!stage||!entry)return page('duel',messageScreen('Live race','This challenge is from another version of the game. Reload the page.'))
+  page('duel',inviteScreen({room,stage,car:getCar(entry),index:stages.indexOf(stage),name:duels.who().name,note:duelNote,busy:duelBusy,facts:race&&cupFacts(race)}))
 }
 function joinRoom(){
   if(!readName())return paintInvite()
@@ -853,16 +871,22 @@ function joinRoom(){
   })
 }
 function enterRoom(room){
-  const base=board.carOf(room.car),stage=duels.stageOf(room.stage)
+  const base=board.carOf(room.car),race=readRoom(room.stage),stage=race?null:duels.stageOf(room.stage)
+  if(!base||!race&&!stage)return page('duel',messageScreen('Live race','This challenge is from another version of the game. Reload the page.'))
   if(base.id!==car.id)borrowCar(base)
   duel=null
-  stageIndex=stages.indexOf(stage)
+  if(race)setUpCup(new Cup(race,car,cars.filter(c=>c.id!==surprise.truck?.id||c.id===base.id),{people:2,room:room.id}))
+  else stageIndex=stages.indexOf(stage)
   full=false;times=[];carry=null;vehicle=tape=null
-  const race=live=new LiveRace(new RoomLink({board,room}),{name:room[room.side].name,paint:car.livery.id,track:stage,car})
+  joinLive(room,cup?.track??stage)
+}
+function joinLive(room,track){
+  const race=live=new LiveRace(new RoomLink({board,room}),{name:room[room.side].name,paint:car.livery.id,track,car})
   race.onChange=()=>{
     if(live!==race)return
     if(screen==='lobby')paintLobby()
     else if(screen==='versus')showVersus(selected)
+    else if(screen==='cupEnd')showCupEnd(selected)
     else if(screen==='wait'&&race.phase==='lobby')paintLobby()
     else if(screen==='wait'&&(race.left||race.trouble==='lost'))paintLobby()
     else if(screen==='race'&&race.rivalResult&&!race.told){
@@ -887,7 +911,7 @@ function enterRoom(room){
 }
 function paintLobby(){
   const {link}=live
-  page('lobby',lobbyScreen({live,stage:live.track,car,index:stageIndex,link:duels.link('vivo',link.id),name:live.name}),0)
+  page('lobby',lobbyScreen({live,stage:live.track,car,index:stageIndex,link:duels.link('vivo',link.id),name:live.name,facts:cup&&cupFacts(cup.pick)}),0)
 }
 function showVersus(which=0){
   page('versus',liveEnd(live,live.name),which)
@@ -895,6 +919,7 @@ function showVersus(which=0){
 // Keep a live race going whatever is on screen.
 function runLive(){
   const {phase}=live
+  if(cup&&phase==='done')return live.follow(vehicle)
   if(!live.racing)return
   live.drive(vehicle,tape,screen==='race'?()=>controls.read():null,settings)
   if(phase==='count'&&live.phase==='race'){
@@ -906,6 +931,8 @@ function runLive(){
   else if(vehicle.retired)retireLive()
 }
 function retireLive(){
+  // On a circuit nobody is out: back to the road with a sound car.
+  if(cup)return mendCup()
   live.retire()
   showVersus()
 }
@@ -1091,14 +1118,188 @@ function endRoam(){
   view?.setTraffic()
 }
 
+// ---- Circuitos de Carreras ----
+function openCup(){
+  endDuel();endSplit();returnLocked()
+  vehicle=tape=null;carry=null;full=false
+  cupPick=readPick(get('cup'))
+  paintCup(7)
+}
+const ownLap=circuit=>{const [best]=board.localLaps(circuit);return best&&{time:best.ms/1000,car:board.carOf(best.car).name}}
+function paintCup(which=selected){
+  page('cup',cupScreen({pick:cupPick,car,fleet:fleet(),best:ownLap(circuitOf(cupPick))}),which)
+  openMap(()=>circuitOf(cupPick))
+}
+function turnCupPick(what,step){
+  if(what==='car'){
+    const open=fleet().filter(c=>!unlocks.locked(c)),at=open.findIndex(c=>c.id===car.id)
+    car=getCar(open[(at+step+open.length)%open.length])
+    settings.carId=car.id;store('settings',settings)
+    readTimes()
+  }else cupPick=turnCup(cupPick,what,step)
+  store('cup',cupPick)
+  paintCup()
+}
+function startCup(){
+  if(screen!=='cup')return
+  goWide()
+  setUpCup(new Cup(cupPick,car,fleet()))
+  if(!phone&&!cupAudio){cupAudio=new Sound();cupAudio.unlock();updateButtons()}
+  load()
+}
+function setUpCup(next){
+  cup=next
+  chooseWeather(skyFor(cup.pick),cup.circuit)
+  times=[];carry=null
+  document.body.classList.add('cup')
+}
+// ---- A race on a circuit with a friend ----
+function openCupFriends(){
+  if(screen!=='cup'){
+    endDuel();endSplit();returnLocked()
+    vehicle=tape=null;carry=null;full=false
+    cupPick=readPick(get('cup'))
+  }
+  duelNote=''
+  paintCupFriends(0)
+}
+function paintCupFriends(which=selected){
+  if($('duelName'))duels.rename($('duelName').value)
+  page('cupFriends',cupFriendsScreen({pick:cupPick,car,name:duels.who().name,note:duelNote,busy:duelBusy,split:!phone&&!lightMode}),which)
+}
+function createCupRoom(){
+  if(!readName())return paintCupFriends()
+  return duelWork(during('cupFriends',paintCupFriends),async()=>{
+    const room=await duels.openCupRoom(surprise.raced(car),roomKey(cupPick))
+    if(screen==='cupFriends')enterRoom(room)
+  })
+}
+// What the shared field needs to know about the friend.
+function friendInCup(){
+  const race=live
+  return {side:race.side,round:race.round,
+    friend:{name:race.rival.name,car:getCar(car,race.rival.paint),pose:t=>race.rivalTrack?.pose(t)??null,
+      result:()=>race.rivalResult??(race.left?{out:'left'}:null)},
+    tell:(i,ms,laps)=>race.link.send({kind:'home',i,ms,laps,round:race.round})}
+}
+// The friend may be a lap away. Show the car where it is on this lap.
+function friendPose(){
+  const pose=live?.rivalResult&&cup?null:live?.rivalPose()
+  return pose&&cup?{...pose,s:vehicle.s+vehicle.traffic.between(vehicle.s,pose.s)}:pose
+}
+function mendCup(){
+  vehicle.traffic.putBack(vehicle)
+  view.spray.clear();view.chaseHeading=null;view.frame=0
+  tape.mark(vehicle)
+}
+function lineUpCup(){
+  vehicle=new Vehicle(cup.track,car.dynamics,view.climate,view.world.course,car.livery)
+  cup.board(vehicle,view.climate,view.world.course,live&&friendInCup())
+  if(live)live.field=cup.field
+  // Six cars take six times the memory of one.
+  tape=new RallyTape(phone?120:600)
+  reference=null;lastSplit=stepBank=cueEnd=0;countdown=3
+  $('hud').classList.remove('quiet')
+  showHUD(vehicle,0,null)
+  $('routelabel').textContent=say(cup.circuit.name)
+  $('timingSub').textContent=''
+  showCupHud(cup)
+  drawCupHud(cup,cup.status(vehicle))
+  controls.clear()
+  startCountdown()
+}
+function runCup(dt){
+  const status=cup.status(vehicle)
+  drawCupHud(cup,status)
+  if(vehicle.splits.length>lastSplit){
+    const {splits}=vehicle,lap=splits[lastSplit]-(splits[lastSplit-1]??0)
+    lastSplit=splits.length
+    feedback((lastSplit===cup.track.laps-1?'Last lap':'Lap '+(lastSplit+1))+'   ·   '+menus.time(lap),3.2)
+    if(lastSplit===cup.track.laps-1)audio.ui('count')
+  }
+  // The engine of the nearest rival, from where the driver is.
+  if(!cupAudio)return
+  let next=null,least=48
+  for(const d of vehicle.traffic.drivers){
+    const away=Math.abs(vehicle.traffic.between(vehicle.s,d.v.s))
+    if(!d.gone&&away<least){least=away;next=d}
+  }
+  if(!next)return cupAudio.stop()
+  if(cup.heard!==next.id){cup.heard=next.id;cupAudio.stop()}
+  const ahead=vehicle.traffic.between(vehicle.s,next.v.s),aside=next.v.offset-vehicle.offset,distance=Math.max(2,Math.hypot(ahead,aside))
+  cupAudio.update(next.v,next.car.sound,2,{distance,radial:(vehicle.u-next.v.u)*ahead/distance,front:-ahead/distance,pan:aside/distance,
+    listener:{track:vehicle.track,s:vehicle.s,offset:vehicle.offset,yaw:vehicle.yaw,cover:1}})
+}
+function recoverCup(){
+  if(screen==='pause')resume()
+  if(screen!=='race')return
+  mendCup()
+  feedback('Road recovery')
+}
+function finishCup(){
+  const best=vehicle.traffic.log.finish(vehicle)
+  cup.record=!!best&&board.keepLap(car,cup.circuit,best)
+  cup.note=''
+  live?.finish(vehicle.time,[...vehicle.splits,vehicle.time].map(t=>Math.round(t*1000)))
+  audio.ui('watch')
+  showCupEnd()
+  if(cup.record)publishLap(cup,car)
+}
+// The lap goes up on its own once the driver is on the board.
+async function publishLap(race,entry){
+  let note=''
+  try{
+    if(board.pilot.id){
+      const answer=await board.syncLaps(race.circuit,entry)
+      if(answer)note=`<span>Place ${answer.all.place} overall</span> · <span>Place ${answer.car.place}</span> <span lang="und">${entry.name}</span>`
+    }else{
+      const rows=await board.laps(race.circuit),[mine]=board.localLaps(race.circuit,entry)
+      note=`<span>${rows.length<300?`This time would be place ${rows.filter(row=>row.ms<=mine.ms).length+1}`:'Sign up in the rankings to publish it'}</span>`
+    }
+  }catch(error){if(error.status===422)note=`<span>${refusalText(error)}</span>`}
+  race.note=note
+  if(cup===race&&$('cupNote'))$('cupNote').innerHTML=note
+}
+function showCupEnd(which=0){
+  cup.shown=''
+  results=cupEnd(cup,vehicle,vehicle.traffic.standings(vehicle),cup.record,live)
+  page('cupEnd',results,which)
+}
+function paintCupEnd(){
+  const body=$('cupRows')
+  if(!body)return
+  const rows=vehicle.traffic.standings(vehicle),state=rows.map(row=>row.you?'y':row.driver.id+(row.done===null?'':'!'+Math.round(row.done*1000))+(row.out?'x':'')).join()
+  if(state===cup.shown)return
+  cup.shown=state
+  body.innerHTML=cupTable(cup,rows)
+}
+// The others come home while the table is on screen, faster than they drive.
+function runCupEnd(dt){
+  const field=vehicle.traffic
+  if(live&&!live.canHurry)return paintCupEnd()
+  if(field.settled)return live&&paintCupEnd()
+  const until=performance.now()+9
+  while(!field.settled&&performance.now()<until)for(let i=0;i<20&&!field.settled;i++)field.advance(vehicle)
+  paintCupEnd()
+}
+function endCup(){
+  if(!cup)return
+  cup=null
+  chooseWeather()
+  hideCupHud()
+  cupAudio?.stop()
+  document.body.classList.remove('cup')
+  view?.setField()
+}
+
 // ---- Split screen ----
 const sameStage=()=>stages[twoUp.stage]
-function openSplit(){
+function openSplit(race=null){
   endDuel()
   controls.poll()
   const saved=get('split'),listed=id=>cars.find(c=>c.id===id)
   const first=getCar(listed(saved.cars?.[0])||pick.car||car),second=getCar(listed(saved.cars?.[1])||first)
-  twoUp={stage:pick.stage,stacked:!!saved.stacked,cars:[inLivery(first,saved.paints?.[0]??first.livery.id),inLivery(second,saved.paints?.[1]??second.livery.id)],seats:null}
+  twoUp={race,stage:pick.stage,stacked:!!saved.stacked,cars:[inLivery(first,saved.paints?.[0]??first.livery.id),inLivery(second,saved.paints?.[1]??second.livery.id)],seats:null}
   tellApart(1)
   controls.share(()=>false)
   controls.poll()
@@ -1112,7 +1313,7 @@ function tellApart(which){
 }
 function paintSplit(which=selected){
   twoUp.pads=(controls.pads||[]).map(pad=>pad.index).join()
-  page('split',splitScreen({stage:sameStage(),stacked:twoUp.stacked,cars:twoUp.cars,seats:twoUp.seats}),which)
+  page('split',splitScreen({stage:sameStage(),stacked:twoUp.stacked,cars:twoUp.cars,seats:twoUp.seats,race:twoUp.race}),which)
 }
 function keepSplit(){
   const {cars:chosen,seats,stacked}=twoUp
@@ -1148,7 +1349,9 @@ function turnSplit(what,step){
 async function loadSplit(){
   if(screen!=='split')return
   keepSplit()
-  const {seats,stacked}=twoUp,track=sameStage(),entries=twoUp.cars.map(car=>surprise.raced(car))
+  const {seats,stacked,race:wanted}=twoUp,entries=twoUp.cars.map(car=>surprise.raced(car))
+  if(wanted)setUpCup(new Cup(wanted,entries[0],fleet(),{people:2}))
+  const track=cup?.circuit??sameStage()
   page('loading',menus.loadingScreen(track,twoUp.stage,twoUp.cars[0]))
   music.prepare('race')
   await tick();await tick()
@@ -1160,6 +1363,7 @@ async function loadSplit(){
     view.custom=settings.detail;view.strain=settings.strain
     await view.setSplit(entries[1],stacked)
     phase='stage'
+    await view.setField(cup?cup.rivals.map(car=>({car})):null)
     await view.race(track)
     if(screen!=='loading')return
     if(!duoAudio){
@@ -1169,7 +1373,7 @@ async function loadSplit(){
     }
     const lean=stacked?0:.5
     audio.lean=-lean;duoAudio.lean=lean
-    const race=new SplitRace({track,climate:view.climate,course:view.world.course,
+    const race=new SplitRace({track:cup?.track??track,cup,climate:view.climate,course:view.world.course,
       entries:entries.map((car,i)=>({car,seat:new Seat(seats[i],controls)}))})
     duo={race,hud:new SplitHud($('halves'),race,stacked),rumble:seats.map(()=>new WheelFeedback())}
     document.body.classList.add('split')
@@ -1201,7 +1405,7 @@ function endSplit(){
   if(view?.split){view.setSplit();fitView()}
 }
 function pauseDuo(){
-  if(screen==='duo')page('duoPause',splitPause(duo.race.track,duo.race.racing))
+  if(screen==='duo')page('duoPause',splitPause(duo.race.track,duo.race.racing,!!cup))
 }
 function resumeDuo(){
   if(!duo)return
@@ -1269,25 +1473,53 @@ function runDuo(dt){
   }
 }
 
+// The rivals come home while the result is on screen.
+function runDuoEnd(){
+  const {race}=duo,{field}=race,body=$('cupRows')
+  if(!field.settled){
+    const until=performance.now()+9
+    while(!field.settled&&performance.now()<until)for(let i=0;i<20&&!field.settled;i++)field.advance(null)
+  }
+  const html=cupTable(race.cup,field.standings())
+  if(body&&body.dataset.shown!==html){body.dataset.shown=html;body.innerHTML=html}
+}
+
 function openBoard(which){
   const tables=boardList(stages),at=stage=>tables.findIndex(t=>t.stage===stage)
   boardOrigin={screen,selected,full}
-  const ofRoad=road=>tables.findIndex(t=>t.road===road)
+  const ofRoad=road=>tables.findIndex(t=>t.road===road),ofCircuit=circuit=>tables.findIndex(t=>t.circuit===circuit)
   if(screen==='results'){boardStage=at(vehicle.track);boardCar=null}
   else if(screen==='stages')boardStage=at(stages[stageIndex])
   else if(screen==='roam')boardStage=which==='traps'?tables.findIndex(t=>t.kind===which):ofRoad(roadOf(roamTrack()))
   else if(screen==='roamEnd'){boardStage=ofRoad('choachi');boardOrigin.html=ui.innerHTML}
+  else if(screen==='cup')boardStage=ofCircuit(circuitOf(cupPick))
+  else if(screen==='cupEnd'){boardStage=ofCircuit(cup.circuit);boardCar=null}
+  paintBoard()
+}
+function paintBoard(){
   pilotEdit=null
-  page('board',boardScreen(stages,boardStage,boardCar,waysOf()),boardStage)
+  page('board',boardScreen(stages,boardStage,boardCar),boardStage-boardSpan(stages,boardNow().kind).from)
   document.querySelector('.boardStages .selected')?.scrollIntoView({block:'nearest'})
   loadBoard()
 }
 const boardNow=()=>boardList(stages)[boardStage]
-// Only the cameras have a table for each way.
-const waysOf=()=>boardNow().kind==='traps'?boardWay:null
+// Another of the four lists. Each one opens where it was left.
+const boardLast={}
+function turnBoard(kind,last=false){
+  if(!boardKinds.some(([k])=>k===kind))return
+  const {from,count}=boardSpan(stages,kind)
+  boardLast[boardNow().kind]=boardStage
+  boardStage=last===true?from+count-1:last===0?from:boardLast[kind]??from
+  paintBoard()
+}
+function stepBoard(delta,edge){
+  const at=boardKinds.findIndex(([kind])=>kind===boardNow().kind)
+  audio.ui('select')
+  turnBoard(boardKinds[(at+delta+boardKinds.length)%boardKinds.length][0],edge)
+}
 async function loadBoard(){
-  const turn=++boardTurn,{kind,stage,road}=boardNow(),by=measure(kind)
-  ui.querySelector('.boardCar').innerHTML=boardTabs(boardCar,waysOf())
+  const turn=++boardTurn,table=boardNow(),by=measure(table.kind)
+  ui.querySelector('.boardCar').innerHTML=boardTabs(boardCar)
   const rows=html=>{
     if(turn!==boardTurn||screen!=='board')return false
     ui.querySelector('.boardRows').innerHTML=html
@@ -1297,19 +1529,15 @@ async function loadBoard(){
   rows(`<p class="boardNote">${by.loading}</p>`)
   try{
     // Runs finished without a connection go up first.
-    if(board.pilot.id&&board.pending().length)await board.sync().catch(()=>{})
-    if(board.pilot.id&&board.pendingScores().length)await board.syncScores().catch(()=>{})
-    if(board.pilot.id&&board.pendingReadings().length)await board.syncReadings().catch(()=>{})
+    if(board.pilot.id)for(const [kind] of boardKinds)if(measure(kind).pending(board).length)await measure(kind).sync(board).catch(()=>{})
     const each=boardCar==='each'
-    const [list,mine]=await Promise.all(kind==='hesi'?[board.scores(boardCar,road),board.scorePlace(each?null:boardCar,road)]:
-      kind==='traps'?[board.valiants(boardCar,boardWay),board.valiantPlace(each?null:boardCar,boardWay)]:
-      [board.times(stage,boardCar),board.place(stage,each?null:boardCar)])
+    const [list,mine]=await Promise.all([by.fetch(board,table,boardCar),by.place(board,table,each?null:boardCar)])
     if(!rows(each?carRows(list,board,by):boardRows(list,board,by)))return
     boardOwn=mine
     ui.querySelector('.mine')?.scrollIntoView({block:'nearest'})
   }catch{
     const one=boardCar==='each'?null:boardCar
-    if(!rows(localRows(kind==='hesi'?board.localScores(one,road):kind==='traps'?board.localValiants(one,boardWay):board.local(stage,one),board,by)))return
+    if(!rows(localRows(by.local(board,table,one),board,by)))return
   }
   paintPilot()
 }
@@ -1334,6 +1562,8 @@ function closeBoard(){
   }else if(from==='stages')startMenu(boardOrigin.full,boardNow().stage?stages.indexOf(boardNow().stage):stageIndex)
   else if(from==='roam')paintRoam(selected)
   else if(from==='roamEnd')page('roamEnd',boardOrigin.html,selected)
+  else if(from==='cup')paintCup(selected)
+  else if(from==='cupEnd'&&cup)showCupEnd(selected)
   else home(menus.homeIndex('board'))
 }
 // The coffee is offered in the menu and after a race. Either way the driver
@@ -1440,12 +1670,15 @@ function askSteering(){
 function back(){
   if(screen==='error'){restartGame(false);return}
   if(screen==='board'){closeBoard();return}
+  if(screen==='physics'){paintBoard();return}
   if(screen==='tip'){closeTip();return}
   if(screen==='duel'){if(duel&&duelOrigin==='duels')openDuels();else home();return}
   if(screen==='lobby'||screen==='wait'){home(menus.homeIndex('duels'));return}
   if(screen==='prize'){closePrize();return}
-  if(screen==='versus'||screen==='duoEnd')return
-  if(screen==='split'){endSplit();openDuels();return}
+  if(screen==='versus'||screen==='duoEnd'||screen==='cupEnd')return
+  if(screen==='cup'){openModes(menus.modeIndex('cup'));return}
+  if(screen==='cupFriends'){openCup();return}
+  if(screen==='split'){const back=twoUp.race;endSplit();back?openCupFriends():openDuels();return}
   if(screen==='roam'){openModes(menus.modeIndex('roam:'+roamPick.mode));return}
   if(screen==='duoPause'){resumeDuo();return}
   if(screen==='photo'){closePhoto();return}
@@ -1585,9 +1818,9 @@ async function action(act){
         paintDuels()
         break
       }
-      if(screen==='roam'){
+      if(screen==='roam'||screen==='cup'){
         const next=stepLivery(car,Number(arg))
-        if(next!==car){rememberPaint(next);paintRoam()}
+        if(next!==car){rememberPaint(next);screen==='cup'?paintCup():paintRoam()}
         break
       }
       if(screen!=='garage'&&screen!=='stages')break
@@ -1686,6 +1919,13 @@ async function action(act){
     case 'duelLeave':home(menus.homeIndex('duels'));break
     case 'local':if(own)openModes();break
     case 'roam':openRoam(arg);break
+    case 'cup':if(own)openCup();break
+    case 'cupPick':{const [what,step]=arg.split(',');if(screen==='cup')turnCupPick(what,Number(step));break}
+    case 'cupStart':startCup();break
+    case 'cupFriends':if(own)openCupFriends();break
+    case 'cupRoom':if(screen==='cupFriends')createCupRoom();break
+    case 'cupSplit':if(screen==='cupFriends')openSplit(cupPick);break
+    case 'cupSetup':openCup();break
     case 'roamWay':if(screen==='roam'&&ways(stages,roamPick.mode).includes(arg)){roamPick.way=arg;store('roam',roamPick);paintRoam()}break
     case 'roamFrom':
       if(screen!=='roam')break
@@ -1700,10 +1940,10 @@ async function action(act){
     case 'splitResume':resumeDuo();break
     case 'splitAgain':startDuo();break
     case 'splitEnd':duo.race.end();page('duoEnd',splitEnd(duo.race));break
-    case 'splitSetup':endSplit();openSplit();break
-    case 'board':if(own&&['home','stages','results','roam','roamEnd'].includes(screen))openBoard(arg);break
-    case 'boardStage':select(Number(arg));break
-    case 'boardWay':if(screen==='board'&&(!arg||cameraWays.includes(arg))){boardWay=arg||'';loadBoard()}break
+    case 'splitSetup':{const race=twoUp?.race;endSplit();openSplit(race);break}
+    case 'board':if(own&&['home','stages','results','roam','roamEnd','cup','cupEnd'].includes(screen))openBoard(arg);break
+    case 'boardStage':if(screen==='board')select(Number(arg)-boardSpan(stages,boardNow().kind).from);break
+    case 'boardKind':if(screen==='board')turnBoard(arg);break
     case 'boardCar':if(screen==='board')turnBoardCar(arg);break
     case 'pilotEdit':pilotEdit=pilotEdit?.editing?null:{editing:true};paintPilot();break
     case 'pilotForget':{
@@ -1716,6 +1956,7 @@ async function action(act){
     }
     case 'vr':vr?vr.end():enterHeadset();break
     case 'vrCentre':vr?.centre();break
+    case 'physics':if(screen==='board'){boardTurn++;page('physics',physicsScreen())}break
     case 'credits':page('credits',menus.creditsScreen());break
     case 'tip':tipOrigin={screen,selected};page('tip',tipScreen(current()));break
     case 'language':
@@ -1744,7 +1985,7 @@ async function action(act){
 function key(code){
   if(code==='Blur'){pause();pauseDuo();return}
   if(replay?.desk)return replay.desk.key(code)
-  if((screen==='garage'||screen==='stages'||screen==='roam')&&car.liveries?.length>1&&
+  if((screen==='garage'||screen==='stages'||screen==='roam'||screen==='cup')&&car.liveries?.length>1&&
      (code==='KeyL'&&screen!=='garage'||code==='KeyQ'||code==='KeyE'||code==='KeyC')){
     return action(code==='KeyQ'?'cycle:-1':'cycle:1')
   }
@@ -1811,7 +2052,7 @@ function key(code){
       feedback('Lamps · '+(vehicle.lights?'On':'Off'),1.1)
     }
     if(code==='KeyH')$('hud').classList.toggle('quiet')
-    if(code==='KeyB'&&!duel&&!live&&!roam){
+    if(code==='KeyB'&&!duel&&!live&&!roam&&!cup){
       const modes=menus.settingsRows.find(row=>row[0]==='comparison')[2]
       settings.comparison=modes[(modes.indexOf(settings.comparison)+1)%modes.length]
       store('settings',settings)
@@ -1855,12 +2096,13 @@ function key(code){
     if(screen==='tip')ui.querySelector('.tipPage a').click()
     else if(screen==='stages')action('start')
     else if(menus.isSettings(screen))adjust(menus.rowsOf(screen)[selected][0],1)
-    else if(screen==='controls'||screen==='garage'||screen==='credits')back()
+    else if(screen==='controls'||screen==='garage'||screen==='credits'||screen==='physics')back()
     else if(screen==='board')return
     else action(ui.querySelector('[data-option].selected')?.dataset.act)
   }
+  if(screen==='board'&&(code==='KeyQ'||code==='KeyE'))stepBoard(code==='KeyQ'?-1:1)
   if(code.startsWith('Arrow')){
-    if(screen==='credits'){
+    if(screen==='credits'||screen==='physics'){
       const direction=code==='ArrowDown'||code==='ArrowRight'?1:-1
       ui.querySelector('.sources').scrollBy({top:direction*72})
       return
@@ -1868,6 +2110,12 @@ function key(code){
     document.activeElement?.blur()
     const delta=code==='ArrowDown'||code==='ArrowRight'?1:-1
     if(screen==='board'&&(code==='ArrowLeft'||code==='ArrowRight'))turnBoardCar(delta)
+    else if(screen==='board'){
+      // Past either end comes the next list.
+      const next=selected+delta
+      if(next<0||next>=ui.querySelectorAll('[data-option]').length)stepBoard(delta,delta<0||0)
+      else select(next,true)
+    }
     else if(screen==='duels'&&(code==='ArrowLeft'||code==='ArrowRight')){
       const what=ui.querySelectorAll('[data-option]')[selected]?.dataset.pick
       if(what)turnPick(what,delta)
@@ -1875,6 +2123,10 @@ function key(code){
     else if(screen==='roam'&&(code==='ArrowLeft'||code==='ArrowRight')){
       const what=ui.querySelectorAll('[data-option]')[selected]?.dataset.pick
       if(what)turnRoamPick(what,delta)
+    }
+    else if(screen==='cup'&&(code==='ArrowLeft'||code==='ArrowRight')){
+      const what=ui.querySelectorAll('[data-option]')[selected]?.dataset.pick
+      if(what)turnCupPick(what,delta)
     }
     else if(screen==='split'&&(code==='ArrowLeft'||code==='ArrowRight')){
       const what=ui.querySelectorAll('[data-option]')[selected]?.dataset.pick
@@ -2000,6 +2252,7 @@ function leaveHeadset(from){
   else if(screen==='garage')load(true)
   else if(screen==='stages')startMenu(full,previewIndex)
   else if(screen==='roam')paintRoam()
+  else if(screen==='cup')paintCup()
   else if(screen==='results')showResults()
   else if(screen==='pause')page('pause',pauseMenu())
   if(vehicle&&screen==='pause')view.draw(vehicle,mode,0,settings.shake)
@@ -2019,7 +2272,7 @@ function headsetFrame(now,dt){
 function drawHeadsetMenu(now){
   const waiting=screen==='loading'||screen==='wait'||vr.warming
   // Behind a menu the road waits as the driver left it.
-  if(vehicle&&!waiting&&vehicle.track===view.track&&view.ext.root.parent===view.scene)view.draw(vehicle,mode,0,0,null,0)
+  if(vehicle&&!waiting&&(vehicle.track.base??vehicle.track)===view.track&&view.ext.root.parent===view.scene)view.draw(vehicle,mode,0,0,null,0)
   else vr.workshop(waiting)
   vr.words(now,screen,false)
 }
@@ -2057,6 +2310,8 @@ function renderFrame(now){
   }
   else if(screen==='prize')prizeShow?.draw(dt)
   else if(screen==='results')finishPhoto?.draw()
+  else if(screen==='cupEnd')runCupEnd(dt)
+  else if(screen==='duoEnd'&&duo?.race.field)runDuoEnd()
   else if(screen==='versus'){if($('rivalShare'))$('rivalShare').textContent=Math.round(live.rivalShare*100)+'%'}
   else if(screen==='garage'||screen==='brands'){
     if(view.fixed===6||view.fixed===7){
@@ -2080,6 +2335,7 @@ function renderFrame(now){
     if(screen==='count'){
       const old=Math.ceil(countdown)
       vehicle.stage(controls.read().gas,Math.min(dt,countdown))
+      if(cup)vehicle.traffic.stage(Math.min(dt,countdown))
       // A live race starts on the shared clock. runLive() says go.
       countdown=live?Math.max(1e-6,-live.clock):Math.max(0,countdown-dt)
       const count=Math.ceil(countdown)
@@ -2093,13 +2349,14 @@ function renderFrame(now){
         stepBank-=stepSize
       }
       if(vehicle.field?.missed&&!missed&&!roam)feedback('Missed the finish   ·   Cross between the posts or use Backspace   +5 s',6.6)
-      if(vehicle.excursion&&!lost)feedback('Off the road   ·   Backspace to recover'+(roam?'':'   +5 s'),6.6)
+      if(vehicle.excursion&&!lost)feedback('Off the road   ·   Backspace to recover'+(roam||cup?'':'   +5 s'),6.6)
       if(vehicle.excursion&&vehicle.condition.failure&&!failed)feedback(vehicle.condition.failure,6.6)
       if(!vehicle.excursion&&lost){
         view.spray.clear();view.chaseHeading=null;view.frame=0
-        feedback(roam?'Road recovery':'Road recovery   +5 s')
+        feedback(roam||cup?'Road recovery':'Road recovery   +5 s')
       }
       if(roam){lastSplit=vehicle.splits.length;runRoam()}
+      if(cup)runCup(dt)
       if(cueEnd&&vehicle.elapsed>cueEnd){$('cue').textContent='';cueEnd=0}
       if(vehicle.splits.length>lastSplit){
         const split=vehicle.splits[lastSplit],pb=duel||live?null:records[recordKey(vehicle.track)]?.splits[lastSplit]
@@ -2112,7 +2369,7 @@ function renderFrame(now){
     audio.update(vehicle,car.sound,vehicle.excursion&&!own?2:insideMode(mode))
     const showLine=(settings.comparison==='ghost'||duel)&&screen==='race'&&!takePhoto&&!$('hud').classList.contains('quiet')
     const glance=controls.lookingBack&&!vr?lookBack(mode):null
-    view.draw(vehicle,glance?2:mode,dt,vr?0:settings.shake,glance,dt,showLine&&!live?reference?.pose(vehicle.time):null,{duel:!!duel,rival:live?.rivalPose()})
+    view.draw(vehicle,glance?2:mode,dt,vr?0:settings.shake,glance,dt,showLine&&!live?reference?.pose(vehicle.time):null,{duel:!!duel,rival:friendPose()})
     drawHUD(vehicle,settings.comparison!=='off'||duel||live?reference:null)
     vr?.words(now,screen,true,mode===1||mode===2)
     if(vehicle.retired&&live)retireLive()

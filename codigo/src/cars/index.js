@@ -130,9 +130,14 @@ const renault=()=>{
 const plates={ivory:'DAC 130',tour:'DAC 711',ruby:'DAC 970',pitesti:'BRK 073',salvamont:'BRK 004',carpati:'BRK 131',
   fulger:'BRK 909',delta:'BRK 324',posta:'BRK 062',mandarin:'BRK 976',visiniu:'BRK 978'}
 if(own)for(const entry of [...entries,...fleet])entry.registration=plates[entry.id]
-// Players brake with a key, all or nothing. Send less of it to the rear
-// axle, build it up over a moment and let the foot ease as a wheel locks.
-const softPedal=car=>({...car,dynamics:{...car.dynamics,brake:car.dynamics.brake*.82,brakeBias:.74,pedalRate:9,pedalEase:.62}})
+// Players brake with a key, all or nothing. Build it up over a moment, share it
+// between the axles by the weight they carry and let the foot ease as a wheel
+// locks. `push` is the grip a front-wheel drive car keeps in hand at the rear.
+const softPedal=car=>{
+  const {dynamics}=car
+  return {...car,dynamics:{...dynamics,brakeBias:Math.min(.76,Math.max(.56,dynamics.frontShare+.15)),
+    push:car.layout==='FWD'||dynamics.mainAxle==='front'?.03:0,pedalRate:9,pedalEase:.62}}
+}
 // Every list of cars follows the name on screen, so a new car finds its own
 // place. Renault 4 goes before Renault 12.
 const byName=(a,b)=>a.name.localeCompare(b.name,'es',{numeric:true})

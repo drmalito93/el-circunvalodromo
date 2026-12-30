@@ -36,6 +36,7 @@ import {phone,largestPicture} from './phone.js'
 import {own} from './variant.js'
 import { Ghost,ghostLayer } from './ghost.js'
 import { RivalCar } from './rivalCar.js'
+import {FieldView} from './racing/fieldView.js'
 import { TrafficView,trafficLibrary } from './trafficView.js'
 import { SplitView,splitDetail } from './splitView.js'
 import {headsetDetail,carryOn} from './vr.js'
@@ -287,6 +288,18 @@ export class RallyRenderer {
     if(turn!==this.rivalTurn)return
     this.rival=new RivalCar(car,body,body||this.ext)
     if(this.scene)this.rival.addTo(this.scene)
+  }
+  // The other cars of a race on a circuit, as {car}. Pass nothing to clear them.
+  async setField(entries=null){
+    const turn=this.fieldTurn=(this.fieldTurn||0)+1
+    this.field?.dispose()
+    this.field=null
+    if(!entries)return
+    const next=new FieldView(entries,{light:this.light||phone,own:this.ext,ownCar:this.car})
+    await next.load()
+    if(turn!==this.fieldTurn)return next.dispose()
+    this.field=next
+    if(this.scene)this.scene.add(next.root)
   }
   // City traffic, for the events that have it. Call it before race().
   async setTraffic(on=false){
@@ -656,12 +669,13 @@ export class RallyRenderer {
       this.scene.add(this.ghost.root)
     }
     this.rival?.addTo(this.scene)
+    if(this.field)this.scene.add(this.field.root)
     if(this.cityLibrary){
       this.city??=new TrafficView(this.cityLibrary,this.world,climate,64,!phone)
       this.scene.add(this.city.root)
     }
     this.split?.prepare()
-    const drawn=[this.scene.uuid,this.ext.root.uuid,this.quality,this.rival?.ghost.root.uuid,this.city?.root.uuid,this.split?.second.ext.root.uuid].join()
+    const drawn=[this.scene.uuid,this.ext.root.uuid,this.quality,this.rival?.ghost.root.uuid,this.city?.root.uuid,this.field?.root.uuid,this.split?.second.ext.root.uuid].join()
     if(own&&this.warmed!==drawn){
       this.warmed=drawn
       step('shaders')
@@ -712,7 +726,7 @@ export class RallyRenderer {
     const shoulder=requested===shoulderView,mode=insideMode(requested)
     const cut=shoulder!==this.lastShoulder||!own&&this.wasFalling!==falling
     this.wasFalling=falling
-    const {track,s,yaw}=vehicle,{cam:c,r,split}=this,canvas=vr?.pane??split?.pane??r.domElement
+    const {track,yaw}=vehicle,s=track.circuit?track.at(vehicle.s):vehicle.s,{cam:c,r,split}=this,canvas=vr?.pane??split?.pane??r.domElement
     const car=this.ext.root,root=car.position
     let p=placeCar(car,vehicle),drift=0
     if(vr){
@@ -728,7 +742,9 @@ export class RallyRenderer {
     this.rival?.update(vehicle,rival,dt,this.climate.wetness,mode!==2)
     const heading=p.heading+yaw+drift
     const slope=car.rotation.x,roll=car.rotation.z
-    const view=vehicle.view, lamps=vehicle.lights??true
+    const view=vehicle.view
+    view.lapStart=vehicle.s-s
+    const lamps=vehicle.lights??true
     const vel=clamp(vehicle.speed/130,0,1)
     const glance=clamp(vehicle.rate*.063+.108*Math.atan2(vehicle.v,Math.max(3,Math.abs(vehicle.u))),-.106,.106)*shake
     const rumble=vehicle.impact*Math.sin(vehicle.elapsed*76)*.067+
@@ -791,6 +807,7 @@ export class RallyRenderer {
     // Narrow desktop panes still need enough horizontal field to see both
     // edges of the car. Avoid a change to the physics or cockpit near plane.
     if(!shot&&c.aspect<1.05) c.fov+=Math.min(26,38*(1.05-c.aspect))
+    this.field?.update(vehicle,dt,this.climate,mode)
     this.city?.update(vehicle.traffic,c,view.rainClock)
     if(own){
       if(shot)this.steady.forget()

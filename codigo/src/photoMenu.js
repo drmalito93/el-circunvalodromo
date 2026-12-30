@@ -11,7 +11,7 @@ function row({id,label,text,first,last}){
 export function photoScreen(camera,v,stageIndex,car){
   const [pose,...options]=camera.controls
   return `<section class="viewfinder">
-    <div class="photoTitle"><h2>Photo mode</h2><p>${flag(car)} ${stageNumber(stageIndex)} · ${v.track.name} · ${Math.round(v.speed)} km/h</p></div>
+    <div class="photoTitle"><h2>Photo mode</h2><p>${flag(car)} ${v.track.circuit?'':stageNumber(stageIndex)+' · '}${v.track.name} · ${Math.round(v.speed)} km/h</p></div>
     ${row(pose)}
     <div class="dials">
       ${options.map(row).join('')}

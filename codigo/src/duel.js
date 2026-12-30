@@ -74,6 +74,9 @@ export class Duels{
   openRoom(car,stage){
     return this.board.call('rooms',{...this.who(),stage:recordKey(stage),car:carKey(car),paint:car.livery.id})
   }
+  openCupRoom(car,race){
+    return this.board.call('rooms',{...this.who(),stage:race,car:carKey(car),paint:car.livery.id})
+  }
   look(id){return this.board.call('rooms/look',{id,token:this.board.pilot.token})}
   join(id,paint){return this.board.call('rooms/join',{...this.who(),id,paint})}
 }

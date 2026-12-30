@@ -46,7 +46,8 @@ export class TyrePaths{
       this.data[index+1]=-1
     }
   }
-  update(s,view){
+  // `start` is where the lap began, for a race that goes round a circuit.
+  update(s,view,start=0){
     if(!view.tyres)return
     const time=view.time,center=Math.round(s*density)
     if(time<this.lastTime||Math.abs(center-(this.center??center))>size/2)this.clear()
@@ -64,7 +65,7 @@ export class TyrePaths{
     const write=this.data
     for(let i=0;i<4;i++){
       const t=view.tyres[i],last=this.previous[i]
-      const station=t.station
+      const station=t.station==null?null:t.station-start
       if(station==null||!Number.isFinite(t.across))continue
       const x=t.across,point=station*density
       const distance=point-last.s

@@ -245,7 +245,7 @@ function refuse(points, ms, stage, where = {}) {
     return "line";
   }
   const data = new DataView(bytes.buffer), long = (data2, i) => data2.getUint8(i) * 65536 + data2.getUint16(i + 1);
-  let tick = 0, cm = 500, penalty = 0, count = 0, fast = 0, windowTick = 0, windowCm = 500, over = 0, strayed = false, wild = false;
+  let tick2 = 0, cm = 500, penalty = 0, count = 0, fast = 0, windowTick = 0, windowCm = 500, over = 0, strayed = false, wild = false;
   const stop = (reason) => {
     where.s = Math.round(cm / 100 - 5);
     return reason;
@@ -253,15 +253,15 @@ function refuse(points, ms, stage, where = {}) {
   const ceiling = stage.ceiling.split(" ");
   for (let k = 0; k < bytes.length; count++) {
     if (count >= maxPoints) return stop("line");
-    const from = [tick, cm, penalty], dt = bytes[k++];
+    const from = [tick2, cm, penalty], dt = bytes[k++];
     if (dt) {
       if (!count || k + 2 + poseBytes > bytes.length) return stop("line");
-      tick += dt;
+      tick2 += dt;
       cm += data.getInt16(k);
       k += 2;
     } else {
       if (k + 7 + poseBytes > bytes.length) return stop("line");
-      tick = long(data, k);
+      tick2 = long(data, k);
       cm = long(data, k + 3);
       penalty = bytes[k + 6] * 5;
       k += 7;
@@ -270,14 +270,14 @@ function refuse(points, ms, stage, where = {}) {
     k += poseBytes;
     if (offset !== -32768 && Math.abs(offset) > (stage.width + 4) * 1e3) return stop("line");
     if (!count) {
-      if (tick || cm !== 500 || penalty) return stop("line");
+      if (tick2 || cm !== 500 || penalty) return stop("line");
       continue;
     }
-    const gap = (tick - from[0]) / rate, metres = (cm - from[1]) / 100;
+    const gap = (tick2 - from[0]) / rate, metres = (cm - from[1]) / 100;
     if (gap < 0 || penalty < from[2] || !gap && penalty === from[2]) return stop("line");
     if (penalty > from[2]) {
       if (metres > jump) return stop("jump");
-      windowTick = tick;
+      windowTick = tick2;
       windowCm = cm;
       fast = 0;
       strayed = wild = false;
@@ -285,10 +285,10 @@ function refuse(points, ms, stage, where = {}) {
     }
     strayed ||= offset === -32768;
     if (gap > 0.1) return stop("gap");
-    if (Math.floor((tick - 1) / beat) > Math.floor(from[0] / beat)) return stop("clock");
+    if (Math.floor((tick2 - 1) / beat) > Math.floor(from[0] / beat)) return stop("clock");
     if (metres > topSpeed * gap + 0.6) return stop("speed");
-    if (tick - windowTick >= rate / 2) {
-      const span2 = (tick - windowTick) / rate, speed = (cm - windowCm) / 100 / span2;
+    if (tick2 - windowTick >= rate / 2) {
+      const span2 = (tick2 - windowTick) / rate, speed = (cm - windowCm) / 100 / span2;
       if (speed > topSpeed || speed < back) return stop("speed");
       const loose = strayed || wild;
       if (!loose && speed * inside - fast > launch * span2 + 2) return stop("speed");
@@ -296,14 +296,14 @@ function refuse(points, ms, stage, where = {}) {
       over += Math.max(0, speed * 3.6 * (loose ? inside : 1) / limit - 1) * speed * span2;
       if (over > stage.length * slack) return stop("bends");
       fast = Math.max(0, speed);
-      windowTick = tick;
+      windowTick = tick2;
       windowCm = cm;
       wild = strayed;
       strayed = false;
     }
   }
   if (count < 2 || Math.abs(cm / 100 - 5 - stage.length) > 0.011) return stop("finish");
-  if (Math.abs(tick / rate * 1e3 + penalty * 1e3 - ms) > 1) return stop("time");
+  if (Math.abs(tick2 / rate * 1e3 + penalty * 1e3 - ms) > 1) return stop("time");
 }
 
 // server/common.js
@@ -322,6 +322,46 @@ async function hash(token) {
   if (typeof token !== "string" || !/^[0-9a-f]{32}$/.test(token)) throw new Refusal(400, "token");
   const sum = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return Array.from(new Uint8Array(sum), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// server/lapLimits.js
+var lapLimits = {
+  "circuito-parque": {
+    "length": 1935,
+    "width": 6.8,
+    "fastest": 73962,
+    "ceiling": "149 137 107 72 77 72 89 96 75 88 100 97 94 106 115 117 86 92 75 68 83 97 104 112 121 129 133 121 110 111 78 81 81 69 65 86 86 71 85 77 91 103 113 117 110 119 127 130 112 89 102 112 116 102 107 91 59 72 90 96 71 77 94 106 110 92 59 83 97 98 95 107 116 124 131 138 144 146"
+  },
+  "circuito-javeriana": {
+    "length": 2415,
+    "width": 8,
+    "fastest": 86030,
+    "ceiling": "159 135 105 71 78 72 90 96 74 89 100 95 96 107 116 117 85 92 74 68 84 98 104 112 121 128 132 121 109 110 76 82 82 84 81 70 85 99 107 99 62 84 95 100 79 74 91 103 113 122 129 130 100 93 97 109 118 126 128 109 74 92 104 114 122 125 108 68 74 77 82 97 104 107 86 100 105 83 91 104 110 110 119 120 124 131 138 144 148 153 158 162 167 171 175 177 172"
+  },
+  "circuito-monserrate": {
+    "length": 8757,
+    "width": 8.2,
+    "fastest": 269154,
+    "ceiling": "160 136 106 72 78 72 90 96 74 89 101 96 95 107 116 117 85 92 74 68 84 98 104 112 120 128 132 121 110 111 77 81 81 84 82 71 85 99 107 99 62 84 96 107 112 95 106 116 124 131 138 144 146 133 102 69 84 98 109 116 107 95 106 116 119 110 108 117 117 109 119 120 112 121 128 135 141 147 152 157 162 162 140 126 100 96 93 105 110 90 97 108 117 125 131 126 119 122 127 131 119 90 103 108 90 101 111 120 128 133 128 132 134 116 95 107 116 124 124 125 132 138 143 137 108 109 90 96 104 94 92 104 114 122 130 132 113 85 94 77 88 95 85 96 105 100 104 109 98 105 94 99 106 97 108 118 120 99 107 117 125 132 138 144 145 125 92 81 72 90 103 113 121 124 121 123 131 137 139 121 87 93 105 115 123 131 137 143 149 154 159 159 147 150 145 145 149 138 109 102 112 119 112 103 113 122 127 119 113 122 129 136 142 148 149 130 136 138 119 116 124 131 138 144 149 154 159 163 163 140 132 139 145 145 118 117 125 132 139 145 147 131 136 140 130 133 139 140 113 100 111 120 128 134 141 146 152 157 161 166 166 146 138 120 128 135 141 147 152 153 136 107 105 115 116 110 117 113 108 117 123 117 89 102 112 120 115 83 78 94 106 115 124 131 137 143 144 140 138 123 131 137 143 149 149 122 95 89 102 112 121 128 128 98 82 97 108 117 125 126 97 59 74 81 87 98 107 106 92 104 105 80 95 107 110 114 120 118 126 133 140 145 148 153 158 162 167 171 175 176 166"
+  },
+  "circuito-completo": {
+    "length": 23650,
+    "width": 7.6,
+    "fastest": 655379,
+    "ceiling": "170 174 178 181 185 188 192 195 198 201 202 202 202 202 202 200 182 161 137 114 84 75 74 91 103 113 122 129 136 142 148 152 150 140 146 151 153 135 106 91 103 113 122 129 136 138 137 143 148 154 158 163 167 169 155 130 110 110 117 125 126 117 116 124 131 138 143 149 154 159 160 145 150 155 160 159 150 155 160 164 169 173 174 165 161 137 127 134 140 146 151 156 161 163 154 129 124 132 138 144 149 152 140 132 122 114 122 128 123 94 94 93 98 109 118 126 133 139 141 134 138 132 114 123 129 128 123 119 92 83 81 94 105 104 100 111 120 127 133 127 94 100 110 119 127 125 129 136 142 147 144 124 131 134 135 141 144 141 147 152 157 158 140 119 127 134 135 140 137 109 113 122 129 131 113 120 122 126 110 97 93 105 115 123 125 105 115 118 109 118 126 133 134 112 103 113 121 116 124 131 138 144 149 154 159 164 168 172 176 180 183 187 190 191 188 191 194 197 200 202 202 202 202 202 202 202 197 178 157 144 146 131 133 128 135 138 136 139 145 150 151 142 148 148 125 127 134 140 146 149 142 148 147 120 97 108 115 109 100 111 119 127 134 140 146 151 149 144 130 132 120 108 117 125 132 138 136 106 80 95 107 116 124 126 101 87 99 110 119 127 134 140 145 145 127 132 139 144 150 155 160 160 136 106 70 81 96 108 116 111 93 105 115 119 112 106 116 116 108 117 121 112 121 128 135 141 147 152 157 162 162 143 128 101 96 93 105 110 95 96 107 116 125 131 129 118 122 127 131 122 88 101 108 95 99 110 119 127 133 131 131 134 119 93 105 115 123 124 125 132 138 143 141 112 109 95 94 104 98 90 103 113 122 129 132 117 82 93 82 88 95 90 95 106 104 103 109 97 105 97 98 106 97 107 116 120 102 106 116 124 131 138 144 146 128 96 86 78 84 98 109 118 124 116 114 122 124 101 91 100 105 111 120 127 125 112 119 112 85 99 102 85 96 102 83 89 102 112 121 128 135 133 103 83 98 107 100 81 91 103 112 107 99 109 118 126 130 118 90 90 86 95 107 109 90 95 107 116 124 127 113 122 129 134 129 113 121 129 133 138 144 144 121 86 59 83 97 108 118 125 123 97 97 102 95 89 102 112 121 129 135 137 136 137 138 138 140 141 120 85 92 105 111 100 108 117 124 121 125 124 119 121 103 113 122 129 135 130 116 117 99 110 117 112 104 114 122 125 119 125 132 134 114 94 87 89 94 106 116 124 131 136 140 145 151 156 155 130 120 125 132 138 139 116 84 96 107 116 125 132 138 144 150 155 159 157 145 149 145 151 152 132 102 104 114 119 106 105 115 123 128 116 116 124 131 138 144 149 150 129 135 137 114 118 126 133 139 145 150 155 160 163 156 131 132 138 144 141 115 119 127 134 140 146 146 130 137 139 127 133 139 136 106 102 113 121 129 136 142 147 152 157 162 165 161 145 132 121 129 135 142 147 152 153 131 100 107 116 113 111 117 106 109 119 123 109 91 103 113 119 109 75 81 96 108 117 125 132 139 144 141 142 135 126 133 140 145 149 144 116 95 92 104 114 123 129 124 90 84 99 109 119 126 133 140 145 146 123 123 130 137 143 148 153 155 152 126 97 98 109 117 114 106 115 123 128 131 138 144 147 136 116 125 132 138 138 135 141 144 134 122 130 136 142 148 150 146 151 156 161 165 170 174 177 179 165 145 151 156 160 163 153 144 148 153 158 163 167 171 175 179 182 186 187 176 155 147 144 140 144 136 106 99 110 119 126 126 93 105 112 104 114 123 129 126 101 99 106 115 122 117 105 114 123 128 118 109 114 122 125 129 136 136 118 126 133 139 145 150 148 154 156 145 135 141 142 134 141 146 152 152 128 133 137 129 108 117 125 132 138 137 108 102 112 114 86 87 94 106 116 123 121 123 128 119 110 119 127 134 140 146 149 150 130 99 82 87 101 111 114 115 124 131 137 143 149 154 159 163 164 148 139 145 151 156 160 165 169 170 153 127 133 139 145 150 155 160 165 168 165 144 150 155 159 157 138 144 150 155 159 164 168 172 174 171 165 159 147 120 85 70 79 79 69 88 101 112 120 128 135 141 147 152 157 161 166"
+  }
+};
+
+// src/racing/rules.js
+var hours = ["morning", "midday", "sunset", "night"];
+var weathers = ["clear", "rain", "mist"];
+var rivalries = ["even", "same"];
+var levelNames = ["easy", "medium", "hard", "expert"];
+var mostLaps = 10;
+function readRoom(key) {
+  const [circuit, laps, hour, weather, rivals, level, ...more] = String(key).split("~");
+  if (more.length || !/^circuito-[a-z]+$/.test(circuit) || !/^([1-9]|10)$/.test(laps) || +laps > mostLaps || !hours.includes(hour) || !weathers.includes(weather) || !rivalries.includes(rivals) || !levelNames.includes(level)) return null;
+  return { circuit, laps: +laps, hour, weather, rivals, level };
 }
 
 // server/duels.js
@@ -448,7 +488,8 @@ var view = (room, side, now) => ({
 });
 async function openRoom(db, data, now) {
   const token = await hash(data.token), name = nameOf(data.name);
-  course(data);
+  const race = typeof data.stage === "string" && readRoom(data.stage);
+  if (!(race && Object.hasOwn(lapLimits, race.circuit) && limits.cars.includes(data.car))) course(data);
   await tidy(db, now);
   const own = await db.prepare("SELECT COUNT(*) AS n FROM rooms WHERE host=?1").bind(token).first();
   const all = await db.prepare("SELECT COUNT(*) AS n FROM rooms WHERE at>?1").bind(now - 36e5).first();
@@ -620,7 +661,7 @@ var trapLimits = {
     "chevrolet-spark": 1446,
     "chevrolet-sprint": 1334,
     "chevrolet-swift-twincam": 1621,
-    "1300-17": 1348,
+    "1300-17": 1347,
     "1300-break": 1330,
     "dodge-dart": 1450,
     "dodge-dart-special-edition": 1656,
@@ -632,7 +673,7 @@ var trapLimits = {
     "mazda-323f": 1582,
     "mazda-323-hatchback": 1473,
     "mazda-mx5": 1724,
-    "mercedes-w123": 1476,
+    "mercedes-w123": 1448,
     "renault-4-lider": 1370,
     "renault-4-master": 1199,
     "renault-12-gordini": 1627,
@@ -644,11 +685,11 @@ var trapLimits = {
     "volkswagen-escarabajo": 1257
   },
   "north": {
-    "bmw-2002": 1889,
+    "bmw-2002": 1899,
     "chevrolet-aveo": 1745,
-    "chevrolet-buseta": 1420,
+    "chevrolet-buseta": 1419,
     "chevrolet-c70": 1165,
-    "chevrolet-captiva-sport": 1884,
+    "chevrolet-captiva-sport": 1906,
     "chevrolet-corsa": 1741,
     "chevrolet-monza": 1827,
     "chevrolet-npr-camabaja": 1243,
@@ -660,14 +701,14 @@ var trapLimits = {
     "dodge-dart": 1711,
     "dodge-dart-special-edition": 1876,
     "dodge-p300": 1352,
-    "fiat-147": 1571,
+    "fiat-147": 1553,
     "fiat-750z": 1183,
     "international-4300-gasimba": 1112,
     "kia-picanto-taxi": 1676,
     "mazda-323f": 1838,
     "mazda-323-hatchback": 1728,
-    "mazda-mx5": 1890,
-    "mercedes-w123": 1707,
+    "mazda-mx5": 1902,
+    "mercedes-w123": 1682,
     "renault-4-lider": 1619,
     "renault-4-master": 1473,
     "renault-12-gordini": 1864,
@@ -745,8 +786,95 @@ async function submitReading(db, data, now, enter2) {
 }
 var forgetReadings = (db, token) => db.prepare("DELETE FROM valientes WHERE player IN (SELECT id FROM players WHERE token=?1)").bind(token);
 
-// server/worker.js
+// server/laps.js
 var tables4 = [
+  `CREATE TABLE IF NOT EXISTS laps(
+    circuit TEXT NOT NULL, car TEXT NOT NULL, player INTEGER NOT NULL, ms INTEGER NOT NULL, at INTEGER NOT NULL,
+    log TEXT NOT NULL, PRIMARY KEY(circuit,car,player))`,
+  "CREATE INDEX IF NOT EXISTS quickest ON laps(circuit,ms,player,car,at)"
+];
+var shown3 = 300;
+var longest2 = 18e5;
+var step = 0.2;
+var tick = 1e3 / 120;
+var topSpeed3 = 65;
+var back2 = -40;
+var launch2 = 14;
+var inside2 = 0.7;
+var slack2 = 0.015;
+var grid = -71;
+function refuseLap(log, ms, circuit) {
+  if (!Number.isInteger(ms) || ms < circuit.fastest || ms > longest2) return "time";
+  const steps = Math.ceil(ms / 1e3 / step);
+  if (typeof log !== "string" || log.length > 4 * (steps + 3)) return "line";
+  let raw;
+  try {
+    raw = atob(log);
+  } catch {
+    return "line";
+  }
+  const n = raw.length / 3, data = new DataView(Uint8Array.from(raw, (c) => c.charCodeAt(0)).buffer);
+  const last = ms - (n - 2) * step * 1e3;
+  if (!Number.isInteger(n) || n < 3 || last < -2 * tick || last > step * 1e3 + 2 * tick) return "clock";
+  const ceiling = circuit.ceiling.split(" "), speeds = [];
+  let cm = data.getInt16(0), over = 0;
+  if (cm < grid * 100 || cm > 200) return "start";
+  for (let i = 1; i < n; i++) {
+    const metres = data.getInt16(i * 3) / 100, span2 = i < n - 1 ? step : Math.max(0, last) / 1e3 + 2 * tick / 1e3;
+    if (Math.abs(data.getInt8(i * 3 + 2)) / 10 > circuit.width / 2 + 12 && Math.abs(data.getInt8(i * 3 + 2)) < 127) return "line";
+    if (metres > topSpeed3 * span2 + 0.6 || metres < back2 * span2 - 0.6) return "speed";
+    cm += metres * 100;
+    if (i === n - 1) break;
+    const speed = metres / step, limit = ceiling[Math.min(ceiling.length - 1, Math.max(0, Math.floor((cm / 100 < 0 ? cm / 100 + circuit.length : cm / 100) / 25)))];
+    speeds.push(speed);
+    const before = speeds[speeds.length - 6];
+    if (before !== void 0 && speed * inside2 - before > launch2 * step * 5 + 4) return "speed";
+    over += Math.max(0, speed * 3.6 / limit - 1) * Math.max(0, metres);
+    if (over > circuit.length * slack2) return "bends";
+  }
+  if (cm / 100 < circuit.length - 0.6 || cm / 100 > circuit.length + 2) return "finish";
+}
+var visible3 = "player NOT IN (SELECT id FROM players WHERE hidden=1)";
+async function place3(db, circuit, car, player) {
+  const mine2 = await db.prepare(`SELECT car,ms,at FROM laps WHERE circuit=?1${car ? " AND car=?3" : ""} AND player=?2 ORDER BY ms LIMIT 1`).bind(circuit, player, ...car ? [car] : []).first();
+  if (!mine2) return null;
+  const ahead = await db.prepare(`SELECT COUNT(*) AS n,COALESCE(SUM(car=?4),0) AS same FROM laps WHERE circuit=?1 AND ${visible3}
+    AND (ms<?2 OR ms=?2 AND at<?3)`).bind(circuit, mine2.ms, mine2.at, mine2.car).first();
+  return { place: (car ? ahead.same : ahead.n) + 1, overall: ahead.n + 1, ...mine2 };
+}
+var asked = (url) => {
+  const circuit = url.searchParams.get("circuit"), car = url.searchParams.get("car") || "";
+  if (!Object.hasOwn(lapLimits, circuit) || car && !limits.cars.includes(car)) throw new Refusal(400, "circuit");
+  return { circuit, car };
+};
+async function lapBoard(db, url) {
+  const { circuit, car } = asked(url);
+  if (url.searchParams.get("by") === "car") return (await db.prepare(`SELECT p.id,p.name,p.x,t.car,MIN(t.ms) AS ms,t.at FROM laps t
+    JOIN players p ON p.id=t.player WHERE t.circuit=?1 AND p.hidden=0 GROUP BY t.car ORDER BY ms,t.at`).bind(circuit).all()).results;
+  return (await db.prepare(`SELECT p.id,p.name,p.x,t.car,t.ms,t.at FROM laps t JOIN players p ON p.id=t.player
+    WHERE t.circuit=?1${car ? " AND t.car=?2" : ""} AND p.hidden=0 ORDER BY t.ms,t.at LIMIT ${shown3}`).bind(...car ? [circuit, car] : [circuit]).all()).results;
+}
+async function lapPlace(db, url) {
+  const player = Number(url.searchParams.get("player")), { circuit, car } = asked(url);
+  if (!Number.isInteger(player)) throw new Refusal(400, "player");
+  return await place3(db, circuit, car, player) || {};
+}
+async function submitLap(db, data, now, enter2) {
+  await hash(data.token);
+  if (!Object.hasOwn(lapLimits, data.circuit) || !limits.cars.includes(data.car)) throw new Refusal(400, "circuit");
+  const reason = refuseLap(data.log, data.ms, lapLimits[data.circuit]);
+  if (reason) throw new Refusal(422, reason);
+  const player = await enter2();
+  await db.prepare(`INSERT INTO laps(circuit,car,player,ms,at,log) VALUES(?1,?2,?3,?4,?5,?6)
+    ON CONFLICT(circuit,car,player) DO UPDATE SET ms=excluded.ms,at=excluded.at,log=excluded.log
+    WHERE excluded.ms<laps.ms`).bind(data.circuit, data.car, player.id, data.ms, now, data.log).run();
+  const own = await place3(db, data.circuit, data.car, player.id);
+  return { id: player.id, name: player.name, x: player.x, all: { ...own, place: own.overall }, car: own };
+}
+var forgetLaps = (db, token) => db.prepare("DELETE FROM laps WHERE player IN (SELECT id FROM players WHERE token=?1)").bind(token);
+
+// server/worker.js
+var tables5 = [
   `CREATE TABLE IF NOT EXISTS players(
     id INTEGER PRIMARY KEY, token TEXT NOT NULL UNIQUE, name TEXT NOT NULL, handle TEXT NOT NULL UNIQUE,
     x TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0,
@@ -762,9 +890,10 @@ var tables4 = [
     s INTEGER, at INTEGER NOT NULL, line TEXT NOT NULL)`,
   ...tables,
   ...tables2,
-  ...tables3
+  ...tables3,
+  ...tables4
 ];
-var shown3 = 300;
+var shown4 = 300;
 var newPerHour = 300;
 var runsPerWindow = 120;
 var span = 6e5;
@@ -796,12 +925,12 @@ async function body(request) {
   if (!data || typeof data !== "object") throw new Refusal(400, "body");
   return data;
 }
-var visible3 = "player NOT IN (SELECT id FROM players WHERE hidden=1)";
-async function place3(db, stage, car, player) {
+var visible4 = "player NOT IN (SELECT id FROM players WHERE hidden=1)";
+async function place4(db, stage, car, player) {
   const filter = car ? " AND car=?2" : "", args = car ? [stage, car] : [stage];
   const mine2 = await db.prepare(`SELECT car,ms,at FROM times WHERE stage=?1${filter} AND player=?${args.length + 1} ORDER BY ms LIMIT 1`).bind(...args, player).first();
   if (!mine2) return null;
-  const ahead = await db.prepare(`SELECT COUNT(*) AS n,COALESCE(SUM(car=?4),0) AS same FROM times WHERE stage=?1 AND ${visible3}
+  const ahead = await db.prepare(`SELECT COUNT(*) AS n,COALESCE(SUM(car=?4),0) AS same FROM times WHERE stage=?1 AND ${visible4}
     AND (ms<?2 OR ms=?2 AND at<?3)`).bind(stage, mine2.ms, mine2.at, mine2.car).first();
   return { place: (car ? ahead.same : ahead.n) + 1, overall: ahead.n + 1, ...mine2 };
 }
@@ -812,7 +941,7 @@ async function board(db, url) {
   if (each) return (await db.prepare(`SELECT p.id,p.name,p.x,t.car,MIN(t.ms) AS ms,t.at FROM times t JOIN players p ON p.id=t.player
     WHERE t.stage=?1 AND p.hidden=0 GROUP BY t.car ORDER BY ms,t.at`).bind(stage).all()).results;
   const { results } = await db.prepare(`SELECT p.id,p.name,p.x,t.car,t.ms,t.at FROM times t JOIN players p ON p.id=t.player
-    WHERE t.stage=?1${car ? " AND t.car=?2" : ""} AND p.hidden=0 ORDER BY t.ms,t.at LIMIT ${shown3}`).bind(...car ? [stage, car] : [stage]).all();
+    WHERE t.stage=?1${car ? " AND t.car=?2" : ""} AND p.hidden=0 ORDER BY t.ms,t.at LIMIT ${shown4}`).bind(...car ? [stage, car] : [stage]).all();
   return results;
 }
 async function register(db, token, data, now) {
@@ -861,7 +990,7 @@ async function submit(db, data, now) {
     db.prepare(`INSERT INTO times(stage,car,player,ms,at,line) VALUES(?1,?2,?3,?4,?5,?6)
       ON CONFLICT(stage,car,player) DO UPDATE SET ms=excluded.ms,at=excluded.at,line=excluded.line WHERE excluded.ms<times.ms`).bind(data.stage, data.car, player.id, data.ms, now, data.line)
   ]);
-  const own = await place3(db, data.stage, data.car, player.id);
+  const own = await place4(db, data.stage, data.car, player.id);
   return { id: player.id, name: player.name, x: player.x, all: { ...own, place: own.overall }, car: own };
 }
 async function forget(db, data) {
@@ -869,6 +998,7 @@ async function forget(db, data) {
   await db.batch([
     ...forgetScores(db, token),
     forgetReadings(db, token),
+    forgetLaps(db, token),
     db.prepare("DELETE FROM times WHERE player IN (SELECT id FROM players WHERE token=?1)").bind(token),
     db.prepare("DELETE FROM players WHERE token=?1").bind(token)
   ]);
@@ -883,7 +1013,7 @@ async function answer2(request, env, url, now) {
   if (route === "GET /api/place") {
     const player = Number(url.searchParams.get("player")), stage = url.searchParams.get("stage");
     if (!Number.isInteger(player) || !limits.stages[stage]) throw new Refusal(400, "stage");
-    return json(await place3(db, stage, url.searchParams.get("car") || "", player) || {});
+    return json(await place4(db, stage, url.searchParams.get("car") || "", player) || {});
   }
   if (route === "GET /api/refusals") {
     const id = Number(url.searchParams.get("id"));
@@ -902,6 +1032,12 @@ async function answer2(request, env, url, now) {
     const data = await body(request);
     return json(await submitReading(db, data, now, async () => enter(db, await hash(data.token), data, now)));
   }
+  if (route === "GET /api/laps") return json({ rows: await lapBoard(db, url) }, 200, "public, max-age=15");
+  if (route === "GET /api/lap") return json(await lapPlace(db, url));
+  if (route === "POST /api/laps") {
+    const data = await body(request);
+    return json(await submitLap(db, data, now, async () => enter(db, await hash(data.token), data, now)));
+  }
   if (route === "POST /api/times") return json(await submit(db, await body(request), now));
   if (route === "POST /api/player") {
     const data = await body(request), token = await hash(data.token);
@@ -917,7 +1053,7 @@ var worker_default = {
   async fetch(request, env, context) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
-    const store = request.method === "GET" && ["/api/times", "/api/scores", "/api/valientes"].includes(url.pathname) ? globalThis.caches?.default : null;
+    const store = request.method === "GET" && ["/api/times", "/api/scores", "/api/valientes", "/api/laps"].includes(url.pathname) ? globalThis.caches?.default : null;
     const kept = await store?.match(request);
     if (kept) return kept;
     for (let attempt = 0; ; attempt++) {
@@ -928,7 +1064,7 @@ var worker_default = {
       } catch (error) {
         if (error instanceof Refusal) return json({ error: error.message, s: error.s }, error.status);
         if (!attempt && /no such table/.test(error.message)) {
-          await env.DB.batch(tables4.map((sql) => env.DB.prepare(sql)));
+          await env.DB.batch(tables5.map((sql) => env.DB.prepare(sql)));
           continue;
         }
         console.error(error);

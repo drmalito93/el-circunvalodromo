@@ -4,6 +4,8 @@ import {touring} from './runningGear.js'
 import {smooth} from './surface.js'
 import {selectDrive,prepareDrive,linkDrive,readDrive} from './driveline.js'
 import {displaceWater} from './displacement.js'
+import {own} from './variant.js'
+import {tailOut} from './rack.js'
 
 const g=9.81
 const signedBrake=(x,b)=>Math.sign(x)*Math.max(0,Math.abs(x)-b)
@@ -46,7 +48,13 @@ export function tyreForces(v,hand,p,dt){
   const foot=v.brake*c.mass*c.brake*v.ease
   const drive=selectDrive(v,hand>.1,dt),all=drive==='4x4',rear=drive==='rear'
   const frontBrake=c.brakeBias==null?.34:.5*c.brakeBias
-  const rearBrake=c.brakeBias==null?.16:.5*(1-c.brakeBias)
+  // A valve on the rear axle lowers its pressure as the nose dives, so that
+  // braking into a bend does not bring the tail round.
+  const valve=own?clamp(.6*(v.tyres[1].normal+v.tyres[3].normal)-.1,.3,1)*(1-.7*Math.min(1,v.ay*v.ay/64)):1
+  const rearBrake=(c.brakeBias==null?.16:.5*(1-c.brakeBias))*valve
+  // Makers have front-wheel drive cars lose the nose first. The rear tyres keep
+  // a little in hand for when the driver lifts off or brakes in a bend.
+  const push=c.push||0
   let steps=2
   const first=!v.tyres[0].rolling
   let x=0,y=0,slide=0,scrub=0,powerSlip=0,drag=0,lockup=0
@@ -68,7 +76,7 @@ export function tyreForces(v,hand,p,dt){
     const wetLoss=(.194+.073*smooth(6,29,a)-.105*dirt)*t.wet*(v.climate.slick??1)
     const patch=(1-t.lift)*(1-.095*film)
     const flat=t.flat||0
-    t.grip=grade*(1-.67*flat)*t.compound*(1-wetLoss)*patch*(1-clamp(.088*(ratio-1),-.08,.09))
+    t.grip=grade*(1-.67*flat)*t.compound*(1-wetLoss)*patch*(1-clamp(.088*(ratio-1),-.08,.09))*(front?1-push:1+push)
     const stiffness=(front?c.frontStiffness:c.rearStiffness)*.5*ratio**.78
       *(1-.193*dirt-.124*t.wet)*(.8+.2*t.pressureRatio)*(1-.76*flat)*patch**1.19
     t.angle=align;t.cos=cos;t.sin=sin
@@ -141,7 +149,8 @@ export function tyreForces(v,hand,p,dt){
     +h*((lf.bodyX-rf.bodyX)+(lr.bodyX-rr.bodyX))
   if(c.pedalEase){
     // Release a little when a wheel starts to skid, then lean back in.
-    const target=v.brake>.05&&a>3&&lockup>.22?c.pedalEase:1
+    // The same when the tail starts to come round.
+    const target=v.brake>.05&&a>3?Math.min(lockup>.22?c.pedalEase:1,own?1-Math.min(.85,7*Math.abs(tailOut(v,c))):1):1
     v.ease+=(target-v.ease)*(1-Math.exp(-dt*(target<v.ease?24:2.6)))
   }
   const speedWeight=clamp((a-1)/3,0,1)

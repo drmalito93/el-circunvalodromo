@@ -181,6 +181,61 @@ export class Board{
     return next
   }
 
+  // The circuits. The fastest lap of each car waits here with its path.
+  keepLap(car,circuit,{ms,log}){
+    const runs=this.get('lapRuns'),key=circuit.id+'/'+clockClass(car)
+    if(ms>=(runs[key]?.ms??Infinity))return false
+    this.store('lapRuns',{...runs,[key]:{ms,log}})
+    return true
+  }
+  ownLaps(){
+    return Object.entries(this.get('lapRuns')).map(([key,run])=>({key,circuit:key.split('/')[0],car:key.split('/')[1],...run})).filter(run=>this.carOf(run.car))
+  }
+  pendingLaps(){return this.ownLaps().filter(run=>run.log)}
+  async laps(circuit,car){
+    const query=new URLSearchParams({circuit:circuit.id,...(car==='each'?{by:'car'}:car?{car:clockClass(car)}:{}),
+      ...(Date.now()-this.sentAt<kept?{after:this.sentAt}:{})})
+    return (await this.call('laps?'+query)).rows
+  }
+  async lapPlace(circuit,car){
+    const {id}=this.pilot
+    if(!id)return null
+    const mine=await this.call('lap?'+new URLSearchParams({circuit:circuit.id,player:id,...(car?{car:clockClass(car)}:{})}))
+    return mine.place?mine:null
+  }
+  localLaps(circuit,car){
+    return this.ownLaps().filter(run=>run.circuit===circuit.id&&(!car||run.car===clockClass(car)))
+      .map(({car,ms})=>({car,ms})).sort((a,b)=>a.ms-b.ms)
+  }
+  // Returns the answer for the given circuit and car, if it had a new lap.
+  syncLaps(circuit,car){
+    const next=(this.busy??Promise.resolve()).catch(()=>{}).then(async()=>{
+      let answer=null
+      for(const run of this.pendingLaps()){
+        const {token,name,x}=this.pilot,first=car&&run.car===clockClass(car)&&run.circuit===circuit.id
+        if(!token)throw new BoardError('pilot')
+        const done=()=>{
+          const runs=this.get('lapRuns')
+          // A faster one may have come in the meantime.
+          if(runs[run.key]?.ms===run.ms)this.store('lapRuns',{...runs,[run.key]:{ms:run.ms}})
+        }
+        try{
+          const result=await this.call('laps',{token,name,x,circuit:run.circuit,car:run.car,ms:run.ms,log:run.log})
+          done()
+          this.sentAt=Date.now()
+          this.store('pilot',{token,name:result.name,x:result.x,id:result.id})
+          if(first)answer=result
+        }catch(error){
+          if(error.status===422)done()
+          if(first||error.status!==422)throw error
+        }
+      }
+      return answer
+    })
+    this.busy=next
+    return next
+  }
+
   // Best runs saved here that the board has not seen yet.
   pending(){
     const sent=this.get('sent'),refused=this.get('refused'),runs=[]
@@ -247,6 +302,7 @@ export class Board{
       const answer=await this.sync(stage,car)
       await this.syncScores()
       await this.syncReadings()
+      await this.syncLaps()
       return answer
     }catch(error){
       // Keep the previous name when the new one is taken or not valid.
@@ -261,6 +317,7 @@ export class Board{
     this.store('sent',{})
     this.store('refused',{})
     this.store('trapRuns',Object.fromEntries(Object.entries(this.get('trapRuns')).map(([key,{speed}])=>[key,{speed}])))
+    this.store('lapRuns',Object.fromEntries(Object.entries(this.get('lapRuns')).map(([key,{ms}])=>[key,{ms}])))
     for(const road of roads)this.store(runsOf(road),Object.fromEntries(Object.entries(this.get(runsOf(road))).map(([key,{points}])=>[key,{points}])))
   }
   // Without the service, compare this browser's own cars.

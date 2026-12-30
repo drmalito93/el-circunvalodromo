@@ -4,6 +4,7 @@ import {time,difference} from './timing.js'
 import {safe,refusalText} from './boardMenu.js'
 import {ownRun,rivals} from './duel.js'
 import {current} from './i18n.js'
+import {own} from './variant.js'
 
 // Everything about challenges that shows on screen. Names come from other
 // people: escape them, and keep the dictionary away with lang.
@@ -18,7 +19,7 @@ export const duelTrouble=error=>refusals[error?.code]??(['name','busy'].includes
 const header=(title,sub='')=>`<header>${badge}<h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</header>`
 const seconds=ms=>time(ms/1000)
 
-function nameField(name){
+export function nameField(name){
   return `<label class="duelName"><span>Your name</span><input id="duelName" maxlength="20" value="${safe(name)}" spellcheck="false" autocomplete="off"></label>`
 }
 function picker(what,label,value){
@@ -47,6 +48,8 @@ export function duelsScreen({car,stage,name,saved,note='',busy=false,split=false
       <p class="formNote${note?' wrong':''}" role="status">${note}</p>
       ${split?`<div class="splitEntry"><div><h4>Split screen</h4><p>Two players on this computer.</p></div>
         <button class="gold" data-act="split" data-option><span>Play together ${icon('go')}</span></button></div>`:''}
+      ${own?`<div class="splitEntry"><div><h4 lang="und">Circuitos de Carreras</h4><p>Two friends and four rivals on a closed circuit.</p></div>
+        <button class="gold" data-act="cupFriends" data-option><span>Race on a circuit ${icon('go')}</span></button></div>`:''}
     </div>
     <div class="duelMine"><h3>Your challenges</h3><div class="duelList"><p class="boardNote">Loading challenges…</p></div></div>
   </section>`
@@ -103,20 +106,21 @@ export function messageScreen(title,text){
 }
 
 const seat=(name,state,set)=>`<div class="seat${set?' set':''}"><strong>${name}</strong><span>${state}</span></div>`
-export function lobbyScreen({live,stage,car,index,link,name}){
+// `facts` names the race of a circuit, in place of the number of a stage.
+export function lobbyScreen({live,stage,car,index,link,name,facts}){
   const {rival,ready,rivalReady,trouble,left}=live
   const here=rival&&!left&&trouble!=='lost'
   const problem={expired:'This challenge no longer exists.',offline:'The challenges are not answering. Check your connection.',
     version:'You two have different versions of the game. Reload the page.',lost:'Your friend is not answering.'}[trouble]
   return `<div class="stageShots loadingShot"><img class="stagePhoto" alt="" src="${eventPhoto(stage,car)||''}"></div>
   <section class="duelPage lobby">
-    ${header('Live race',`${stageNumber(index)} · <span>${stage.name}</span>`)}
+    ${header('Live race',facts??`${stageNumber(index)} · <span>${stage.name}</span>`)}
     <p class="duelCar">${flag(car)} <b>${car.name}</b> <span>Everyone drives this car</span></p>
     <div class="seats">${seat(who(name),ready?'Ready':'Not ready yet',ready)}<i>VS</i>
       ${seat(rival?who(rival.name):'<b>Your friend</b>',left?'Left the race':here?rivalReady?'Ready':'Not ready yet':rival?'Not answering':'Waiting for them to open the link…',here&&rivalReady)}</div>
     ${!rival&&live.side==='host'?shareBox(link,'vivo',{name,stage,car}):''}
     <div class="duelGo">${rival?`<button class="gold" data-act="duelReady" data-option${here?'':' disabled'}><span>${ready?'Waiting for your friend…':'I’m ready'} ${icon('go')}</span></button>`:''}</div>
-    <p class="formNote${problem?' wrong':''}" role="status">${problem||'The race starts when both are ready. The cars don’t touch each other, and pausing doesn’t stop the clock.'}</p>
+    <p class="formNote${problem?' wrong':''}" role="status">${problem||facts?'The race starts when both are ready, with four rivals ahead. You two don’t touch each other, and pausing doesn’t stop the clock.':'The race starts when both are ready. The cars don’t touch each other, and pausing doesn’t stop the clock.'}</p>
   </section>`
 }
 export function waitScreen(name){
@@ -124,9 +128,9 @@ export function waitScreen(name){
     <p role="status">Waiting for your friend’s car…</p><p>${who(name)}</p><button class="hint" data-act="duelLeave">Leave the race</button></section>`
 }
 const options=rows=>`<div class="options">${rows.map(([act,name,i])=>`<button data-act="${act}" data-option><span>${icon(i)}${name}</span>${icon('go')}</button>`).join('')}</div>`
-export function livePause(track,racing){
+export function livePause(track,racing,circuit=false){
   return `<section class="pane">${header('Menu',track.name)}<p class="duelWarn">The race goes on. Your car is braking.</p>${options([
-    ['resume','Resume','play'],...(racing?[['recover','Recover +5 s','recover']]:[]),['duelLeave','Leave the race','home']])}</section>`
+    ['resume','Resume','play'],...(racing?[circuit?['recover','Return to the road','return']:['recover','Recover +5 s','recover']]:[]),['duelLeave','Leave the race','home']])}</section>`
 }
 const how=result=>!result?'On the road…':result.out==='left'?'Left the race':result.out?'Retired':seconds(result.ms)
 export function liveEnd(live,name){
@@ -162,10 +166,10 @@ export function duelPanel(state){
   }
   return ''
 }
-export function inviteScreen({room,stage,car,index,name,note='',busy=false}){
+export function inviteScreen({room,stage,car,index,name,note='',busy=false,facts}){
   return `<div class="stageShots loadingShot"><img class="stagePhoto" alt="" src="${eventPhoto(stage,car)||''}"></div>
   <section class="duelPage">
-    ${header(`<span lang="und">${safe(room.host.name)}</span> <span>challenges you live</span>`,`${stageNumber(index)} · <span>${stage.name}</span>`)}
+    ${header(`<span lang="und">${safe(room.host.name)}</span> <span>challenges you live</span>`,facts??`${stageNumber(index)} · <span>${stage.name}</span>`)}
     <p class="duelCar">${flag(car)} <b>${car.name}</b> <span>Everyone drives this car</span></p>
     ${nameField(name)}
     <div class="duelGo"><button class="gold" data-act="duelJoin" data-option${busy?' disabled':''}><span>Join the race ${icon('go')}</span></button></div>

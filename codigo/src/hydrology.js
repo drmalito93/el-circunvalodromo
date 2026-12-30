@@ -87,7 +87,9 @@ function bake(track){
   return {bytes,width,height,half,strips}
 }
 
+// A race over several laps shares the survey of its circuit.
 export function waterSurvey(track){
+  track=track.base??track
   if(!maps.has(track))maps.set(track,bake(track))
   return maps.get(track)
 }
@@ -105,7 +107,7 @@ export function readSurvey(field,s,d){
 }
 
 export function sampleWater(track,s,d,wet,shoulder,t){
-  const level=readSurvey(waterSurvey(track),s,d)
+  const level=readSurvey(waterSurvey(track),track.circuit?track.at(s):s,d)
   let cover=roadWater(level,wet)*(1-.89*shoulder)
   if(track.bridge){
     const [a,b]=track.bridge

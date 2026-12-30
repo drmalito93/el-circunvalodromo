@@ -224,7 +224,7 @@ const w123=model('w123',{
     torque:[[0,95],[800,140],[1600,166],[2400,172],[3000,169],[3700,157],[4400,watts(88*735.5,4400)],[4900,112],[5300,62]],
     flywheelInertia:.24,wheelInertia:1.05,gearEfficiency:[.89,.88,.88,.89],clutchCapacity:270,
     shift:{full:4450,part:3400,down:1900,light:1550},
-    drag:.52,maxSteer:.6,steeringRatio:18.5,brake:9.1,frontStiffness:69000,rearStiffness:75500,asphalt:.92,gravel:.655
+    drag:.58,maxSteer:.6,steeringRatio:18.5,brake:9.1,frontStiffness:69000,rearStiffness:75500,asphalt:.92,gravel:.655
   },
   sound:{cylinders:5,exhaustHz:340,warmth:1.24,synth:'om617',diesel:true},hood:{eye:[0,1.2,-.8],tilt:.083},chase:{height:1.95,distance:7.5}
 })

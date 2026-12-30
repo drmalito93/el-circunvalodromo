@@ -85,7 +85,7 @@ function survey(def){
   return {...whole,start,finish}
 }
 // Bends as the crew reads them: at least 17° in one sweep.
-function bends(points){
+export function bends(points){
   const smooth=points.map((_,i)=>{
     let sum=0,weight=0
     for(let k=-6;k<=6;k++){

@@ -26,6 +26,8 @@ export const controlRows=[
 
 const navigation=[['camera','Camera'],['restart','Restart stage'],['recover','Recover <b>+5 s</b>'],['pause','Pause']]
 const roaming=[['camera','Camera'],['recover','Repair and return to the road'],['pause','Pause']]
+// On a circuit a trip off the road costs its own time.
+const racing=[['camera','Camera'],['restart','Restart race'],['recover','Return to the road'],['pause','Pause']]
 const driving=[['gas','Accelerate'],['brake','Brake'],['steer','Steer'],['hand','Handbrake']]
 const manual=[...driving,['shift','Shift']]
 
@@ -38,7 +40,7 @@ export function guideMarkup(device,gears,roam=false,choke=false){
     const caps=buttons.map(key=>`<kbd${gamepad&&key.length===1?' class="padFace"':''}>${key}</kbd>`).join('')
     return `<span>${caps}<span>${label}</span></span>`
   }
-  return `<div>${(roam?roaming:navigation).map(hint).join('')}</div>
+  return `<div>${(roam==='cup'?racing:roam?roaming:navigation).map(hint).join('')}</div>
     <div>${[...(gears==='manual'?manual:driving),...(choke?[['choke','Exhaust brake']]:[])].map(hint).join('')}</div>`
 }
 

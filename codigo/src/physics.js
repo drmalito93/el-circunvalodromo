@@ -26,6 +26,14 @@ export {steeringRatio}
 const damp=(a,b,k,dt)=>mix(a,b,1-Math.exp(-k*dt))
 export const neutralInput=()=>({gas:0,brake:0,turn:0,hand:false,shift:0,analog:false})
 
+// How much of the sideways motion the tyres keep to themselves in one step. A
+// car that is all but parked follows its front wheels. Up to walking pace it is
+// drawn towards that, so a slide dies out instead of stopping dead.
+function rolling(a,side,dt){
+  if(a<.3&&Math.abs(side)<.25)return 0
+  return Math.exp(-dt*7*(1-clamp((Math.hypot(a,side)-.5)/2.5,0,1)))
+}
+
 // Four tyre patches, a sprung chassis and planar dynamics in the road frame.
 // Progress is actual distance driven projected onto the local centerline.
 export class Vehicle {
@@ -188,7 +196,7 @@ export class Vehicle {
     const {acc,lat,yaw}=tyreForces(this,hand,p,dt)
     rackLoad(this,dt)
     const prevU=this.u
-    this.u=clamp(this.u+dt*(acc+this.v*this.rate),-11,c.maxVelocity??49)
+    this.u=clamp(this.u+dt*(acc+this.v*this.rate),-11,c.maxVelocity??(own?60:49))
     const stopForce=this.brake*c.mass*c.brake+c.mass*4.4*hand
     if((prevU*this.u<=0||a<.09)&&Math.abs(this.shaftForce)<stopForce+80){
       this.u=0
@@ -196,9 +204,10 @@ export class Vehicle {
     }
     this.rate+=dt*(yaw/c.inertia-this.rate*(hand===1?.06:.49-.43*hand))
     this.v+=dt*(lat-this.u*this.rate)
-    const kinetic=clamp((Math.hypot(a,this.v)-1.5)/3,0,1)
+    const kinetic=own?rolling(a,this.v,dt):clamp((Math.hypot(a,this.v)-1.5)/3,0,1)
     const slowRate=Math.tan(this.steer)*this.u/c.wheelbase
-    this.rate=clamp(mix(slowRate,this.rate,kinetic),-2.31,2.31)
+    const quickest=own?3.8:2.31
+    this.rate=clamp(mix(slowRate,this.rate,kinetic),-quickest,quickest)
     this.v=mix(slowRate*c.wheelbase*c.frontShare,this.v,kinetic)
     // u, v belong to the CG, but track position and mesh are at the axle
     // midpoint. Account for the lateral velocity difference while yawing.

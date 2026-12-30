@@ -99,7 +99,7 @@ export function readAvenue(data,track){
 }
 function readBands({hills,land,far,marks,walls,trees,truck,shrines,mouth,mouthCuts,...near},track){
   // The stage's own origin sits a few centimetres off the track's.
-  const datum=track.datum+levels[sourceOf(track)]
+  const datum=track.datum+(levels[sourceOf(track)]??0)
   const survey=wideRelief(hills,track.datum)
   survey.datum=datum
   survey.stageIndex=Object.keys(levels).indexOf(sourceOf(track))

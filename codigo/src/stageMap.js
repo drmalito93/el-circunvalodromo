@@ -215,7 +215,8 @@ export class StageMap{
       const way=pin.track??track,p=way.sample(pin.s)
       add('pin'+(pin.on?' on':''),pin.name,new T.Vector3(p.x,(way.datum+p.y)*tall+20,p.z),pin.on?0:1,pin.act,pin.label)
     }
-    if(this.ends){
+    if(this.ends&&track.circuit)add('from','Start and finish',points[0],0)
+    else if(this.ends){
       add('from',ends.length===2?ends[0]:'Start',points[0],0)
       add('to',ends.length===2?ends[1]:'Finish',points.at(-1),0)
     }

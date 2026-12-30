@@ -101,7 +101,7 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
       w.shallows?.capture(renderer,w,camera,s,quality,car,tier,showCar);
     },
     update(s,dt,camera,quality,car,view,mode,lights){
-      if(!view.excursion&&!view.field)w.paths?.update(s,view);
+      if(!view.excursion&&!view.field)w.paths?.update(s,view,view.lapStart);
       w.moveProps?.(view.wreckage,view.debris);
       w.disturbStream?.(view.excursion,view.time);
       w.moveRails?.(view.barriers,view.time);

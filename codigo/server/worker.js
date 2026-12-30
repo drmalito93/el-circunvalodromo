@@ -10,6 +10,7 @@ import {Refusal,cleanName,hash} from './common.js'
 import {tables as duelTables,routes as duelRoutes,forgetDuels} from './duels.js'
 import {tables as scoreTables,scoreBoard,scorePlace,submitScore,forgetScores} from './scores.js'
 import {tables as trapTables,trapBoard,trapPlace,submitReading,forgetReadings} from './traps.js'
+import {tables as lapTables,lapBoard,lapPlace,submitLap,forgetLaps} from './laps.js'
 export {cleanName}
 
 const tables=[
@@ -28,7 +29,8 @@ const tables=[
     s INTEGER, at INTEGER NOT NULL, line TEXT NOT NULL)`,
   ...duelTables,
   ...scoreTables,
-  ...trapTables
+  ...trapTables,
+  ...lapTables
 ]
 const shown=300,newPerHour=300,runsPerWindow=120,span=600000,maxBody=1200000,refusalsKept=60,longestKept=300000
 
@@ -134,6 +136,7 @@ async function forget(db,data){
   await db.batch([
     ...forgetScores(db,token),
     forgetReadings(db,token),
+    forgetLaps(db,token),
     db.prepare('DELETE FROM times WHERE player IN (SELECT id FROM players WHERE token=?1)').bind(token),
     db.prepare('DELETE FROM players WHERE token=?1').bind(token)])
   await forgetDuels(db,token)
@@ -167,6 +170,12 @@ async function answer(request,env,url,now){
     const data=await body(request)
     return json(await submitReading(db,data,now,async()=>enter(db,await hash(data.token),data,now)))
   }
+  if(route==='GET /api/laps')return json({rows:await lapBoard(db,url)},200,'public, max-age=15')
+  if(route==='GET /api/lap')return json(await lapPlace(db,url))
+  if(route==='POST /api/laps'){
+    const data=await body(request)
+    return json(await submitLap(db,data,now,async()=>enter(db,await hash(data.token),data,now)))
+  }
   if(route==='POST /api/times')return json(await submit(db,await body(request),now))
   if(route==='POST /api/player'){
     const data=await body(request),token=await hash(data.token)
@@ -184,7 +193,7 @@ export default {
     const url=new URL(request.url)
     if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(request)
     // One stored copy of each table serves everybody for a few seconds.
-    const store=request.method==='GET'&&['/api/times','/api/scores','/api/valientes'].includes(url.pathname)?globalThis.caches?.default:null
+    const store=request.method==='GET'&&['/api/times','/api/scores','/api/valientes','/api/laps'].includes(url.pathname)?globalThis.caches?.default:null
     const kept=await store?.match(request)
     if(kept)return kept
     for(let attempt=0;;attempt++){
