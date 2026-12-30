@@ -171,6 +171,8 @@ PYTHONPATH=tools/circunvalar python3 -c 'import fachadas; fachadas.dibujos()'   
 python3 tools/circunvalar/medidos.py vias.json 7   # y despues 8 y 9: cada ronda tiene su tabla
 python3 tools/circunvalar/luces_med.py
 python3 tools/circunvalar/cai.py
+VITE_STAGE=circunvalar node tools/circunvalar/corte.mjs corte todo
+python3 tools/circunvalar/frentes.py vias.json corte
 ```
 
 - `sierras.py` aclara el ladrillo de Sierras del Este, redibuja su fachada y pone blancas y mas gruesas las losas de los balcones.
@@ -183,6 +185,10 @@ python3 tools/circunvalar/cai.py
   ortofoto 2025 y las alturas, de cruzar nueve fotos con ella: se corrige la posicion de cada foto hasta que las esquinas del techo caen
   donde las muestra la ortofoto. Va despues de `luces_med.py`, porque agrega su propia capa de luces. Los arboles nuevos ocupan el puesto
   de los que se quitan: si se corre la numeracion, todos los demas arboles cambian de forma. Con el, la hoja a queda llena (48 de 48).
+- `frentes.py` pone lo que hay entre el sardinel y los edificios: muros con machones, rejas, mallas, setos, jardineras y andenes de ladrillo.
+  Su tabla se lleno a ojo con una foto cada 50 m del costado derecho de cada calzada. Las distancias y los altos son aproximados. No toca
+  las calles, los edificios ni los cruces con otras vias. Donde el terreno sube de golpe, el muro va en ese escalon, y lo que quede abierto
+  al quitar un muro viejo se tapa. Va despues de `cai.py` y antes de `dorso.py`.
 - `miramonte.py` levanta las casas de ladrillo claro de la curva de la Javeriana. La planta de cada casa sale de la ortofoto 2025
   (IDECA, CC BY 4.0). Las alturas salen de cruzar el angulo de cumbres y aleros en cuatro fotos de la avenida. Las casas de atras, que casi
   no se ven, usan la misma altura sobre su terreno. La porteria y la reja son aproximadas.
