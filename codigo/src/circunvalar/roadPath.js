@@ -76,7 +76,7 @@ function bearings(x,z){
 
 // The toll at Patios has an island on the axis. The line moves into the lane
 // on the right, whichever way it is driven, and back over 75 m.
-const tolls={CAL:5790},gates=new Map(),lane=2.12
+const tolls={CAL:5871},gates=new Map(),lane=2.12
 function passGate(p,along,way){
   const d=Math.abs(along)
   if(d>=75)return p

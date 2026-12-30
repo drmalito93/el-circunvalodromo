@@ -7,7 +7,7 @@ import {localWeather} from '../climate.js'
 import {passesTruck,unpackTruck} from './camabaja.js'
 import {unpackHills} from './hills.js'
 import {sourceOf} from './stage.js'
-import {hillFiles,hillNeeds,readHills} from './hillSurvey.js'
+import {cutOut,hillFiles,hillNeeds,join,readHills,without} from './hillSurvey.js'
 
 // The avenue itself comes from the Assetto Corsa track, cut into bands of
 // 1024 m from north to south. A 16 m model of the hills only answers height
@@ -21,8 +21,13 @@ const files={
   glow:'/circunvalar/pista/luces.bin',
   walls:'/circunvalar/pista/choques.bin',trees:'/circunvalar/pista/arboles.bin',
   truck:'/circunvalar/camabaja.bin',shrines:'/circunvalar/cerros.bin',
-  hills:'/circunvalar/far.bin',land:'/circunvalar/land.bin'
+  hills:'/circunvalar/far.bin',land:'/circunvalar/land.bin',
+  mouth:'/circunvalar/cerros/boca.bin',mouthCuts:'/circunvalar/cerros/boca-cortes.bin'
 }
+// Where the road to Choachí and the ramp to the Instituto Roosevelt leave the
+// avenue. That corner was surveyed with the roads in the hills, and takes the
+// place of what the avenue's own files have there.
+const mouth={x:413,z:-3287}
 const zipped=name=>!['hills','land'].includes(name)
 
 function wideRelief(buffer,altitude){
@@ -65,7 +70,8 @@ export function avenueFiles(track){
   const near=bands.filter(b=>b*1024<to+1300&&(b+1)*1024>from-1300)
   // The lit windows are only fetched for a stage with the street lamps on.
   const lights=localWeather(track).street?['glow']:[]
-  return Object.fromEntries([...near,...lights,...passesTruck(route)?['truck']:[],'far','shrines','marks','walls','trees','hills','land'].map(k=>[k,files[k]]))
+  return Object.fromEntries([...near,...lights,...passesTruck(route)?['truck']:[],
+    ...route.distance(mouth.x,mouth.z)<900?['mouth','mouthCuts']:[],'far','shrines','marks','walls','trees','hills','land'].map(k=>[k,files[k]]))
 }
 export const inflate=buffer=>new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 
@@ -91,18 +97,27 @@ const table=(buffer,columns)=>{
 export function readAvenue(data,track){
   return track.hills?readHills(data,track,routeReach(track)):readBands(data,track)
 }
-function readBands({hills,land,far,marks,walls,trees,truck,shrines,...near},track){
+function readBands({hills,land,far,marks,walls,trees,truck,shrines,mouth,mouthCuts,...near},track){
   // The stage's own origin sits a few centimetres off the track's.
   const datum=track.datum+levels[sourceOf(track)]
   const survey=wideRelief(hills,track.datum)
   survey.datum=datum
   survey.stageIndex=Object.keys(levels).indexOf(sourceOf(track))
-  survey.meshes=[...Object.values(near),far].flatMap(b=>unpackMeshes(b,datum))
+  const cuts=mouthCuts?JSON.parse(new TextDecoder().decode(mouthCuts)):{}
+  survey.meshes=Object.entries({...near,far}).flatMap(([name,b])=>{
+    const list=Object.fromEntries(cuts[name]??[])
+    return unpackMeshes(b,datum).map((m,i)=>cutOut(m,list[i])).filter(m=>m.index.length)
+  })
+  if(mouth)survey.meshes.push(...unpackMeshes(mouth,datum))
   survey.meshes.push(...unpackMeshes(marks,datum).filter(m=>m.stage===sourceOf(track)))
   survey.truck=truck&&unpackTruck(truck,datum)
   survey.hills=shrines&&unpackHills(shrines,datum)
   survey.walls=table(walls,8)
   survey.trees=table(trees,6)
+  if(mouthCuts){
+    survey.walls=join(without(survey.walls,cuts.choques),cuts.mas_choques.map(list=>Int32Array.from(list)))
+    survey.trees=join(without(survey.trees,cuts.arboles),cuts.mas_arboles.map(list=>Int32Array.from(list)))
+  }
   survey.route=routeReach(track)
   const cover=new Uint8Array(land),{x:x0,z:z0,step,nx,nz}=area.land
   survey.stand=(x,z)=>{

@@ -40,11 +40,11 @@ const table=(buffer,columns)=>{
   const list=new Int32Array(buffer),count=list.length/columns
   return Array.from({length:columns},(_,i)=>list.subarray(i*count,(i+1)*count))
 }
-const without=(columns,cut)=>{
+export const without=(columns,cut)=>{
   const skip=new Set(cut)
   return columns.map(list=>list.filter((_,i)=>!skip.has(i)))
 }
-const join=(a,b)=>a?b.map((list,i)=>{
+export const join=(a,b)=>a?b.map((list,i)=>{
   const out=new Int32Array(list.length+a[i].length)
   out.set(a[i]);out.set(list,a[i].length)
   return out
@@ -61,7 +61,7 @@ function gridded(buffer,{x:x0,z:z0,step,nx,nz},altitude){
   sample.covers=(x,z)=>x>x0&&x<x0+(nx-1)*step&&z>z0&&z<z0+(nz-1)*step
   return sample
 }
-function cutOut(mesh,removed){
+export function cutOut(mesh,removed){
   if(!removed)return mesh
   const gone=new Set(),{index}=mesh
   let at=0

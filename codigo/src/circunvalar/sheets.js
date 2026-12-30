@@ -10,4 +10,4 @@ export const sheets=Object.fromEntries(Object.entries(avenue).map(([k,names])=>{
   return [k,Array.from(all,name=>name??'')]
 }))
 // Everything a car is meant to drive on.
-export const carriageway=name=>/^(asfalto|destapado|grava$|roca_via|cemento_)/.test(name)
+export const carriageway=name=>/^(asfalto|destapado|grava$|roca_via|cemento_|losa_)/.test(name)

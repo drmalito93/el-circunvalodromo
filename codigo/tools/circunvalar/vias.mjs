@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import {road} from '../../src/circunvalar/roadPath.js'
 const vias={}
-for(const n of ['S','N','CAL','CHO','VER','MON','HAT','GUA','RAM','LAT','SEP','PNA']){
+for(const n of ['S','N','CAL','CHO','VER','MON','HAT','GUA','RAM','LAT','SEP','PNA','ROO']){
   const r=road(n),filas=[]
   for(let i=0;i<r.x.length;i+=2)filas.push([i+(r.first||0),r.x[i],r.y[i],r.z[i],r.heading[i],r.left[i],r.right[i]].map((v,k)=>+v.toFixed(k===4?4:2)))
   vias[n]=filas

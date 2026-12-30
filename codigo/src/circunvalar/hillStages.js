@@ -10,7 +10,8 @@ import {reach,stringRoads} from './roadPath.js'
 // HAT  La Virgen 0, Colombia 86 road 5478
 // GUA  Choachí road 0, car park 1729
 // PNA  roads of the Parque Nacional: top 0, under Carrera 5 740, back at the top 1905, avenue 2184
-// CAL  Calle 92 0, El Verjón 6575
+// CAL  Calle 92 0, toll at Patios 5871, El Verjón 6568
+// ROO  Instituto Roosevelt, from the avenue 0 to its car park 162
 // S, N the avenue, in metres of norte-sur and sur-norte
 const lead=226
 export const hillDefinitions=[
@@ -48,7 +49,7 @@ export const hillDefinitions=[
     region:'Monserrate • Vía a Choachí • Guadalupe',path:[['S',9942,11265],['CHO',0,6167],['GUA',0,1600]]},
   {id:'rally-canelazo',rally:true,name:'Canelazo',sign:'Calle 92',signs:['La Calera','Bogotá'],
     region:'La Virgen • Patios • Carrera Séptima',
-    path:[['VER',2676,0],['CAL',6578,41],['RAM',0,404],['S',545,610],['LAT',0,279],['SEP',26,415],['N',11742,11780]]},
+    path:[['VER',2676,0],['CAL',6568,41],['RAM',0,404],['S',545,610],['LAT',0,279],['SEP',26,415],['N',11742,11780]]},
   {id:'rally-parque',rally:true,name:'Etapa especial Parque Nacional',sign:'Rosales',signs:['Parque Nacional','Rosales'],
     region:'Parque Nacional • Av. Circunvalar',path:[['PNA',60,2184],['N',4884,9818]]}
 ].map(def=>({andes:true,hills:true,recordsId:def.id+'-r1',rails:[],views:[],...def}))

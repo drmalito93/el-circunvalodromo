@@ -181,3 +181,18 @@ python3 tools/circunvalar/medidos.py vias.json 7   # y despues 8 y 9: cada ronda
   no se ven, usan la misma altura sobre su terreno. La porteria y la reja son aproximadas.
 - El GPS de las fotos queda aqui unos 6 m corrido al oriente de la calzada: hay que corregirlo antes de comparar tamanos.
 - `capas_b.py` agrega o cambia dibujos en las hojas de texturas.
+
+## Cuando se rehacen los cerros desde Assetto Corsa
+
+`filo.py` escribe las losas de los cerros desde cero y borra las rondas de todas sus vías. Para cambiar una vía sin perder lo demás:
+
+1. Copie a un lado las losas de `main` (`viejo`) y trabaje en otra copia del juego con `filo.py ... --solo=geometria,plantas,choques`.
+2. En esa copia corra las rondas, en este orden: `corte.mjs`, `ronda.py quita`, `corte.mjs`, `ronda.py pone`, `volumen.py cerros`, `corte.mjs`,
+   `grafitis.py cerros` y `dorso.py arregla cerros`. La tabla de La Calera es `datos/calera.json`: la de `fotos.py` corregida a ojo.
+3. `compone_cerros.py nuevo viejo public/circunvalar/cerros vias.json CAL,ROO` junta las dos: lo nuevo a menos de 110 m de esas vías, lo demás igual.
+4. `filo.py ... --solo=cortes,bocas` y `filo.mjs`. Hay que repetir este paso cada vez que cambien las losas de la avenida.
+
+- En la tabla, `quita_obra` quita todo lo construido entre dos distancias al borde, `borde` fija a mano el borde de la calzada donde el andén está
+  al ras, `tope` deja pasar muros de más de 3 m y `firme` permite ponerlos sobre pavimento.
+- `bocas` arma la entrada a Choachí, la rampa del Roosevelt y su aviso para las etapas de la avenida (`boca.bin` y `boca-cortes.bin`), con los
+  polígonos de `bocas.json`. Allí también van el ala blanca y azul del instituto y el muro de ladrillo que se quita.

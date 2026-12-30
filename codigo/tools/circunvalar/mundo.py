@@ -8,7 +8,7 @@ from bordes import JS, PISTA, lee
 
 CLASES = ['nada', 'via', 'anden', 'sardinel', 'pasto', 'monte', 'baranda', 'reja', 'muro', 'edificio', 'cielo', 'carro', 'poste', 'linea', 'separador', 'otro']
 ANDEN = {'anden', 'i_qanden', 'i_qlanz', 'patio', 'i_plaza', 'i_qgran'}
-REJA = {'malla', 'reja', 'reja_negra', 'reja_amarilla', 'i_cerca', 'i_baranda5', 'concertina', 'i_qenred', 'i_balaustre'}
+REJA = {'malla', 'reja', 'reja_negra', 'reja_amarilla', 'i_cerca', 'i_baranda5', 'concertina', 'i_qenred', 'i_balaustre', 'malla_verde'}
 MURO = {'concreto_muro', 'muro_graf', 'muro_tag', 'ladrillo_tag', 'piedra', 'i_mampos', 'i_qmuro', 'i_qpiedra', 'mural1', 'mural2', 'i_egmuro',
         'cierre', 'ladrillo_hueco', 'ladrillo', 'i_extpiedra', 'concreto', 'i_hiedra'}
 POSTE = {'concreto', 'paleta', 'poste_azul', 'lampara', 'semaforo', 'semaforo_v'}
@@ -28,7 +28,7 @@ def hojas(cerros=False):
 
 
 def clase(tipo, k, n):
-    if n.startswith('asfalto'):
+    if n.startswith(('asfalto', 'losa_')):
         return 1
     if tipo == 'suelo':
         return {'pasto': 4, 'prado': 4, 'tierra': 4, 'bosque': 5, 'concreto': 3, 'monte': 5, 'paramo': 4, 'hojarasca': 4, 'roca': 8, 'roca_clara': 8,

@@ -1,7 +1,7 @@
 """Pasa los Cerros Orientales (vias a Choachi, El Verjon, Colombia 86, Camino Viejo a
 Monserrate, Guadalupe y La Calera) del mod a los archivos de la version de navegador.
 
-Uso: filo.py carpeta_de_la_pista vias2.pkl carpeta_del_juego [--sin-texturas] [--solo=geometria,plantas,choques,cortes,vias]
+Uso: filo.py carpeta_de_la_pista vias2.pkl carpeta_del_juego [--sin-texturas] [--solo=geometria,plantas,choques,cortes,bocas,vias]
 La carpeta es bogota_mapa_extendido, con extendido.kn5 y circunvalar.kn5. vias2.pkl trae los
 ejes. kn5.py (scripts del mod) debe estar en PYTHONPATH.
 Escribe public/circunvalar/cerros/ y src/circunvalar/{cerros,roads}.js. Correrlo despues de
@@ -25,7 +25,8 @@ CELDA, LOSA = 256, 1024
 _, TEX, MAT, NODOS = load(PISTA + '/extendido.kn5')
 NODOS = [n for n in NODOS if n['t'] == 2]
 BASE = json.loads(re.search(r'sheets=(.*)', open(JUEGO + '/src/circunvalar/pista.js').read())[1])
-VIA = pickle.load(open(VIAS, 'rb'))['S']
+VIAS = pickle.load(open(VIAS, 'rb'))
+VIA, INI = VIAS['S'], VIAS['INI']  # INI: metro donde deja de verse la avenida y empieza la via nueva
 # La malla de Choachi pasa por las estaciones pares. Las impares traen un diente de sierra.
 _z = VIA['CHO']['z']
 _z[1:-1:2] = (_z[:-2:2] + _z[2::2]) / 2
@@ -41,11 +42,12 @@ def web(v):
 # estas capas empiezan en la primera pagina libre.
 NUEVAS = {
     'a': (48, '''monte paramo hojarasca roca roca_clara asfalto_choachi asfalto_liso asfalto_gris destapado
-destapado_pasto grava roca_via cemento_huella cemento_piedra'''.split()),
+destapado_pasto grava roca_via cemento_huella cemento_piedra losa_calera'''.split()),
     'b': (128, 'strada_galv strada_metal pal_ext reductor corteza_clara'.split()),
-    'c': (32, 'hojarasca_via charco'.split())}
+    'c': (32, 'hojarasca_via charco malla_verde'.split())}
 BORDES = 'pasto monte paramo bosque hojarasca tierra'.split()
-ROTULOS = {'senales_co': (0, 0, 2048, 2048), 'letreros_ext': (2048, 0, 1024, 2048), 'avisos_ext': (3072, 0, 1024, 1024), 'pr': (3072, 1024, 1024, 154)}
+ROTULOS = {'senales_co': (0, 0, 2048, 2048), 'letreros_ext': (2048, 0, 1024, 2048), 'avisos_ext': (3072, 0, 1024, 1024), 'pr': (3072, 1024, 1024, 154),
+           'avisos_cal': (3072, 1178, 1024, 870)}
 CAPAS = {k: BASE[k] + [None] * (ini - len(BASE[k])) + l for k, (ini, l) in NUEVAS.items()}
 PINTA = {}
 
@@ -161,7 +163,7 @@ def ortofotos():
 
 
 # --- Geometria ------------------------------------------------------------
-FUERA = re.compile(r'cerro_|fondo_ext_funicular|1WALL_inv|arbol|hierbas_|matorral|pajonal|frailejon|.*_zoc_')
+FUERA = re.compile(r'cerro_|fondo_ext_funicular|1WALL_inv|arbol|hierbas_|matorral|pajonal|marcas_ext_transicion|frailejon|.*_zoc_')
 grupos = collections.OrderedDict()
 
 
@@ -379,6 +381,8 @@ def plantas():
 EJES = {k: np.c_[-v['a'][:, 0] + TX, v['z'] + Y0, v['a'][:, 1] + TZ] for k, v in VIA.items()}
 EJ = np.vstack(list(EJES.values()))
 EJE = cKDTree(EJ[:, [0, 2]])
+ANCHO = np.concatenate([VIA[k]['h'] for k in EJES])
+NUEVO = np.concatenate([np.arange(len(p)) >= INI.get(k, 0) for k, p in EJES.items()])
 
 
 def choques():
@@ -394,7 +398,7 @@ def choques():
         f = f[EJE.query(p[f].mean(1)[:, [0, 2]])[0] < (26 if edif else 30)]
         if not len(f):
             continue
-        mat = 1 if re.match(r'1WALL_inv_ext_(CAL|CHO|GUA|VER)', n['n']) else 0
+        mat = 1 if re.match(r'1WALL_inv_(ext_(CAL|CHO|GUA|VER)|malla)', n['n']) else 0
         _, inv = np.unique(np.round(p * 100).astype(int), axis=0, return_inverse=True)
         g = inv.ravel()[f]
         lab = connected_components(coo_matrix((np.ones(len(g) * 2), (np.r_[g[:, 0], g[:, 1]], np.r_[g[:, 1], g[:, 2]])), shape=(inv.max() + 1,) * 2), directed=False)[1][g[:, 0]]
@@ -433,7 +437,7 @@ def choques():
 
 
 # --- Cortes en la avenida -------------------------------------------------
-def desempaca(archivo, capa=False):
+def desempaca(archivo, capa=False, todo=False):
     b = gzip.open(archivo).read()
     n = int.from_bytes(b[:4], 'little')
     for i, h in enumerate(json.loads(b[4:4 + n])):
@@ -442,12 +446,17 @@ def desempaca(archivo, capa=False):
             u = np.frombuffer(b, 'u1', N, o).astype(int) | np.frombuffer(b, 'u1', N, o + N).astype(int) << 8
             P.append(h['a'][k] + (np.cumsum(u >> 1 ^ -(u & 1)) & 65535) * h['s'][k])
             o += 2 * N
+        if todo:
+            b1 = lambda k: (np.cumsum(np.frombuffer(b, 'u1', N, o + k * N).astype(int)) + 128 & 255) - 128
+            b2 = lambda k: np.frombuffer(b, 'u1', N, o + k * N).astype(int) | np.frombuffer(b, 'u1', N, o + (k + 1) * N).astype(int) << 8
+            normal = np.stack([b1(k) for k in range(3)], 1) / 127
+            uv = np.stack([(np.cumsum(u >> 1 ^ -(u & 1)) & 65535) * h['u'][j] for j, u in enumerate((b2(3), b2(5)))], 1)
         o += 7 * N
         if capa:
             P.append(np.cumsum(np.frombuffer(b, 'u1', N, o).astype(int)) & 255)
         o += N
         u = sum(np.frombuffer(b, 'u1', h['i'], o + s * h['i']).astype(int) << 8 * s for s in range(3))
-        yield i, h, np.stack(P, 1), np.cumsum(u >> 1 ^ -(u & 1)).reshape(-1, 3)
+        yield (i, h, np.stack(P, 1), np.cumsum(u >> 1 ^ -(u & 1)).reshape(-1, 3), *((normal, uv) if todo else ()))
 
 
 # La rampa de La Calera se cerraba con una valla, y la baranda del separador seguia hasta el
@@ -458,10 +467,102 @@ PASO = [[(-1938.3, 4523.5), (-1931, 4523.5), (-1931, 4532), (-1936.9, 4532), (-1
         [(-347, -248.5), (-344.8, -260), (-342, -260), (-343.8, -248.5)]]
 
 
-def en_paso(x, z):
+# Bocas de la via a Choachi y de la rampa del Instituto Roosevelt, en metros locales. Ahi la
+# avenida queda despejada.
+BOCAS = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/bocas.json'))
+
+
+def dentro(poligonos, x, z):
     from matplotlib.path import Path
     q = np.c_[x, z]
-    return np.any([Path(p).contains_points(q) for p in PASO], 0)
+    return np.any([Path(p).contains_points(q) for p in poligonos], 0) if len(q) else np.zeros(0, bool)
+
+
+# Lo que las fotos de 2025 muestran distinto alrededor de la boca, en metros locales: el Instituto Roosevelt es blanco con
+# columnas azules, y donde habia un muro de ladrillo hay un talud con pinos.
+ROOSEVELT = [[(-378, -1760), (-361, -1745), (-333, -1775), (-318, -1795), (-351, -1821), (-379, -1789)]]
+SIN_MURO = [[(-462, -1940), (-416, -1940), (-416, -1898), (-462, -1898)]]
+
+
+def a_web(poligonos):
+    return [np.c_[-np.array(p)[:, 0] + TX, np.array(p)[:, 1] + TZ] for p in poligonos]
+
+
+def franjas_roosevelt():
+    """Antepechos blancos, filetes y columnas azules del ala del Roosevelt que da a la rampa. Alturas, las del edificio."""
+    capa, arriba = CAPAS['b'].index('pal_ext'), np.array([0, 1., 0])
+
+    def caja(a, u, f, s0, s1, y0, y1, d1, color):   # u a lo largo, f hacia afuera
+        Q = lambda s, y, d: a + u * s + f * d + arriba * y
+        for c, n in (([(s0, y0, d1), (s1, y0, d1), (s1, y1, d1), (s0, y1, d1)], f), ([(s0, y1, d1), (s1, y1, d1), (s1, y1, .1), (s0, y1, .1)], arriba),
+                     ([(s0, y0, .1), (s1, y0, .1), (s1, y0, d1), (s0, y0, d1)], -arriba), ([(s0, y0, .1), (s0, y0, d1), (s0, y1, d1), (s0, y1, .1)], -u), ([(s1, y0, d1), (s1, y0, .1), (s1, y1, .1), (s1, y1, d1)], u)):
+            P = np.array([Q(*q) for q in c])
+            F = np.array([[0, 1, 2], [0, 2, 3]])
+            if np.cross(P[1] - P[0], P[2] - P[0]) @ n < 0:
+                F = F[:, ::-1]
+            agrega(P, np.tile(n, (4, 1)), np.tile([(color * 16 + 8) / 256, .5], (4, 1)), F, 'medio', 'b', capa, 'boca', 2048)
+
+    centro = np.array([-(-345) + TX, 0, -1803 + TZ])
+    for (xa, ya), (xb, yb), largo in (((-362.3, -1803.5), (-351.2, -1818), 18.2), ((-351.2, -1818), (-333.5, -1804.2), 9.4)):
+        a, b = (np.array([-x + TX, 0, y + TZ]) for x, y in ((xa, ya), (xb, yb)))
+        u = (b - a) / np.linalg.norm(b - a)
+        f = np.cross(u, arriba)
+        f = -f if f @ (a - centro) < 0 else f
+        for y in (2723.5, 2726.5, 2729.5, 2732.5):
+            caja(a, u, f, 0, largo, y - .4, y + .72, .42, 10)
+            caja(a, u, f, 0, largo, y + .72, y + .95, .46, 1)
+        caja(a, u, f, 0, largo, 2735.1, 2736.4, .42, 10)
+        caja(a, u, f, 0, largo, 2734.9, 2735.1, .46, 1)
+        for x in np.arange(0, largo - .3, (largo - .45) / round(largo / 6)):
+            caja(a, u, f, x, x + .45, 2723.1, 2736.4, .55, 1)
+
+
+def retoques(losa):
+    """Numeros de los triangulos que se quitan de una losa de la avenida. Lo del Roosevelt vuelve en boca.bin, repintado."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    b, fuera = CAPAS['b'], {}
+    pal = b.index('pal_ext')
+    for i, h, p, f in desempaca(JUEGO + '/public/circunvalar/pista/%s.bin' % losa, True):
+        if h['t'] != 'medio' or h['k'] not in 'ab' or h.get('r') or not len(f):
+            continue
+        c, l = p[f].mean(1), p[f[:, 0], 3].astype(int)
+        v = np.cross(p[f[:, 1], :3] - p[f[:, 0], :3], p[f[:, 2], :3] - p[f[:, 0], :3])
+        vivo = np.linalg.norm(v, axis=1) > 1e-6
+        if h['k'] == 'a':
+            ladrillo = l == CAPAS['a'].index('ladrillo')
+        else:
+            ladrillo = l == b.index('concreto')
+        q = vivo & ladrillo & dentro(a_web(SIN_MURO), c[:, 0], c[:, 2])
+        if h['k'] == 'b':
+            r = np.flatnonzero(vivo & (l == b.index('concreto')) & dentro(a_web(ROOSEVELT), c[:, 0], c[:, 2]))
+            if len(r):
+                g = f[r]
+                _, e = np.unique(np.round(p[:, :3], 2), axis=0, return_inverse=True)
+                e = e.ravel()[g]
+                n = e.max() + 1
+                pieza = connected_components(coo_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 2]])), (n, n)), False)[1][e[:, 0]]
+                for k in np.unique(pieza):
+                    t = g[pieza == k]
+                    P = p[np.unique(t), :3]
+                    ancho = np.ptp(P, 0)
+                    azul = ancho[1] > 1.6 and np.hypot(ancho[0], ancho[2]) < 1.5
+                    P, F = p[t.ravel(), :3], np.arange(3 * len(t)).reshape(-1, 3)
+                    N = np.repeat(v[r][pieza == k], 3, 0)
+                    N /= np.linalg.norm(N, axis=1)[:, None]
+                    agrega(P, N, np.tile([((1 if azul else 10) * 16 + 8) / 256, .5], (len(P), 1)), F, 'medio', 'b', pal, 'boca', 2048)
+                q[r] = True
+        if q.any():
+            fuera[i] = np.flatnonzero(q)
+    return fuera
+
+
+def en_paso(x, z):
+    return dentro(PASO, x, z)
+
+
+def en_boca(x, z):
+    return dentro([np.c_[-np.array(p)[:, 0] + TX, np.array(p)[:, 1] + TZ] for p in BOCAS], x, z)
 
 
 def cortes():
@@ -477,7 +578,6 @@ def cortes():
                        if re.match(r'1(ROAD|DEST|CEME|GRASS)|fondo_ext_orto', n['n']) and '_zoc_' not in n['n'] and len(n['f'])])
     lim = [suelo[:, :, 0].max(), suelo[:, :, 2].min(), suelo[:, :, 2].max()]
     nueva, vieja = Malla(suelo), Malla(Q)
-    ancho = np.concatenate([VIA[k]['h'] for k in EJES])
     out, cuenta = {}, collections.Counter()
     for a in sorted(glob.glob(JUEGO + '/public/circunvalar/pista/z*.bin')) + [JUEGO + '/public/circunvalar/pista/lejos.bin']:
         nombre = os.path.basename(a)[:-4].replace('z', '').replace('lejos', 'far')
@@ -497,7 +597,11 @@ def cortes():
             elif h['t'] in ('cerca', 'medio'):
                 d, q = EJE.query(c[cand][:, [0, 2]])
                 y = EJ[q, 1]
-                fuera = (d < ancho[q] + 1.2) & (c[cand, 1] > y - 1.5) & (c[cand, 1] < y + 6)
+                fuera = (d < ANCHO[q] + 1.2) & (c[cand, 1] > y - 1.5) & (c[cand, 1] < y + 6)
+                if h['k'] == 'pintura':  # las lineas siguen hasta donde empieza la via nueva
+                    fuera &= NUEVO[q]
+                else:
+                    fuera |= en_boca(c[cand, 0], c[cand, 2])
                 fuera |= en_paso(c[cand, 0], c[cand, 2]) & (c[cand, 1] < 2646)
                 mal = cand[fuera].tolist()
             else:
@@ -519,8 +623,8 @@ def corta_tablas():
             x, z = np.where(muro, (t[0] + t[2]) / 200, x), np.where(muro, (t[1] + t[3]) / 200, z)
         y = 2000 + (t[4] / 100 if col == 8 else t[2] / 20)
         d, q = EJE.query(np.c_[x, z])
-        ancho = np.concatenate([VIA[k]['h'] for k in EJES])[q]
-        out[n] = np.where((d < ancho + (1 if col == 8 else 2.5)) & (np.abs(y - EJ[q, 1]) < 5) | en_paso(x, z) & (col == 8))[0].tolist()
+        ancho = ANCHO[q]
+        out[n] = np.where((d < ancho + (1 if col == 8 else 2.5)) & (np.abs(y - EJ[q, 1]) < 5) | en_paso(x, z) & (col == 8) | en_boca(x, z))[0].tolist()
         print('cortes', n, len(out[n]))
     return out
 
@@ -537,7 +641,7 @@ def asfalto_avenida():
     for a in sorted(glob.glob(JUEGO + '/public/circunvalar/pista/z*.bin')):
         for _, h, p, f in desempaca(a, True):
             if h['t'] == 'suelo' and h['k'] == 'a':
-                ok = np.isin(p[f[:, 0], 3].astype(int), [i for i, n in enumerate(BASE['a']) if n.startswith('asfalto')])
+                ok = np.isin(p[f[:, 0], 3].astype(int), [i for i, n in enumerate(BASE['a']) if (n or '').startswith('asfalto')])
                 T.append(p[f[ok]][:, :, :3])
     return Malla(np.vstack(T), 4)
 
@@ -625,7 +729,7 @@ def traza(M, t):
 
 
 # --- Vias -----------------------------------------------------------------
-PISO = dict(doble='asphalt', lat='asphalt', cem='cement', cemp='cement', dest='gravel', roca='rock')
+PISO = dict(doble='asphalt', lat='asphalt', cem='cement', cemp='cement', dest='gravel', roca='rock', losa='cement', rampa='asphalt')
 
 
 def via(k, r):
@@ -656,7 +760,41 @@ def js(o):
     return json.dumps(o, separators=(',', ':'))
 
 
-SOLO = next((a[7:].split(',') for a in sys.argv if a.startswith('--solo=')), ['geometria', 'plantas', 'choques', 'cortes', 'vias'])
+SOLO = next((a[7:].split(',') for a in sys.argv if a.startswith('--solo=')), ['geometria', 'plantas', 'choques', 'cortes', 'bocas', 'vias'])
+
+
+RAMPA = r'1ROAD_ext_(CAL_0_|zoc_CAL_\d\d$|berma_cal_1[89])'
+
+
+def lineas_calera():
+    """Repite las lineas pintadas de la rampa, de a 10 m, en los 100 m que siguen con su asfalto."""
+    eje, h = EJES['CAL'], VIA['CAL']['h']
+    u = np.gradient(eje[:, [0, 2]], axis=0)
+    u /= np.linalg.norm(u, axis=1)[:, None]
+    lado = np.c_[-u[:, 1], u[:, 0]]
+    arbol = cKDTree(eje[:200, [0, 2]])
+    piso = Malla(np.vstack([web(n['v'])[0][n['f'].reshape(-1, 3).astype(int)] for n in NODOS if re.match(RAMPA, n['n'])]), 4)
+    for _, m, p, f, nn, uv in desempaca(JUEGO + '/public/circunvalar/pista/z4.bin', todo=True):
+        if m['k'] != 'pintura':
+            continue
+        d, i = arbol.query(p[:, [0, 2]])
+        s = i + ((p[:, [0, 2]] - eje[i][:, [0, 2]]) * u[i]).sum(1)
+        l = ((p[:, [0, 2]] - eje[i][:, [0, 2]]) * lado[i]).sum(1)
+        c = s[f].mean(1)
+        g = f[(d[f].max(1) < 4.2) & (c >= 34) & (c < 44) & (np.abs(p[f, 1] - eje[i[f], 1]).max(1) < 1)]
+        if not len(g):
+            continue
+        for mas in range(16, 116, 10):
+            t = np.clip(s + mas, 0, 199)
+            a = np.minimum(t.astype(int), 198)
+            w = (t - a)[:, None]
+            q = p.copy()
+            ancho = (h[a] / h[40])[:, None]
+            q[:, [0, 2]] = eje[a][:, [0, 2]] * (1 - w) + eje[a + 1][:, [0, 2]] * w + (lado[a] * (1 - w) + lado[a + 1] * w) * l[:, None] * ancho
+            for v in np.unique(g):
+                y = piso.alturas(q[v, 0], q[v, 2])
+                q[v, 1] = (y[np.abs(y - eje[a[v], 1]).argmin()] if len(y) else eje[a[v], 1]) + .012
+            agrega(q, nn, uv, g, 'cerca', 'pintura', 0)
 
 
 def geometria():
@@ -673,7 +811,11 @@ def geometria():
         p, nn, uv, f = caras(n, plana)
         if not len(f):
             continue
-        k, capa, uv = lugar(m, uv)
+        if re.match(RAMPA, n['n']):
+            # Los primeros 100 m de La Calera siguen con el asfalto de la rampa, en la misma cuadricula.
+            k, capa, uv = 'a', CAPAS['a'].index('asfalto_lat'), np.c_[(-p[:, 0] + TX) / 9 - 5 / 9, (TZ - p[:, 2]) / 9 + 1 / 9]
+        else:
+            k, capa, uv = lugar(m, uv)
         if k in 'abc':
             uv = uv - np.floor(uv.min(0))
         lejos = k.startswith('l-')
@@ -682,6 +824,7 @@ def geometria():
             T.append(p[f])
             if lejos:
                 L.append(p[f])
+    lineas_calera()
     T, L = np.vstack(T), np.vstack(L)
     # Alturas cada 32 m, y un relleno bajo el corredor para verlo desde lejos sin sus losas.
     paso = 32
@@ -729,7 +872,7 @@ def geometria():
     ruta = '/circunvalar/cerros/'
     paginas = {k: ruta + '%s%d.webp' % (k, NUEVAS[k][0] // {'a': 16, 'b': 64, 'c': 32}[k]) for k in 'abc'}
     open(JUEGO + '/src/circunvalar/cerros.js', 'w').write(
-        '// Generado con tools/circunvalar/filo.py a partir de Circunvalodromo + Cerros Orientales 0.4.1.\n'
+        '// Generado con tools/circunvalar/filo.py a partir de Circunvalodromo + Cerros Orientales 0.5.\n'
         '// Capas que siguen a las de pista.js, cada grupo en una pagina propia.\n'
         'export const layers=' + js({k: {'from': NUEVAS[k][0], 'names': NUEVAS[k][1], 'page': paginas[k]} for k in 'abc'}) + '\n'
         '// Losas de 1024 m con la via y su corredor.\n'
@@ -747,6 +890,131 @@ def vias():
         '// (ODbL) e IDECA (CC BY 4.0). data: x, y, z en 2 mm como diferencias segundas; ancho a cada lado\n'
         '// en 5 cm e inclinacion en 1/500 como diferencias, un byte por metro cada columna.\n'
         'export const roads=' + js({k: via(k, r) for k, r in todas.items()}).replace('},"', '},\n"') + '\n')
+
+
+# --- Bocas en las etapas de la avenida --------------------------------------
+def bocas():
+    """La entrada a Choachi, la rampa del Roosevelt y su aviso, recortados para las etapas que
+    pasan por la avenida. Escribe boca.bin (mallas) y boca-cortes.bin (lo que reemplazan).
+    Correrlo despues de choques, plantas y cortes."""
+    import shapely.affinity
+    from shapely.geometry import LineString, MultiPoint
+    hull = MultiPoint([q for p in BOCAS for q in p]).convex_hull.buffer(12)
+    zona = shapely.union_all([hull, LineString(VIA['CHO']['a'][:300]).buffer(24), LineString(VIA['ROO']['a']).buffer(22)])
+    zona = shapely.affinity.affine_transform(zona, [-1, 0, 0, 1, TX, TZ])
+    borde = zona.exterior
+    shapely.prepare(zona)
+    viejo = []
+    x0, z0, x1, z1 = zona.bounds
+    for b in range(int(z0 // 1024), int(z1 // 1024) + 1):
+        for _, h, p, f in desempaca(JUEGO + '/public/circunvalar/pista/z%d.bin' % b):
+            if h['t'] == 'suelo' or h['k'].startswith('fondo'):
+                viejo.append(p[f])
+    for _, h, p, f in desempaca(JUEGO + '/public/circunvalar/pista/lejos.bin'):
+        t = p[f]
+        c = t.mean(1)
+        viejo.append(t[(c[:, 0] > x0 - 99) & (c[:, 0] < x1 + 99) & (c[:, 2] > z0 - 99) & (c[:, 2] < z1 + 99)])
+    viejo = Malla(np.vstack(viejo))
+    todo = json.loads(gzip.open(PUB + 'cortes.bin').read())
+    calzada = []   # lo que sigue siendo avenida: el monte nuevo no se le puede montar encima
+    for b in range(int(z0 // 1024), int(z1 // 1024) + 1):
+        quitados = {i: np.cumsum(d) for i, d in todo.get(str(b), [])}
+        for i, h, p, f in desempaca(JUEGO + '/public/circunvalar/pista/z%d.bin' % b, True):
+            if h['t'] == 'suelo' and h['k'] == 'a':
+                r = np.isin(p[f[:, 0], 3], [j for j, n in enumerate(CAPAS['a']) if (n or '').startswith('asfalto')])
+                r[quitados.get(i, np.zeros(0, int)).astype(int)] = False
+                t = p[f[r]][:, :, [0, 2]]
+                calzada.append(t[shapely.contains_xy(zona.buffer(20), *t.mean(1).T)])
+    calzada = shapely.polygons(np.vstack(calzada))
+    calzada = shapely.union_all(shapely.buffer(calzada[shapely.area(calzada) > 1e-4], .01))
+    shapely.prepare(calzada)
+    grupos.clear()
+    for n in NODOS:
+        if FUERA.match(n['n']) or not len(n['f']):
+            continue
+        m, t = MAT[n['mt']], tipo(n['n'])
+        p, nn, uv, f = caras(n, t == 'marca' or m['n'] in ROTULOS)
+        if not len(f):
+            continue
+        c = p[f].mean(1)
+        suelo = t in ('suelo', 'lejos')
+        f = f[shapely.contains_xy(zona, c[:, 0], c[:, 2])]
+        if not len(f):
+            continue
+        if m['n'].startswith('orto_'):  # sin la foto aerea: el bosque de la avenida
+            t, k, capa, uv = 'suelo', 'a', CAPAS['a'].index('bosque'), p[:, [0, 2]] / 4
+        else:
+            k, capa, uv = lugar(m, uv)
+        if k in 'abc':
+            uv = uv - np.floor(uv.min(0))
+        if suelo:  # en el borde baja o sube hasta el terreno que ya estaba
+            p = p.copy()
+            u = np.unique(f)
+            d = shapely.distance(shapely.points(p[u][:, [0, 2]]), borde)
+            for i, r in zip(u[d < 12], d[d < 12]):
+                a = viejo.alturas(p[i, 0], p[i, 2])
+                if len(a):
+                    a = a[np.abs(a - p[i, 1]).argmin()]
+                    s = min(1, max(0, (12 - r) / 9))
+                    p[i, 1] += (a - .04 - p[i, 1]) * s * s * (3 - 2 * s)
+        if t == 'suelo' and k == 'a' and not (CAPAS['a'][capa] or '').startswith(('asfalto', 'losa', 'cemento', 'concreto', 'anden')):
+            T = shapely.polygons(p[f][:, :, [0, 2]])
+            toca = shapely.area(shapely.intersection(T, calzada)) > .01
+            if toca.any():
+                q, nuevos = [np.c_[p, nn, uv]], [f[~toca]]
+                n0 = len(p)
+                for tri, forma in zip(f[toca], T[toca]):
+                    a, b, c = p[tri][:, [0, 2]]
+                    M = np.linalg.inv(np.c_[b - a, c - a])
+                    for g in shapely.get_parts(shapely.constrained_delaunay_triangles(forma.difference(calzada))):
+                        if g.area < .01:
+                            continue
+                        w = (np.array(g.exterior.coords)[:3] - a) @ M.T
+                        w = np.c_[1 - w.sum(1), w]
+                        P = w @ q[0][tri]
+                        if np.cross(P[1, :3] - P[0, :3], P[2, :3] - P[0, :3])[1] * np.cross(*(q[0][tri][j, :3] - q[0][tri][0, :3] for j in (1, 2)))[1] < 0:
+                            P = P[::-1]
+                        q.append(P)
+                        nuevos.append([[n0, n0 + 1, n0 + 2]])
+                        n0 += 3
+                q, f = np.vstack(q), np.vstack(nuevos).astype(int)
+                p, nn, uv = q[:, :3], q[:, 3:6], q[:, 6:8]
+        agrega(p, nn, uv, f, t, k, capa, 'boca', 2048)
+    franjas_roosevelt()
+    aparte = {str(b): retoques('z%d' % b) for b in range(int(z0 // 1024), int(z1 // 1024) + 1)}
+    empaca()
+    os.replace(PUB + 'z-boca.bin', PUB + 'boca.bin')
+    out = {}
+    for b, l in todo.items():
+        if b in ('choques', 'arboles'):
+            continue
+        mallas = {i: (p, f) for i, _, p, f in desempaca(JUEGO + '/public/circunvalar/pista/%s.bin' % ('lejos' if b == 'far' else 'z' + b))}
+        for i, d in l:
+            j = np.cumsum(d)
+            c = mallas[i][0][mallas[i][1][j]].mean(1)
+            j = j[shapely.contains_xy(zona, c[:, 0], c[:, 2])]
+            if len(j):
+                out.setdefault(b, []).append([i, np.diff(j, prepend=0).tolist()])
+    for b, l in aparte.items():
+        for i, j in l.items():
+            ya = next((x for x in out.setdefault(b, []) if x[0] == i), None)
+            if ya:
+                ya[1] = np.diff(np.union1d(np.cumsum(ya[1]), j), prepend=0).tolist()
+            else:
+                out[b].append([i, np.diff(j, prepend=0).tolist()])
+    for n, col, esc in (('choques', 8, 100), ('arboles', 6, 10)):
+        t = np.frombuffer(gzip.open(JUEGO + '/public/circunvalar/pista/%s.bin' % n).read(), '<i4').reshape(col, -1)
+        j = np.array(todo[n], int)
+        out[n] = j[shapely.contains_xy(zona, t[0, j] / esc, t[1, j] / esc)].tolist()
+        if n == 'choques':   # el muro de ladrillo que no existe
+            muro = (t[6] != 3) & dentro(a_web(SIN_MURO), (t[0] + t[2]) / 200, (t[1] + t[3]) / 200)
+            print('choques del muro', muro.sum(), np.bincount(t[6, muro]))
+            out[n] = np.union1d(out[n], np.flatnonzero(muro & (t[6] != 1))).astype(int).tolist()
+        t = np.frombuffer(gzip.open(PUB + n + '.bin').read(), '<i4').reshape(col, -1)
+        out['mas_' + n] = t[:, shapely.contains_xy(zona, t[0] / esc, t[1] / esc)].tolist()
+    c = zona.centroid
+    print('boca', [round(c.x), round(c.y)], [round(v) for v in zona.bounds], {k: len(v[0]) if k.startswith('mas') else len(v) for k, v in out.items()},
+          guarda('boca-cortes.bin', js(out).encode()), round(os.path.getsize(PUB + 'boca.bin') / 1e6, 2), 'MB')
 
 
 for parte in SOLO:

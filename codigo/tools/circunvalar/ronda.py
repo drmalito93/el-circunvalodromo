@@ -53,6 +53,12 @@ class Avenida:
         ejes = {k: np.array(v)[:, [1, 3]] for k, v in json.loads(pathlib.Path(vias).read_text()).items()}
         self.T = [t for t in json.loads(pathlib.Path(tabla).read_text())
                   if t['fotos'] >= FOTOS and not any(t['via'] == v and t['a'] > a and t['de'] < b for v, a, b in SALTA)]
+        for t in self.T:   # el borde puesto a mano, donde el anden esta al ras y corte.mjs no lo distingue
+            if t['regla'] == 'borde':
+                v = self.V[t['via']]
+                en = (v.s >= t['de']) & (v.s <= t['a'])
+                v.borde[t['lado']][en] = np.interp(v.s[en], *zip(*t['d']))
+        self.T = [t for t in self.T if t['regla'] != 'borde']
         # Donde pasa otra via no se toca nada: las etapas de los cerros abren alli la avenida.
         ajenas = lambda k: np.vstack([e for j, e in ejes.items() if j != k and (self.cerros or j not in 'SN')])
         self.libre = {k: cKDTree(ajenas(k)).query(np.c_[v.x, v.z])[0] > 16 for k, v in self.V.items()}
@@ -124,6 +130,10 @@ def quita(A):
                 continue
             cen, piel = m['p'][m['f']].mean(1), nombres[m['k']][m['l'][m['f'][:, 0]]]
             fuera = np.zeros(len(cen), bool)
+            if m['t'] != 'suelo':
+                for t in A.de('quita_obra'):   # todo lo construido entre dos distancias al borde
+                    en, d, y = A.lugar(t, cen[:, 0], cen[:, 2])
+                    fuera |= en & (d > t['d']) & (d < t['d'] + t['ancho']) & (np.abs(cen[:, 1] - y) < 6) & ~np.isin(piel, ['corteza', 'corteza_clara'])
             for t in A.de(*QUITA):
                 cosas, ancho, _ = QUITA[t['regla']]
                 if m['t'] == 'suelo' and m['k'] == 'b':
@@ -188,6 +198,9 @@ def quita(A):
         _, ancho, clases = QUITA[t['regla']]
         en, d, y = A.lugar(t, x, z)
         pasa &= ~(en & np.isin(T[:, 6], clases) & (d > -.6) & (d < ancho) & (np.abs(T[:, 4] / 100 + 2000 - y) < 6))
+    for t in A.de('quita_obra'):
+        en, d, y = A.lugar(t, x, z)
+        pasa &= ~(en & (T[:, 6] != 3) & (d > t['d']) & (d < t['d'] + t['ancho']) & (np.abs(T[:, 4] / 100 + 2000 - y) < 6))
     cuenta['choques'] = int((~pasa).sum())
     deja(A, 'choques.bin', T, pasa)
     G = lee_tabla(A, 'arboles.bin', 6)
@@ -344,7 +357,7 @@ def pone(A, indice):
         v, lado = A.V[t['via']], t['lado']
         for ii in A.filas(t):
             q = suave(v.borde[lado][ii]) + d
-            bien = np.array([v.tipo[i, int(round((x * (1 if lado == 'D' else -1) + v.ancho) / v.paso))] != 2 for i, x in zip(ii, q)])
+            bien = np.array([v.tipo[i, int(round((x * (1 if lado == 'D' else -1) + v.ancho) / v.paso))] != 2 or 'firme' in t for i, x in zip(ii, q)])
             for jj in tramos(v.s[ii], bien, -1e9, 1e9, 6):
                 x, z = v.pone(ii[jj], q[jj], lado)
                 P = np.c_[x, suave(v.suelo(ii[jj], q[jj], lado), 3), z]
@@ -367,7 +380,7 @@ def pone(A, indice):
                 m += np.ptp(s)
         elif r == 'pone_muro' or r == 'quita_muro' and 'alto' in t:
             for P, n, s in linea(t, np.clip(t['d'], .5, 9)):
-                muro(Z, P, n, s, float(np.clip(t['alto'], 1.8 if r == 'quita_muro' else .6, 3)), t['piel'])
+                muro(Z, P, n, s, float(np.clip(t['alto'], 1.8 if r == 'quita_muro' else .6, t.get('tope', 3))), t['piel'])
                 m += np.ptp(s)
         elif r == 'pone_reja':
             for P, n, s in linea(t, np.clip(t['d'], .6, 6)):
