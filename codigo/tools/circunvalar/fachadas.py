@@ -39,7 +39,10 @@ CASAS = {f'f_casa_{c}{k}': (f'casa{k}', c) for c in tex.CASAS if c != 'colonial'
 CASAS |= {f'f_colonial{k}': (f'casa{k}', 'colonial') for k in (0, 1)} | dict(f_pb_comercio=('local0', 'blanca'), f_pb_local=('local1', 'blanca'))
 NUEVO['b'] |= {n: q for n, q in CASAS.items() if q[1] not in (*VIEJAS, 'colonial') or n == 'f_pb_local'}
 MISMO |= {n: q for n, q in CASAS.items() if n not in NUEVO['b']} | dict(f_vidrio=('vidrio', 'G'), f_pb_vidrio=('pbv', 'G'))
-RELIEVES = ['v', 'c', 'b', 'p', '1', 'casa0', 'casa1', 'local0', 'local1', 'vidrio', 'pbv']
+MEDIDOS = {f'f_med_{q}': q for q in 'gL gA dL dA dO dB fW xA xL kW mL mO mA qC'.split()}   # los que usa medidos.py
+NUEVO['b'] |= MEDIDOS | dict(lad_par='0C')
+NOCHE = {f'luz_med_{t}': t + 'L' for t in tex.MEDIDOS}
+RELIEVES = ['v', 'c', 'b', 'p', '1', 'casa0', 'casa1', 'local0', 'local1', 'vidrio', 'pbv', *tex.MEDIDOS]
 CASA = dict(cl='ladr', cb='blanca', co='ocre', ca='azul', cr='rosa', cv='verde')
 LUZ = {'f_beige': 'v', 'f_blanco': 'b', 'f_gris': 'v'}
 TORRE = [n for n in DE.values() if n.startswith('f_') and '_pb_' not in n]
@@ -54,7 +57,9 @@ def imagen(q):
 def pinta(nombre_tipo):
     """Un dibujo, en otro proceso."""
     n, q, lado = nombre_tipo
-    return n, (tex.luces(q[0]) if n.startswith('luz_') else imagen(q)).resize((lado, lado), Image.LANCZOS)
+    im = (tex.luces(q[0]) if n.startswith('luz_') else imagen(q)).resize((lado, lado), Image.LANCZOS)
+    tex.lienzo.cache_clear()   # cada uno pesa unos 200 MB
+    return n, im
 
 
 def dibujos():
@@ -63,6 +68,7 @@ def dibujos():
     R = hojas()
     for k, d in NUEVO.items():
         R[k] += [n for n in d if n not in R[k]]
+    R['l'] += [n for n in NOCHE if n not in R['l']]
     js = re.sub(r'(export const sheets=)\{.*\}\n', lambda m: m[1] + json.dumps(R, separators=(',', ':'), ensure_ascii=False) + '\n', js, count=1)
     todo = {**MISMO, **NUEVO['a'], **NUEVO['b']}
     rel = {n: RELIEVES.index(q[0]) for n, q in todo.items() if q[0] in RELIEVES}
@@ -70,6 +76,7 @@ def dibujos():
     JS.write_text(js, 'utf8')
     pide = [(n, q, lado) for k, lado in (('a', 1024), ('b', 512)) for n, q in todo.items() if n in R[k]]
     pide += [('luz_' + n, q, 512) for n, q in todo.items() if 'luz_' + n in R['l'] and q[0] != 'vidrio']
+    pide += [(n, q, 512) for n, q in NOCHE.items()]
     with cf.ProcessPoolExecutor(4) as ex:
         hechos = dict(ex.map(pinta, pide))
     for k, lado, por in (('a', 1024, 4), ('b', 512, 8), ('l', 512, 8)):

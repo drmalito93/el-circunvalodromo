@@ -166,9 +166,16 @@ Van despues de `rendijas.py`, una sola vez, y al final otra vez `dorso.py vias.j
 ```
 python3 tools/circunvalar/sierras.py
 python3 tools/circunvalar/miramonte.py
+PYTHONPATH=tools/circunvalar python3 -c 'import fachadas; fachadas.dibujos()'   # solo si cambian los dibujos o los colores
+python3 tools/circunvalar/medidos.py vias.json
 ```
 
 - `sierras.py` aclara el ladrillo de Sierras del Este, redibuja su fachada y pone blancas y mas gruesas las losas de los balcones.
+  Tambien separa las tres torres, pone los puentes de los pisos altos y copia en la del medio los balcones anchos de la torre norte
+  (`sierras.py costado` hace solo ese ultimo paso, sobre un mapa que ya tiene los puentes).
+- `medidos.py` rehace 22 edificios: su TABLA dice, por edificio y por lado, que dibujo y que material le toca (ventanales, terrazas,
+  franjas, columnas de vidrio, reticula blanca, casi ciego, machones). Quita las losas y balcones viejos de ese lado y pone los nuevos.
+  La planta y el alto son los del catastro; cuanto sobresale cada pieza es a ojo. Para agregar uno, basta una linea en la TABLA.
 - `miramonte.py` levanta las casas de ladrillo claro de la curva de la Javeriana. La planta de cada casa sale de la ortofoto 2025
   (IDECA, CC BY 4.0). Las alturas salen de cruzar el angulo de cumbres y aleros en cuatro fotos de la avenida. Las casas de atras, que casi
   no se ven, usan la misma altura sobre su terreno. La porteria y la reja son aproximadas.

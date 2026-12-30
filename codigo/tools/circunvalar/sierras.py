@@ -5,6 +5,8 @@ Tambien separa las torres: entre una y otra se ve el cielo y solo las une un pue
 Uso, desde codigo/: python3 tools/circunvalar/sierras.py
 Medido en las fotos de la avenida. Correr una sola vez: engrosa las losas de los balcones.
 """
+import sys
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -204,6 +206,101 @@ def separa():
     print('triangulos quitados entre las torres', int(fuera.sum()))
 
 
+# Costado nororiental de la torre del medio, copiado del de la torre norte: dos filas de balcones anchos y ventanas a los lados.
+# Lado (de sur a norte) y sus tramos: metros desde el arranque, y que parte del dibujo va ahi (de 0 a .5 es balcon; de .5 a 1, ventana).
+MODELO = (-778.8, 1823.5), (-782.6, 1830.0)
+COSTADO = [
+    ((-769.5, 1765.0), (-772.8, 1771.3), [(0, 1.7, .52, .88), (1.7, 7.11, .06, .46)], (2.0, 6.8)),
+    ((-774.1, 1776.8), (-777.8, 1783.3), [(0, 7.48, 0, .5)], (1.43, 6.36)),
+    ((-776.7, 1783.9), (-781.6, 1790.2), [(0, 4, .5, 1), (4, 7.98, .5, 1)], None)]
+SOBRA = (-769.5, 1803.8), (-765.6, 1806.0)   # pared suelta del cuello, con su fila de balcones en el aire
+
+
+def costado():
+    P, F, _, I, N = carga(tipos=('medio',))
+    R = hojas()
+    nom = np.array([R[N[m][3]][c] if N[m][3] in R else '' for m, _, c in I])
+    q = P[F]
+    xz, y = q[:, :, [0, 2]], q[:, :, 1]
+
+    def sobre(X, a, b, lejos):
+        """Triangulos pegados al lado a-b, y a que distancia del arranque esta cada punta."""
+        a, b = np.array(a), np.array(b)
+        L = np.linalg.norm(b - a)
+        e = (b - a) / L
+        s, d = (X - a) @ e, (X - a) @ np.array([-e[1], e[0]])
+        return (np.abs(d) < lejos).all(1) & (s > -.6).all(1) & (s < L + .6).all(1), s, d
+    en, *_ = sobre(xz, *SOBRA, 1.1)
+    fuera = en & (np.isin(nom, ['i_sierras', 'i_sierrab', 'i_baranda5']) | (nom == 'i_sierral') & ((y.min(1) < PISO) | (y.max(1) > TECHO + .1)))
+    balcon = np.isin(nom, ['i_sierrab', 'i_baranda5'])
+    en, sm, dm = sobre(xz, *MODELO, 1.1)
+    modelo = np.flatnonzero(en & balcon)
+    lo, hi = sm[modelo].min(), sm[modelo].max()
+    Z, nuevas, M = Piezas(R), {}, {r: lee(r) for r in sorted({n[0] for n in N})}
+    luces = lee(PISTA / 'luces.bin')
+    capa, extra = R['l'].index('luz_i_sierras'), []
+    for a, b, tramos_, losa in COSTADO:
+        en, *_ = sobre(xz, a, b, .3)
+        fuera |= en & (nom == 'i_sierras')
+        en, *_ = sobre(xz, a, b, 1.1)
+        fuera |= en & balcon
+        a, b = np.array(a), np.array(b)
+        e = (b - a) / np.linalg.norm(b - a)
+        n = np.array([-e[1], e[0]]) * np.sign(np.array([-e[1], e[0]]) @ (-1, 0))   # hacia la avenida, que queda al oriente
+        for s0, s1, u0, u1 in tramos_:
+            Q = [np.array([*(a + e * s), h])[[0, 2, 1]] for s, h in ((s0, SUELO), (s1, SUELO), (s1, REMATE), (s0, REMATE))]
+            for lado in (1, -1):
+                Z.cara(Q, [[u0, 28], [u1, 28], [u1, 0], [u0, 0]], np.array([n[0], 0, n[1]]) * lado, 'i_sierras', 'medio')
+        for m in luces:   # las luces de noche siguen al dibujo
+            t = m['p'][m['f']]
+            suya, s, _ = sobre(t[:, :, [0, 2]], a, b, .4)
+            ii = np.flatnonzero(suya & (m['l'][m['f'][:, 0]] == capa))
+            if len(ii):
+                m['f'] = m['f'].copy()
+                afuera = np.array([n[0], 0, n[1]])
+                sep = max(float(((t[ii][:, :, [0, 2]] - a) @ n).max()), .03)
+                m['f'][ii] = m['f'][ii][:, :1]
+                if not any(x[0] is a for x in extra):
+                    extra.append((a, m))
+                    W = Piezas(dict(R, a=R['l'], b=[], c=[]))
+                    for s0, s1, u0, u1 in tramos_:
+                        Q = [np.array([*(a + e * s + n * sep), h])[[0, 2, 1]] for s, h in ((s0, SUELO), (s1, SUELO), (s1, REMATE), (s0, REMATE))]
+                        W.cara(Q, [[u0, 28], [u1, 28], [u1, 0], [u0, 0]], afuera, 'luz_i_sierras', m['t'])
+                    nuevas.setdefault('luces', []).extend(dict(x, k='l') for L in W.mallas().values() for x in L)
+        if losa:   # los balcones de la torre norte, llevados a este lado
+            em = np.array(MODELO[1]) - MODELO[0]
+            em /= np.linalg.norm(em)
+            for t in modelo:
+                r, k = N[I[t, 0]][:2]
+                m = M[r][k]
+                v = m['f'][I[t, 1]]
+                s = losa[0] + (sm[t] - lo) / (hi - lo) * (losa[1] - losa[0])
+                p = a + e * s[:, None] + n * np.abs(dm[t])[:, None]
+                p = np.c_[p[:, 0], m['p'][v][:, 1], p[:, 1]]
+                nn = m['n'][v].astype(float)
+                nm = np.array([-em[1], em[0]]) * np.sign(np.array([-em[1], em[0]]) @ (-1, 0))
+                u, w = nn[:, [0, 2]] @ em, nn[:, [0, 2]] @ nm
+                nn = np.round(np.c_[u * e[0] + w * n[0], nn[:, 1], u * e[1] + w * n[1]]).clip(-127, 127).astype(int)
+                nuevas.setdefault(r.stem, []).append(dict(t=m['t'], k=m['k'], r=None, p=p, n=nn, uv=m['uv'][v], l=m['l'][v], f=np.array([[0, 1, 2]])))
+    for banda, L in Z.mallas().items():
+        nuevas.setdefault(banda, []).extend(L)
+    for r in M:
+        toca = False
+        for j, (ruta, k, *_) in enumerate(N):
+            f = I[(I[:, 0] == j) & fuera, 1] if ruta == r else []
+            if len(f):
+                M[r][k]['f'] = M[r][k]['f'].copy()
+                M[r][k]['f'][f] = M[r][k]['f'][f][:, :1]
+                toca = True
+        if toca or r.stem in nuevas:
+            guarda(r, une(M[r], nuevas.pop(r.stem, [])))
+    guarda(PISTA / 'luces.bin', une(luces, nuevas.pop('luces', [])))
+    assert not nuevas
+    print('costado: triangulos quitados', int(fuera.sum()), 'balcones copiados', 2 * len(modelo))
+
+
 if __name__ == '__main__':
-    principal()
-    separa()
+    if 'costado' not in sys.argv[1:]:   # solo el ultimo paso, sobre un mapa que ya tiene los puentes
+        principal()
+        separa()
+    costado()

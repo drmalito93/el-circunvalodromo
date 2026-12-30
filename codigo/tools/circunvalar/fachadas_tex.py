@@ -1,4 +1,4 @@
-"""Dibujos de las fachadas: edificios (cuatro tipos por seis materiales), casas (once acabados), locales y sus ventanas de noche.
+"""Dibujos de las fachadas: edificios (cuatro tipos por seis materiales, y otros siete para los medidos), casas (once acabados), locales y sus ventanas de noche.
 
 Los edificios miden 12 m de ancho por 9 m de alto (tres pisos) y las casas 12 x 3 m (un piso); casan por los cuatro lados. Las
 paredes salen de fotos de superficies con licencia CC0 (Poly Haven, public/ground). Cada dibujo tiene ademas un
@@ -6,7 +6,7 @@ relieve: que tan hondo esta cada punto, donde hay vidrio y que ventana es. El ju
 sombra con el sol del momento y reflejar el cielo (ver relief en src/circunvalar/materials.js). El relieve depende
 solo del tipo, no del material, y lo mismo las luces de noche.
 Materiales de edificio, vistos en las fotos: L ladrillo naranja, O ladrillo oscuro, A ladrillo ocre, B panete blanco,
-G concreto o piedra gris, R panete rosado.
+G concreto o piedra gris, R panete rosado, C ladrillo pardo, W panete blanco nuevo.
 """
 import functools
 import pathlib
@@ -17,9 +17,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 FOTOS = pathlib.Path(__file__).resolve().parents[2] / 'public/ground'
 ANCHO, S = 12., 2048   # metros y pixeles de trabajo
 FRENTE, HONDO = .06, 1.2   # la pared va 6 cm detras de lo mas salido; 1,2 m es el fondo maximo del relieve
-MATERIALES = dict(L=((186, 128, 98), 'ladrillo'), O=((140, 90, 74), 'ladrillo'), A=((196, 168, 132), 'ladrillo'),
-                  B=((208, 206, 199), 'panete'), G=((122, 121, 118), 'placa'), R=((190, 146, 138), 'panete'))
-MARCO = dict(L=(58, 54, 52), O=(150, 148, 142), A=(48, 46, 45), B=(70, 72, 75), G=(38, 39, 41), R=(205, 203, 198))
+MATERIALES = dict(L=((197, 138, 110), 'ladrillo'), O=((154, 104, 86), 'ladrillo'), A=((208, 164, 136), 'ladrillo'),
+                  B=((208, 206, 199), 'panete'), G=((122, 121, 118), 'placa'), R=((190, 146, 138), 'panete'), C=((150, 134, 116), 'ladrillo'), W=((246, 246, 242), 'panete'))
+MARCO = dict(L=(58, 54, 52), O=(150, 148, 142), A=(48, 46, 45), B=(70, 72, 75), G=(38, 39, 41), R=(205, 203, 198), C=(44, 43, 42), W=(150, 152, 154))
 # Casas: pared, acabado, zocalo, puertas.
 CASAS = dict(
     ladr=((180, 118, 90), 'ladrillo', (150, 146, 138), (92, 92, 90)), blanca=((214, 211, 203), 'panete', (126, 124, 118), (104, 70, 46)),
@@ -68,7 +68,7 @@ def ladrillo(color, alto):
     cual = 'factory_brick' if color[0] < 160 else 'brick_wall_12' if color[1] > 150 else 'red_brick'
     f = mosaico(cual, 1.5, alto, .08, True)
     gris = f.mean(2, keepdims=True)
-    return (gris + (.5 if cual == 'red_brick' else .75) * (f - gris)) ** (1.25 if cual == 'brick_wall_12' else .9)
+    return (gris + .3 * (f - gris)) ** (1.25 if cual == 'brick_wall_12' else .9)
 
 
 @functools.lru_cache(24)
@@ -266,6 +266,8 @@ def lienzo(tipo, material):
         return bajo(tipo, material)
     if tipo in ('vidrio', 'pbv'):
         return cortina(tipo)
+    if tipo in MEDIDOS:
+        return medido(tipo, material)
     L = Lienzo(material, 11 + 'vcbp'.index(tipo))
     for p in range(3):
         y = 3. * p
@@ -288,6 +290,66 @@ def lienzo(tipo, material):
     if tipo == 'p':
         for x0 in (.45, 3.45, 6.45, 9.45):
             L.sombra(x0, 0, x0 + .3, 9, .3, .06)
+    return L
+
+
+# Tipos sacados de edificios concretos (ver medidos.py), y cuantas veces se repite el dibujo en 12 m.
+MEDIDOS = dict(g=2, d=2, f=2, x=2, k=8, m=1, q=3)
+
+
+def medido(tipo, material):
+    """g ventanales, d terraza corrida, f franjas de panete, x columna de vidrio, k vidrio con reticula blanca, m casi ciego,
+    q machones de ladrillo con terrazas entre ellos."""
+    L, n = Lienzo(material, 21 + list(MEDIDOS).index(tipo)), MEDIDOS[tipo]
+    a, claro = ANCHO / n, (206, 202, 193)
+    if tipo == 'k':
+        L.pinta(0, 0, ANCHO, 9, (214, 215, 213), FRENTE)
+    for y in (0., 3., 6.):
+        for i in range(n):
+            x = i * a
+            if tipo == 'g':
+                L.ventana(x + .35, y + .85, x + 4.05, y + 2.62, 3, .16, False)
+                L.pinta(x + .35, y + 1.12, x + 4.05, y + 1.16, (40, 40, 42), .1)
+                L.ventana(x + 4.55, y + 1.05, x + 5.65, y + 2.62, 1, .16, False)
+            elif tipo == 'd':
+                L.pinta(x, y, x + a, y + 3, L.c * .5, 1.05)
+                L.ventana(x + .3, y + .1, x + 4.1, y + 2.55, 4, .05, False, base=1.05)
+                L.ventana(x + 4.5, y + .1, x + 5.7, y + 2.55, 1, .05, False, base=1.05)
+                L.sombra(x, y + 2.1, x + a, y + 2.8, .4, .14)
+                L.pinta(x, y + 2.8, x + a, y + 3, claro, 0)
+                if material in 'LAO':
+                    color, clase = (tuple(L.c), 'ladrillo') if material != 'O' else (claro, 'panete')
+                    L.pinta(x, y, x + a, y + .95, (1.,) * 3, 0, pared(color, clase, 9.))
+                else:
+                    L.pinta(x, y, x + a, y + .12, claro, 0)
+                    for h in (.35, .6, .85, 1.02):
+                        L.pinta(x, y + h, x + a, y + h + .03, (70, 72, 74), 0)
+            elif tipo == 'f':
+                L.ventana(x, y + 1.05, x + a, y + 2.6, 4, .22, False)
+                L.sombra(x, y + .7, x + a, y + 1.02, .08, .1)
+            elif tipo == 'x':
+                L.ventana(x + .5, y + .75, x + 2.5, y + 2.98, 2, .1, False)
+                L.pinta(x + .53, y, x + 2.47, y + .75, (92, 116, 126), .17)
+                L.ventana(x + 3.7, y + 1.1, x + 5.1, y + 2.35, 2, .14)
+            elif tipo == 'k':
+                L.vidrio(x + .06, y + .95, x + a - .06, y + 2.8, FRENTE + .08, i % 3 == 0)
+                if i % 4 != 1:
+                    L.vanos.append((x + .06, y + .95, x + a - .06, y + 2.8, 1))
+                L.vidrio(x + .06, y + .22, x + a - .06, y + .9, FRENTE + .08, True)
+                if i % 4 == 1:
+                    L.pinta(x + .06, y + .22, x + a - .06, y + 2.8, (222, 223, 220), FRENTE)
+            elif tipo == 'm':
+                L.ventana(x + 1.4, y + 1., x + 3.1, y + 2.4, 2, .16)
+                L.ventana(x + 5.6, y + 1., x + 7.3, y + 2.4, 2, .16)
+                L.ventana(x + 9.7, y + 1.3, x + 10.6, y + 2.4, 1, .16)
+            else:
+                L.pinta(x + .9, y, x + a, y + 3, (66, 66, 66), 1.05)
+                L.ventana(x + 1.05, y + .12, x + a - .1, y + 2.6, 2, .05, False, base=1.05)
+                L.sombra(x + .9, y + 2.2, x + a, y + 2.8, .4, .14)
+                L.pinta(x + .9, y + 2.8, x + a, y + 3.02, (84, 84, 84), .12)
+                for h in np.arange(x + .95, x + a, .13):
+                    L.pinta(h, y, h + .025, y + 1, (30, 30, 32), .15)
+                L.pinta(x + .9, y + 1, x + a, y + 1.05, (30, 30, 32), .15)
     return L
 
 

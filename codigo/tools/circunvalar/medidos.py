@@ -1,0 +1,394 @@
+"""Edificios de la avenida rehechos segun sus fotos: fachada propia por cada lado, balcones, machones, miradores y remates.
+
+Uso, desde codigo/, una sola vez y despues de fachadas.dibujos(), sierras.py y miramonte.py:
+  python3 tools/circunvalar/medidos.py vias.json
+La planta y el alto son los del catastro, que ya estaban. De las fotos salen el tipo de cada lado (ver MEDIDOS en
+fachadas_tex.py), el material y lo que sobresale; cuanto sobresale es a ojo.
+"""
+import collections
+import json
+import pathlib
+import sys
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+import fachadas as fa
+import fachadas_tex as tex
+from bordes import PISTA, Piezas, guarda, lee
+from fachadas_fotos import edificios
+from mundo import archivos, carga, hojas, normales, une
+from sierras import bloque
+from volumen import caja, tramos
+
+ARRIBA = np.array([0, 1., 0])
+# x, z del edificio; tipo y material de sus lados; excepciones por rumbo (hacia donde mira el lado, x y z).
+TABLA = [
+    (-492.4, 1797.3, 'xA', []),                                          # torre de ladrillo claro con columnas de vidrio
+    (-2090.0, 5057.5, 'kW', []),                                         # torre blanca de vidrio
+    (-1173.9, 2978.1, 'gL', [(-.73, -.69, 'GL')]),                       # dos machones blancos de abajo arriba y marquesina
+    (-2043.7, 4799.5, 'fW', []),                                         # casa grande de franjas blancas
+    (-268.5, 1616.8, 'qC', []),                                          # ladrillo pardo con terrazas entre machones
+    (-1218.0, 2912.3, 'gL', []),
+    (-1658.6, 3778.1, 'gL', [(.86, -.51, 'xL'), (-.86, .51, 'mL')]),
+    (466.1, -1842.4, 'gA', [(-.85, -.53, 'dB')]),                        # terrazas de baranda
+    (-1481.7, 2553.5, 'gL', [(.78, .63, 'dL'), (.21, .98, 'dL')]),       # terrazas de ladrillo
+    (-1458.8, 3361.7, 'mO', [(-.90, -.44, 'dO'), (-.42, .91, 'dO')]),    # terrazas blancas sobre ladrillo oscuro
+    (-1300.9, 2571.6, 'dB', []),
+    (-1549.6, 3456.7, 'dA', [(-.98, -.19, 'mA')]),                       # machones inclinados
+    (-1515.7, 3608.8, 'gL', []),
+    (-1796.8, 4286.3, 'gL', [(.47, -.88, 'mL'), (-.49, .87, 'mL')]),
+    (-1679.3, 4170.8, 'mO', []),
+    (-1534.0, 3393.2, 'gL', []),
+    (-1525.2, 3398.0, 'gL', []),
+    (-1522.4, 3590.3, 'gL', []),
+    (-1207.2, 2908.9, 'gL', []),                                         # frente curvo
+    (-1468.9, 3356.9, 'dO', []),
+    (-1470.1, 3369.7, 'dO', []),
+    (-2093.8, 5044.6, 'kW', [])]
+ALETAS = {(-1549.6, 3456.7): (1., .02, 11.)}   # machones que suben por encima del techo, cada tantos metros
+MURO = dict(L='ladrillo', O='lad_osc', A='lad_ocr', B='panete', W='i_sierrab', C='lad_par')
+PB = dict(L='f_pb_torre', O='f_pb_osc', A='f_pb_ocr', B='f_pb_bla', W='f_pb_bla', C='f_pb_ocr')
+VIEJAS = ['concreto', 'ladrillo', 'lad_osc', 'lad_ocr', 'panete']
+CLARO = 'i_sierrab'
+
+
+def baranda(Z, a, b, y):
+    """Tres tubos y sus parales entre dos puntos del plano."""
+    a, b = np.array(a), np.array(b)
+    for h in (.4, .7, 1.02):
+        bloque(Z, a, b, 0, 1, .05, y + h - .025, y + h + .025, 'metal_osc')
+    n = max(1, round(np.linalg.norm(b - a) / 2.4))
+    e = .025 / np.linalg.norm(b - a)
+    for t in np.linspace(e, 1 - e, n + 1):
+        bloque(Z, a, b, t - e, t + e, .05, y, y + 1., 'metal_osc')
+
+
+def machon(Z, c, r, q, ancho, fondo, y0, y1, techo, piel):
+    """Machon pegado a la pared que sigue por encima del techo: ahi tambien se le ve la espalda."""
+    caja(Z, c, r, q, ancho, fondo, y0, y1, piel)
+    h = y1 - techo + .5
+    p = lambda x, y: (c + r * x) * (1, 0, 1) + ARRIBA * y
+    Z.cara([p(-ancho / 2, y1 - h), p(ancho / 2, y1 - h), p(ancho / 2, y1), p(-ancho / 2, y1)],
+           [[0, h / 4], [ancho / 4, h / 4], [ancho / 4, 0], [0, 0]], -q, piel, 'medio')
+
+
+def volumen(Z, tipo, m, a, b, q, r, fondo, pisos, y0, y1, uv, luz):
+    """Lo que sobresale de un lado: a y b son sus puntas a lo largo de r; uv(x, y) es el dibujo."""
+    en = lambda x, d=0: r * x + q * (fondo + d)
+    xz = lambda x, d=0: en(x, d)[[0, 2]]
+    w, n = b - a, max(1, round((b - a) / 12 * tex.MEDIDOS[tipo]))
+    p, piel = w / n, MURO[m]
+    if w < 3:
+        return
+    if tipo == 'd':
+        for y in pisos:
+            bloque(Z, xz(a, .55), xz(b, .55), 0, 1, 1.1, y - .2, y + .1, piel if m in 'LA' else CLARO)
+            if m in 'LAO':
+                k = piel if m in 'LA' else CLARO
+                bloque(Z, xz(a, 1.03), xz(b, 1.03), 0, 1, .14, y + .1, y + 1.02, k)
+                for x in (a + .07, b - .07):
+                    bloque(Z, xz(x, 0), xz(x, .96), 0, 1, .14, y + .1, y + 1.02, k)
+            else:
+                baranda(Z, xz(a, 1.04), xz(b, 1.04), y + .1)
+        for i in range(1, n) if p * 1 > 4 else ():
+            caja(Z, en(a + i * p), r, q, .22, .98, pisos[0], y1 - .1, piel)   # muro entre apartamentos
+    elif tipo == 'g':
+        for i in range(n):   # mirador: el dibujo de la pared, medio metro mas afuera
+            xa, xb, d = a + i * p + p * .03, a + i * p + p * .7, .55
+            lo, hi = pisos[0], y1 - .05
+            Q = [en(x, d) + ARRIBA * y for x, y in ((xa, lo), (xb, lo), (xb, hi), (xa, hi))]
+            Z.cara(Q, [uv(x, y) for x, y in ((xa, lo), (xb, lo), (xb, hi), (xa, hi))], q, f'f_med_g{m}', 'medio')
+            luz.append(([c + q * .03 for c in Q], [uv(x, y) for x, y in ((xa, lo), (xb, lo), (xb, hi), (xa, hi))], q, 'g'))
+            t = lambda *c: [en(x, e) + ARRIBA * y for x, e, y in c]
+            h = hi - lo
+            for x, s in ((xa, -r), (xb, r)):
+                Z.cara(t((x, 0, lo), (x, d, lo), (x, d, hi), (x, 0, hi)), [[0, h / 4], [d / 4, h / 4], [d / 4, 0], [0, 0]], s, piel, 'medio')
+            for y, s in ((lo, -ARRIBA), (hi, ARRIBA)):
+                Z.cara(t((xa, 0, y), (xb, 0, y), (xb, d, y), (xa, d, y)), [[0, 0], [(xb - xa) / 4, 0], [(xb - xa) / 4, d / 4], [0, d / 4]], s, piel, 'medio')
+    elif tipo == 'x':
+        for i in range(n):
+            for x in (.055, .445):
+                machon(Z, en(a + (i + x) * p), r, q, .3, .45, y0, y1 + .7, y1, piel)
+    elif tipo == 'q':
+        for i in range(n):
+            machon(Z, en(a + i * p + p * .11), r, q, p * .22, .45, y0, y1 + .5, y1, piel)
+    elif tipo == 'k':
+        for y in [*pisos, y1]:
+            caja(Z, en((a + b) / 2), r, q, w + .3, .4, y - .12, y + .12, CLARO)
+        for i in range(n + 1):
+            caja(Z, en(a + i * p), r, q, .08, .25, y0, y1, CLARO, False)
+    elif tipo == 'f':
+        for y in pisos:
+            caja(Z, en((a + b) / 2), r, q, w + .3, .35, y - .28, y + 1., CLARO)
+    if tipo not in 'fk':
+        caja(Z, en((a + b) / 2), r, q, w + .2, .12, y1 - .3, y1 + .06, piel if tipo in 'gx' else 'concreto')
+
+
+def remates(Z, caras):
+    """Lo que solo tiene un edificio."""
+    for (ex, ez), L in caras.items():
+        for (q, r, fondo, a, b, y0, y1, tipo) in L:
+            en = lambda x, d=0: r * x + q * (fondo + d)
+            if (ex, ez) == (-492.4, 1797.3) and b - a > 6 and q[2] < -.8:   # aletas escalonadas de la corona
+                for x, s in ((a + .5, 1), (b - .5, -1)):
+                    for i, h in enumerate((8.5, 6., 3.2)):
+                        machon(Z, en(x + s * i * .95, -2.1), r, q, .95, 2.6, y1 - 1, y1 + h, y1, 'lad_ocr')
+            if tipo == 'GL':   # dos machones blancos y la marquesina de la entrada
+                w = b - a
+                for x in (.3, .7):
+                    machon(Z, en(a + w * x), r, q, .8, .95, y0, y1 + 1.6, y1, CLARO)
+                caja(Z, en((a + b) / 2), r, q, w * .95, 3., y0 + 3.3, y0 + 3.9, CLARO)
+                for x in (.1, .37, .63, .9):
+                    c = en(a + w * x, 2.7)[[0, 2]]
+                    bloque(Z, c - r[[0, 2]] * .22, c + r[[0, 2]] * .22, 0, 1, .44, y0 - 1.5, y0 + 3.3, CLARO)
+            if (ex, ez) in ALETAS:
+                nx, nz, cada = ALETAS[ex, ez]
+                if q[0] * nx + q[2] * nz > .95 and b - a > cada:
+                    n = round((b - a) / cada)
+                    for i in range(n + 1):
+                        machon(Z, en(a + .5 + i * (b - a - 1) / n), r, q, .9, 1.6, y0, y1 + 1.8, y1, 'lad_ocr')
+
+
+def curvas(T, T3, n, area, nom, nueva, luces, clase, sesgo):
+    """Los frentes curvos vienen partidos en paredes angostas y ciegas: el dibujo corre de una a otra."""
+    lados = collections.defaultdict(list)
+    for t in T:
+        if abs(n[t, 1]) < .1 and area[t] > .02:
+            q = n[t] * (1, 0, 1) / np.hypot(n[t, 0], n[t, 2])
+            lados[(*np.round(q, 1), round(float(T3[t, 0] @ q) * 2))].append(t)
+    piezas = []
+    for S in lados.values():
+        q = n[S[0]] * (1, 0, 1) / np.hypot(n[S[0], 0], n[S[0], 2])
+        r = np.array([-q[2], 0, q[0]])
+        X = T3[S] @ r
+        a, b, fondo = X.min(), X.max(), float(T3[S[0], 0] @ q)
+        if .3 < b - a < 3.6 and np.ptp(T3[S][:, :, 1]) > 6:
+            piezas.append((S, q, r, a, b, (r * a + q * fondo)[[0, 2]], (r * b + q * fondo)[[0, 2]]))
+    sigue = {}
+    for i, u in enumerate(piezas):
+        for j, w in enumerate(piezas):
+            if i != j and np.linalg.norm(u[6] - w[5]) < .2 and u[1] @ w[1] > .75:
+                sigue[i] = j
+    for i in set(range(len(piezas))) - set(sigue.values()):
+        fila = [i]
+        while fila[-1] in sigue and sigue[fila[-1]] not in fila:
+            fila.append(sigue[fila[-1]])
+        largo = sum(piezas[k][4] - piezas[k][3] for k in fila)
+        if len(fila) < 2 or largo < 4.5:
+            continue
+        nb = tex.MEDIDOS[clase[0]]
+        veces, va = max(1, round(largo / 12 * nb)) / nb, 0.
+        for k in fila:
+            S, q, r, a, b, *_ = piezas[k]
+            uv = lambda x, y, a=a, va=va, k=veces / largo: [(va + x - a) * k, y * sesgo[0] + sesgo[1]]
+            for t in S:
+                nueva[t] = ('f_med_' + clase, uv)
+            Y, fondo = T3[S][:, :, 1], float(T3[S[0], 0] @ q) + .03
+            Q = [(a, Y.min()), (b, Y.min()), (b, Y.max()), (a, Y.max())]
+            luces.append(([r * x + q * fondo + ARRIBA * y for x, y in Q], [uv(x, y) for x, y in Q], q, clase[0]))
+            va += b - a
+
+
+def principal(vias):
+    from capas_b import pon
+    pon('b', dict(metal_osc=np.ones((64, 64, 3)) * (62, 63, 65)))
+    P, F, I, N, nom, num = edificios()
+    R = hojas()
+    M = {(f, j): m for f in archivos() for j, m in enumerate(lee(f))}
+    UV = np.vstack([M[f, j]['uv'] for f, j, *_ in N])
+    n, area = normales(P, F)
+    T3 = P[F]
+    cen = T3.mean(1)
+    ejes = np.vstack([np.array(vias[k])[:, 1:4] for k in 'SN'])
+    K = cKDTree(ejes[:, [0, 2]])
+    es = num >= 0
+    lo, hi = np.full((num.max() + 1, 3), 1e9), np.full((num.max() + 1, 3), -1e9)
+    np.minimum.at(lo, num[es], T3[es].min(1))
+    np.maximum.at(hi, num[es], T3[es].max(1))
+    sitio = cKDTree(((lo + hi) / 2)[:, [0, 2]])
+    medio = np.array([m[2] == 'medio' for m in N])[I[:, 0]]
+    suelta = medio & ~es & np.isin(nom, VIEJAS)
+    Z, fuera, nueva, luces, planos, caras = Piezas(R), np.zeros(len(F), bool), {}, [], [], {}
+    for ex, ez, base, otros in TABLA:
+        d, e = sitio.query([ex, ez])
+        assert d < 1.5, (ex, ez, d)
+        T = np.flatnonzero(num == e)
+        techo = T3[T[n[T, 1] > .8]][:, :, [0, 2]]
+
+        def cubre(p):
+            s = [np.sign((techo[:, (i + 1) % 3, 0] - techo[:, i, 0]) * (p[1] - techo[:, i, 1]) - (techo[:, (i + 1) % 3, 1] - techo[:, i, 1]) * (p[0] - techo[:, i, 0])) for i in range(3)]
+            return (np.abs(sum(s)) == 3).any()
+        de = lambda q, w=99: max([(q[0] * x + q[2] * z, c) for x, z, c in otros if q[0] * x + q[2] * z > .93 and (c != 'GL' or w > 12)] or [(0, base)])[1]
+        lados = collections.defaultdict(list)
+        for t in T:
+            if abs(n[t, 1]) > .1 or area[t] < .02:
+                continue
+            q = n[t] * (1, 0, 1)
+            q /= np.linalg.norm(q)
+            if nom[t].startswith('f_'):
+                lados[(*np.round(q, 1), round(float(T3[t, 0] @ q) * 2))].append(t)
+            elif nom[t] in VIEJAS:
+                m = de(q)[1]
+                nueva[t] = (MURO[m], None)
+        L, sesgo = caras.setdefault((ex, ez), []), None
+        for S in lados.values():
+            S = np.array(S)
+            t0 = S[area[S].argmax()]
+            q = n[t0] * (1, 0, 1)
+            q /= np.linalg.norm(q)
+            r, fondo = np.array([-q[2], 0, q[0]]), float(T3[t0, 0] @ q)
+            X, Y = T3[S] @ r, T3[S][:, :, 1]
+            alta = np.array([not nom[t].startswith('f_pb') for t in S])
+            for a, b in tramos([(x.min(), x.max()) for x in X]):
+                clase = de(q, b - a)
+                tipo, m = clase[0].lower(), clase[1]
+                en = (X.min(1) > a - .1) & (X.max(1) < b + .1)
+                if b - a < 1.6 or not (en & alta).any():
+                    for t in S[en]:
+                        nueva[t] = (MURO[m], None)
+                    continue
+                k = S[en & alta][area[S[en & alta]].argmax()]
+                A = np.linalg.lstsq(np.c_[T3[k] @ r, T3[k][:, 1], np.ones(3)], UV[F[k]], rcond=None)[0][:, 1]
+                assert abs(A[1] + 1 / 9) < .02, (ex, ez, A)
+                nb = tex.MEDIDOS[tipo]
+                veces = max(1, round((b - a) / 12 * nb)) / nb
+                uv = lambda x, y, a=a, b=b, A=A, v=veces: [(x - a) / (b - a) * v, y * A[1] + A[2]]
+                if clase == 'GL':   # ventana corrida entre los dos machones
+                    uv = lambda x, y, a=a, b=b, A=A: [1 + .5 * ((x - a) / (b - a) - .3) / .4, y * A[1] + A[2]]
+                for t in S[en]:
+                    if nom[t].startswith('f_pb'):
+                        nueva[t] = (f'f_med_{clase[0].lower()}{m}', uv) if tipo in 'fkq' else (PB[m], None)
+                    else:
+                        nueva[t] = (f'f_med_{tipo}{m}' if clase != 'GL' else 'f_cinta', uv)
+                    planos.append((t, r, uv, tipo))
+                ys = Y[en & alta]
+                sesgo = sesgo or (A[1], A[2])
+                y0, y1, ybase = ys.min(), ys.max(), T3[T][:, :, 1].min()
+                # Las piezas viejas de este lado se van.
+                O = T3[suelta]
+                h, x, y = O @ q - fondo, O @ r, O[:, :, 1]
+                quita = (h.min(1) > -.03) & (h.max(1) < 1.2) & (h.max(1) > .02) & (x.min(1) > a - .4) & (x.max(1) < b + .4) & (y.min(1) > ybase + 2.) & (y.max(1) < y1 + .2)
+                fuera[np.flatnonzero(suelta)[quita]] = True
+                c = r * (a + b) / 2 + q * fondo
+                if cubre((c + q * .5)[[0, 2]]) or y1 - y0 < 2.5:
+                    continue
+                d, j = K.query(c[[0, 2]])
+                if d > 85 or (ejes[j] - c) @ q < -.35 * d:
+                    continue
+                pisos = [y for y in (np.arange(np.ceil((y0 * A[1] + A[2]) * 3 - 1e-3) - 200, 400) / 3 - A[2]) / A[1] if y0 - .1 < y < y1 - 2.2]
+                pisos = sorted(pisos)
+                if not pisos:
+                    continue
+                if any(np.allclose(q, w[0], atol=.05) and abs(fondo - w[2]) < .3 and w[3] < b - .5 and w[4] > a + .5 and w[5] < y1 - 1 and w[6] > y0 + 1 for w in L):
+                    continue   # el mismo lado, dibujado dos veces
+                L.append((q, r, fondo, a, b, y0, y1, clase))
+                if clase != 'GL':
+                    volumen(Z, tipo, m, a, b, q, r, fondo, pisos, y0, y1, uv, luces)
+        if base[0] == 'g' and sesgo:
+            curvas(T, T3, n, area, nom, nueva, luces, base, sesgo)
+    remates(Z, caras)
+    # Triangulos: los que cambian se aplastan en su puesto y se agregan con su dibujo nuevo.
+    donde = {x: k for k in 'ba' for x in R[k]}
+    cambia = collections.defaultdict(list)
+    for t in {*np.flatnonzero(fuera), *nueva}:
+        cambia[I[t, 0]].append(t)
+    piezas = Z.mallas()
+    for f in archivos():
+        L, nuevas = [M[f, j] for j in range(sum(1 for x in M if x[0] == f))], piezas.pop(f.stem, [])
+        for i, (g, j, *_) in enumerate(N):
+            if g != f or i not in cambia:
+                continue
+            m, por = L[j], collections.defaultdict(list)
+            for t in cambia[i]:
+                if t in nueva:
+                    por[nueva[t][0]].append(t)
+            viejo = m['f'].copy()
+            for capa, ts in por.items():
+                v = viejo[I[ts, 1]].ravel()
+                p, u = m['p'][v], m['uv'][v].astype(float).copy()
+                for i3, t in enumerate(ts):
+                    uv = nueva[t][1]
+                    if uv:
+                        r = np.array([-n[t, 2], 0, n[t, 0]]) / np.hypot(n[t, 0], n[t, 2])
+                        for c in range(3 * i3, 3 * i3 + 3):
+                            u[c] = uv(p[c] @ r, p[c][1])
+                    elif nom[t].startswith('f_') and capa in MURO.values():
+                        r = np.array([-n[t, 2], 0, n[t, 0]]) / np.hypot(n[t, 0], n[t, 2])
+                        for c in range(3 * i3, 3 * i3 + 3):
+                            u[c] = p[c] @ r / 4, -p[c][1] / 4
+                    u[3 * i3:3 * i3 + 3] -= np.floor(u[3 * i3:3 * i3 + 3].min(0))
+                nuevas.append(dict(m, k=donde[capa], p=p, n=m['n'][v], uv=u, l=np.full(len(v), R[donde[capa]].index(capa)), f=np.arange(len(v)).reshape(-1, 3)))
+            m['f'] = viejo
+            ii = I[cambia[i], 1]
+            m['f'][ii] = m['f'][ii][:, :1]
+        if nuevas or any(N[i][0] == f for i in cambia):
+            guarda(f, une(L, nuevas))
+    assert not piezas, list(piezas)
+    # Luces de noche: siguen al dibujo nuevo.
+    Kf, L, hechas = cKDTree(cen[[p[0] for p in planos]]), lee(PISTA / 'luces.bin'), 0
+    otras = cKDTree(cen[es & np.char.startswith(nom, 'f_')])
+    extra = []
+    for m in L:
+        c = m['p'][m['f']].mean(1)
+        d, j = Kf.query(c, distance_upper_bound=.3)
+        ii = np.flatnonzero(d <= otras.query(c, distance_upper_bound=.3)[0] + 1e-6)
+        ii = ii[np.isfinite(d[ii])]
+        for i in ii:
+            t, r, uv, tipo = planos[j[i]]
+            v = m['f'][i].copy()
+            if nom[t].startswith('f_pb') or tipo == 'd':
+                pass
+            else:
+                r = np.array([-n[t, 2], 0, n[t, 0]]) / np.hypot(n[t, 0], n[t, 2])
+                u = np.array([uv(x @ r, x[1]) for x in m['p'][v]])
+                extra.append(dict(m, p=m['p'][v], n=m['n'][v], uv=u - np.floor(u.min(0)), l=np.full(3, R['l'].index('luz_med_' + tipo)), f=np.arange(3)[None]))
+                hechas += 1
+            m['f'][i] = v[0]
+    W = Piezas(dict(R, a=R['l'], b=[], c=[]))
+    for Q, u, q, tipo in luces:
+        W.cara(Q, u, q, 'luz_med_' + tipo, L[0]['t'])
+    for x in W.mallas().values():
+        extra += [dict(m, k='l') for m in x]
+    guarda(PISTA / 'luces.bin', une(L, extra))
+    print('caras', len(nueva), 'piezas viejas', int(fuera.sum()), 'triangulos nuevos', 2 * sum(map(len, Z.caras.values())), 'luces', hechas, len(luces))
+    for k, v in caras.items():
+        print(k, [(w[7], round(w[4] - w[3])) for w in v])
+
+
+
+def tapas():
+    """Los transformadores de los postes eran tubos sin fondo ni tapa."""
+    P, F, _, I, N = carga(tipos=('cerca',))
+    R = hojas()
+    q = P[F]
+    es = np.array([N[m][3] in R and R[N[m][3]][c] == 'concreto' for m, _, c in I])
+    ancho = np.linalg.norm(np.ptp(q[:, :, [0, 2]], 1), axis=1)
+    lado = es & (np.abs(np.ptp(q[:, :, 1], 1) - 1) < .015) & (np.abs(ancho - .206) < .02)
+    c = q[lado]
+    K = cKDTree(np.c_[c.mean(1)[:, [0, 2]], c[:, :, 1].min(1)])
+    vistos, Z, n = np.zeros(len(c), bool), Piezas(R), 0
+    for i in range(len(c)):
+        if vistos[i]:
+            continue
+        ii = [j for j in K.query_ball_point(K.data[i], .62) if abs(K.data[j][2] - K.data[i][2]) < .05]
+        v = c[ii].reshape(-1, 3)
+        m = (v.min(0) + v.max(0)) / 2
+        vistos[ii] = True
+        if not np.allclose(np.hypot(v[:, 0] - m[0], v[:, 2] - m[2]), .27, atol=.02):
+            continue
+        ang = np.arange(8) * np.pi / 4 + np.arctan2(v[0, 2] - m[2], v[0, 0] - m[0])
+        for y, u in ((v[:, 1].min(), -1), (v[:, 1].max(), 1)):
+            B = np.c_[m[0] + .27 * np.cos(ang), np.full(8, y), m[2] + .27 * np.sin(ang)]
+            for k in (0, 2, 4):   # el octagono en tres cuadrilateros
+                Q = B[[0, k + 1, k + 2, k + 3 if k < 4 else 7]]
+                Z.cara(Q, (Q[:, [0, 2]] - m[[0, 2]]) / 4 + .5, ARRIBA * u, 'concreto', 'cerca')
+        n += 1
+    for banda, L in Z.mallas().items():
+        guarda(PISTA / f'{banda}.bin', une(lee(PISTA / f'{banda}.bin'), L))
+    print('transformadores tapados', n)
+
+
+if __name__ == '__main__':
+    principal(json.loads(pathlib.Path(sys.argv[1]).read_text()))
+    tapas()
