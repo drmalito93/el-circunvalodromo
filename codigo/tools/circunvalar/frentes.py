@@ -4,7 +4,7 @@ Uso, desde codigo/, una sola vez y despues de cai.py:
   VITE_STAGE=circunvalar node tools/circunvalar/corte.mjs corte todo
   python3 tools/circunvalar/frentes.py vias.json corte
   python3 tools/circunvalar/dorso.py vias.json arregla repaso
-La tabla se lleno a ojo, con una foto cada 50 m del costado derecho de cada calzada. S es la calzada norte-sur y N la
+La tabla se lleno a ojo, con una foto cada 50 m del costado derecho de cada calzada, y cada 10 m donde hay muro. S es la calzada norte-sur y N la
 sur-norte. Los metros a lo largo salen de la foto; la distancia al sardinel y el alto son aproximados. Nada se pone
 sobre una calle ni pegado a un edificio: donde no cabe, se corre hacia la via o se salta.
 Lo que se quita queda aplastado y lo nuevo va al final. Los arboles no se borran, porque su forma depende de su numero.
@@ -24,65 +24,87 @@ from mundo import Escena, archivos, carga, hojas, une
 L, O, C, P = 'ladrillo', 'lad_osc', 'concreto_muro', 'i_mampos'
 TABLA = [
     # Calzada norte-sur, costado occidental
-    ('S', 195, 235, 'muro', 2.6, .7, dict(piel=O, encima=('reja', 1.9))),
-    ('S', 240, 290, 'muro', 2.6, 1.3, dict(piel=O)),
-    ('S', 645, 690, 'jardinera', 3, .6, dict(piel=C)),
+    ('S', 195, 231, 'muro', 2.6, .7, dict(piel=O, encima=('reja', 1.9))),
+    ('S', 232, 294, 'muro', 2.6, 1.3, dict(piel=O)),
+    ('S', 640, 655, 'jardinera', 3, .6, dict(piel=C)),
+    ('S', 672, 684, 'jardinera', 3, .5, dict(piel=C)),
     ('S', 690, 740, 'piso', 0, 5, {}),
-    ('S', 742, 852, 'muro', 2.3, 2.9, dict(piel=O, machon=1, cambia=1)),
+    ('S', 742, 822, 'muro', 2.3, 2.9, dict(piel=O, machon=1, cambia=1, encima=('reja_negra', .8), portones=[(746.5, 752, 'madera')])),
+    ('S', 822, 868, 'muro', 2.3, .45, dict(piel=O, detras=1.7, cambia=1)),
     ('S', 940, 992, 'piso', 0, 2.6, {}),
-    ('S', 950, 990, 'jardinera', 2.9, .4, dict(piel=O, cambia=1)),
-    ('S', 1245, 1398, 'muro', 2, 2.1, dict(piel=O, machon=1, encima=('reja_negra', 1), cambia=1)),
-    ('S', 1592, 1690, 'encima', 0, 1, {}),
+    ('S', 940, 974, 'jardinera', 2.9, .4, dict(piel=O, cambia=1)),
+    ('S', 1266, 1283, 'muro', 2, 1.9, dict(piel=O, encima=('reja_negra', 1), cambia=1)),
+    ('S', 1283, 1344, 'muro', 2, 2.4, dict(piel=O, pilastra=1, cambia=1)),
+    ('S', 1344, 1373, 'muro', 2, 2, dict(piel=O, encima=('reja', 1.1), cambia=1)),
+    ('S', 1373, 1398, 'muro', 2, 1.9, dict(piel=O, pilastra=1, cambia=1)),
+    ('S', 1592, 1690, 'encima', 0, 1, dict(portones=[(1615.5, 1620.5, 'metal')])),
     ('S', 1740, 1845, 'piso', 0, 5, {}),
-    ('S', 1890, 1942, 'seto', .5, .45, dict(fondo=1.5)),
+    ('S', 1906, 1934, 'seto', .5, .45, dict(fondo=1.5)),
     ('S', 1942, 1992, 'piso', 0, 4, {}),
-    ('S', 2190, 2290, 'piso', 0, 3.4, {}),
-    ('S', 2242, 2290, 'muro', 3.6, 2.4, dict(piel=O, machon=1)),
-    ('S', 2292, 2340, 'muro', 3, 1.9, dict(piel=P)),
-    ('S', 2392, 2438, 'muro', 2.8, 2.6, dict(piel=O, cambia=1)),
-    ('S', 2442, 2540, 'muro', 3, 2.1, dict(piel=P, cambia=1)),
+    ('S', 2190, 2246, 'piso', 0, 3.4, {}),
+    ('S', 2246, 2284, 'muro', 3.6, 2.2, dict(piel=O, tejado=1, portones=[(2247, 2256.5, 'metal'), (2259, 2261, 'metal'), (2270, 2275.5, 'madera'), (2277, 2282.5, 'madera')])),
+    ('S', 2284, 2296, 'muro', 3.6, 2.2, dict(piel=P, tejado=1)),
+    ('S', 2296, 2340, 'muro', 3, 1.7, dict(piel='panete')),
+    ('S', 2392, 2428, 'muro', 2.8, 2.6, dict(piel=O, cambia=1)),
+    ('S', 2450, 2531, 'muro', 3, 1.9, dict(piel=P, detras=2.2, cambia=1)),
     ('S', 2442, 2490, 'piso', 0, 2.6, {}),
     ('S', 2590, 2640, 'piso', 0, 5, {}),
-    ('S', 2600, 2636, 'jardinera', 4, .6, dict(piel=L)),
-    ('S', 2790, 2835, 'muro', 3, 1.3, dict(piel=O)),
-    ('S', 2890, 2935, 'piso', 0, 5, {}),
-    ('S', 2942, 2982, 'muro', 2.4, .5, dict(piel=O, encima=('reja_negra', 1.3), detras=1.4)),
-    ('S', 3190, 3238, 'muro', 2.4, 2.4, dict(piel=O, cambia=1)),
-    ('S', 3790, 3900, 'piso', 0, 1.6, {}),
-    ('S', 3790, 3900, 'seto', 1.8, 1, dict(fondo=1)),
+    ('S', 2608, 2624, 'jardinera', 4, .6, dict(piel=L)),
+    ('S', 2808, 2822, 'muro', 3.4, 1.2, dict(piel=O)),
+    ('S', 2829, 2842, 'muro', 3, .8, dict(piel=O, detras=1.1)),
+    ('S', 2890, 2960, 'piso', 0, 5, {}),
+    ('S', 2968, 2984, 'muro', 2.4, .5, dict(piel=O, encima=('reja_negra', 1.3), detras=1.4)),
+    ('S', 3190, 3238, 'muro', 2.4, 2.4, dict(piel=O, pilastra=1, cambia=1)),
+    ('S', 3810, 3834, 'piso', 0, 1.6, {}),
+    ('S', 3844, 3886, 'piso', 0, 1.6, {}),
+    ('S', 3812, 3834, 'seto', 1.8, 1, dict(fondo=1)),
+    ('S', 3845, 3885, 'seto', 1.8, 1, dict(fondo=1)),
     ('S', 4400, 4440, 'jardinera', 2.6, .5, dict(piel=O)),
     ('S', 4440, 4492, 'piso', 0, 5, {}),
-    ('S', 4495, 4542, 'muro', 2.6, .8, dict(piel='panete', encima=('reja_negra', 1.3))),
+    ('S', 4500, 4534, 'muro', 2.6, .8, dict(piel='panete', encima=('reja_negra', 1.3), portones=[(4526, 4531, 'reja')])),
     ('S', 4940, 5032, 'muro', 2.4, .9, dict(piel=O, encima=('malla', 1.2), detras=1.6, cambia=1)),
     # Calzada sur-norte, costado oriental
-    ('N', 5842, 5938, 'muro', 1.7, .7, dict(piel=O, cambia=1)),
+    ('N', 5868, 5924, 'muro', 1.7, .8, dict(piel=O, cambia=1)),
     ('N', 6590, 6640, 'piso', 0, 2.6, {}),
-    ('N', 7740, 7790, 'muro', 1.7, 1.3, dict(piel='piedra', cambia=1)),
-    ('N', 7741, 7789, 'pilares', 3.4, 1.7, dict(sube=.6, desde=(1.5, .15))),
-    ('N', 7822, 7838, 'pilares', 2.6, 1.7, {}),
-    ('N', 7840, 7890, 'muro', 2.8, 2.7, dict(piel=O)),
+    ('N', 7738, 7776, 'muro', 1.7, 1.3, dict(piel='piedra', cambia=1)),
+    ('N', 7738, 7776, 'pilares', 3.4, 1.7, dict(sube=.6, desde=(1.5, .15))),
+    ('N', 7815, 7850, 'pilares', 3.8, 1.6, {}),
+    ('N', 7836, 7850, 'jersey', .5, 0, {}),
+    ('N', 7853, 7876, 'muro', 2.8, 2.5, dict(piel=O, portones=[(7859, 7861, 'metal')])),
     ('N', 7895, 7936, 'jersey', .5, 0, {}),
-    ('N', 8140, 8300, 'cerca', 2.6, 2.1, dict(piel='malla', cambia=1, hasta=7)),
-    ('N', 8440, 8492, 'cerca', 2.2, 2.2, dict(piel='malla', negra=1)),
-    ('N', 8495, 8542, 'muro', 2.6, 2.7, dict(piel=L, machon=1)),
-    ('N', 8590, 8642, 'muro', 2.6, 2.5, dict(piel=L, machon=1)),
+    ('N', 8140, 8198, 'cerca', 2.6, 2.1, dict(piel='malla', cambia=1, hasta=7)),
+    ('N', 8140, 8194, 'muro', 4.2, 1.7, dict(piel=P)),
+    ('N', 8218, 8304, 'cerca', 2.6, 2.1, dict(piel='malla', cambia=1, hasta=7)),
+    ('N', 8456, 8486, 'cerca', 2.2, 2.2, dict(piel='malla', negra=1)),
+    ('N', 8487, 8536, 'muro', 2.6, 2.7, dict(piel=L, machon=1)),
+    ('N', 8606, 8644, 'muro', 2.6, 2.4, dict(piel=L, machon=1, portones=[(8617, 8618.4, 'metal')])),
     ('N', 8840, 8892, 'piso', 0, 5, {}),
-    ('N', 8942, 8992, 'muro', 1.8, .4, dict(piel=L, detras=1.8, cambia=1)),
-    ('N', 9045, 9085, 'seto', 2, 2.4, dict(fondo=.5)),
-    ('N', 9040, 9090, 'piso', 0, 1.9, {}),
-    ('N', 9440, 9590, 'muro', 1.9, 1.5, dict(piel='piedra', detras=2.6, cambia=1)),
-    ('N', 9598, 9642, 'muro', 1.7, .7, dict(piel='piedra')),
+    ('N', 8942, 8957, 'piso', 0, 5, dict(cambia=1, hasta=2.5)),
+    ('N', 8958, 8975, 'muro', 1.8, .4, dict(piel=L, detras=1.8, cambia=1)),
+    ('N', 8975, 8994, 'piso', 0, 1.7, {}),
+    ('N', 8975, 8993, 'muro', 1.8, 1.9, dict(piel=L, cambia=1, portones=[(8976.5, 8983.5, 'madera'), (8984.5, 8991.5, 'madera')])),
+    ('N', 9044, 9067, 'seto', 2, 2.3, dict(fondo=.5)),
+    ('N', 9067, 9083, 'muro', 2, 1.9, dict(piel='muro_graf')),
+    ('N', 9040, 9083, 'piso', 0, 1.9, {}),
+    ('N', 9442, 9458, 'muro', 1.9, 1.3, dict(piel=L, detras=2.2, cambia=1)),
+    ('N', 9458, 9518, 'muro', 1.9, 1.5, dict(piel='piedra', detras=2.6, cambia=1)),
+    ('N', 9518, 9551, 'piso', 0, 5, dict(cambia=1, hasta=2.5)),
+    ('N', 9551, 9592, 'muro', 1.9, 2.2, dict(piel=P, cambia=1)),
+    ('N', 9594, 9630, 'muro', 1.7, .7, dict(piel='piedra')),
     ('N', 9740, 9792, 'piso', 0, 3.4, {}),
-    ('N', 9940, 10010, 'piso', 0, 5, {}),
-    ('N', 9990, 10040, 'muro', 3, 1.3, dict(piel=L)),
-    ('N', 10090, 10192, 'muro', 1.5, 2, dict(piel=C, cambia=1)),
-    ('N', 10195, 10292, 'muro', 2, .7, dict(piel=L, detras=2.7, cambia=1)),
-    ('N', 10640, 10690, 'muro', 2, .5, dict(piel='i_mampos', encima=('reja_negra', 1.4))),
-    ('N', 10692, 10742, 'jardinera', 2, .5, dict(piel=L)),
-    ('N', 11640, 11690, 'muro', 2.4, 2.3, dict(piel='panete', encima=('reja_negra', .9))),
+    ('N', 9940, 10050, 'piso', 0, 5, {}),
+    ('N', 9996, 10022, 'muro', 3, 1.7, dict(piel=L, portones=[(10003, 10004.5, 'metal')])),
+    ('N', 10092, 10186, 'muro', 1.5, 2, dict(piel='panete', cambia=1)),
+    ('N', 10190, 10222, 'muro', 2, .8, dict(piel=L, detras=2.9, cambia=1)),
+    ('N', 10222, 10252, 'muro', 2.4, 1.9, dict(piel=L, cambia=1, portones=[(10235, 10240, 'metal'), (10247, 10251, 'madera')])),
+    ('N', 10252, 10292, 'muro', 2, .6, dict(piel=L, detras=2.5, cambia=1)),
+    ('N', 10660, 10682, 'muro', 2, .5, dict(piel=P, encima=('reja_negra', 1.4))),
+    ('N', 10686, 10716, 'piso', 0, 5, {}),
+    ('N', 10716, 10744, 'jardinera', 2, .5, dict(piel=L)),
+    ('N', 11648, 11677, 'muro', 2.4, 2.3, dict(piel='panete', encima=('reja_negra', .9))),
     ('N', 11740, 11842, 'piso', 0, 3, {}),
-    ('N', 11795, 11842, 'muro', 3, 2, dict(piel=L, detras=2.5)),
-    ('N', 11846, 11892, 'muro', 2.4, .35, dict(piel='panete', detras=1.6)),
+    ('N', 11802, 11832, 'muro', 3, 2, dict(piel=L, detras=2.5)),
+    ('N', 11850, 11892, 'muro', 2.4, .35, dict(piel='panete', detras=1.6)),
 ]
 ANCHO_SETO = .7
 CASAS = 9
@@ -120,6 +142,46 @@ def machones(Z, P, n, alto):
     for i in range(0, len(P), 2):
         t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)])[[0, 2]]
         Z.caja(P[i][[0, 2]], t / np.hypot(*t), .26, .3, P[i][1] - .4, P[i][1] + alto + .03, 'concreto')
+
+
+def portones(Z, P, n, s, alto, lista):
+    """Portones sobre el muro: una hoja algo mas gruesa que el, con marco de concreto. No abren hueco."""
+    en = lambda x: np.array([np.interp(x, s, P[:, k]) for k in range(3)])
+    for a, b, que in lista:
+        if a < s[0] - .3 or b > s[-1] + .3:
+            print('porton por fuera', a, b, round(s[0]), round(s[-1]))
+            continue
+        A, B = en(a), en(b)
+        t, pie, h = (B - A)[[0, 2]], min(A[1], B[1]), max(alto + .05, 2.05)
+        largo = np.hypot(*t)
+        t, c = t / largo, (A + B)[[0, 2]] / 2
+        tope = max(A[1], B[1]) + h
+        if que == 'reja':
+            Z.caja(c, t, largo, .46, pie - .3, max(A[1], B[1]) + .05, 'concreto')
+        else:
+            Z.caja(c, t, largo, .46, pie - .3, tope, 'metal_osc', 'medio')
+            Z.caja(c, t, largo + .3, .56, tope, tope + .16, 'concreto', 'medio')
+            hojas_, w, u = max(1, round(largo / 2.6)), np.array([-t[1], 0, t[0]]), np.array([0, 1., 0])
+            for lado in (1, -1):   # las tablas salen de la puerta que ya esta dibujada en una fachada
+                for k in range(hojas_):
+                    X, Y = (np.array([c[0], 0, c[1]]) + np.array([t[0], 0, t[1]]) * largo * (q / hojas_ - .5) + w * .245 * lado for q in (k + .01, k + .99))
+                    Z.cara([X + u * (pie - .05), Y + u * (pie - .05), Y + u * (tope - .03), X + u * (tope - .03)], [[.06, .98], [.255, .98], [.255, .25], [.06, .25]],
+                           w * lado, dict(metal='f_casa_ladr0', madera='f_casa_madera0')[que], 'medio')
+        for e in (A, B):
+            Z.caja(e[[0, 2]], t, .2, .58, pie - .3, tope + .1, 'concreto', 'medio')
+
+
+def tejadillo(Z, P, n, s, alto):
+    """Alero de teja sobre el muro, volado hacia el anden."""
+    F, B = alza(P + n * .6, alto + .05), alza(P - n * .5, alto + .5)
+    Z.cinta(F, B, s / 4, 0, .3, [0, 1, 0], 'teja', 'medio')
+    Z.cinta(alza(F, -.05), alza(B, -.05), s / 4, 0, .3, [0, -1, 0], 'metal_osc', 'medio')
+    for Q, w in ((F, n), (B, -n)):
+        Z.cinta(alza(Q, -.05), Q, s / 4, 0, .02, w, 'metal_osc', 'medio')
+    Z.cinta(alza(P - n * .1, alto), B, s / 4, 0, .1, -n, 'concreto_muro', 'medio')
+    for e, o in ((0, -1), (-1, 1)):
+        t = (P[1] - P[0]) * o if e == 0 else P[-1] - P[-2]
+        Z.cara([F[e] - [0, .05, 0], B[e] - [0, .5, 0], B[e], F[e]], [[0, 0], [.3, 0], [.3, .1], [0, .1]], t, 'concreto_muro', 'medio')
 
 
 def pilares(Z, P, n, s, alto):
@@ -194,6 +256,7 @@ class Calle:
     def linea(self, via, de, a, d, fondo=0, al_corte=True):
         """La linea del muro, en tramos sin calles ni edificios."""
         v = self.A.V[via]
+        de, a = (v.s[np.abs(v.s - w).argmin()] for w in (de, a))   # asi dos tramos seguidos comparten la punta
         for ii in tramos(v.s, np.isfinite(v.borde['D']) & self.A.libre[via], de, a, 4):
             libre = self.fachada(v, ii) - fondo - .35
             pie = self.escalon(v, ii, d + 1.6) if al_corte else np.full(len(ii), np.nan)
@@ -256,7 +319,7 @@ def principal(vias, corte):
                 hecho += piso(Z, K, v, ii, alto)
             franjas.append((via, de, a, alto))
         elif que == 'encima':
-            hecho = encima(Z, K, via, de, a, alto)
+            hecho = encima(Z, K, via, de, a, alto, x.get('portones', ()))
         else:
             fondo = {'jardinera': ANCHO_SETO + .3, 'seto': x.get('fondo', 0), 'muro': ANCHO_SETO + .1 if 'detras' in x else 0}.get(que, 0)
             for ii, e, P, n, s in K.linea(via, de, a, d, fondo, que != 'pilares'):
@@ -264,6 +327,14 @@ def principal(vias, corte):
                     muro(Z, P, n, s, alto, x['piel'])
                     if 'machon' in x:
                         machones(Z, P, n, alto)
+                    if 'pilastra' in x:   # resaltos del mismo ladrillo
+                        for i in range(0, len(P), 2):
+                            t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)])[[0, 2]]
+                            Z.caja(P[i][[0, 2]], t / np.hypot(*t), .36, .32, P[i][1] - .4, P[i][1] + alto - .03, x['piel'])
+                    if 'portones' in x:
+                        portones(Z, P, n, s, alto, x['portones'])
+                    if 'tejado' in x:
+                        tejadillo(Z, P, n, s, alto)
                     if 'encima' in x:
                         reja(Z, P, n, s, alto, x['encima'][1], x['encima'][0])
                     if 'detras' in x:
@@ -382,7 +453,7 @@ def piso(Z, K, v, ii, ancho):
     return total
 
 
-def encima(Z, K, via, de, a, alto):
+def encima(Z, K, via, de, a, alto, puertas=()):
     """Reja sobre un muro que ya existe: se busca su filo con rayos hacia abajo."""
     v = K.A.V[via]
     m = np.isin(K.clase, [8]) & np.array([x[2] == 'medio' for x in K.nombres])[K.I[:, 0]]
@@ -404,6 +475,8 @@ def encima(Z, K, via, de, a, alto):
             x, z = v.pone(ii[jj], v.borde['D'][ii[jj]] + c[jj] - 1, 'D')
             n = np.c_[x, P[:, 1], z] - P
             reja(Z, P, n, v.s[ii[jj]], 0, alto, 'reja_negra')
+            aqui = [q for q in puertas if q[0] >= v.s[ii[jj[0]]] and q[1] <= v.s[ii[jj[-1]]]]
+            portones(Z, alza(P, -2.1), n, v.s[ii[jj]], 2.05, aqui)
             total += np.ptp(v.s[ii[jj]])
     return total
 

@@ -186,9 +186,10 @@ python3 tools/circunvalar/frentes.py vias.json corte
   donde las muestra la ortofoto. Va despues de `luces_med.py`, porque agrega su propia capa de luces. Los arboles nuevos ocupan el puesto
   de los que se quitan: si se corre la numeracion, todos los demas arboles cambian de forma. Con el, la hoja a queda llena (48 de 48).
 - `frentes.py` pone lo que hay entre el sardinel y los edificios: muros con machones, rejas, mallas, setos, jardineras y andenes de ladrillo.
-  Su tabla se lleno a ojo con una foto cada 50 m del costado derecho de cada calzada. Las distancias y los altos son aproximados. No toca
+  Su tabla se lleno a ojo con una foto cada 50 m, y cada 10 m donde hay muro, del costado derecho de cada calzada. Las distancias y los altos son aproximados. No toca
   las calles, los edificios ni los cruces con otras vias. Donde el terreno sube de golpe, el muro va en ese escalon, y lo que quede abierto
-  al quitar un muro viejo se tapa. Va despues de `cai.py` y antes de `dorso.py`.
+  al quitar un muro viejo se tapa. Los portones van sobrepuestos: no abren hueco en
+  el muro. Va despues de `cai.py` y antes de `dorso.py`. Si se corrige la tabla, hay que recuperar primero el mapa anterior a `frentes.py`.
 - `miramonte.py` levanta las casas de ladrillo claro de la curva de la Javeriana. La planta de cada casa sale de la ortofoto 2025
   (IDECA, CC BY 4.0). Las alturas salen de cruzar el angulo de cumbres y aleros en cuatro fotos de la avenida. Las casas de atras, que casi
   no se ven, usan la misma altura sobre su terreno. La porteria y la reja son aproximadas.
