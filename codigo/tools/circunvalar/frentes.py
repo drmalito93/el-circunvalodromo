@@ -108,6 +108,7 @@ TABLA = [
 ]
 ANCHO_SETO = .7
 CASAS = 9
+EXTRA = {}   # otras piezas, que ponen los scripts que reusan este: nombre -> funcion(Z, K, v, ii, e, P, n, s, alto, x)
 
 
 def seto(Z, P, n, s, alto, fondo, azar, pie=-.2, choca=True):
@@ -264,7 +265,7 @@ class Calle:
             q = suave(np.minimum(q, np.r_[q[1:], q[-1]]))
             q = np.minimum(q, libre)
             col = lambda w: np.clip(np.round((v.borde['D'][ii] + w + v.ancho) / v.paso).astype(int), 0, v.tipo.shape[1] - 1)
-            bien = (q > .45) & np.all([v.tipo[ii, col(q + w)] != 2 for w in (-.4, 0, .5)], 0)
+            bien = (q > min(.45, d - .05)) & np.all([v.tipo[ii, col(q + w)] != 2 for w in (-.4, 0, .5)], 0)
             for jj in tramos(v.s[ii], bien, -1e9, 1e9, 4):
                 e = suave(v.borde['D'][ii[jj]]) + q[jj]
                 x, z = v.pone(ii[jj], e, 'D')
@@ -294,6 +295,7 @@ def principal(vias, corte, K=None):
     fuera = np.zeros(len(K.f), bool)
     tipos = np.array([x[2] for x in K.nombres])[K.I[:, 0]]
     quita = np.isin(K.clase, [6, 7, 8]) | (tipos == 'cerca') & np.isin(K.clase, [12, 14])   # 14: los hitos reflectivos de la baranda
+    quita &= np.ptp(K.p[K.f][:, :, 1], 1) < 5   # los postes de luz
     hoja = np.array([x[3] for x in K.nombres])[K.I[:, 0]]
     senal = cKDTree(K.cen[(hoja == 'c') & (K.I[:, 2] == K.R['c'].index('senal_dorso'))][:, [0, 2]])
     quita[quita] = ~((tipos[quita] == 'cerca') & (senal.query(K.cen[quita][:, [0, 2]])[0] < .6))   # el tubo de cada senal se queda
@@ -322,7 +324,7 @@ def principal(vias, corte, K=None):
             hecho = encima(Z, K, via, de, a, alto, x.get('portones', ()))
         else:
             fondo = {'jardinera': ANCHO_SETO + .3, 'seto': x.get('fondo', 0), 'muro': ANCHO_SETO + .1 if 'detras' in x else 0}.get(que, 0)
-            for ii, e, P, n, s in K.linea(via, de, a, d, fondo, que != 'pilares'):
+            for ii, e, P, n, s in K.linea(via, de, a, d, fondo, que != 'pilares' and que not in EXTRA):
                 if que == 'muro':
                     muro(Z, P, n, s, alto, x['piel'])
                     if 'machon' in x:
@@ -351,6 +353,8 @@ def principal(vias, corte, K=None):
                         Z.cinta(alza(P - n * .5, -.4), alza(P - n * .5, x['sube'] + .06), s / 7, 0, .3, -n, 'prado', 'medio')
                         P = alza(P, x['sube'])
                     pilares(Z, P, n, s, alto)
+                elif que in EXTRA:
+                    EXTRA[que](Z, K, v, ii, e, P, n, s, alto, x)
                 elif que == 'jersey':
                     jersey(Z, P, n, s)
                 elif que == 'cerca':

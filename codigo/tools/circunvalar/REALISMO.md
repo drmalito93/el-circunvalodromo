@@ -224,3 +224,12 @@ python3 tools/circunvalar/frentes.py vias.json corte
   `fotos` es una carpeta con los `_diff_1k.jpg` que nombra `PIELES`, más `concrete_layers_02`.
 - El juego dejaba fuera los árboles a menos de 2,2 m de la calzada. En el separador ahora quedan si están sobre pasto.
 - `dorso.py … arregla repaso desde=poses.json` busca caras transparentes desde donde se tomaron las fotos, a los dos costados.
+
+## Costado izquierdo
+
+- `izquierda.py vias.json corte` va una sola vez, después de `separador.py`. Lee cada calzada al revés (`Espejo`), así que
+  sirven las mismas reglas de `frentes.py`. `TABLA` tiene unos 40 tramos medidos en 360 fotos: muros que aguantan el talud,
+  con el pasto hasta el filo, barandas viejas de concreto, rejas, cercas, el mural de letras de S 6655 y el muro de Monserrate.
+- La capa `mural2` ya no es un dibujo: arriba es pintura blanca escurrida y abajo gris oscura, para el mural y las barandas.
+- `ARBOLES` llena los bosques que en las fotos tapan la ciudad detrás de esas rejas. Las matas se copian de las que ya hay.
+- Las cercas y rejas nuevas son barrera a toda su altura.
