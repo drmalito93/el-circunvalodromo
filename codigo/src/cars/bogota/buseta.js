@@ -576,6 +576,18 @@ export function dash(o,m){
   block(o,m.wall,1.62,.66,.02,0,1.19,-2.64,.004)
   for(const s of [-1,1])block(o,m.wall,.02,.66,.34,s*.90,1.19,-2.45,.004,0,-s*.42)
 }
+/** The switch of the exhaust brake: a chrome toggle with a red lamp over it. */
+function chokeSwitch(parent,m){
+  const o=group(parent,-.118,1.547,-2.317,-.18)
+  o.name='ahogo'
+  o.scale.setScalar(1.35)
+  block(o,m.metal,.026,.050,.006,0,.004,0,.003);block(o,m.black,.021,.045,.006,0,.004,.002,.003)
+  const lamp=mesh(o,new T.SphereGeometry(.0052,16,10),new T.MeshStandardMaterial({name:'Car testigo ahogo',color:0x7a1009,emissive:0xff2a12,emissiveIntensity:0,roughness:.3}),0,.018,.005)
+  lamp.name='ahogo lamp'
+  const toggle=group(o,0,-.004,.004)
+  toggle.name='ahogo toggle'
+  mesh(toggle,new T.CylinderGeometry(.0034,.0024,.022,14).translate(0,.011,0),m.chrome,0,0,0,PI/2)
+}
 /** Dash of the Dodge Dart, widened to the bus: its four black pods round the
  * clock under a padded brow, with the vent and the glove box on the right. */
 function dartDash(o,m){
@@ -735,6 +747,7 @@ export function busetaCabin(groups,make,entry,spec){
     part.name='interior '+part.material.name
     part.castShadow=part.receiveShadow=true
   }
+  if(name==='porcelana')chokeSwitch(groups.interior,m)
   lever(groups,m,spec)
   signs(groups,entry)
   if(name==='universo')sticker(groups,'promotora',1,.52,2.215,.60,.155,0xe3c891)

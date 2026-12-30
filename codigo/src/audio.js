@@ -1,6 +1,7 @@
 import {contactSounds,splashSounds} from './impactSound.js'
 import {LoadBaySound,loadKnock,hatchGap,hatchContact} from './loadBaySound.js'
 import {AirBrakeSound} from './airBrakeSound.js'
+import {ExhaustBrakeSound} from './exhaustBrakeSound.js'
 import {fetchRecordings,loadVoices} from './recordings.js'
 
 const clamp=x=>Math.max(0,Math.min(1,x))
@@ -315,7 +316,8 @@ export class Sound {
       }
     }
     set(this.cabin.frequency,inside?4190+open*1290:hood?10200:mic?10100:6900,.085)
-    set(this.pipe.frequency,(profile.exhaustHz+590*rev+1470*load+755)*profile.warmth)
+    // A shut exhaust brake muffles the pipe.
+    set(this.pipe.frequency,(profile.exhaustHz+590*rev+1470*load+755)*profile.warmth*(1-.5*(vehicle.shut||0)))
     set(this.inlet.frequency,(1240+1810*rev+2540*load)*field.tone*(profile.weber?1.54:competition?1.27:1))
     if(!damage?.failure&&!profile.diesel&&this.lastGas>.44&&gas<=.44&&rev>.49&&!shift){
       const level=(competition?.213:.096)*(.62+.38*rev)*(inside?.77:1)
@@ -328,6 +330,8 @@ export class Sound {
     }
     if(profile.airBrakes)(this.airBrakes??=new AirBrakeSound(this)).update(set,vehicle,cam,field,profile.airBrakes,profile.airServo)
     else this.airBrakes?.quiet(set)
+    if(vehicle.spec?.exhaustBrake)(this.exhaustBrake??=new ExhaustBrakeSound(this)).update(set,vehicle,cam,field)
+    else this.exhaustBrake?.quiet(set)
     if(vehicle.bumpCount>this.lastBump){
       // Play each axle's own contact and preserve spacing when a slow video
       // frame straddles two or more strikes.

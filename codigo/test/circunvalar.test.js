@@ -321,6 +321,17 @@ test('La Porcelana is a Chevrolet with a low roof, the horse in the grille and b
     }
     const idle=strength(0),pull=strength(1)
     assert.ok(pull>8*idle&&idle>0,`${idle} ${pull}`)
+    // The exhaust brake holds the smoke in, and lets it go in one blow.
+    const coast=(from,to,shut)=>{
+      for(let t=from;t<to;t+=1/60){root.position.z-=.1;update({rainClock:t,throttle:0,rpm:1800,shut})}
+      let sum=0
+      for(let i=0;i<smoke().count;i++)sum+=smoke().instanceMatrix.array[i*16+2]
+      return sum
+    }
+    assert.equal(coast(0,4,1),0)
+    const blow=coast(4,4.5,0)
+    assert.ok(blow>10*idle,`${idle} ${blow}`)
+    assert.ok(coast(4.5,8.5,0)<2*idle)
     update({})
     assert.equal(smoke().count,0)
   }finally{globalThis.fetch=fetched}

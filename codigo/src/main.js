@@ -444,8 +444,14 @@ function resetStage(showFilm=false){
   if(showFilm&&settings.films==='both'&&!vr)return cinema('start')
   startCountdown()
 }
+// The phone only gets the button in a car that has the exhaust brake.
+function showChoke(){
+  pads?.root.classList.toggle('hasChoke',!!vehicle?.spec.exhaustBrake)
+  pads?.root.querySelector('.chokeKey').classList.toggle('down',!!vehicle?.choke)
+}
 function startCountdown(){
-  startGuide.start(controls,settings)
+  startGuide.start(controls,settings,false,!!vehicle.spec.exhaustBrake)
+  showChoke()
   pads?.root.classList.toggle('manualGears',settings.transmission==='manual')
   page('count')
   view.spray.clear();view.world.paths?.clear()
@@ -993,7 +999,8 @@ function setOffRoam(){
   showHUD(vehicle,stageIndex,null)
   showRoamHud(roam)
   controls.clear()
-  startGuide.start(controls,settings,true)
+  startGuide.start(controls,settings,true,!!vehicle.spec.exhaustBrake)
+  showChoke()
   pads?.root.classList.toggle('manualGears',settings.transmission==='manual')
   raceState='race'
   page('race')
@@ -1205,6 +1212,10 @@ function duoAct(act,lane){
   if(act==='pause')pauseDuo()
   else if(act==='view')lane.mode=lane.mode===2?1:2
   else if(act==='recover')duo.race.recover(lane)
+  else if(act==='choke'&&lane.vehicle.spec.exhaustBrake){
+    lane.vehicle.choke=!lane.vehicle.choke
+    duo.race.say(lane,'Exhaust brake · '+(lane.vehicle.choke?'On':'Off'),1.1)
+  }
 }
 function duoPad(index,button){
   if(screen!=='duo')return false
@@ -1787,6 +1798,12 @@ function key(code){
       settings.hands=view.hands=!view.hands
       store('settings',settings)
       feedback('Cockpit hands · '+(view.hands?'On':'Off'),1.1)
+    }
+    // Down on a direction pad too. The arrow of the keyboard is the brake.
+    if((code==='KeyJ'||code==='ArrowDown'&&['pad','wheel'].includes(controls.device))&&vehicle.spec.exhaustBrake){
+      vehicle.choke=!vehicle.choke
+      showChoke()
+      feedback('Exhaust brake · '+(vehicle.choke?'On':'Off'),1.1)
     }
     if(code==='KeyV')feedback('Wipers · '+vehicle.wiper.cycle(),1.1)
     if(code==='KeyL'){

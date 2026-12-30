@@ -55,6 +55,8 @@ export async function createCockpit(entry){
   if(dados)car.add(dados)
   const swing=dangle(dados),sway=spec.trinkets&&ornaments(car,spec.trinkets)
 
+  const choke=interior.getObjectByName('ahogo toggle'),chokeLamp=interior.getObjectByName('ahogo lamp')
+
   const m=cabinMaterials()
   const {mirror,outside,setMirror,updateMirror}=rearview(cabin,m)
   // Lay the live reflections over the glass of the model's own mirrors.
@@ -119,6 +121,10 @@ export async function createCockpit(entry){
     cabin.rotation.z=-clamp(roll*.11,-.012,.012)*shake*steady
     volante.rotation.z=-steeringAngle
     gauges.set(rpm,speed)
+    if(choke){
+      choke.rotation.x=view.choke?-.42:.42
+      chokeLamp.material.emissiveIntensity=view.choke?1.2+1.3*(view.shut||0):0
+    }
     pose(view,shift(view))
     swing({time,lateral,forward,roll,pitch})
     sway?.({time,lateral,forward,roll,pitch,heave})

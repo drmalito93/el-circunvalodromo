@@ -6,7 +6,7 @@ const tracks=own?songs:[]
 const keys={
   gas:['W','RT'],brake:['S','LT'],steer:[['A','D'],'Left stick'],
   hand:['Space','A'],shift:[['Q','E'],['LB','RB']],camera:['C','X'],
-  recover:['Backspace','Y'],restart:['R','View'],pause:['Esc','Menu']
+  choke:['J','D-pad ↓'],recover:['Backspace','Y'],restart:['R','View'],pause:['Esc','Menu']
 }
 const arrows={gas:'↑',brake:'↓',steer:['←','→']}
 export const controlRows=[
@@ -18,6 +18,7 @@ export const controlRows=[
   ['Switch view',keys.camera[0]+' · 1–4',keys.camera[1]],
   ['Look back · Hold','X','Right stick down'],
   ['Wipers · Auto, fast, off','V','Left stick press'],['Rally lights','L','Right stick press'],
+  ...(own?[['Exhaust brake · La Porcelana','J','D-pad down']]:[]),
   ['Recover to road · +5 s',...keys.recover],['Restart stage',...keys.restart],
   ['Pause',...keys.pause],['Sound / Fullscreen','M / F','—'],
   ...(tracks.length?[['Next song','N','—']]:[])
@@ -28,7 +29,7 @@ const roaming=[['camera','Camera'],['recover','Repair and return to the road'],[
 const driving=[['gas','Accelerate'],['brake','Brake'],['steer','Steer'],['hand','Handbrake']]
 const manual=[...driving,['shift','Shift']]
 
-export function guideMarkup(device,gears,roam=false){
+export function guideMarkup(device,gears,roam=false,choke=false){
   const gamepad=device==='pad'
   function hint([action,label]){
     const [keyboard,pad]=keys[action]
@@ -38,7 +39,7 @@ export function guideMarkup(device,gears,roam=false){
     return `<span>${caps}<span>${label}</span></span>`
   }
   return `<div>${(roam?roaming:navigation).map(hint).join('')}</div>
-    <div>${(gears==='manual'?manual:driving).map(hint).join('')}</div>`
+    <div>${[...(gears==='manual'?manual:driving),...(choke?[['choke','Exhaust brake']]:[])].map(hint).join('')}</div>`
 }
 
 // The car can sit at the line while the player reads. Once moving, use
@@ -49,9 +50,10 @@ export class StageGuide {
     this.element=element
     this.visible=false
   }
-  start(controls,settings,roam=false){
-    if(this.roam!==roam)this.device=null
+  start(controls,settings,roam=false,choke=false){
+    if(this.roam!==roam||this.choke!==choke)this.device=null
     this.roam=roam
+    this.choke=choke
     this.visible=true
     this.showBindings(controls,settings)
     this.element.setAttribute('aria-hidden','false')
@@ -61,7 +63,7 @@ export class StageGuide {
     if(this.device===device&&this.transmission===transmission)return
     this.device=device
     this.transmission=transmission
-    this.element.innerHTML=guideMarkup(device,transmission,this.roam)
+    this.element.innerHTML=guideMarkup(device,transmission,this.roam,this.choke)
   }
   update(vehicle,controls,settings){
     if(!this.visible)return

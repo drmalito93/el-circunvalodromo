@@ -457,7 +457,9 @@ const tunedNPR={
     idle:650,redline:3500,launchRise:950,
     torque:[[0,175],[700,268],[1200,410],[1600,515],[2000,528],[2400,502],[2900,436],[3200,watts(175*745.7,3200)],[3450,285],[3750,95]],
     flywheelInertia:.80,gearEfficiency:[.88,.88,.87,.9,.87],clutchCapacity:680,
-    shift:{full:3150,part:2350,down:1330,light:1080}
+    shift:{full:3150,part:2350,down:1330,light:1080},
+    // 150 N m at the rated speed: some 4.3 bar of back pressure on 4.3 litres.
+    exhaustBrake:{torque:150,rated:3200,low:1850,high:3150}
   },
   sound:{cylinders:4,exhaustHz:300,warmth:1.36,synth:'isuzu4hf1t',diesel:true,airBrakes:true}
 }

@@ -11,11 +11,11 @@
 //  - pump: the compressor on the engine, heard while the tank fills.
 // `airBrakes` in the sound of a car is how loud they are: 1.45 for a bus, 2
 // for a heavy truck, which blows bigger chambers through bare pipes.
-const rate=32000,tau=Math.PI*2
+export const rate=32000,tau=Math.PI*2
 export const cutIn=100,cutOut=125
 const clamp=x=>Math.max(0,Math.min(1,x))
 
-function random(seed){
+export function random(seed){
   let a=seed
   return ()=>{
     a=a+0x6D2B79F5|0
@@ -26,7 +26,7 @@ function random(seed){
 }
 // Noise through a resonance whose pitch follows the pressure, plus the rush
 // above it. `hz` and `level` are functions of time in seconds.
-function hiss(seconds,seed,hz,level,{q=1.1,rush=.5,clack=0}={}){
+export function hiss(seconds,seed,hz,level,{q=1.1,rush=.5,clack=0}={}){
   const n=Math.round(seconds*rate),out=new Float32Array(n),next=random(seed)
   let low=0,band=0,slow=0,peak=0
   for(let i=0;i<n;i++){

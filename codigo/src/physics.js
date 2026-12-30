@@ -19,7 +19,7 @@ import {rideState,settleRide} from './runningGear.js'
 import {steeringRatio,steerRack,rackLoad,turnHands} from './rack.js'
 import {own} from './variant.js'
 import {tyreForces} from './tyres.js'
-import {stageMotor} from './driveline.js'
+import {stageMotor,exhaustValve} from './driveline.js'
 const tau=Math.PI*2
 export const stepSize=1/120
 export {steeringRatio}
@@ -47,6 +47,8 @@ export class Vehicle {
     this.film=new RoadFilm()
     this.condition=freshCondition()
     this.lights=true
+    // The switch of the exhaust brake, for the cars that have one.
+    this.choke=false
     this.elapsed=0; this.penalty=0; this.splits=[]; this.impact=0
     this.recover(0)
   }
@@ -54,7 +56,7 @@ export class Vehicle {
     this.film.surges=[]
     this.film.splash=0
     Object.assign(this,{s,field:null,excursion:null,offset:0,yaw:0,u:0,v:0,rate:0,steer:0,aim:0,rackRate:0,handAngle:0,handRate:0,ease:1,feedback:0,handLoad:0,gas:0,brake:0,
-      drive:{coupled:!!this.spec.centreDiff},shaftForce:0,limiting:false,gear:1,rpm:this.condition.failure?0:this.spec.idle,roll:0,pitch:0,heave:0,spin:0,revWait:0,
+      drive:{coupled:!!this.spec.centreDiff},shaftForce:0,limiting:false,shut:0,gear:1,rpm:this.condition.failure?0:this.spec.idle,roll:0,pitch:0,heave:0,spin:0,revWait:0,
       shiftWait:0,oldGear:1,brakeReach:0,shiftQueue:0,clutch:0,ax:0,ay:0,impact:0,slip:0,gravel:0,shake:0,wheelSlip:0,
       bump:0,bumpSide:0,bumpCount:0,bumpLevel:0,knocks:Array(8),wheelDrop:[0,0,0,0],
       wheelSpin:[0,0,0,0],wheelSteer:[0,0,0,0],waterByWheel:[0,0,0,0],
@@ -82,7 +84,7 @@ export class Vehicle {
       lateral:this.ay,forward:this.ax,turnRate:this.rate,shakeSpeed:this.shake,
       tyres:this.tyres,wheelSpin:this.wheelSpin,wheelSteer:this.wheelSteer,odometer:this.odometer,
       wheelDrop:this.wheelDrop,steeringAngle:own?this.handAngle:this.steer*(this.spec.steeringRatio||steeringRatio),
-      throttle:this.gas,time:this.elapsed,penalty:this.penalty,slip:this.slip,lights:this.lights,handbrake:this.handbrake,
+      throttle:this.gas,time:this.elapsed,penalty:this.penalty,slip:this.slip,lights:this.lights,choke:this.choke,shut:this.shut,handbrake:this.handbrake,
       film:this.film,parkedFor:this.wiper.clock-this.wiper.parkedAt,period:this.wiper.duration,
       rain:this.climate.rain,rainClock:this.wiper.clock,sweep:this.wiper.turns,cover:this.cover}
   }
@@ -134,6 +136,7 @@ export class Vehicle {
     if(this.field)this.field.air=this.tyres.some(t=>t.normal>.02)?0:this.field.air+dt
     this.shiftWait=Math.max(0,this.shiftWait-dt);this.clutch=Math.max(0,this.clutch-dt)
     const auto=settings.transmission!=='manual'
+    const retarding=exhaustValve(this,input,dt)
     const failed=this.condition.failure
     if(failed)this.shiftQueue=0
     else if(auto){
@@ -150,7 +153,14 @@ export class Vehicle {
         const spinning=this.wheelSlip>.43&&this.rpm>c.redline-420&&rpm>(c.shift?.spin??(c.shift?c.redline*.657:3710))
         const up=this.gas>.72?(c.shift?.full??5150):(c.shift?.part??4290)
         const down=this.gas>.5?(c.shift?.down??2540):(c.shift?.light??1840)
-        if(spinning||rpm>up)this.change(this.gear+1)
+        if(retarding){
+          // The valve holds more the faster the engine turns: keep the gear, and
+          // take the next one down as soon as the revs leave room for it.
+          const {low,high}=c.exhaustBrake
+          if(rpm>c.redline)this.change(this.gear+1)
+          else if(rpm<down&&this.gear>1||rpm<low&&this.gear>2&&this.wheelRpm(a,this.gear-1)<high)this.change(this.gear-1)
+        }
+        else if(spinning||rpm>up)this.change(this.gear+1)
         else if(rpm<down&&this.gear>1)this.change(this.gear-1)
       }
     }else{

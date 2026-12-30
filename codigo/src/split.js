@@ -5,13 +5,13 @@ import {clamp} from './stages.js'
 // the whole of it, or a gamepad.
 const halves={
   left:{gas:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',hand:'Space',behind:'KeyX',
-    press:{KeyQ:'down',KeyE:'up',KeyC:'view',KeyR:'recover'}},
+    press:{KeyQ:'down',KeyE:'up',KeyC:'view',KeyR:'recover',KeyZ:'choke'}},
   // No Shift or Ctrl here. Windows opens its own dialogs over the game for
   // a held Shift, and Ctrl+W, with the W of the other driver, closes it.
   right:{gas:'ArrowUp',brake:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',hand:'Enter',behind:'KeyL',
-    press:{Comma:'down',Period:'up',KeyK:'view',Backspace:'recover'}}
+    press:{Comma:'down',Period:'up',KeyK:'view',Backspace:'recover',KeyJ:'choke'}}
 }
-const buttons={2:'view',3:'recover',4:'down',5:'up',9:'pause',8:'pause'}
+const buttons={2:'view',3:'recover',4:'down',5:'up',9:'pause',8:'pause',13:'choke'}
 const parts={left:[halves.left],right:[halves.right],keys:[halves.left,halves.right]}
 export const seatChoices=pads=>['left','right','keys',...pads.map(pad=>'pad'+pad.index)]
 const clash=(a,b)=>a===b||a==='keys'&&b in parts||b==='keys'&&a in parts

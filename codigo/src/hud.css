@@ -27,8 +27,11 @@
 #instruments{right:var(--hEdge);bottom:5vh;width:10.7em;transform:skewX(-9deg);padding:.5em .6em;background:linear-gradient(100deg,#03090ba8,#070d13d9)}
 #tach{height:.34em;background:linear-gradient(90deg,#42474d 82%,#871f1c 82%);mask:repeating-linear-gradient(90deg,#000 0 4%,transparent 4% 5%)}
 #tach div{height:100%;background:var(--gold)}
-#driveMode{position:absolute;right:calc(100% + .26em);top:0;padding:.24em .44em;line-height:1.04;font-size:.98em;letter-spacing:.03em;color:#e3e3da;background:#0a1018c9;white-space:nowrap;font-variant-numeric:tabular-nums}
+#driveMode,#chokeMode{position:absolute;right:calc(100% + .26em);top:0;padding:.24em .44em;line-height:1.04;font-size:.98em;letter-spacing:.03em;color:#e3e3da;background:#0a1018c9;white-space:nowrap;font-variant-numeric:tabular-nums}
 #driveMode.locked{color:#121e17;background:#aee9b7;text-shadow:none}
+#chokeMode{font-size:.8em;opacity:.6}
+#chokeMode.armed{opacity:1;box-shadow:inset 0 -.18em var(--gold)}
+#chokeMode.working{opacity:1;color:var(--ink);background:var(--gold);text-shadow:none}
 .readout{display:flex;align-items:center;margin-top:.3em;gap:.19em}
 #gear{display:grid;place-items:center;background:var(--gold);color:var(--ink);font:700 2.35em/1 var(--display);width:1.18em;height:1.12em;text-shadow:none}
 #speed{flex:1;text-align:right;font-size:3.24em;line-height:.96}

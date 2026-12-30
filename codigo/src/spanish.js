@@ -179,7 +179,7 @@ export const phrases={
   Action:'Acción',Keyboard:'Teclado',Gamepad:'Control',Accelerate:'Acelerar',Brake:'Frenar',Handbrake:'Freno de mano',Shift:'Cambio',
   'Brake · Hold for reverse in auto':'Frenar · Sostener para reversa en automática','Shift down or up · Manual':'Bajar o subir cambio · Manual',
   'Switch view':'Cambiar cámara','Look back · Hold':'Mirar atrás · Sostener','Wipers · Auto, fast, off':'Limpiabrisas · Auto, rápido, no',
-  'Rally lights':'Luces de rally','Recover to road · +5 s':'Volver a la vía · +5 s','Sound / Fullscreen':'Sonido / Pantalla completa',
+  'Rally lights':'Luces de rally','Exhaust brake':'Freno de ahogo','Exhaust brake · La Porcelana':'Freno de ahogo · La Porcelana','D-pad down':'Cruceta abajo','Recover to road · +5 s':'Volver a la vía · +5 s','Sound / Fullscreen':'Sonido / Pantalla completa',
   'Left stick':'Palanca izquierda','Right stick down':'Palanca derecha abajo','Left stick press':'Presionar palanca izquierda',
   'Right stick press':'Presionar palanca derecha',Space:'Espacio',Backspace:'Retroceso',View:'Vista',Menu:'Menú',Pause:'Pausa',
   'Pause (Esc)':'Pausa (Esc)',Camera:'Cámara',Recover:'Volver a la vía',

@@ -12,6 +12,20 @@ export function engineTorque(rpm,t){
   return t.at(-1)[1]
 }
 
+// Exhaust brake ("freno de ahogo"): a butterfly in the exhaust pipe that shuts
+// while its switch is on, the pedal is up and the clutch is engaged, and cuts
+// the fuel. The pistons then push against their own gases. Returns whether the
+// driver is asking for it, also through a change of gear.
+export function exhaustValve(v,input,dt){
+  const asked=!!(v.choke&&v.spec.exhaustBrake&&v.gear>0&&input.gas<.05&&!v.condition?.failure)
+  const shut=asked&&!v.clutch&&v.rpm>v.spec.idle+(v.shut>.1?150:350)
+  v.shut+=((shut?1:0)-v.shut)*(1-Math.exp(-dt*(shut?9:22)))
+  if(!shut&&v.shut<.001)v.shut=0
+  return asked
+}
+// The back pressure builds with the revs, and is all there at the rated speed.
+export const chokeTorque=(rpm,{torque,rated})=>torque*Math.min(1.08,.22+.78*rpm/rated)
+
 // The starter holds the car with the clutch open until GO. The driver
 // can bring the revs up in advance, under a modest launch throttle.
 export function stageMotor(v,gas,dt){
@@ -76,7 +90,8 @@ export function prepareDrive(v,wheelMass,dt,drive=selectDrive(v,v.handbrake,dt))
   if(rpm<c.redline-174)v.limiting=false
   const drag=(6+rpm*.0024)*smooth(c.idle,c.idle+550,rpm)
   const power=v.limiting?0:throttle*(v.condition?.power??1)
-  const torque=power*engineTorque(rpm,c.torque)-(1-power)*drag
+  const torque=power*engineTorque(rpm,c.torque)-(1-power)*drag-
+    (v.shut?v.shut*(1-power)*chokeTorque(rpm,c.exhaustBrake)*smooth(c.idle,c.idle+350,rpm):0)
   const flywheel=c.flywheelInertia??.105
   // Correcting one rad/s of difference requires this angular impulse.
   // Transmission losses act on the output when driving, input on overrun.

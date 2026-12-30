@@ -4,7 +4,8 @@ import {mistField} from '../../weather.js'
 // Black smoke of a tuned diesel. The pump gives more fuel than the engine can
 // burn, so each stab of the pedal throws a dark puff from the stack, and a thin
 // grey trail follows while it pulls. Puffs stay where they were born, drift
-// with the air that the car drags along and fade as they grow.
+// with the air that the car drags along and fade as they grow. An exhaust brake
+// packs the soot behind its valve, and throws it all out when it opens.
 const COUNT=130,random=()=>Math.random(),spread=()=>Math.random()*2-1
 let field=null
 function cloud(){
@@ -46,7 +47,7 @@ function cloud(){
 /** Smoke from a stack whose mouth is at `mouth`, in the space of `shell`. */
 export function dieselSmoke(shell,mouth,redline){
   const puffs=[],at=new T.Vector3(),last=new T.Vector3(),drag=new T.Vector3(),local=new T.Vector3(),inverse=new T.Matrix4(),pose=new T.Matrix4()
-  let mesh=null,clock=null,gas=0,rush=0,due=0
+  let mesh=null,clock=null,gas=0,rush=0,due=0,packed=0,blast=0
   return view=>{
     const now=view.rainClock,throttle=view.throttle
     // Only a car on the road has a pedal: not the garage, nor a ghost.
@@ -58,7 +59,7 @@ export function dieselSmoke(shell,mouth,redline){
     const dt=clock===null?-1:now-clock
     clock=now
     // A restart, or a jump in a replay.
-    if(dt<0||dt>.5||at.distanceTo(last)>25){puffs.length=0;gas=throttle;rush=due=0;last.copy(at);mesh.count=0;return}
+    if(dt<0||dt>.5||at.distanceTo(last)>25){puffs.length=0;gas=throttle;rush=due=packed=blast=0;last.copy(at);mesh.count=0;return}
     if(dt>0){
       drag.copy(at).sub(last).divideScalar(dt)
       // How far the pedal runs ahead of the turbo.
@@ -66,7 +67,14 @@ export function dieselSmoke(shell,mouth,redline){
       gas+=(throttle-gas)*(1-Math.exp(-dt/.35))
       const lug=1-.45*Math.min(1,Math.max(0,(view.rpm||0)/redline))
       const dark=Math.min(1,.05+throttle*(1.05*lug+.75*rush))
-      due+=dt*(9+37*Math.min(1,throttle+rush))
+      // The exhaust brake cuts the fuel: nothing leaves the stack while it holds.
+      // The soot packs behind the valve and goes out in one blow as it opens.
+      const shut=view.shut||0
+      if(shut>.5)packed=Math.min(1,packed+dt/1.2)
+      else if(packed&&shut<.3){blast=Math.max(blast,packed);packed=0}
+      due+=shut>.3?0:dt*(9+37*Math.min(1,throttle+rush)+115*blast)
+      const thick=Math.max(dark,1.05*Math.sqrt(blast)),jet=2.6*blast
+      blast=blast>.02?blast*Math.exp(-dt/.3):0
       for(const q of puffs){
         q.age+=dt
         const slow=Math.exp(-dt*1.7)
@@ -79,7 +87,7 @@ export function dieselSmoke(shell,mouth,redline){
       for(let i=0;i<born;i++){
         if(puffs.length===COUNT)puffs.shift()
         const t=(i+random())/born
-        puffs.push({p:last.clone().lerp(at,t),v:new T.Vector3(drag.x*.22+spread()*.35,1.7+1.5*throttle+spread()*.3,drag.z*.22+spread()*.35),age:(1-t)*dt,life:1.5+random()*1.3,dark,seed:random()*7,wide:.8+random()*.5})
+        puffs.push({p:last.clone().lerp(at,t),v:new T.Vector3(drag.x*.22+spread()*.35,1.7+1.5*throttle+jet+spread()*.3,drag.z*.22+spread()*.35),age:(1-t)*dt,life:1.5+random()*1.3,dark:thick,seed:random()*7,wide:.8+random()*.5+.12*jet})
       }
       last.copy(at)
     }

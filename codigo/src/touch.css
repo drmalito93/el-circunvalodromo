@@ -14,10 +14,12 @@
 .touchKeys>*{height:3.2em;min-width:3.2em;padding:0 .7em}
 .touchKeys button{font-size:inherit}
 .touchKeys svg{font-size:1.6em}
-.gearKey{display:none}
+.gearKey,.chokeKey{display:none}
+.hasChoke .chokeKey{display:grid}
 .manualGears .gearKey{display:grid;font-size:1.3em}
 .turnPhone{display:none;position:absolute;left:50%;top:32%;transform:translateX(-50%);background:#0a1218cc;padding:.6em 1em;font-size:1.25em;pointer-events:none!important}
-body.phone #startGuide,body.phone #routelabel,body.phone #progress{display:none}
+/* The button already shows it. */
+body.phone #chokeMode,body.phone #startGuide,body.phone #routelabel,body.phone #progress{display:none}
 body.phone #hud{--hEdge:max(3.2vw,env(safe-area-inset-left),env(safe-area-inset-right));font-size:clamp(11px,3.1vmin,18px)}
 body.phone #instruments{right:auto;left:50%;transform:translateX(-50%) skewX(-9deg);bottom:max(3vh,env(safe-area-inset-bottom));font-size:.95em}
 body.phone #pause,body.phone #meta.driving .icon{width:46px}

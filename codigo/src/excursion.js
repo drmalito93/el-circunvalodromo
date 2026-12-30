@@ -207,6 +207,7 @@ export function stepExcursion(v,input,dt){
   const age=v.elapsed-f.at
   v.scrape*=Math.exp(-dt*12.7)
   v.gas*=Math.exp(-dt*7)
+  v.shut=0
   if(v.condition.failure)v.rpm=Math.max(0,v.rpm-dt*(1800+v.rpm*4))
   else v.rpm+=(c.idle-v.rpm)*(1-Math.exp(-dt*2.7))
   v.brake+=(input.brake-v.brake)*(1-Math.exp(-dt*18))

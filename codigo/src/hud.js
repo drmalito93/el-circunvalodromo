@@ -52,6 +52,14 @@ export function drawHUD(v,reference=null){
       transfer.className=v.drive.coupled?'locked':''
     }
   }
+  const choke=$('chokeMode')
+  if(choke){
+    choke.hidden=!v.spec.exhaustBrake
+    if(!choke.hidden){
+      setText(choke,'Exhaust brake')
+      choke.className=v.shut>.3?'working':v.choke?'armed':''
+    }
+  }
   setText($('gear'),v.gear===-1?'R':v.gear)
   $('bar').style.transform='scaleX('+Math.max(0,v.s/v.track.length)+')'
   const rev=v.rpm/v.spec.redline

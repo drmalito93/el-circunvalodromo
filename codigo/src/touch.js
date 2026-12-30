@@ -11,6 +11,7 @@ export function touchMarkup(){
   return `<div class="steerPad" aria-label="Steer"><span>${icon('left')}</span><i></i><span>${icon('right')}</span></div>
     <div class="pedals"><div data-pedal="brake"><span>Brake</span></div><div data-pedal="gas"><span>Accelerate</span></div></div>
     <div class="touchKeys"><div data-hold="hand"><span>Handbrake</span></div>
+      <button data-tap="KeyJ" class="chokeKey"><span>Exhaust brake</span></button>
       <button data-tap="KeyQ" class="gearKey" aria-label="Shift down">−</button><button data-tap="KeyE" class="gearKey" aria-label="Shift up">+</button>
       <button data-tap="Backspace" aria-label="Recover">${icon('recover')}</button><button data-tap="KeyC" aria-label="Camera">${icon('camera')}</button></div>
     <p class="turnPhone">Turn your phone sideways</p>`
