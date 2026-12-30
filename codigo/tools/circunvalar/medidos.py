@@ -113,13 +113,23 @@ RONDA11 = [
     (-1423.1, 3169.0, 'mA', []),
     (75.8, 353.1, 'gA', []), (69.1, 363.4, 'gL', []),
     (-1530.5, 3352.2, 'gL', [])]
+RONDA12 = [
+    (-1360.5, 3151.1, 'gA', []), (-1402.1, 2668.8, 'gL', []), (-1398.1, 2663.4, 'gL', []),
+    (-1423.9, 3164.2, 'mA', []), (-1948.8, 4743.7, 'gL', []), (-1937.7, 4725.6, 'gL*', []),
+    (-1278.2, 2840.1, 'dL', []),
+    (-351.3, 1762.8, 'gL*', []), (-320.4, 1752.2, 'gL', []), (-313.4, 1822.4, 'dL', []),
+    (-2099.3, 5195.7, 'gL', []),
+    (-485.0, 1711.1, 'dL', []), (-521.8, 1719.8, 'gL', []),
+    (-1982.8, 4781.1, 'fW', []), (-1596.8, 4089.6, 'fW', [])]
 CLARO_L = {'f_med_mO': 'f_med_mL', 'lad_osc': 'ladrillo', 'f_pb_osc': 'f_pb_torre'}
 ROJO = {'f_casa_rosa0': 'f_casa_rojo0', 'f_casa_rosa1': 'f_casa_rojo1'}
 BLANCA = {'f_casa_rosa0': 'f_casa_blanca0', 'f_casa_rosa1': 'f_casa_blanca1'}
+OCRE_BLANCA = {'f_casa_ocre0': 'f_casa_blanca0', 'f_casa_ocre1': 'f_casa_blanca1'}
 # Mismo dibujo en otro color: solo cambia la capa.
 REPINTA = {'11': [(-1673.8, 4165.8, CLARO_L), (-127.2, 565.0, ROJO), (-144.5, 557.7, ROJO), (-139.6, 646.2, ROJO), (111.1, -1128.4, ROJO),
-                  (-147.1, 623.6, BLANCA)]}
-TABLAS = {'7': RONDA7, '8': RONDA8, '9': RONDA9, '10': RONDA10, '11': RONDA11}
+                  (-147.1, 623.6, BLANCA)],
+           '12': [(-229.4, 1073.8, OCRE_BLANCA)]}
+TABLAS = {'7': RONDA7, '8': RONDA8, '9': RONDA9, '10': RONDA10, '11': RONDA11, '12': RONDA12}
 ALETAS = {(-1549.6, 3456.7): (1., .02, 11.)}   # machones que suben por encima del techo, cada tantos metros
 MURO = dict(G='concreto', L='ladrillo', O='lad_osc', A='lad_ocr', B='panete', W='i_sierrab', C='lad_par')
 PB = dict(G='f_pb_con', L='f_pb_torre', O='f_pb_osc', A='f_pb_ocr', B='f_pb_bla', W='f_pb_bla', C='f_pb_ocr')

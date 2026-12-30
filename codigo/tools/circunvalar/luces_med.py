@@ -11,6 +11,17 @@ from fachadas_fotos import edificios
 from mundo import hojas, normales, une
 
 
+def compacta(m, queda):
+    """Deja solo los triangulos de `queda` con area, y los vertices que usan. A las luces nadie las senala por numero."""
+    f = m['f']
+    a, b, c = (m['p'][f[:, i]] for i in range(3))
+    f = f[queda & (np.linalg.norm(np.cross(b - a, c - a), axis=1) > 1e-4)]
+    v, g = np.unique(f, return_inverse=True)
+    m['f'] = g.reshape(-1, 3)
+    for x in ('p', 'n', 'uv', 'l'):
+        m[x] = m[x][v]
+
+
 def principal():
     P, F, I, N, nom, num = edificios()
     R = hojas()
@@ -27,7 +38,7 @@ def principal():
     for m in L:
         k = np.isin(m['l'][m['f'][:, 0]], med)
         fuera += int(k.sum())
-        m['f'][k] = m['f'][k][:, :1]
+        compacta(m, ~k)
     W = Piezas(dict(R, a=R['l'], b=[], c=[]))
     pared = np.flatnonzero(np.char.startswith(nom.astype(str), 'f_med_') & (area > .02) & (np.abs(n[:, 1]) < .1))
     for t in pared:
@@ -35,7 +46,9 @@ def principal():
         # un triangulo es un cuadrilatero con una punta repetida
         W.cara(q[[0, 1, 2, 2]], (UV[F[t]] / 2)[[0, 1, 2, 2]], n[t], 'luz_med_' + str(nom[t])[6], L[0]['t'])
     extra = [dict(m, k='l') for x in W.mallas().values() for m in x]
-    guarda(PISTA / 'luces.bin', une(L, extra))
+    for m in extra:
+        compacta(m, True)
+    guarda(PISTA / 'luces.bin', une([m for m in L if len(m['f'])], extra))
     print('luces quitadas', fuera, 'puestas', len(pared))
 
 

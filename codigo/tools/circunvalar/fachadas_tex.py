@@ -305,7 +305,7 @@ def medido(tipo, material):
     L, n = Lienzo(material, 21 + list(MEDIDOS).index(tipo)), MEDIDOS[tipo]
     a, claro = ANCHO / n, (206, 202, 193)
     if tipo == 'k':
-        L.pinta(0, 0, ANCHO, 9, (214, 215, 213), FRENTE)
+        L.pinta(0, 0, ANCHO, 9, (230, 231, 229), FRENTE)
     for y in (0., 3., 6.):
         for i in range(n):
             x = i * a
@@ -356,8 +356,12 @@ def medido(tipo, material):
                 if i % 4 != 1:
                     L.vanos.append((x + .06, y + .95, x + a - .06, y + 2.8, 1))
                 L.vidrio(x + .06, y + .22, x + a - .06, y + .9, FRENTE + .08, True)
+                for v0, v1 in ((.95, 2.8), (.22, .9)):   # vidrio claro, entre azul y verde
+                    i0, j0, i1, j1 = L.caja(x + .06, y + v0, x + a - .06, y + v1)
+                    k = (.62, .3, .5, .68, .42, .56)[(i * 5 + round(y)) % 6]
+                    L.a[j0:j1, i0:i1] = L.a[j0:j1, i0:i1] * (1 - k) + np.array((172, 200, 200.)) * k
                 if i % 4 == 1:
-                    L.pinta(x + .06, y + .22, x + a - .06, y + 2.8, (222, 223, 220), FRENTE)
+                    L.pinta(x + .06, y + .22, x + a - .06, y + 2.8, (234, 235, 233), FRENTE)
             elif tipo == 'm':
                 L.ventana(x + 1.4, y + 1., x + 3.1, y + 2.4, 2, .16)
                 L.ventana(x + 5.6, y + 1., x + 7.3, y + 2.4, 2, .16)
