@@ -1,4 +1,4 @@
-"""Dibuja dos superficies de talud en los espacios libres de cerros/b2.webp: tela verde de control de erosion y concreto lanzado con sus platinas.
+"""Dibuja cuatro superficies en los espacios libres de las hojas de cerros/: tela verde de control de erosion, concreto lanzado con sus platinas, el anden de La Calera (b2) y su cantera (a3).
 
 Uso, desde codigo/: python3 tools/circunvalar/norte/taludes_tex.py     (se puede repetir; anota las capas en src/circunvalar/cerros.js)
 Son dibujos propios, hechos de ruido, de 4 x 4 m, que se repiten sin costura.
@@ -44,6 +44,45 @@ def lanzado(g):
     return platinas(c, [(100, 90), (356, 90), (228, 346), (484, 346)], 9)
 
 
+def anden(g):
+    """Adoquin gris con pano de tableta roja enmarcado en amarillo."""
+    y, x = np.mgrid[:L, :L]
+    def piezas(n, tono, ancho, junta):
+        t = L // n
+        f = (y // t) % n
+        cx = (x + (f % 2) * t // 2) % L
+        k = g.uniform(-1, 1, (n, n))[f, (cx // t) % n]
+        j = ((cx % t) < junta) | ((y % t) < junta)
+        return np.array(tono) * (1 + ancho * k)[..., None] * np.where(j, .62, 1.)[..., None]
+    c = piezas(32, [132, 126, 113], .14, 2)
+    rojo, borde = piezas(16, [150, 104, 94], .10, 1), piezas(16, [172, 150, 98], .07, 1)
+    marco = (x > 96) & (x < 416) & (y > 64) & (y < 448)
+    dentro = (x > 128) & (x < 384) & (y > 96) & (y < 416)
+    c = np.where(marco[..., None], borde, c)
+    c = np.where(dentro[..., None], rojo, c)
+    mugre = np.clip(ruido(g, 30, 30) * .5 + ruido(g, 8, 8) * .3, -1, 1)
+    return c * (1 + .10 * mugre + .04 * g.standard_normal((L, L)))[..., None]
+
+
+def cantera(g):
+    """Arenisca ocre de cantera: columnas partidas de arriba abajo, chorros oscuros y repisas con hierba."""
+    m = 2 * L
+    def r(sy, sx):
+        a = gaussian_filter(g.standard_normal((m, m)), (sy, sx), mode='wrap')
+        return a / a.std()
+    columna, grano = r(120, 9) * .6 + r(40, 14) * .5 + r(14, 5) * .35, r(2, 1.5)
+    luz = np.gradient(columna, axis=1) * 6
+    c = np.array([176, 140, 98]) * (1 + .16 * np.clip(luz, -2, 2) + .10 * r(60, 60) + .07 * grano)[..., None]
+    gris = np.clip(r(90, 30) * .5 + .2, 0, 1)[..., None] * .55
+    c = c * (1 - gris) + np.array([138, 126, 108]) * (1 + .1 * grano)[..., None] * gris
+    chorro = np.clip(r(130, 7) - .9, 0, 1)[..., None] * .5
+    c = c * (1 - chorro) + np.array([74, 62, 48]) * chorro
+    grieta = np.abs(r(70, 10)) < .035
+    c[grieta] *= .6
+    hierba = np.clip(r(9, 34) - 1.5, 0, 1)[..., None] * .9
+    return c * (1 - hierba) + np.array([82, 92, 48]) * (1 + .25 * grano)[..., None] * hierba
+
+
 def platinas(c, sitios, r):
     for x, y in sitios:
         c[y + r:y + r + 26, x - 2:x + 3] *= .72   # escurre oxido
@@ -57,11 +96,18 @@ if __name__ == '__main__':
     texto = JS.with_name('cerros.js').read_text('utf8')
     capas = json.loads(re.search(r'export const layers=(\{.*\})\n', texto)[1])
     hoja = Image.open(CERROS / 'b2.webp').convert('RGB')
-    for i, (nombre, dibuja) in enumerate((('tela_verde', tela), ('concreto_lanzado', lanzado))):
+    for i, (nombre, dibuja) in enumerate((('tela_verde', tela), ('concreto_lanzado', lanzado), ('anden_calera', anden))):
         if nombre not in capas['b']['names']:
             capas['b']['names'].append(nombre)
         k = capas['b']['names'].index(nombre)
         assert k < 8
         hoja.paste(Image.fromarray(np.clip(dibuja(np.random.default_rng(31 + i)), 0, 255).astype('u1')), (k * L, 0))
     hoja.save(CERROS / 'b2.webp', quality=88, method=6)
+    if 'cantera' not in capas['a']['names']:
+        capas['a']['names'].append('cantera')
+    k = capas['a']['names'].index('cantera')
+    assert k < 16
+    hoja = Image.open(CERROS / 'a3.webp').convert('RGB')
+    hoja.paste(Image.fromarray(np.clip(cantera(np.random.default_rng(41)), 0, 255).astype('u1')), (k % 4 * 2 * L, k // 4 * 2 * L))
+    hoja.save(CERROS / 'a3.webp', quality=86, method=4)
     JS.with_name('cerros.js').write_text(re.sub(r'(export const layers=)\{.*\}\n', lambda m: m[1] + json.dumps(capas, separators=(',', ':')) + '\n', texto), 'utf8')

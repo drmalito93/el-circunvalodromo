@@ -72,11 +72,13 @@ Primera ronda, comparada con fotos de Mapillary en 69 puntos de `LCG` (Patios a 
 11000 y 29000 de `LCG`, y en el páramo, no hay fotos de 360 recientes. Desde `codigo/`, una sola vez sobre lo que dejan los pasos de arriba:
 
 ```sh
-python3 tools/circunvalar/norte/taludes_tex.py     # tela verde y concreto lanzado, en espacios libres de cerros/b2.webp
+python3 tools/circunvalar/norte/taludes_tex.py     # tela verde, concreto lanzado, anden y cantera, en espacios libres de cerros/b2.webp y a3.webp
 VITE_STAGE=circunvalar node tools/circunvalar/vias.mjs vias.json calera
 python3 tools/circunvalar/norte/calera_calle.py vias.json     # taludes, gaviones, setos y puente peatonal; quita muros inventados
+python3 tools/circunvalar/norte/calera_pueblo.py vias.json    # entrada al pueblo: anden, centro comercial, locales, cantera y postes
 python3 tools/circunvalar/dorso.py vias.json calera arregla
 ```
 
 `grazed` en `hillStages.js` marca estas etapas: pasto corto de potrero, menos maleza en la orilla y verde más seco. `hedged` en `fields.js` dice en
-qué metros hay matorral contra la vía. Si se repite `filo.py`, hay que repetir `taludes_tex.py`, porque rehace `b2.webp`.
+qué metros hay matorral contra la vía. Si se repite `filo.py`, hay que repetir `taludes_tex.py`, porque rehace las dos hojas. Parta siempre de las
+hojas de `main` y corralo una vez: cada pasada comprime de nuevo.

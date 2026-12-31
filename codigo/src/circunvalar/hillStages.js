@@ -62,13 +62,14 @@ export const hillDefinitions=[
   // From the toll at Patios to the same páramo, on one road without a break. The
   // whole of it takes a slow car over the half hour that a run may last, so the
   // stages overlap instead.
-  ...[['patios-calera','Patios','La Calera','Vía La Calera • Descenso',560,9450],
+  ...[['patios-calera','Patios','La Calera','Vía La Calera • Descenso',560,10900],
     ['calera-guasca','La Calera','Guasca','La Calera • El Salitre • Guasca',11300,34380],
     ['salitre-cuchilla','El Salitre','Alto de la Cuchilla','El Salitre • Guasca • Páramo',24100,47689],
     ['cuchilla-salitre','Alto de la Cuchilla','El Salitre','Páramo • Guasca • El Salitre',47689,24100],
     ['guasca-calera','Guasca','La Calera','Guasca • El Salitre • La Calera',34380,11300],
-    ['calera-patios','La Calera','Patios','Vía La Calera • Ascenso',9450,560]]
-    .map(([id,from,to,region,a,b])=>({id,land:'calera',name:from+' – '+to,sign:to,signs:[from,to],region,path:[['LCG',a,b]]})),
+    ['calera-patios','La Calera','Patios','Vía La Calera • Ascenso',10900,560]]
+    .map(([id,from,to,region,a,b])=>({id,land:'calera',name:from+' – '+to,sign:to,signs:[from,to],region,path:[['LCG',a,b]],
+      ...Math.max(a,b)===10900&&{recordsId:id+'-r2'}})),
   // Carrera Séptima. Southbound uses its own carriageway wherever there is one.
   ...[['calle92-caro','Calle 92','La Caro','Usaquén • Calle 170 • La Caro',[['SEN',140,21780]]],
     ['caro-calle92','La Caro','Calle 92','Calle 170 • Usaquén • Calle 92',[['SES',240,4563],['SEN',17382,10502],['SET',0,10285]]],

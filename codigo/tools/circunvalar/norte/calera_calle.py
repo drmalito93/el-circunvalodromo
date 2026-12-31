@@ -43,20 +43,21 @@ MURO = ('i_cal', 'i_crema', 'lad_claro', 'lad_ocr', 'lad_osc', 'ciu_concr', 'con
 PUENTE = 3862
 
 
-def talud(Z, V, de, a, lado, alto, recuesta, piel, azar, cuenta):
+def talud(Z, V, de, a, lado, alto, recuesta, piel, azar, cuenta, atras=0., tras=7.):
     signo, s = 1 if lado == 'D' else -1, np.arange(de, a + .1, 2.)
-    b = V.b(s, signo)
+    b = V.b(s, signo) + atras
     pie = V.suelo(s, (b + 1.) * signo)[0]
     y = suave(np.where(np.isfinite(pie[:, 1]), pie[:, 1], np.interp(s, V.s, V.y)), 3)
-    lejos = 1. + recuesta * alto + 7
+    lejos = 1. + recuesta * alto + tras
     loma = V.encima(s, b, np.full(len(s), lejos), signo, .5, 9)[:, 1]
-    casa = V.fachada(s, signo) > 1. + recuesta * alto
+    casa = V.fachada(s, signo) > min(1. + recuesta * alto + atras, 13)
     H = np.minimum(alto * (1 + np.interp(s, s[::4], azar.uniform(-.12, .08, len(s[::4])))), loma - y + 1.)
-    H = suave(H, 3) * np.clip(np.minimum(s - de, a - s) / 7, 0, 1) ** .6 * casa
+    H = suave(H, 3) * np.clip(np.minimum(s - de, a - s) / (28 if atras else 7), 0, 1) ** .6 * casa
     if np.median(H) < .8:
         print('sin loma para el talud', de, a, lado, 'loma', np.round(np.median(loma - y), 1))
         return
-    k, bulto = 5, azar.uniform(-1, 1, (len(s), 5)) * {'piedra': 0, 'tela_verde': .2}.get(piel, .12)
+    k = 8 if atras else 5
+    bulto = azar.uniform(-1, 1, (len(s), k)) * {'piedra': 0, 'tela_verde': .2, 'cantera': .9}.get(piel, .12)
     bulto[:, 0] = 0
     T = np.linspace(0, 1, k)
     d = 1. + recuesta * H[:, None] * T + bulto * np.minimum(H, 1)[:, None]
@@ -72,7 +73,7 @@ def talud(Z, V, de, a, lado, alto, recuesta, piel, azar, cuenta):
     G[:, 0, 1], G[:, 0, [0, 2]] = y + H, F[:, -1, [0, 2]]
     G[:, -1, 1] = V.suelo(s, (b + dt[:, -1]) * signo)[0][:, 1] - .15
     mira = (F[:, :1] - F[:, -1:]) * [1, 0, 1] + [0, .1, 0]
-    metros = {'piedra': 2.4}.get(piel, 4)
+    metros = {'piedra': 2.4, 'cantera': 9}.get(piel, 4)
     for i in range(len(s) - 1):
         if max(H[i], H[i + 1]) < .1:
             continue
@@ -85,7 +86,7 @@ def talud(Z, V, de, a, lado, alto, recuesta, piel, azar, cuenta):
                 Z.cara(q, [[p[0] / 4, p[2] / 4] for p in q], [0, 1, 0], 'pasto', 'suelo')
     Q = np.c_[F[:, 0, 0], y, F[:, 0, 2]]
     alta = H > .5
-    for i in patios.seguidos(alta, 3):
+    for i in patios.seguidos(alta, 3) if atras < 6 else ():
         Z.choque(Q[i], 2.5, 2)
     cuenta['talud ' + piel] += round(np.ptp(s))
 
