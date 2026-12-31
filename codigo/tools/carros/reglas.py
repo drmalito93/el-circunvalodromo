@@ -244,4 +244,8 @@ CARS = {
     'volqueta': dict(length=None, turn=False, tyres=(.24, .56), budget=0, paint=0, error=.0006, sheen=.0002, wipers='^escobilla', eyes=(-.3, .72, -.35), rules=[
         ('techo_int', 'interior', (196, 188, 168)), ('madera', 'negro', (150, 103, 60)), ('dorado', 'cromo', (222, 176, 116)),
         (r'rueda\|hueco', 'rin', (14, 14, 15)), *OURS]),
+    # Our own Carens, from modelar/carens.py, with the aluminium bars and basket of its owner.
+    'carens': dict(length=None, turn=False, budget=0, paint=0, error=.0006, sheen=.00004, wipers='^escobilla', whole=WHOLE + r'|^(flanco|capo)', rules=[
+        ('vidrio (trasero|porton)', 'polarizado', (10, 12, 14)), ('escape', 'negro', (44, 43, 42)), (r'rueda\|rin', 'rin', (58, 59, 62)), (r'rueda\|aluminio', 'rin', (196, 198, 201)), ('riel', 'cromo', (190, 192, 194)), ('aluminio', 'cromo', (206, 209, 213)), ('gris', 'negro', (92, 94, 97)), ('granate', 'lustre', (62, 6, 11)), ('reversa', 'lustre', (176, 172, 172)), ('manija', 'cromo', (196, 197, 199)),
+        ('cromo_mate', 'cromo', (176, 178, 181)), ('caucho', 'negro', (14, 14, 15)), ('negro_claro', 'negro', (70, 71, 74)), *OURS]),
 }

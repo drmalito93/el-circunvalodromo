@@ -1,7 +1,7 @@
 import {weigh} from '../../mass.js'
 import {plateCity} from '../plateCity.js'
 import {penixTurbo} from './turbos.js'
-import {hauler,delivery,omnibus,tipper,compact,crossover,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
+import {hauler,delivery,omnibus,tipper,compact,crossover,minivan,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
 // gearing follow the makers' figures for the versions sold here or their
@@ -520,6 +520,28 @@ const captiva=model('captiva',{
   },
   sound:{cylinders:4,exhaustHz:415,warmth:1.04},hood:{eye:[0,1.36,-.98],tilt:.083},chase:{height:2.1,distance:7.2}
 })
+// The “mamavan de Yarix”: a third-generation Carens (RP) in light grey,
+// with the nose sold from 2017 and an aluminium basket on the roof. The body
+// is adapted from the model of teenlin3 (CC BY 4.0). Colombia had it with the 2.0 petrol
+// engine of 150 hp, seven seats and a six-speed automatic. Sizes, kerb mass
+// and tyres follow the maker's sheets. The ratios are those of the A6MF1 box;
+// the final drive, the torque between its peaks, the suspension and the split
+// of the weight are estimates. The plate is made up.
+const carens=model('carens',{
+  id:'kia-carens',name:'Kia Carens',almanejo:true,trim:'Carens',number:'77',era:'2018',engine:'1,999 cc',power:'150 hp',layout:'FWD',
+  registration:'DQK 936',headlights:pair(.655,.858,-1.98),
+  rearLights:{stop:[.72,1.07,2.03],tail:[.72,1.07,2.03],reverse:[.6,.975,2.08]},
+  finishes:[['gris','Gris claro','#9fa1a3',{metallic:true}],['plata','Plata','#c6c8ca',{metallic:true}],['blanco','Blanco','#ebebe7'],['negro','Negro','#141517',{metallic:true}],['azul','Azul','#1d3558',{metallic:true}],['rojo','Rojo','#7e1219',{metallic:true}]],
+  dynamics:{
+    suspension:minivan,track:1.526,wheelRadius:.316,tyreWidth:.225,halfWidth:.9025,halfLength:2.2625,
+    ratios:[4.4,2.726,1.834,1.392,1,.774],finalDrive:3.51,reverse:3.44,converter:1.9,
+    clutchCapacity:280,idle:700,redline:6700,launchRise:1700,shift:{full:6250,part:3300,down:2000,light:1350,spin:2900},
+    torque:[[0,80],[1000,140],[2000,172],[3000,184],[4000,192],[4800,194],[5600,183],[6200,watts(150*745.7,6200)],[6700,146],[7100,90]],
+    flywheelInertia:.15,wheelInertia:1.05,gearEfficiency:[.87,.88,.89,.89,.9,.88],
+    drag:.52,maxSteer:.6,steeringRatio:15.7,brake:9.2,frontStiffness:73000,rearStiffness:66500,asphalt:.94,gravel:.67
+  },
+  sound:{cylinders:4,exhaustHz:425,warmth:1.0},hood:{eye:[0,1.30,-1.02],tilt:.083},chase:{height:2.12,distance:7.2}
+})
 // The buseta that everybody in Bogotá rode in the eighties and nineties: a body
 // built over a Chevrolet truck chassis, with the driver on top of the front
 // axle. Colmotores put the 5.7 V8 of 175 hp in its Chevrolet trucks of the
@@ -624,4 +646,4 @@ const gasimba=model('gasimba',{
   },
   sound:{cylinders:6,exhaustHz:260,warmth:1.42,synth:'dt466',diesel:true,airBrakes:2,airServo:'servo'},hood:{eye:[0,2.02,-2.80],tilt:.12},chase:{height:4.1,distance:13.6},cabView:[.42,.12,.21]
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,npr,buseta,p300,volqueta,gasimba]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,npr,buseta,p300,volqueta,gasimba]

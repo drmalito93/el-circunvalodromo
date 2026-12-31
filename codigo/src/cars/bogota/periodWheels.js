@@ -278,6 +278,27 @@ const wheels={
     column(part,dark,.042)
     return {tie:[.046,0,.012,.0118]}
   },
+  // Third Carens: two broad arms that droop, a round push with the maker's
+  // oval in a bright ring, and a silver fork at the foot.
+  carens(part,reach){
+    const skin=plastic('rim',0x1c1d1f,.5),cover=plastic('hub',0x28292c,.66),dark=plastic('dark',0x0d0e10,.6),trim=plastic('trim',0xb4b6b8,.34,{metalness:.6})
+    rim(part,skin,reach,.0158)
+    for(const s of [-1,1]){
+      arm(part,cover,[[s*.045,.010,-.018],[s*.095,.016,-.012],[s*.14,.012,-.006],[s*.176,.006,0]],[.084,.074,.066,.072,.092],.022,{square:4})
+      arm(part,trim,[[s*.030,-.052,-.004],[s*.036,-.090,-.004],[s*.046,-.128,-.002],[s*.062,-.166,.003]],[.026,.022,.022,.030],.016,{square:3,along:24})
+      block(part,dark,.040,.034,.004,s*.108,.012,.0002,.003,0,0,-s*.03)
+      for(const y of [.021,.004])block(part,cover,.032,.0125,.003,s*.108,y,.0026,.0015,0,0,-s*.03)
+    }
+    cushion(part,dark,outline(mirrored([[0,-.040],[.030,-.044],[.040,-.120],[.022,-.150],[0,-.152]]),.010,120),{front:-.008,back:-.026,crown:.002,soft:.005})
+    cushion(part,cover,circle(.072,0,.002),{front:.004,back:-.036,crown:.004,soft:.012,flare:.003})
+    mesh(part,new T.TorusGeometry(.0545,.0022,10,72),trim,0,.002,.0078)
+    cushion(part,cover,circle(.0525,0,.002),{front:.0125,back:-.004,crown:.004,soft:.005})
+    const oval=k=>Array.from({length:73},(_,i)=>new T.Vector2(.0225*k*cos(i*PI/36),.004+.0118*k*sin(i*PI/36)))
+    cushion(part,trim,oval(1),{front:.0152,back:.010,crown:.0005,soft:.001})
+    cushion(part,dark,oval(.86),{front:.0156,back:.010,crown:.0004,soft:.0008})
+    word(part,['KIA'],.027,.0105,0,.0035,.0160,{ink:'#d7dadd',font:'900 92px Arial, sans-serif'})
+    column(part,dark,.042)
+  },
   // Chevrolet and GMC trucks of 1978 to 1987: a round section all the way, two
   // broad flat arms that widen towards a square horn cover, and the gold tie
   // on a black plate with a bright edge.

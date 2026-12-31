@@ -4,6 +4,7 @@ export const slogans={
   'bmw-2002':'¿Te lo compró tu papá?',
   'renault-logan':'El Logangod, nada le gana',
   'renault-twingo':'El TwinG.O.A.T',
+  'kia-carens':'La mamavan de Yarix',
   'kia-picanto':'Por allá no voy!',
   'chevrolet-swift':'EL MATAGOMELOS',
   'chevrolet-corsa':'Lo tiene engallado',

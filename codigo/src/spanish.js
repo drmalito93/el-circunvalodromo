@@ -290,6 +290,8 @@ export const forms=[
   [/^Lap (\d+)$/,'Vuelta $1'],
   [/^Lap (\d+)\/(\d+)$/,'Vuelta $1/$2'],
   [/^(\d+) laps$/,'$1 vueltas'],
+  [/^To unlock it, score more than ([\d,]+) points in one NO VECI run\.$/,m=>`Para desbloquearlo, haz más de ${m[1].replaceAll(',','.')} puntos en una sola corrida de NO VECI.`],
+  [/^(.+) unlocked!$/,'¡$1 desbloqueado!'],
   [/^Place (\d+)$/,'Puesto $1'],
   [/^Place (\d+) in NO VECI$/,'Puesto $1 en NO VECI'],
   [/^Place (\d+) among the Valientes$/,'Puesto $1 entre los Valientes'],

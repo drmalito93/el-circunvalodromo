@@ -16,6 +16,7 @@ import {camabajaCabin,equip,twin} from './camabaja.js'
 import {volquetaCabin,volquetaEquip,volquetaTwin} from './volqueta.js'
 import {busetaCabin,busetaDials,busetaEquip,busetaTwin} from './buseta.js'
 import {clusterShape,gasimbaCabin,gasimbaDials,gasimbaEquip,gasimbaTwin} from './gasimba.js'
+import {carensCabin,carensDials} from './carens.js'
 import {marchCabin} from './march.js'
 import {captivaCabin,captivaDials} from './captiva.js'
 import {group,mesh,block,batch,tube,canvasMap} from '../dacia1300/cabParts.js'
@@ -305,6 +306,15 @@ export const fittings={
     lining:0x3a3b3d,furnish:captivaCabin,
     badges:[{width:.15,at:[0,.893,-2.196,-.5]},{width:.13,at:[0,1.14,2.2]},{text:'CAPTIVA',width:.17,height:.022,at:[.49,.882,2.149,-.12,.23],colour:'#c9ccd0'}],
     ride:.58,places:{front:[0,.56,-2.28],rear:[0,.97,2.19]}
+  },
+  carens:{
+    wheel:{at:[-.35,.99,-.44],tilt:-.4,style:'carens'},eye:[0,0,0],
+    screen:{low:[1.105,-1.375,.69],high:[1.497,-.45,.595]},
+    dials:{at:[-.35,1.043,-.638],width:.29,height:.116,tilt:-.14,top:220,face:carensDials,dials:[[-.082,-.004,.046],[.082,-.004,.046]],
+      rings:[[-.082,-.004,.0495],[.082,-.004,.0495]]},
+    centre:[0,1.425,-.40],glass:[-.852,1.166,-.518,1.08,1.62,.54],oval:true,mirror:[-.875,1.176,-.46],knob:[.012,.78,-.30],
+    floor:[[.31,1.92],[.31,1.1],[.27,.3],[.25,-.75],[.42,-1.12],[.85,-1.16]],floorHalf:.78,
+    lining:0x2c2d30,tint:.76,furnish:carensCabin,ride:.52,places:{front:[0,.545,-2.285],rear:[0,.885,2.18]}
   },
   twingo:{
     wheel:{at:[-.35,.893,-.455],tilt:-.44},eye:[0,0,0],

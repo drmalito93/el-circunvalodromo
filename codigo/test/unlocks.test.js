@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {own} from '../src/variant.js'
 import {stages,unlockStages,choachiStages,choachiZone} from '../src/stages.js'
 import {cars,firstCar,inLivery} from '../src/cars/index.js'
-import {Unlocks,Padlocks,RaceLock,fast,penix} from '../src/unlocks.js'
+import {Unlocks,Padlocks,RaceLock,Feats,fast,penix} from '../src/unlocks.js'
 import {Surprise} from '../src/surprise.js'
 import {garageScreen,prizeScreen} from '../src/menus.js'
 import {phrases} from '../src/spanish.js'
@@ -119,6 +119,24 @@ test('cars opened when four stages were enough stay open',{skip:!own},()=>{
   const {unlocks,store}=driver()
   store('unlocked',{fast:true})
   assert.ok(cars.every(car=>!unlocks.locked(car)))
+})
+test('the Carens opens with more than 20,000 points in NO VECI, and stays open',{skip:!own},()=>{
+  const {unlocks,store,get}=driver(),carens=cars.find(car=>car.id==='kia-carens'),scores=new Feats({get,store,cars}),padlocks=new Padlocks(unlocks,scores)
+  assert.ok(padlocks.locked(carens))
+  assert.equal(sloganOf(carens),'La mamavan de Yarix')
+  const page=garageScreen(carens,cars,0,padlocks)
+  assert.match(page,/more than 20,000 points/)
+  assert.match(page,/data-act="roam:hesi"/)
+  store('unlocked',{fast:true})
+  store('hesi',{points:20000,car:'x'})
+  assert.ok(padlocks.locked(carens)&&!scores.won().length,'exactly 20,000 is not enough')
+  // Either road counts.
+  store('hesi.choachi',{points:20005,car:'x'})
+  assert.deepEqual(scores.won(),[carens])
+  assert.deepEqual(scores.won(),[],'told once')
+  store('hesi.choachi',{})
+  assert.ok(!padlocks.locked(carens))
+  assert.deepEqual(get('unlocked'),{fast:true,'kia-carens':true})
 })
 test('cars are listed by name, whatever order they were added in',{skip:!own},()=>{
   const names=cars.map(car=>car.name)

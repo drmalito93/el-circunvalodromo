@@ -41,7 +41,7 @@ import {TouchPads,steeringChoice} from './touch.js'
 import './touch.css'
 import {Board} from './board.js'
 import {boardScreen,physicsScreen,boardList,boardKinds,boardSpan,boardTabs,carRows,boardRows,localRows,boardMine,measure,finishBoard,refusalText,refusalMark} from './boardMenu.js'
-import {Unlocks,Padlocks,RaceLock,penix} from './unlocks.js'
+import {Unlocks,Padlocks,RaceLock,Feats,penix} from './unlocks.js'
 import './unlocks.css'
 import {Surprise} from './surprise.js'
 import './prize.css'
@@ -64,7 +64,7 @@ import './split.css'
 import {Traffic} from './traffic.js'
 import {Headset,headsetReady,requestHeadset} from './vr.js'
 import './vr.css'
-import {wayBack,ways,legs,nextLeg,oncoming,roadOf} from './roads.js'
+import {bestKey,wayBack,ways,legs,nextLeg,oncoming,roadOf} from './roads.js'
 import {placesOf,placeOf} from './circunvalar/places.js'
 import {HesiScore} from './hesi.js'
 import {Shouter} from './shouts.js'
@@ -131,8 +131,9 @@ const music=new Music(audio,own?tracks:[],track=>{
 const board=new Board({get,store,cars,stages})
 const unlocks=new Unlocks({get,store,cars:own?cars:[],stages:unlockStages,board})
 const choachi=new Unlocks({get,store,cars:own?cars:[],stages:choachiStages,board,mark:'penix',ids:penix,zone:choachiZone})
+const scores=new Feats({get,store,cars:own?cars:[]})
 const circuitWin=new RaceLock({get,store,cars:own?cars:[]})
-const padlocks=new Padlocks(unlocks,choachi,circuitWin)
+const padlocks=new Padlocks(unlocks,choachi,circuitWin,scores)
 // Whether the driver knows that the fast cars are open, and the run that
 // opened them.
 const surprise=new Surprise({get,store,cars:own?cars:[]})
@@ -978,7 +979,6 @@ function openRoam(wanted){
     sky:skies.includes(saved.sky)?saved.sky:'stage',level:levels.includes(saved.level)?saved.level:'normal',from:saved.from}
   paintRoam(4)
 }
-const bestKey=road=>road==='avenue'?'hesi':'hesi.'+road
 const roamTrack=()=>stages.find(t=>t.id===roamPick.way)
 function paintRoam(which=selected){
   page('roam',roamScreen({pick:roamPick,track:roamTrack(),car,best:get(bestKey(roadOf(roamTrack()))),last:legs(stages).length}),which)
@@ -1095,7 +1095,10 @@ function mendRoam(){
 function keepHesi(run){
   if(run&&roam.mode==='hesi'&&board.keepScore(car,run,roam.road)&&board.pilot.id)board.syncScores(car,roam.road)
     .then(answer=>{if(answer)toast(say(`Place ${answer.all.place} in NO VECI`),2600)}).catch(()=>{})
-  if(run?.record&&roam.mode==='hesi')store(bestKey(roam.road),{points:run.points,car:car.name})
+  if(!run?.record||roam.mode!=='hesi')return
+  store(bestKey(roam.road),{points:run.points,car:car.name})
+  // After the news of its place on the board.
+  for(const won of scores.won())setTimeout(()=>toast(say(`${won.name} unlocked!`),4200),2800)
 }
 function runRoam(){
   const {traffic}=vehicle,near=traffic.passes.filter(pass=>pass.id>(roam.heard??0))

@@ -58,6 +58,8 @@ export class DrivingMirrors{
       // Render through the car itself. The glass, boot, rack, rear
       // quarter panel and damage follow their normal exterior transforms.
       root.visible=true
+      // The mirrors look out from the seats, through any dark film.
+      mirrors.seeThrough?.(true)
       frame.updateWorldMatrix(true,false)
       if(pass&1){
         this.centre.aim(frame,centre,far)
@@ -70,6 +72,7 @@ export class DrivingMirrors{
     }finally{
       world.rearView(false)
       root.visible=visible
+      mirrors.seeThrough?.(false)
       r.shadowMap.autoUpdate=shadows
       r.setRenderTarget(target)
     }

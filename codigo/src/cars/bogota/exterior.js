@@ -99,10 +99,16 @@ export async function createExterior(entry){
   const lenses=spec.popups?faros.children.filter(lens).map(part=>part.material):of('lente')
   const lamps=of('faro')
   // From the street a dark film hides the cabin. From the seats it only shades.
-  for(const m of of('polarizado')){
-    m.color.set(0x22262a)
-    m.opacity=spec.film?.street??.9
+  const films=of('polarizado')
+  for(const m of films)m.color.set(0x22262a)
+  // Tinted from door to door, as many owners have it done, and lighter from inside.
+  const panes=spec.tint?of('vidrio'):[]
+  for(const m of panes)m.color.set(0x15191c)
+  const seeThrough=inside=>{
+    for(const m of films)m.opacity=inside?spec.film?.cabin??.4:spec.film?.street??.9
+    for(const m of panes)m.opacity=inside?.24:spec.tint
   }
+  seeThrough(false)
   if(spec.signals)shadeSignals(vidrios.children.filter(lens),carroceria.children.filter(o=>o.material.name==='Car direccional'))
   for(const m of [...lenses,...lamps]){
     m.emissive.set(0xfff0d2)
@@ -158,7 +164,7 @@ export async function createExterior(entry){
     return {panels,ride}
   }
   const mirrors={
-    frame:shell,centre:{point:[.01,spec.screen.high[0]-.05,spec.screen.high[1]+.08],down:.07,fov:12.5},
+    frame:shell,seeThrough,centre:{point:[.01,spec.screen.high[0]-.05,spec.screen.high[1]+.08],down:.07,fov:12.5},
     door:{point:spec.mirror||[-.86,1.05,-.5],aspect:.128/.073,pixels:[224,128],fov:18.5,out:.198,down:.12},
     update(){}
   }

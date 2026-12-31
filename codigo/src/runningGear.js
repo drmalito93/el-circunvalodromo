@@ -128,6 +128,14 @@ export const crossover={
   rollInertia:640,pitchInertia:2380,tyreRate:236000,jounce:.095,droop:.11,antiDive:.15,beamInertia:20,
   camberGain:.78,compliance:.056,tyreResponse:.3
 }
+// Carens: struts in front and a twist beam behind, sprung for seven seats.
+export const minivan={
+  ...touring,
+  front:{mass:39,spring:26800,compression:1390,rebound:2540,bar:12200,centre:.095},
+  rear:{mass:35,spring:24600,compression:1230,rebound:2290,bar:5600,centre:.15},
+  rollInertia:520,pitchInertia:2060,tyreRate:208000,jounce:.085,droop:.1,antiDive:.14,beamInertia:17,
+  camberGain:.74,compliance:.053,tyreResponse:.285
+}
 // Short, tall and heavy, on two rigid axles with leaf springs.
 export const offroader={
   ...touring,

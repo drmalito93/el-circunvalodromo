@@ -10,6 +10,7 @@ import struct
 
 import bpy  # noqa: F401  (brings mathutils)
 import numpy as np
+from scipy.spatial import cKDTree
 import shapely
 from mathutils.geometry import delaunay_2d_cdt
 from scipy.interpolate import PchipInterpolator
@@ -119,10 +120,11 @@ class Car:
     def solid(self, obj, mat, v, f, limit=40, mirror=True):
         self.add(obj, mat, *soften(np.asarray(v, float), np.asarray(f, int), limit), mirror)
 
-    def panel(self, obj, mat, fn, outline, cuts=(), step=.05, out=(0, 1, 0), mirror=True, offset=0, folds=(), seam=False):
+    def panel(self, obj, mat, fn, outline, cuts=(), step=.05, out=(0, 1, 0), mirror=True, offset=0, folds=(), seam=False, fine=None):
         """Surface fn(u, v) inside the outline. Each cut is a dict with
         'at' (outline), 'mat' (None leaves a hole), 'depth', 'wall' and 'open'.
         The mesh follows each line in folds, so that a pressed line stays sharp.
+        More points go where fine says, a list of (u, v), as along a crease.
         With seam, no wall is drawn on the line u = 0, where the mirrored half begins."""
         whole = outline if hasattr(outline, 'geom_type') else Polygon(outline).buffer(0)
         regions, taken = [], None
@@ -154,6 +156,10 @@ class Car:
         g = np.c_[gx.ravel(), gy.ravel()]
         q = shapely.points(g)
         g = g[shapely.contains_xy(whole, g[:, 0], g[:, 1]) & (shapely.distance(q, net) > .4 * step)]
+        if fine is not None:
+            f = np.asarray(fine, float)
+            f = f[shapely.contains_xy(whole, f[:, 0], f[:, 1]) & (shapely.distance(shapely.points(f), net) > .12 * step)]
+            g = np.r_[g[cKDTree(f).query(g)[0] > .5 * step], f]
         pts += [tuple(a) for a in g]
         uv, _, tri, *_ = delaunay_2d_cdt(pts, edges, [], 0, 1e-6)
         uv = np.array([tuple(a) for a in uv])

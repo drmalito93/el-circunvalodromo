@@ -98,6 +98,8 @@ Nissan March: "Nissan Micra" by BHP3D, https://sketchfab.com/3d-models/nissan-mi
 Volkswagen Escarabajo 1600i: "Fusca" by joaomoyses, https://sketchfab.com/3d-models/fusca-0bf5a09fd6124ec4beb39830839b2c63
   (found in https://github.com/anabelle/curva-ciega-piezas)
   Changes: panels separated and smoothed; new glass, lamps, bumpers, wheels, badges and cabin.
+Kia Carens: modelled for this game; the curves of its body were measured on "2013 Kia Carens" by teenlin3, https://sketchfab.com/3d-models/2013-kia-carens-53dc14aa103844b89cf7bc74312bc46a
+  Changes: fitted to the factory dimensions, smoothed and built again from scratch, with its own details, wheels, basket and cabin.
 
 trafico.bin: the traffic of Free Roam and NO VECI. Light cars from Curva Ciega by Anabelle Handdoek,
 https://curvaciega.heyanabelle.com, https://github.com/anabelle/curva-ciega-piezas, CC BY 4.0, made from

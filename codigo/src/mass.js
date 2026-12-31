@@ -73,6 +73,8 @@ export const installations={
   dartse:street(1560,.56,.55,2.9065,1.35,{z:1.75,y:.42,capacity:68},.35,.68,inline(248,58,-1.42,-.55)),
   // LS trim with the four-cylinder and front drive: 3,760 lb.
   captiva:street(1680,.58,.66,2.7048,1.27,{z:1.0,y:.42,capacity:73},.03,.95,transverse(146,92,-1.52)),
+  // Two litres and the automatic: 1,469 kg empty.
+  carens:street(1469,.59,.60,2.75,1.24,{z:.85,y:.33,capacity:58},.05,.86,transverse(124,82,-1.52)),
   twingo:street(850,.62,.52,2.347,.96,{z:.72,y:.3,capacity:40},.1,.73,transverse(88,31,-1.33)),
   // 916 kg empty, as published in Colombia, and a full tank of 41 litres.
   march:street(946,.62,.53,2.4476,1.04,{z:.75,y:.3,capacity:41},.09,.78,transverse(108,33,-1.36)),
