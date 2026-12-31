@@ -195,16 +195,18 @@ upright = run(NOSE, flat([(.520, .010), (.565, .007), (.64, .003), (.716, -.003)
 
 def nose(a, b):
     q = upright(a, b)
+    # the corner lamp stays just proud of the wing up to its top
+    q[..., 1] += np.sign(q[..., 1]) * .012 * np.clip((q[..., 2] - .62) / .09, 0, 1) * np.clip((q[..., 0] + .655) / .050, 0, 1)
     q[..., 0] = lean(q[..., 0], q[..., 2])
     return q
 
 
 nose.at, nose.to = upright.at, upright.to
 U = nose.at
-# The outer edge stands upright seen from the side, while the face leans: the
-# corner lamp is narrower above. The inner edge drops straight beside the slot.
+# The outer edge rises almost upright up to the corner of the wing, and leans
+# back less than the face. The inner edge drops straight beside the slot.
 end = nose.to(-.572)
-LAMP = Polygon(rounded([(U(.290), .566), (end, .566), (nose.to(-.624), .7085), (U(.325), .7085), (U(.290), .614)], [.004, .004, .004, .008, .004]))
+LAMP = Polygon(rounded([(U(.290), .566), (end, .566), (nose.to(-.600), .7105), (U(.325), .7085), (U(.290), .614)], [.004, .004, .004, .008, .004]))
 SLOT = Polygon([(-.1, .5695), (U(.281), .5695), (U(.281), .612), (-.1, .612)])
 part = lambda a, b: LAMP.buffer(-.0055).intersection(box(a, b, .5, .8))
 MAIN, INNER, CORNER = part(U(.424), U(.632)), part(0, U(.418)), part(U(.641), 3)
