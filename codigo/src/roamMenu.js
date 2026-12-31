@@ -29,7 +29,11 @@ const onSeptima={
   free:'From Calle 92 to La Caro with traffic, no clock and no finish. At the end you carry on the other way. Choose the checkpoint on the map.',
   hesi:'Two lanes up to Calle 187, then one each way almost to La Caro: overtake when nobody comes. At either end you turn around and keep your points.'
 }
-const routeName={'norte-sur':'Circunvalar, southbound','sur-norte':'Circunvalar, northbound','calle92-caro':'Septimazo, northbound','caro-calle92':'Septimazo, southbound'}
+const onAutopista={
+  free:'From La Caro to the Alto de Yerbabuena with traffic, no clock and no finish. At the bottom you go back onto the Autopista, past the speed camera.',
+  hesi:'Two lanes on the Autopista, past the speed camera, then one each way up to the Alto de Yerbabuena. At either end you turn around and keep your points.'
+}
+const routeName={'autopista-yerbabuena':'Autopista, uphill','yerbabuena-autopista':'Autopista, downhill','norte-sur':'Circunvalar, southbound','sur-norte':'Circunvalar, northbound','calle92-caro':'Septimazo, northbound','caro-calle92':'Septimazo, southbound'}
 const onLegs='One lane each way: overtake when nobody comes. You keep your points from one leg to the next. A crash clears them.'
 function picker(what,label,value,own=false){
   return `<div class="setting" data-option data-pick="${what}"><span>${label}</span>
@@ -37,16 +41,16 @@ function picker(what,label,value,own=false){
     <b${own?' lang="und"':''}>${value}</b><button aria-label="Next ${label}" data-act="roamPick:${what},1">${icon('right')}</button></div>`
 }
 export function roamScreen({pick,track,car,best,last=0,done=false}){
-  const road=roadOf(track),choachi=road==='choachi',patios=road==='patios',septima=road==='septima',flag=done?finished+' ':''
+  const road=roadOf(track),choachi=road==='choachi',patios=road==='patios',septima=road==='septima',autopista=road==='yerbabuena',flag=done?finished+' ':''
   const sky=pick.sky==='stage'?localWeather(track):weatherProfiles[pick.sky]
   const free=pick.mode==='free'
-  return `<section class="pane roamPage mapped ${pick.mode}"><div class="mapWindow"></div><div class="mapLayer"></div>${choachi?header(modeName[pick.mode]).replace('</header>',curvaLogo+'</header>'):header(modeName[pick.mode],patios?'Climb to Patios with traffic':septima?'Carrera Séptima with traffic':'Avenida Circunvalar with traffic')}
+  return `<section class="pane roamPage mapped ${pick.mode}"><div class="mapWindow"></div><div class="mapLayer"></div>${choachi?header(modeName[pick.mode]).replace('</header>',curvaLogo+'</header>'):header(modeName[pick.mode],patios?'Climb to Patios with traffic':septima?'Carrera Séptima with traffic':autopista?'Autopista Norte with traffic':'Avenida Circunvalar with traffic')}
     ${choachi?picker('way','Road',`${flag}<small>${legOf(track)}/${last}</small> ${track.name}`):patios?picker('way','Road',flag+track.name):picker('way',last?'Road':'Route',flag+(last?routeName[track.id]:track.id==='norte-sur'?'North to south':'South to north'))}
     ${free?picker('from','Start from',placeOf(pick.way,pick.from).name,true):''}
     ${picker('sky','Weather',sky.name)}
     ${picker('level','Traffic',levelName[pick.level])}
     ${picker('car','Car',car.name,true)}
-    <p class="roamAbout">${choachi?onLegs:patios?toPatios:septima?onSeptima[pick.mode]:about[pick.mode]}</p>
+    <p class="roamAbout">${choachi?onLegs:patios?toPatios:septima?onSeptima[pick.mode]:autopista?onAutopista[pick.mode]:about[pick.mode]}</p>
     ${pick.mode==='hesi'?`<p class="roamBest"><span>Best score</span> <b>${best?.points?score(best.points):'—'}</b> ${best?.car?`<small lang="und">${best.car}</small>`:''}</p>`:''}
     <button class="gold" data-act="roamStart" data-option><span>Start driving ${icon('go')}</span></button>
     <p class="roamBoards">${pick.mode==='hesi'?`<button class="hint roamBoard" data-act="board">${icon('board')} See the board</button>`:''}

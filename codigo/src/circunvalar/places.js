@@ -14,7 +14,8 @@ export const places=[
   {id:'usaquen',name:'Usaquén',at:{'calle92-caro':2800,'caro-calle92':18745}},
   {id:'calle170',name:'Calle 170',at:{'calle92-caro':8815,'caro-calle92':12745}},
   {id:'torca',name:'Torca',at:{'calle92-caro':13760,'caro-calle92':7805}},
-  {id:'caro',name:'La Caro',at:{'caro-calle92':0}}
+  {id:'caro',name:'La Caro',at:{'caro-calle92':0,'autopista-yerbabuena':0}},
+  {id:'yerbabuena',name:'Alto de Yerbabuena',at:{'yerbabuena-autopista':0}}
 ]
 export const placesOf=way=>places.filter(place=>place.at[way]!==undefined)
   .sort((a,b)=>a.at[way]-b.at[way]).map(({id,name,at})=>({id,name,s:at[way]}))

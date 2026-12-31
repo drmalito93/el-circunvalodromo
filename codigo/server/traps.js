@@ -1,9 +1,9 @@
 // The Ranking de los Valientes: each driver's fastest reading with each car at
-// the two speed cameras of Chapinero, one for each way.
+// the speed cameras. Each road has a ranking of its own.
 import {limits} from './limits.js'
 import {trapLimits} from './trapLimits.js'
 import {Refusal,hash} from './common.js'
-import {ways,marks,markStep,leastSpeed} from '../src/trapRules.js'
+import {ways,sites,siteOf,marks,markStep,leastSpeed} from '../src/trapRules.js'
 
 export const tables=[
   `CREATE TABLE IF NOT EXISTS valientes(
@@ -25,8 +25,9 @@ export function refuseReading({way,car,speed,log}){
 const visible='player NOT IN (SELECT id FROM players WHERE hidden=1)'
 // MAX() makes SQLite take the other columns from that same reading.
 const best=`SELECT player,car,way,MAX(speed) AS speed,at FROM valientes`
-// `way` is empty for both cameras together, or one of our own two words.
-const only=way=>way?` AND way='${way}'`:''
+// `way` is one camera, a site for all its cameras, or empty for them all. They
+// are our own words, see wayOf.
+const only=way=>way?` AND way IN (${(sites[way]??[way]).map(w=>`'${w}'`)})`:''
 async function place(db,car,player,way=''){
   const mine=await db.prepare(`SELECT car,way,speed,at FROM valientes WHERE player=?1${only(way)}${car?' AND car=?2':''} ORDER BY speed DESC,at LIMIT 1`)
     .bind(...car?[player,car]:[player]).first()
@@ -42,7 +43,7 @@ const carOf=url=>{
 }
 const wayOf=url=>{
   const way=url.searchParams.get('way')||''
-  if(way&&!ways.includes(way))throw new Refusal(400,'way')
+  if(way&&!ways.includes(way)&&!Object.hasOwn(sites,way))throw new Refusal(400,'way')
   return way
 }
 export async function trapBoard(db,url){
@@ -66,7 +67,7 @@ export async function submitReading(db,data,now,enter){
   await db.prepare(`INSERT INTO valientes(way,car,player,speed,at,log) VALUES(?1,?2,?3,?4,?5,?6)
     ON CONFLICT(way,car,player) DO UPDATE SET speed=excluded.speed,at=excluded.at,log=excluded.log
     WHERE excluded.speed>valientes.speed`).bind(data.way,data.car,player.id,data.speed,now,JSON.stringify(data.log)).run()
-  const own=await place(db,data.car,player.id)
+  const own=await place(db,data.car,player.id,siteOf(data.way))
   return {id:player.id,name:player.name,x:player.x,all:{...own,place:own.overall},car:own}
 }
 export const forgetReadings=(db,token)=>

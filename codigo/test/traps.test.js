@@ -8,7 +8,7 @@ import {Vehicle} from '../src/physics.js'
 import {driverInput} from '../tools/pilot.js'
 import {timesKey} from '../src/timing.js'
 import {SpeedTrap} from '../src/speedTrap.js'
-import {traps,leastSpeed} from '../src/trapRules.js'
+import {traps,ways,leastSpeed} from '../src/trapRules.js'
 import {Board} from '../src/board.js'
 import {boardRows,carRows,localRows,boardMine,boardList,boardKinds,boardSpan,boardScreen,measure} from '../src/boardMenu.js'
 import {refuseReading} from '../server/traps.js'
@@ -30,7 +30,7 @@ function pass(id,car,{from=600,frame=2,target=60,start=20}={}){
   }
   return seen
 }
-test('both cameras read a real drive, and the server believes it',only,()=>{
+test('the cameras read a real drive, and the server believes it',only,()=>{
   for(const [id,{way}] of Object.entries(traps))for(const car of [lider,gordini]){
     const [ahead,reading,...more]=pass(id,car)
     assert.equal(ahead,'ahead');assert.equal(more.length,0)
@@ -64,7 +64,7 @@ test('invented readings are refused',only,()=>{
   assert.equal(refuseReading({...reading,log:reading.log.slice(1)}),'log')
   assert.equal(refuseReading({...reading,log:Array(10).fill(0)}),'log')
   assert.equal(refuseReading({...reading,log:null}),'log')
-  for(const way of ['south','north'])assert.deepEqual(Object.keys(trapLimits[way]).sort(),cars.map(key).sort())
+  for(const way of ways)assert.deepEqual(Object.keys(trapLimits[way]).sort(),cars.map(key).sort())
 })
 test('the Ranking de los Valientes: a line per driver and car, by way or together',only,async()=>{
   const env={DB:database()},player=()=>{
@@ -75,7 +75,7 @@ test('the Ranking de los Valientes: a line per driver and car, by way or togethe
   const ana=player(),leo=player(),run=(way,speed)=>({way,speed,log:Array(10).fill(speed-10)})
   assert.deepEqual(await ana.valiants(),[])
   assert(ana.keepReading(lider,run('south',1100)));assert(!ana.keepReading(lider,run('south',1000)));assert(ana.keepReading(lider,run('north',1300)))
-  assert.equal(ana.bestReading(lider),1300);assert.equal(ana.bestReading(gordini),0)
+  assert.equal(ana.bestReading(lider,'south'),1300);assert.equal(ana.bestReading(lider,'autopista'),0);assert.equal(ana.bestReading(gordini,'north'),0)
   assert.deepEqual(ana.localValiants().map(r=>r.speed),[1300]);assert.deepEqual(ana.localValiants(null,'south').map(r=>r.speed),[1100])
   assert.match(localRows(ana.localValiants(),ana,measure('traps')),/km\/h/)
   assert.match(boardMine(ana,null,{},measure('traps')),/Publish my speed/)
@@ -99,6 +99,13 @@ test('the Ranking de los Valientes: a line per driver and car, by way or togethe
   leo.keepReading(lider,run('north',9000))
   await assert.rejects(leo.syncReadings(lider),error=>error.status===422)
   assert.equal(leo.pendingReadings().length,0)
+  // The Autopista has a ranking of its own.
+  leo.keepReading(lider,run('autopista',1100))
+  assert.equal((await leo.syncReadings(lider)).all.place,1)
+  assert.deepEqual((await ana.valiants(null,'autopista')).map(r=>[r.name,r.speed]),[['Leo',1100]])
+  assert.deepEqual((await ana.valiants(null,'chapinero')).map(r=>r.speed),[1550,1500,1300,1200])
+  assert.equal(await ana.valiantPlace(null,'autopista'),null)
+  assert.deepEqual(leo.localValiants(null,'autopista').map(r=>r.speed),[1100])
   await assert.rejects(leo.call('valientes?way=up'),error=>error.status===400)
   await leo.forget()
   assert.deepEqual([...new Set((await ana.valiants()).map(r=>r.name))],['Ana'])
@@ -106,7 +113,7 @@ test('the Ranking de los Valientes: a line per driver and car, by way or togethe
 test('four lists: NO VECI, Los Valientes, laps and stages',only,()=>{
   const kinds=boardList(stages).map(t=>t.kind)
   assert.deepEqual([...new Set(kinds)],boardKinds.map(([kind])=>kind))
-  assert.deepEqual(boardKinds.map(([kind])=>boardSpan(stages,kind).count),[4,3,4,timedStages.length])
+  assert.deepEqual(boardKinds.map(([kind])=>boardSpan(stages,kind).count),[5,4,4,timedStages.length])
   for(const [kind] of boardKinds){
     const {from,count}=boardSpan(stages,kind),html=boardScreen(stages,from,null)
     assert.equal(html.match(/data-option/g).length,count,kind)

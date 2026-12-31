@@ -81,7 +81,7 @@ export const hillDefinitions=[
     ['salitre-yerbabuena','El Salitre','Alto de Yerbabuena','Vía Sopó – La Calera • Ascenso',17420,6980],
     ['yerbabuena-autopista','Alto de Yerbabuena','Autopista','Altos de Yerbabuena • Descenso',6960,1800],
     ['salitre-autopista','El Salitre','Autopista','Vía Sopó – La Calera • Altos de Yerbabuena',17420,1800]]
-    .map(([id,from,to,region,a,b])=>({id,land:'yerbabuena',name:from+' – '+to,sign:to,signs:[from,to],region,path:[['YER',a,b]]})),
+    .map(([id,from,to,region,a,b])=>({id,land:'yerbabuena',name:from+' – '+to,sign:to,signs:[from,to],region,shared:{YER:[1660,18200]},path:[['YER',a,b]]})),
   // Carrera Séptima. Southbound uses its own carriageway wherever there is one.
   ...[['calle92-caro','Calle 92','La Caro','Septimazo • Usaquén • Calle 170',[['SEN',140,21780]]],
     ['caro-calle92','La Caro','Calle 92','Septimazo • Calle 170 • Usaquén',[['SES',240,4563],['SEN',17382,10502],['SET',0,10285]]],

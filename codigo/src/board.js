@@ -1,6 +1,6 @@
 import {recordKey,timesKey,lineKey} from './timing.js'
 import {leastPoints} from './hesiRules.js'
-import {leastSpeed} from './trapRules.js'
+import {leastSpeed,sites,siteOf} from './trapRules.js'
 import {roads} from './roads.js'
 
 // Online leaderboards. The site that serves the game answers under api/
@@ -134,7 +134,8 @@ export class Board{
     return Object.entries(this.get('trapRuns')).map(([key,run])=>({key,way:key.split('/')[0],car:key.split('/')[1],...run})).filter(run=>this.carOf(run.car))
   }
   pendingReadings(){return this.readings().filter(run=>run.log)}
-  bestReading(car){return Math.max(0,...this.readings().filter(run=>run.car===clockClass(car)).map(run=>run.speed))}
+  // At either camera of the straight that this one stands on.
+  bestReading(car,way){return Math.max(0,...this.readings().filter(run=>run.car===clockClass(car)&&siteOf(run.way)===siteOf(way)).map(run=>run.speed))}
   async valiants(car,way=''){
     const query=new URLSearchParams({...(way?{way}:{}),...(car==='each'?{by:'car'}:car?{car:clockClass(car)}:{}),
       ...(Date.now()-this.sentAt<kept?{after:this.sentAt}:{})})
@@ -149,7 +150,7 @@ export class Board{
   localValiants(car,way=''){
     const best={}
     for(const run of this.readings())
-      if((!car||run.car===clockClass(car))&&(!way||run.way===way)&&run.speed>(best[run.car]?.speed??0))best[run.car]={car:run.car,way:run.way,speed:run.speed}
+      if((!car||run.car===clockClass(car))&&(!way||(sites[way]??[way]).includes(run.way))&&run.speed>(best[run.car]?.speed??0))best[run.car]={car:run.car,way:run.way,speed:run.speed}
     return Object.values(best).sort((a,b)=>b.speed-a.speed)
   }
   // Returns the answer for the given car, if it had a new reading.

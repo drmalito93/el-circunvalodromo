@@ -2,9 +2,8 @@ import * as T from 'three'
 import {stages} from './stages.js'
 import {traps} from './trapRules.js'
 
-// The two speed cameras of Chapinero, on a post beside each carriageway with
-// an arm over the road. They stand there only while there is traffic.
-const aside={south:6.5,north:6.3},high=5.9,reach=1
+// The speed cameras, on a post beside each carriageway with an arm over the road. They stand there only while there is traffic.
+const aside={south:6.5,north:6.3,autopista:6.9},high=5.9,reach=1
 let board
 function plate(){
   if(board)return board
@@ -40,7 +39,8 @@ export class SpeedCameras{
     if(climate.lamps){sign.emissive.set(0xffffff);sign.emissiveMap=plate();sign.emissiveIntensity=.22}
     for(const [id,{way,s}] of Object.entries(traps)){
       const road=stages.find(t=>t.id===id),p=road?.sample(s)
-      if(!p)continue
+      // Each land has its own origin.
+      if(!p||road.land!==track.land)continue
       const group=new T.Group(),rise=(road.datum??0)-(track.datum??0),x=aside[way]
       group.position.set(p.x,p.y+rise,p.z)
       group.rotation.y=-p.heading

@@ -7,7 +7,7 @@ import {cars,firstCar} from '../../src/cars/index.js'
 import {stages} from '../../src/stages.js'
 import {chooseWeather} from '../../src/climate.js'
 import {Traffic} from '../../src/traffic.js'
-import {oncoming} from '../../src/roads.js'
+import {alongside,oncoming} from '../../src/roads.js'
 import {driverInput} from '../pilot.js'
 
 const q=new URLSearchParams(location.search),get=(k,v)=>q.get(k)??v
@@ -21,7 +21,7 @@ await view.race(track)
 window.shoot=(s,seconds,mode)=>{
   const v=new Vehicle(track,car.dynamics,view.climate,view.world.course,car.livery)
   v.recover(s)
-  v.traffic=new Traffic(track,oncoming(stages,track),{density:get('nivel','normal'),seed:+get('semilla',7),bikes:get('motos','1')==='1',tow:get('grua','1')==='1'})
+  v.traffic=new Traffic(alongside(track),oncoming(stages,track),{density:get('nivel','normal'),seed:+get('semilla',7),bikes:get('motos','1')==='1',tow:get('grua','1')==='1'})
   v.offset=v.traffic.lane(0,s,0)
   v.traffic.populate(v)
   for(let i=0;i<seconds/stepSize;i++)v.advance(driverInput(v,+get('u',12)))

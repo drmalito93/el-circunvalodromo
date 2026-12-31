@@ -81,6 +81,9 @@ export const phrases={
   'One lane each way: overtake when nobody comes. At either end you turn around and keep your points. A crash clears them.':'Un carril por sentido: adelanta cuando no venga nadie. En cada extremo das la vuelta y conservas los puntos. Un choque los borra.',
   'Carrera Séptima with traffic':'La Carrera Séptima con tráfico','Septimazo, northbound':'Septimazo hacia el norte','Septimazo, southbound':'Septimazo hacia el sur',
   'From Calle 92 to La Caro with traffic, no clock and no finish. At the end you carry on the other way. Choose the checkpoint on the map.':'De la Calle 92 a La Caro con tráfico, sin reloj ni meta. Al llegar al final sigues en el otro sentido. Escoge en el mapa desde dónde sales.',
+  'Autopista Norte with traffic':'Autopista Norte con tráfico','Autopista, uphill':'Autopista, de subida','Autopista, downhill':'Autopista, de bajada',
+  'From La Caro to the Alto de Yerbabuena with traffic, no clock and no finish. At the bottom you go back onto the Autopista, past the speed camera.':'De La Caro al Alto de Yerbabuena con tráfico, sin reloj ni meta. Al bajar vuelves a entrar a la Autopista, antes del radar.',
+  'Two lanes on the Autopista, past the speed camera, then one each way up to the Alto de Yerbabuena. At either end you turn around and keep your points.':'Dos carriles en la Autopista, donde está el radar, y luego uno por sentido hasta el Alto de Yerbabuena. En cada extremo das la vuelta con tus puntos.',
   'Two lanes up to Calle 187, then one each way almost to La Caro: overtake when nobody comes. At either end you turn around and keep your points.':'Dos carriles hasta la Calle 187 y luego uno por sentido casi hasta La Caro: adelanta si no viene nadie. En cada extremo das la vuelta con tus puntos.',
   'Avenida Circunvalar with traffic':'La Avenida Circunvalar con tráfico','Free Roam':'Vuelta libre',Route:'Sentido',Weather:'Clima',Traffic:'Tráfico',
   'Roads to Choachí and La Calera adapted from Curva Ciega, a game by Anabelle Handdoek':'Vías a Choachí y La Calera adaptadas de Curva Ciega, juego desarrollado por Anabelle Handdoek',
@@ -104,9 +107,9 @@ export const phrases={
   'Clouds on the páramo':'Nubes en el páramo','Morning mist':'Neblina en la mañana','Midday sun':'Sol de mediodía','Midday rain':'Lluvia al mediodía','Midday mist':'Neblina al mediodía','Sunset rain':'Lluvia al atardecer','Sunset mist':'Neblina al atardecer','Night mist':'Neblina de noche',
   // The speed cameras of Chapinero
   'Speed camera':'Radar','Speed camera ahead':'Radar adelante','Your best':'Tu mejor marca','Sign up in the rankings to publish it':'Pon tu apodo en el ranking para publicarla',
-  Speed:'Velocidad','Both ways':'Los dos sentidos','Nobody has gone past the cameras yet. Be the first one.':'Nadie ha pasado por los radares todavía. Sé el primero.',
+  Speed:'Velocidad','Chapinero, both ways':'Chapinero, los dos sentidos','Chapinero southbound':'Chapinero, hacia el sur','Chapinero northbound':'Chapinero, hacia el norte','Nobody has gone past the cameras yet. Be the first one.':'Nadie ha pasado por los radares todavía. Sé el primero.',
   'Your speeds on this computer':'Tus velocidades en este computador','No speed yet':'Sin velocidad','No speed on this board yet':'Sin velocidad en esta tabla',
-  'Go past a speed camera on the long Chapinero straight, in NO VECI or Free Roam, to join the board.':'Pasa por un radar en la recta larga de Chapinero, en NO VECI o Vuelta libre, para entrar al ranking.',
+  'Go past a speed camera in Chapinero or on the Autopista Norte, in NO VECI or Free Roam, to join the board.':'Pasa por un radar en Chapinero o en la Autopista Norte, en NO VECI o Vuelta libre, para entrar al ranking.',
   'Loading speeds…':'Cargando velocidades…','Publish my speed':'Publicar mi velocidad',
   'Everyone sees your nickname, X user, car, speed and date. Nobody checks X users.':'Todos ven tu apodo, usuario de X, carro, velocidad y fecha. Nadie verifica los usuarios de X.',
   // Split screen

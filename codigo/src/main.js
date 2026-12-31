@@ -67,12 +67,12 @@ import './split.css'
 import {Traffic} from './traffic.js'
 import {Headset,headsetReady,requestHeadset} from './vr.js'
 import './vr.css'
-import {bestKey,wayBack,ways,legs,nextLeg,oncoming,roadOf,legOf as roadLeg} from './roads.js'
+import {bestKey,wayBack,ways,legs,nextLeg,alongside,oncoming,turned,roadOf,legOf as roadLeg} from './roads.js'
 import {placesOf,placeOf} from './circunvalar/places.js'
 import {HesiScore} from './hesi.js'
 import {Shouter} from './shouts.js'
 import {SpeedTrap} from './speedTrap.js'
-import {marks} from './trapRules.js'
+import {traps,marks,siteOf} from './trapRules.js'
 import {chooseWeather} from './climate.js'
 import {trapCall,trapAhead,trapReading,hideTrap,roamScreen,roamPause,roamArrival,showRoamHud,drawRoamHud,hideRoamHud,call,shout,score as points,modes,skies,levels} from './roamMenu.js'
 import {passing,shutter} from './trafficSound.js'
@@ -1019,8 +1019,8 @@ function hesiPins(){
   const list=legs(stages),there=roadOf(roamTrack()),avenue=stages.find(t=>t.id==='norte-sur'),climb=stages.find(t=>t.id==='calle92-patios')
   if(!list.length)return []
   const choachi={name:'Choachí',track:list[0],s:list[0].length/2,act:'roamWay:'+list[0].id}
-  // The Séptima lies on a map of its own.
-  if(there==='septima')return []
+  // The Séptima and Yerbabuena lie on maps of their own.
+  if(there==='septima'||there==='yerbabuena')return []
   if(there==='avenue')return [choachi,{name:'Patios',track:climb,s:climb.length*.8,act:'roamWay:'+climb.id}]
   if(there==='patios')return [choachi,{name:'Circunvalar',track:avenue,s:avenue.length*.4,act:'roamWay:norte-sur'}]
   return [...list.map((track,i)=>({name:String(i+1),label:track.name,track,s:track.length/2,on:track===roamTrack(),act:'roamWay:'+track.id})),
@@ -1059,7 +1059,7 @@ function setOffRoam(){
   const track=stages[stageIndex]
   vehicle=new Vehicle(track,car.dynamics,view.climate,view.world.course,car.livery)
   vehicle.recover(roam.at)
-  vehicle.traffic=new Traffic(track,oncoming(stages,track),
+  vehicle.traffic=new Traffic(alongside(track),oncoming(stages,track),
     {density:roamPick.level,limit:phone?.6:1,seed:Math.floor(Math.random()*2**32),bikes:roam.mode==='hesi',tow:roam.mode==='hesi'})
   vehicle.offset=vehicle.traffic.lane(0,roam.at,0)
   vehicle.traffic.populate(vehicle)
@@ -1089,9 +1089,9 @@ function setOffRoam(){
 function turnRoam(){
   if(!roam||!vehicle?.traffic)return
   if(roam.road==='choachi')return
-  const other=stages.findIndex(t=>t.id===wayBack[vehicle.track.id])
-  roam.at=Math.max(0,Math.min(stages[other].length-60,vehicle.traffic.focus[1]))
-  stageIndex=other
+  const {track,s}=turned(stages,vehicle.track,vehicle.traffic.focus[1])
+  roam.at=s
+  stageIndex=stages.indexOf(track)
   load()
 }
 // The road to Choachí goes on with the next leg. In the town the run is over.
@@ -1148,9 +1148,9 @@ function runRoam(){
   }
   drawRoamHud(roam,vehicle)
 }
-// One of the two cameras of Chapinero took a picture.
+// A speed camera took a picture.
 function readTrap(reading){
-  const best=board.bestReading(car),fresh=board.keepReading(car,reading)
+  const best=board.bestReading(car,reading.way),fresh=board.keepReading(car,reading)
   view.city?.cameras.fire(reading.way)
   shutter(audio,settings)
   trapCall(trapReading(reading,best,fresh&&!board.pilot.id?'Sign up in the rankings to publish it':''),{kind:reading.speed>best?'record':'',flash:true,time:6000})
@@ -1545,7 +1545,7 @@ function openBoard(which){
   const ofRoad=road=>tables.findIndex(t=>t.road===road),ofCircuit=circuit=>tables.findIndex(t=>t.circuit===circuit)
   if(screen==='results'){boardStage=at(vehicle.track);boardCar=null}
   else if(screen==='stages')boardStage=at(stages[stageIndex])
-  else if(screen==='roam')boardStage=which==='traps'?tables.findIndex(t=>t.kind===which):ofRoad(roadOf(roamTrack()))
+  else if(screen==='roam')boardStage=which==='traps'?tables.findIndex(t=>t.kind===which&&t.way===(siteOf(traps[roamTrack().id]?.way)??'chapinero')):ofRoad(roadOf(roamTrack()))
   else if(screen==='roamEnd'){boardStage=ofRoad('choachi');boardOrigin.html=ui.innerHTML}
   else if(screen==='cup')boardStage=ofCircuit(circuitOf(cupPick))
   else if(screen==='cupEnd'){boardStage=ofCircuit(cup.circuit);boardCar=null}

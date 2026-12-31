@@ -12,7 +12,7 @@ import {blips,roadLines} from '../src/radar.js'
 import {shouts,Shouter} from '../src/shouts.js'
 import {RallyTape,TapeReader} from '../src/replay.js'
 import {driverInput} from '../tools/pilot.js'
-import {mirrored,legs,nextLeg,oncoming,ways,openRoads} from '../src/roads.js'
+import {mirrored,legs,nextLeg,oncoming,alongside,turned,ways,openRoads} from '../src/roads.js'
 
 // VITE_STAGE=circunvalar node --test test/traffic.test.js
 const only={skip:!own&&'Only the Bogotá build has traffic'}
@@ -263,11 +263,11 @@ test('the legs to Choachí follow each other and only NO VECI goes there',only,(
   assert.deepEqual(legs(all),[one,two])
   assert.equal(nextLeg(all,one),two)
   assert.equal(nextLeg(all,two),undefined)
-  assert.deepEqual(ways(all,'hesi'),['norte-sur','sur-norte','calle92-caro','caro-calle92','calle92-patios','patios-calle92','choachi-1','choachi-2'])
-  assert.deepEqual(ways(all,'free'),['norte-sur','sur-norte','calle92-caro','caro-calle92'])
-  assert.deepEqual(openRoads(all),['avenue','choachi','patios','septima'])
+  assert.deepEqual(ways(all,'hesi'),['norte-sur','sur-norte','calle92-caro','caro-calle92','autopista-yerbabuena','yerbabuena-autopista','calle92-patios','patios-calle92','choachi-1','choachi-2'])
+  assert.deepEqual(ways(all,'free'),['norte-sur','sur-norte','calle92-caro','caro-calle92','autopista-yerbabuena','yerbabuena-autopista'])
+  assert.deepEqual(openRoads(all),['avenue','choachi','patios','septima','yerbabuena'])
   assert(oncoming(all,one).mirror)
-  assert.deepEqual(openRoads(all.filter(t=>!t.roam)),['avenue','choachi','septima'])
+  assert.deepEqual(openRoads(all.filter(t=>!t.roam)),['avenue','choachi','septima','yerbabuena'])
   assert.equal(oncoming(all,road('norte-sur')).id,'sur-norte')
 })
 test('the radar places everybody around the driver and warns of who shares the road',only,()=>{
@@ -381,6 +381,49 @@ test('the Séptima carries traffic both ways, meets head-on nowhere and leaves g
   }
   // South of the one road every metre has a carriageway of its own.
   assert.deepEqual(road('calle170-calle92').twoWay,[1,0])
+})
+
+test('by La Caro the Autopista is one way, and the traffic from Yerbabuena leaves on it',only,()=>{
+  const [up,down]=['autopista-yerbabuena','yerbabuena-autopista'].map(road)
+  // Up to the turn nobody comes the other way, and beyond it both share the road.
+  assert.deepEqual(alongside(up).twoWay[0],1330)
+  for(const s of [1400,4000,6600]){
+    const a=up.sample(s),b=oncoming(stages,up).sample(oncoming(stages,up).facing(s))
+    assert(Math.hypot(a.x-b.x,a.z-b.z)<.1&&Math.cos(a.heading-b.heading)<-.99)
+  }
+  const out=alongside(down)
+  for(let s=5150;s<out.length+out.beyond-2;s++){
+    const a=out.sample(s),b=out.sample(s+1),step=Math.hypot(a.x-b.x,a.z-b.z)
+    assert(step>.8&&step<1.2&&Math.abs(a.y-b.y)<.2&&Math.abs(b.heading-a.heading)<.15,`a jump at ${s}`)
+  }
+  // A driver who turns around or gets to the end goes back to the start of the Autopista, or to the same place.
+  assert.deepEqual(turned(stages,down,6630-down.length),{track:up,s:0})
+  assert.deepEqual(turned(stages,up,6630-600),{track:up,s:0})
+  assert.deepEqual(turned(stages,down,3000),{track:up,s:3000})
+  assert.deepEqual(turned(stages,up,0),{track:down,s:0})
+  for(const [track,places] of [[up,[0,700,1250,4000]],[down,[100,4400]]])for(const at of places){
+    const v=new Vehicle(track,cars[0].dynamics)
+    v.recover(at)
+    const t=v.traffic=new Traffic(alongside(track),oncoming(stages,track),{seed:5+at,bikes:true,tow:true})
+    t.populate(v)
+    let moving=0,seen=0,worst=Infinity
+    for(let k=0;k<120*50;k++){
+      v.s+=13*stepSize;v.excursion??={};t.advance(v,stepSize)
+      if(k%60||k<240)continue
+      const on=t.cars.filter(c=>c.active)
+      for(const m of on){
+        seen++;moving+=m.u>2
+        const A=t.pose(m),co=Math.cos(A.bearing),si=Math.sin(A.bearing),{halfWidth,halfLength}=models[m.model]
+        assert(m.model!==models.findIndex(x=>x.name==='buseta'))
+        for(const o of on)if(m.flow<o.flow){
+          const B=t.pose(o),dx=B.x-A.x,dz=B.z-A.z
+          worst=Math.min(worst,Math.max(Math.abs(co*dx+si*dz)-halfWidth-models[o.model].halfWidth,Math.abs(si*dx-co*dz)-halfLength-models[o.model].halfLength))
+        }
+      }
+    }
+    assert(worst>0,`${track.id} from ${at}: oncoming cars overlap by ${-worst} m`)
+    assert(moving/seen>.8,`only ${moving/seen} moves on ${track.id} from ${at}`)
+  }
 })
 
 test('traffic flows both ways on the five legs to Choachí',only,()=>{

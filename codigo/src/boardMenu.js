@@ -29,11 +29,11 @@ const tally={key:'points',head:'Points',show:r=>score(r.points),gap:(r,best)=>'�
   absent:'No score on this board yet',join:'Score 100 points in NO VECI to join the board.',loading:'Loading scores…',
   publish:'Publish my score',notice:'Everyone sees your nickname, X user, car, points and date. Nobody checks X users.',pending:board=>board.pendingScores(),
   sync:board=>board.syncScores(),fetch:(board,{road},car)=>board.scores(car,road),place:(board,{road},car)=>board.scorePlace(car,road),local:(board,{road},car)=>board.localScores(car,road)}
-const bound={south:'Southbound',north:'Northbound'}
+const bound={south:'Southbound',north:'Northbound',autopista:'Northbound'}
 const radar={key:'speed',head:'Speed',show:r=>`<span lang="und">${kmh(r.speed)} km/h</span> <small>${bound[r.way]}</small>`,
   gap:(r,best)=>`<span lang="und">−${kmh(best.speed-r.speed)}</span>`,
   none:'Nobody has gone past the cameras yet. Be the first one.',own:'Your speeds on this computer',undriven:'No speed yet',
-  absent:'No speed on this board yet',join:'Go past a speed camera on the long Chapinero straight, in NO VECI or Free Roam, to join the board.',loading:'Loading speeds…',
+  absent:'No speed on this board yet',join:'Go past a speed camera in Chapinero or on the Autopista Norte, in NO VECI or Free Roam, to join the board.',loading:'Loading speeds…',
   publish:'Publish my speed',notice:'Everyone sees your nickname, X user, car, speed and date. Nobody checks X users.',pending:board=>board.pendingReadings(),
   sync:board=>board.syncReadings(),fetch:(board,{way},car)=>board.valiants(car,way),place:(board,{way},car)=>board.valiantPlace(car,way),local:(board,{way},car)=>board.localValiants(car,way)}
 const measures={hesi:tally,traps:radar,laps:flying,stage:clock}
@@ -41,7 +41,7 @@ export const measure=kind=>measures[kind]
 // Four lists, in Juan's order. Every table has one number across all of them.
 export const boardKinds=[['hesi','NO VECI',true],['traps','Los Valientes',true],['laps','Lap times'],['stage','Stages']]
 export const boardList=stages=>[...openRoads(stages).map(road=>({kind:'hesi',road,name:boardName[road],own:true})),
-  ...[['','Both ways'],['south','Southbound'],['north','Northbound']].map(([way,name])=>({kind:'traps',way,name})),
+  ...[['chapinero','Chapinero, both ways'],['south','Chapinero southbound'],['north','Chapinero northbound'],['autopista','Autopista Norte, La Caro',true]].map(([way,name,own])=>({kind:'traps',way,name,own})),
   ...own?circuits.map(circuit=>({kind:'laps',circuit,name:circuit.name})):[],
   ...stages.filter(t=>!t.roam).map((stage,i)=>({kind:'stage',name:stage.name,stage,number:stageNumber(i)}))]
 // The first table and how many there are of one kind.

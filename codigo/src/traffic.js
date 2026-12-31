@@ -18,7 +18,7 @@ export const models=[
   {name:'volkswagen-golf',mass:950,share:9,pace:14.5},
   {name:'mercedes-sprinter',mass:2300,share:8,pace:13},
   // The buses of the SITP work the city, a little less the climb to Patios, and never the road to Choachí.
-  {name:'buseta',mass:5200,share:10,patios:9,choachi:0,pace:11.5},
+  {name:'buseta',mass:5200,share:10,patios:9,choachi:0,yerbabuena:0,pace:11.5},
   // Motorcycles, with the weight of their riders. They have places of their own.
   {name:'moto-domicilios',mass:210,share:42,pace:16,bike:true},
   {name:'moto-trabajo',mass:200,share:24,pace:15,bike:true},
@@ -28,8 +28,8 @@ export const models=[
   {name:'camabaja',mass:6100,share:1,pace:12,tow:true},
   // The long Sprinters that work the roads to Choachí and La Calera, each with its
   // own sign. They are seen more there than in the city.
-  {name:'sprinter-intermunicipal',mass:3100,share:2,choachi:18,patios:0,pace:14},
-  {name:'sprinter-calera',mass:3100,share:2,choachi:0,patios:18,pace:14},
+  {name:'sprinter-intermunicipal',mass:3100,share:2,choachi:18,patios:0,yerbabuena:0,pace:14},
+  {name:'sprinter-calera',mass:3100,share:2,choachi:0,patios:18,yerbabuena:6,pace:14},
   // The short hybrid of TransMilenio, that only works the Carrera Séptima.
   {name:'bus-hibrido',mass:11900,share:0,septima:22,pace:11.5}
 ]
@@ -54,7 +54,7 @@ const squeeze=1.48
 // Seconds without a tow truck once one is left behind.
 const rest=40
 const kind=m=>m.tow?2:m.bike?1:0
-const choices=[0,1,2].map(k=>models.map((m,model)=>({model,avenue:m.share,choachi:m.choachi??m.share,patios:m.patios??m.share,septima:m.septima??m.share,kind:kind(m)})).filter(m=>m.kind===k))
+const choices=[0,1,2].map(k=>models.map((m,model)=>({model,avenue:m.share,choachi:m.choachi??m.share,patios:m.patios??m.share,septima:m.septima??m.share,yerbabuena:m.yerbabuena??m.share,kind:kind(m)})).filter(m=>m.kind===k))
 
 export class Traffic{
   constructor(track,opposite=null,{density='normal',seed=1,limit=1,bikes=false,tow=false}={}){
@@ -124,6 +124,12 @@ export class Traffic{
     const other=this.flows[1]
     if(!other)return
     if(other.mirror){this.focus[1]=other.length-v.s;this.across[1]=-v.offset;return}
+    if(other.facing){
+      this.focus[1]=other.facing(v.s)
+      // Out of reach where each direction has its own road.
+      this.across[1]=this.shared(0,v.s)?-v.offset:99
+      return
+    }
     let best=Infinity,at=this.focus[1]
     const look=(from,to,step)=>{
       for(let s=from;s<=to;s+=step){
@@ -268,7 +274,7 @@ export class Traffic{
       this.locate(v)
       for(const car of this.cars){
         const f=this.focus[car.flow]
-        if(car.active&&(car.s>f+(car.flow?behind+20:ahead+60)||car.s<f-(car.flow?ahead+60:behind+20)||car.s>this.flows[car.flow].length+200)){car.active=false;if(car.tow)car.wait=rest}
+        if(car.active&&(car.s>f+(car.flow?behind+20:ahead+60)||car.s<f-(car.flow?ahead+60:behind+20)||car.s>this.flows[car.flow].length+(this.flows[car.flow].beyond??200))){car.active=false;if(car.tow)car.wait=rest}
         if(!car.active){
           if((car.wait-=dt*think)>0)continue
           // New cars start far down the road, or behind a driver who dawdles.

@@ -724,11 +724,12 @@ var passFields = 4;
 var mostPasses = 2e4;
 
 // src/roads.js
-var roads = ["avenue", "choachi", "patios", "septima"];
+var roads = ["avenue", "choachi", "patios", "septima", "yerbabuena"];
 var avenue = ["norte-sur", "sur-norte"];
 var patios = ["calle92-patios", "patios-calle92"];
 var septima = ["calle92-caro", "caro-calle92"];
-var wayBack = Object.fromEntries([avenue, patios, septima].flatMap(([a, b]) => [[a, b], [b, a]]));
+var yerbabuena = ["autopista-yerbabuena", "yerbabuena-autopista"];
+var wayBack = Object.fromEntries([avenue, patios, septima, yerbabuena].flatMap(([a, b]) => [[a, b], [b, a]]));
 
 // server/scores.js
 var tableOf = (road) => road === "avenue" ? "scores" : "scores_" + road;
@@ -905,11 +906,66 @@ var trapLimits = {
     "toyota-prado": 1729,
     "volkswagen-escarabajo": 1493,
     "volvo-b215rh-hibrido": 1087
+  },
+  "autopista": {
+    "bmw-2002": 1774,
+    "chevrolet-aveo": 1565,
+    "chevrolet-buseta": 1348,
+    "chevrolet-nqr-sitp": 1e3,
+    "chevrolet-c70": 1176,
+    "chevrolet-captiva-sport": 1796,
+    "chevrolet-corsa": 1588,
+    "chevrolet-monza": 1652,
+    "chevrolet-npr-camabaja": 1128,
+    "chevrolet-spark": 1512,
+    "chevrolet-sprint": 1456,
+    "chevrolet-swift-twincam": 1679,
+    "1300-17": 1418,
+    "1300-break": 1402,
+    "dodge-dart": 1517,
+    "dodge-dart-special-edition": 1714,
+    "dodge-p300": 1271,
+    "fiat-147": 1493,
+    "fiat-750z": 1138,
+    "international-4300-gasimba": 1e3,
+    "kia-carens": 1734,
+    "kia-picanto-gt-line": 1611,
+    "kia-picanto-taxi": 1475,
+    "mazda-323f": 1664,
+    "mazda-323-hatchback": 1582,
+    "mazda-mx5": 1779,
+    "mercedes-sprinter": 1496,
+    "mercedes-w123": 1515,
+    "nissan-march": 1664,
+    "nissan-sentra": 1690,
+    "nissan-sentra-coupe": 1994,
+    "renault-4-lider": 1440,
+    "renault-4-master": 1278,
+    "renault-9-maximo": 1563,
+    "renault-12-gordini": 1697,
+    "renault-18": 1603,
+    "renault-duster": 1672,
+    "renault-logan": 1529,
+    "renault-twingo": 1549,
+    "subaru-leone": 1532,
+    "toyota-corolla-cross": 1735,
+    "toyota-hilux": 1655,
+    "toyota-fj40": 1431,
+    "toyota-prado": 1555,
+    "volkswagen-escarabajo": 1338,
+    "volvo-b215rh-hibrido": 1060
   }
 };
 
 // src/trapRules.js
-var ways = ["south", "north"];
+var traps = {
+  "norte-sur": { way: "south", s: 5175 },
+  "sur-norte": { way: "north", s: 7105 },
+  "autopista-yerbabuena": { way: "autopista", s: 880 }
+};
+var ways = Object.values(traps).map((t) => t.way);
+var sites = { chapinero: ["south", "north"], autopista: ["autopista"] };
+var siteOf = (way) => Object.keys(sites).find((site) => sites[site].includes(way));
 var leastSpeed = 600;
 var marks = Array.from({ length: 10 }, (_, i) => 400 - 40 * i);
 var markStep = 40;
@@ -931,7 +987,7 @@ function refuseReading({ way, car, speed, log }) {
 }
 var visible2 = "player NOT IN (SELECT id FROM players WHERE hidden=1)";
 var best = `SELECT player,car,way,MAX(speed) AS speed,at FROM valientes`;
-var only = (way) => way ? ` AND way='${way}'` : "";
+var only = (way) => way ? ` AND way IN (${(sites[way] ?? [way]).map((w) => `'${w}'`)})` : "";
 async function place2(db, car, player, way = "") {
   const mine2 = await db.prepare(`SELECT car,way,speed,at FROM valientes WHERE player=?1${only(way)}${car ? " AND car=?2" : ""} ORDER BY speed DESC,at LIMIT 1`).bind(...car ? [player, car] : [player]).first();
   if (!mine2) return null;
@@ -946,7 +1002,7 @@ var carOf2 = (url) => {
 };
 var wayOf = (url) => {
   const way = url.searchParams.get("way") || "";
-  if (way && !ways.includes(way)) throw new Refusal(400, "way");
+  if (way && !ways.includes(way) && !Object.hasOwn(sites, way)) throw new Refusal(400, "way");
   return way;
 };
 async function trapBoard(db, url) {
@@ -968,7 +1024,7 @@ async function submitReading(db, data, now, enter2) {
   await db.prepare(`INSERT INTO valientes(way,car,player,speed,at,log) VALUES(?1,?2,?3,?4,?5,?6)
     ON CONFLICT(way,car,player) DO UPDATE SET speed=excluded.speed,at=excluded.at,log=excluded.log
     WHERE excluded.speed>valientes.speed`).bind(data.way, data.car, player.id, data.speed, now, JSON.stringify(data.log)).run();
-  const own = await place2(db, data.car, player.id);
+  const own = await place2(db, data.car, player.id, siteOf(data.way));
   return { id: player.id, name: player.name, x: player.x, all: { ...own, place: own.overall }, car: own };
 }
 var forgetReadings = (db, token) => db.prepare("DELETE FROM valientes WHERE player IN (SELECT id FROM players WHERE token=?1)").bind(token);
