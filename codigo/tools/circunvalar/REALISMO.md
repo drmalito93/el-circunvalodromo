@@ -253,6 +253,8 @@ Reusa la tabla de `frentes.py` y las piezas de `murales.py`. Las calles no se mu
 
 `arbolado.py vias.json corte carpeta [carpeta...]` compara, vista por vista, cuánto tapan las copas en la foto y en el juego, y siembra donde faltan.
 Se corrió dos veces: con 1.233 vistas (al frente cada 40 m y a los lados) y otra vez con las 188 que seguían cortas. Repetir más no sirve: donde aún falta no hay sitio libre.
+Después, con las 575 vistas de frente: `--quita` rebaja o encoge el árbol que sobresale de la línea de copas de las fotos y tapa la ciudad, y luego `--fondo`
+siembra de 13 a 27 m adentro del lote. La diferencia con las fotos bajó un 13 % en las 150 vistas que cambian. No toca nada a menos de 400 m de la boca de Choachí.
 `src/world/woodland.js` adelgazaba o quitaba los árboles junto a la calzada para que las ramas no dieran en el parabrisas. En la avenida
 ahora son como los podados de la calle: el tronco limpio sube hasta 3,7 m sobre la vía y la copa pasa por encima del carril de la orilla.
 El juego apoya cada árbol en el suelo y no lee la altura de la tabla: para quitar uno hay que achicarlo (h y w), no hundirlo.
@@ -305,3 +307,9 @@ quita el seto y su remate, sigue la baranda desde S 8070, después de la bocacal
 `azure` en `climate.js` y `sky.js`: donde la foto del cielo es azul se pone el azul medido en 96 fotos de la avenida, (107, 164, 222) en pantalla,
 y las nubes junto al sol guardan su relieve. Vale para la mañana y el mediodía despejados; con neblina se apaga y el atardecer, la noche y la lluvia no lo usan.
 `cotejo.html?clima=midday.mist` pinta los cielos de los circuitos.
+
+## Bocacalles
+
+`bocas.py vias.json corte`, una sola vez, y después `cercas.mjs`. Quita la baranda que tapaba la entrada de N 7951 a 7980 y pinta sus franjas amarillas y su cebra,
+la cebra de N 7450, la cuña blanca de N 7205 y las dos flechas de N 3604. Una barra que caería fuera del asfalto no se pinta y sale en la lista `fuera`.
+También vuelve sólidas las barreras rojas y blancas (capa `cierre`) que cierran las calles laterales: 684 choques nuevos al final de la tabla, porque el carro las atravesaba.
