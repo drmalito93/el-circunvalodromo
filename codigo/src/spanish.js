@@ -77,6 +77,8 @@ export const phrases={
   'Your scores on this computer':'Tus puntajes en este computador','No score yet':'Sin puntaje','No score on this board yet':'Sin puntaje en esta tabla',
   'Score 100 points in NO VECI to join the board.':'Haz 100 puntos en NO VECI para entrar al ranking.','Publish my score':'Publicar mi puntaje',
   'Everyone sees your nickname, X user, car, points and date. Nobody checks X users.':'Todos ven tu apodo, usuario de X, carro, puntos y fecha. Nadie verifica los usuarios de X.',
+  'Climb to Patios with traffic':'La subida a Patios con tráfico',
+  'One lane each way: overtake when nobody comes. At either end you turn around and keep your points. A crash clears them.':'Un carril por sentido: adelanta cuando no venga nadie. En cada extremo das la vuelta y conservas los puntos. Un choque los borra.',
   'Avenida Circunvalar with traffic':'La Avenida Circunvalar con tráfico','Free Roam':'Vuelta libre',Route:'Sentido',Weather:'Clima',Traffic:'Tráfico',
   'Roads to Choachí and La Calera adapted from Curva Ciega, a game by Anabelle Handdoek':'Vías a Choachí y La Calera adaptadas de Curva Ciega, juego desarrollado por Anabelle Handdoek',
   Road:'Vía','Circunvalar, southbound':'Circunvalar hacia el sur','Circunvalar, northbound':'Circunvalar hacia el norte',

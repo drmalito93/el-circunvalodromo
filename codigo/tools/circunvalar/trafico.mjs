@@ -2,7 +2,8 @@
 //
 // Uso: node tools/circunvalar/trafico.mjs <curva-ciega-piezas>/models/cars <carpeta con node_modules/meshoptimizer> <bogotown>/dist/autos <toma.json de la camabaja>
 // Los carros salen de https://github.com/anabelle/curva-ciega-piezas (CC BY 4.0, ver ASSETS.md) y las
-// motos, de https://github.com/juliannunezbarrero/bogotown (ver motos.mjs). La camabaja es la nuestra (ver grua.mjs).
+// motos y la Sprinter intermunicipal, de https://github.com/juliannunezbarrero/bogotown (ver motos.mjs e
+// intermunicipal.mjs). La camabaja es la nuestra (ver grua.mjs).
 //
 // Formato: uint32 con el largo del encabezado, encabezado JSON (con espacios hasta un múltiplo
 // de 4) y los datos. Por vértice: posición int16x3 en 1/4000 m, normal int8x3, color uint8x3,
@@ -12,6 +13,7 @@ import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {motos,names as bikes} from './motos.mjs'
 import {towTruck} from './grua.mjs'
+import {intermunicipal,livery as intercity,split,lines} from './intermunicipal.mjs'
 import {seenOutside} from './exterior.mjs'
 
 const [source,modules,bogotown,take]=process.argv.slice(2)
@@ -22,9 +24,13 @@ await meshopt.ready
 const models=[
   ['renault-logan',5600,900],['renault-9',5000,900],['renault-4-light',5600,900],['volkswagen-escarabajo-light',6000,1000],
   ['renault-duster',5600,900],['hyundai-tucson',5600,900],['volkswagen-golf',5000,900],['mercedes-sprinter',6200,1500],['buseta',6500,1000],
-  ...bikes.map(name=>[name,5200,620]),['camabaja',11000,1500]
+  ...bikes.map(name=>[name,5200,620]),['camabaja',11000,1500],...Object.keys(lines).map(name=>[name,9000,900])
 ]
-const ready={...await motos(bogotown),camabaja:await towTruck(take,meshopt)}
+const ready={...await motos(bogotown),camabaja:await towTruck(take,meshopt)},distant={}
+for(const [name,board] of Object.entries(lines)){
+  const {near,far}=await intermunicipal(bogotown,board)
+  ready[name]=near;distant[name]=far
+}
 export const kinds={paint:0,matte:1,glass:2,metal:3,head:4,tail:5,amber:6,beacon:7}
 const kindOf=name=>name==='paint'?0:name==='glass'?2:/chrome|alloy|steel|rim/.test(name)?3:
   name==='headlamp'?4:name==='red lens'?5:name==='amber lens'?6:1
@@ -138,6 +144,7 @@ function reduce(list,target,loose,name){
 // quedan en la malla y los triángulos se cortan en los bordes de la franja.
 const sitp={blue:[0,112,205],yellow:[255,205,0],from:1.0,to:1.22}
 function livery(name,list){
+  if(name in lines)return intercity(list).map(part=>part.kind?part:weld(part,true))
   if(name!=='buseta')return list
   const {blue,yellow,from,to}=sitp
   return list.map(part=>{
@@ -149,23 +156,12 @@ function livery(name,list){
       for(let k=2;k<polygon.length;k++)index.push(start,start+k-1,start+k)
     }
     for(let i=0;i<part.index.length;i+=3){
-      const [below,rest]=split(part.index.slice(i,i+3).map(k=>part.vertices[k]),from),[band,above]=split(rest,to)
+      const [below,rest]=split(part.index.slice(i,i+3).map(k=>part.vertices[k]),p=>p[1]-from),[band,above]=split(rest,p=>p[1]-to)
       add(below,blue);add(band,yellow);add(above,blue)
     }
     return weld({...part,vertices,index},true)
   })
 }
-function split(polygon,y){
-  const low=[],high=[]
-  polygon.forEach((a,i)=>{
-    const b=polygon[(i+1)%polygon.length],up=a.p[1]>y;(up?high:low).push(a)
-    if(up===b.p[1]>y)return
-    const t=(y-a.p[1])/(b.p[1]-a.p[1]),mix=k=>a[k].map((v,j)=>v+(b[k][j]-v)*t),cut={p:mix('p'),n:mix('n'),c:mix('c')}
-    low.push(cut);high.push(cut)
-  })
-  return [low,high]
-}
-
 const header={scale,models:[]},chunks=[]
 let offset=0
 const push=array=>{
@@ -182,7 +178,7 @@ for(const [name,near,far] of models){
   }
   const centre=(box[0][2]+box[1][2])/2,lods=[]
   for(const [target,loose] of [[near,false],[far,true]]){
-    const list=livery(name,reduce(whole,target,loose,name)),count=list.reduce((n,p)=>n+p.vertices.length,0)
+    const list=livery(name,loose&&distant[name]?distant[name].map(p=>weld(p,true)):reduce(whole,target,loose,name)),count=list.reduce((n,p)=>n+p.vertices.length,0)
     if(count>65535)throw Error(name+': demasiados vértices')
     const position=new Int16Array(count*3),normal=new Int8Array(count*3),color=new Uint8Array(count*4),hub=new Int16Array(count*2),index=[]
     let i=0

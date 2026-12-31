@@ -1,6 +1,7 @@
 import {slab,contact,displace} from './scenery.js'
 import {strike} from './damage.js'
 import {clamp} from './stages.js'
+import {roadOf} from './roads.js'
 
 // City traffic for Free Roam and NO VECI. Every car keeps to a lane of one of
 // two flows: the driver's own carriageway, and the stage that runs the other
@@ -16,22 +17,28 @@ export const models=[
   {name:'hyundai-tucson',mass:1500,share:11,pace:15},
   {name:'volkswagen-golf',mass:950,share:9,pace:14.5},
   {name:'mercedes-sprinter',mass:2300,share:8,pace:13},
-  {name:'buseta',mass:5200,share:10,pace:11.5},
+  // The buses of the SITP work the city, a little less the climb to Patios, and never the road to Choachí.
+  {name:'buseta',mass:5200,share:10,patios:9,choachi:0,pace:11.5},
   // Motorcycles, with the weight of their riders. They have places of their own.
   {name:'moto-domicilios',mass:210,share:42,pace:16,bike:true},
   {name:'moto-trabajo',mass:200,share:24,pace:15,bike:true},
   {name:'moto-naked',mass:215,share:18,pace:17,bike:true},
   {name:'moto-scooter',mass:205,share:16,pace:15,bike:true},
   // The tow truck with the stranded Captiva on its bed. One at a time, in NO VECI.
-  {name:'camabaja',mass:6100,share:1,pace:12,tow:true}
+  {name:'camabaja',mass:6100,share:1,pace:12,tow:true},
+  // The long Sprinters that work the roads to Choachí and La Calera, each with its
+  // own sign. They are seen more there than in the city.
+  {name:'sprinter-intermunicipal',mass:3100,share:2,choachi:18,patios:0,pace:14},
+  {name:'sprinter-calera',mass:3100,share:2,choachi:0,patios:18,pace:14}
 ]
 // Outer size without the mirrors, as measured by tools/circunvalar/trafico.mjs.
-const sizes=[[1.74,4.29],[1.64,4.06],[1.46,3.66],[1.53,4.07],[1.8,4.32],[1.82,4.48],[1.68,3.99],[2,5.9],[2.45,8.6],[.71,2.12],[.71,1.96],[.7,2],[.75,1.93],[2.28,7.64]]
+const sizes=[[1.74,4.29],[1.64,4.06],[1.46,3.66],[1.53,4.07],[1.8,4.32],[1.82,4.48],[1.68,3.99],[2,5.9],[2.45,8.6],[.71,2.12],[.71,1.96],[.7,2],[.75,1.93],[2.28,7.64],[2,6.95],[2,6.95]]
 models.forEach((m,i)=>{[m.halfWidth,m.halfLength]=sizes[i].map(x=>x/2)})
 // Bogotá drives white, grey, black and red, and its taxis are yellow.
 export const paints=[0xe9e9e6,0xe9e9e6,0x9ba0a4,0x55595d,0x1b1d20,0x8e1d1f,0x24406b,0x6d7a5a,0xc7b48c]
 export const taxi=0xf2b705
-// These bring their colours in the mesh: the buses, in the blue and yellow of the SITP, and the tow truck.
+// These bring their colours in the mesh: the buses, in the blue and yellow of the SITP,
+// the tow truck and the intercity vans.
 const painted=0xffffff
 
 export const densities={low:.55,normal:1,high:1.6}
@@ -43,7 +50,7 @@ const squeeze=1.48
 // Seconds without a tow truck once one is left behind.
 const rest=40
 const kind=m=>m.tow?2:m.bike?1:0
-const choices=[0,1,2].map(k=>models.map((m,model)=>({model,share:m.share,kind:kind(m)})).filter(m=>m.kind===k))
+const choices=[0,1,2].map(k=>models.map((m,model)=>({model,avenue:m.share,choachi:m.choachi??m.share,patios:m.patios??m.share,kind:kind(m)})).filter(m=>m.kind===k))
 
 export class Traffic{
   constructor(track,opposite=null,{density='normal',seed=1,limit=1,bikes=false,tow=false}={}){
@@ -82,6 +89,8 @@ export class Traffic{
   }
   lane(flow,s,lane){
     const p=this.flows[flow].sample(s)
+    // A gate of the toll takes one car, in the middle.
+    if(p.left+p.right<4)return 0
     return lane?-clamp(p.left??4,2.4,4.6)*.5:clamp(p.right??4,2.4,4.6)*.5
   }
   // The line a car keeps to. Bikes ride off the middle of their lane, and
@@ -119,16 +128,17 @@ export class Traffic{
     this.focus[1]=at+dx*Math.sin(q.heading)-dz*Math.cos(q.heading)
     this.across[1]=dx*Math.cos(q.heading)+dz*Math.sin(q.heading)
   }
-  // Put a car on the road at the first try that leaves room around it.
+  // Put a car on the road at the first try that leaves room around it, also
+  // from cars that have not finished leaving that lane.
   place(car,from,to){
-    const {flow}=car,track=this.flows[flow],r=()=>this.random(),list=choices[kind(car)],total=list.reduce((sum,m)=>sum+m.share,0)
+    const {flow}=car,track=this.flows[flow],r=()=>this.random(),list=choices[kind(car)],part=roadOf(this.flows[0]),total=list.reduce((sum,m)=>sum+m[part],0)
     for(let tries=0;tries<5;tries++){
       const s=from+(to-from)*r()
       if(s<-190||s>track.length+190)continue
       let pick=r()*total,which=0
-      while((pick-=list[which].share)>0&&which<list.length-1)which++
+      while((pick-=list[which][part])>0&&which<list.length-1)which++
       const {model}=list[which],slow=models[model].mass>2000,lane=this.shared(flow,s)||r()<(slow?.85:.55)?0:1,length=models[model].halfLength
-      if(this.cars.some(o=>o!==car&&o.active&&o.flow===flow&&o.lane===lane&&Math.abs(o.s-s)<length+models[o.model].halfLength+11))continue
+      if(this.cars.some(o=>o!==car&&o.active&&o.flow===flow&&(o.lane===lane||Math.abs(o.offset-this.lane(flow,s,lane))<2.2)&&Math.abs(o.s-s)<length+models[o.model].halfLength+11))continue
       const aside=car.bike?.9*r()-.25:0
       const offset=this.lane(flow,s,lane)+aside*(lane?-1:1),pace=models[model].pace*(.85+.35*r())*(lane?1.12:1)
       const cab=model===0&&r()<.55
@@ -177,7 +187,9 @@ export class Traffic{
       for(const o of this.cars)if(o!==car&&o.active&&o.flow===flow&&Math.abs(o.s-car.s)<90)
         {
         // A bike between the lanes counts for whoever wants to cross over.
-        const there=zip&&lane===null||(o.split?lane!==null:lane===o.lane)
+        // So does whoever is on the way into this lane, to whoever comes behind it.
+        const joining=lane===null&&!car.split&&!o.split&&!o.hurt&&o.lane===car.lane
+        const there=zip&&lane===null||joining||(o.split?lane!==null:lane===o.lane)
         see(o.s,there?middle:o.offset,o.u,models[o.model].halfLength,models[o.model].halfWidth)
       }
       if(!v.excursion)see(this.focus[flow],this.across[flow],flow?-v.u:v.u,v.spec.halfLength??2.1,v.spec.halfWidth??.81)

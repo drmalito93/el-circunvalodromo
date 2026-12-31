@@ -36,7 +36,7 @@ function measure(t,round=false){
   for(let s=0;s<n;s+=25)ceiling.push(Math.ceil(3.6*Math.max(...v.slice(s,s+26))))
   return {length:t.length,width:t.width,fastest:Math.round(time*900),ceiling:ceiling.join(' ')}
 }
-for(const t of stages)limits.stages[recordKey(t)]=measure(t)
+for(const t of stages.filter(t=>!t.roam))limits.stages[recordKey(t)]=measure(t)
 const laps=own?Object.fromEntries(circuits.map(t=>[t.id,measure(t,true)])):null
 await writeFile(new URL('../../server/limits.js',import.meta.url),
   '// Written by tools/circunvalar/limits.mjs. Run it again when a stage or a car changes.\n'+

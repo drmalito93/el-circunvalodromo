@@ -28,8 +28,11 @@ const lie=(ground,p)=>{
 }
 // Roads were surveyed on their own. Around a junction, up to where they agree
 // with the ground again, keep the difference.
-const about=90
+const about=90,done=new Set()
 function compare(ground,datum,name,at){
+  // Both ways through one junction mend it once.
+  if(done.has(name+at))return
+  done.add(name+at)
   const r=road(name),from=Math.max(r.first,at-about),to=Math.min(r.first+r.x.length-1,at+about),rows=[]
   if((mends[name]??[]).some(([s,list])=>at>=s&&at<s+list.length))return
   for(let s=from;s<=to;s++){

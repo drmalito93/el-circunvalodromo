@@ -43,7 +43,7 @@ export const boardKinds=[['hesi','NO VECI',true],['traps','Los Valientes',true],
 export const boardList=stages=>[...openRoads(stages).map(road=>({kind:'hesi',road,name:boardName[road],own:true})),
   ...[['','Both ways'],['south','Southbound'],['north','Northbound']].map(([way,name])=>({kind:'traps',way,name})),
   ...own?circuits.map(circuit=>({kind:'laps',circuit,name:circuit.name})):[],
-  ...stages.map((stage,i)=>({kind:'stage',name:stage.name,stage,number:stageNumber(i)}))]
+  ...stages.filter(t=>!t.roam).map((stage,i)=>({kind:'stage',name:stage.name,stage,number:stageNumber(i)}))]
 // The first table and how many there are of one kind.
 export function boardSpan(stages,kind){
   const kinds=boardList(stages).map(t=>t.kind)

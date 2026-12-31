@@ -122,6 +122,8 @@ Yamaha YBR 125: by drydoctoregg, https://sketchfab.com/3d-models/c8c2a4c00c464c9
 Yamaha FZ16: by Javier.Herrera, https://sketchfab.com/3d-models/c522b1bae9c2425db12d435ecb5e8783
 Honda PCX 160: by DevanirGrau, https://sketchfab.com/3d-models/cb4b2c153e204b88bd3848af1157eb47
 Their riders and the orange delivery box follow Bogotown's own, (c) 2026 Julian Nunez and Bogotown contributors, MIT licence.
+Intercity van, from Bogotown (dist/autos): Mercedes-Benz Sprinter W906 by nekkantisrikar2007, https://sketchfab.com/3d-models/ae025c380da7453a8912bec06d3557bb, CC BY 4.0. Changes: fewer triangles, stripes, signs and plates of an invented company.
+Its lettering uses outlines of Helvetiker Bold, from three.js (MgOpen Moderna, Copyright (c) Magenta Ltd., 2004).
 Tow truck with a Captiva on its bed (NO VECI), CC BY 4.0. Changes: joined, stretched, fewer triangles, other colours.
 "1998 Isuzu Elf Npr" by win850850th, https://sketchfab.com/3d-models/1998-isuzu-elf-npr-65acd1b0600b45b4b63e0cbd110ccb71
 "Realistic Tow Truck Flatbed" by sahin.auto.garage.43, https://sketchfab.com/3d-models/realistic-tow-truck-flatbed-64d06a6acd8e4b07a2f415bef5fb3885

@@ -67,6 +67,61 @@ test('bikes slip past the cars without touching them, some with a delivery box',
   assert(moving/samples>.85,`only ${moving/samples} of the bikes move`)
   assert(worst>-.05,`a bike runs ${-worst} m into its neighbour`)
 })
+test('the buses of the SITP and the intercity vans keep to their roads',only,()=>{
+  const share=id=>{
+    const seen={}
+    let all=0
+    for(let seed=1;seed<60;seed++){
+      const v=setOff(id,'sur-norte',300,{seed})
+      v.traffic=new Traffic(road(id),oncoming(stages,road(id)),{seed,density:'high'});v.traffic.populate(v)
+      for(const c of v.traffic.cars)if(c.active){all++;seen[models[c.model].name]=(seen[models[c.model].name]??0)+1}
+    }
+    return name=>(seen[name]??0)/all
+  }
+  const city=share('norte-sur'),climb=share('calle92-patios'),hills=share('choachi-1')
+  const [bus,choachi,calera]=['buseta','sprinter-intermunicipal','sprinter-calera']
+  assert(city(bus)>.06&&city(bus)<.13,`${city(bus)} buses in the city`)
+  assert(climb(bus)>.03&&climb(bus)<city(bus),`${climb(bus)} buses on the way to Patios`)
+  assert.equal(hills(bus),0)
+  assert(city(choachi)+city(calera)>.01&&city(choachi)+city(calera)<.08)
+  assert(climb(calera)>.09&&climb(calera)<.25,`${climb(calera)} vans on the way to Patios`)
+  assert(hills(choachi)>.09&&hills(choachi)<.25,`${hills(choachi)} vans on the way to Choachí`)
+  assert.equal(climb(choachi)+hills(calera),0)
+})
+test('the climb to Patios has traffic both ways, on one road, and turns around at its ends',only,()=>{
+  const [up,down]=['calle92-patios','patios-calle92'].map(road)
+  assert(Math.abs(up.length-down.length)<4)
+  for(const [track,back] of [[up,down],[down,up]]){
+    const other=oncoming(stages,track)
+    assert.equal(other.id,back.id);assert(other.mirror)
+    // Each end is where the way back begins, on the same asphalt.
+    for(const s of [0,1500,3000,4500,track.length]){
+      const a=track.sample(s),b=back.sample(back.length-s)
+      assert(Math.hypot(a.x-b.x,a.z-b.z)<4&&Math.abs(a.y+track.datum-b.y-back.datum)<.5,`${track.id} at ${s}`)
+    }
+    let worst=Infinity,moving=0,seen=0,tight=Infinity
+    for(const [seed,at] of [[2,0],[3,2000],[4,track.length-700]]){
+      const v=new Vehicle(track,cars[0].dynamics)
+      v.recover(at)
+      const t=v.traffic=new Traffic(track,other,{seed,bikes:true,tow:true})
+      t.populate(v)
+      for(let k=0;k<120*50;k++){
+        v.s+=13*stepSize;v.excursion??={};t.advance(v,stepSize)
+        if(k%60||k<240)continue
+        const on=t.cars.filter(c=>c.active)
+        for(const a of on){
+          seen++;moving+=a.u>2.5
+          // Off the gates of the toll nobody crosses the middle of the road.
+          if(a.s>0&&a.s<track.length-40)tight=Math.min(tight,a.offset-models[a.model].halfWidth)
+          for(const b of on)if(a.id<b.id&&a.flow===b.flow)worst=Math.min(worst,apart(a,b))
+        }
+      }
+    }
+    assert(worst>0,`cars overlap by ${-worst} m on ${track.id}`)
+    assert(tight>-.3,`${-tight} m over the line on ${track.id}`)
+    assert(moving/seen>.85,`only ${moving/seen} moves on ${track.id}`)
+  }
+})
 test('a bike that is hit loses the points, wobbles and rides on',only,()=>{
   const v=setOff('norte-sur','sur-norte',300,{bikes:true}),t=v.traffic,bike=t.cars.find(c=>c.bike&&!c.flow)
   for(const c of t.cars)if(c!==bike){c.active=false;c.wait=1e3}
@@ -208,10 +263,11 @@ test('the legs to Choachí follow each other and only NO VECI goes there',only,(
   assert.deepEqual(legs(all),[one,two])
   assert.equal(nextLeg(all,one),two)
   assert.equal(nextLeg(all,two),undefined)
-  assert.deepEqual(ways(all,'hesi'),['norte-sur','sur-norte','choachi-1','choachi-2'])
+  assert.deepEqual(ways(all,'hesi'),['norte-sur','sur-norte','calle92-patios','patios-calle92','choachi-1','choachi-2'])
   assert.deepEqual(ways(all,'free'),['norte-sur','sur-norte'])
-  assert.deepEqual(openRoads(all),['avenue','choachi'])
+  assert.deepEqual(openRoads(all),['avenue','choachi','patios'])
   assert(oncoming(all,one).mirror)
+  assert.deepEqual(openRoads(all.filter(t=>!t.roam)),['avenue','choachi'])
   assert.equal(oncoming(all,road('norte-sur')).id,'sur-norte')
 })
 test('the radar places everybody around the driver and warns of who shares the road',only,()=>{

@@ -51,7 +51,12 @@ export const hillDefinitions=[
     region:'La Virgen • Patios • Carrera Séptima',
     path:[['VER',2676,0],['CAL',6568,41],['RAM',0,404],['S',545,610],['LAT',0,279],['SEP',26,415],['N',11742,11780]]},
   {id:'rally-parque',rally:true,name:'Etapa especial Parque Nacional',sign:'Rosales',signs:['Parque Nacional','Rosales'],
-    region:'Parque Nacional • Av. Circunvalar',path:[['PNA',60,2184],['N',4884,9818]]}
+    region:'Parque Nacional • Av. Circunvalar',path:[['PNA',60,2184],['N',4884,9818]]},
+  // NO VECI up to the toll at Patios and back. No stage of the time trial.
+  {id:'calle92-patios',roam:true,name:'Calle 92 – Patios',sign:'Patios',signs:['La Calera','Patios'],region:'Vía a La Calera • Patios',
+    path:[['RAM',200,0],['CAL',41,5790]],before:[['RAM',404,200]]},
+  {id:'patios-calle92',roam:true,name:'Patios – Calle 92',sign:'Calle 92',signs:['Bogotá','Calle 92'],region:'Vía a La Calera • Descenso a Bogotá',
+    path:[['CAL',5790,41],['RAM',0,200]],after:[['RAM',200,404],['S',545,610]]}
 ].map(def=>({andes:true,hills:true,recordsId:def.id+'-r1',rails:[],views:[],...def}))
 
 const fields=['x','y','z','slope','bank','heading','curvature','left','right']

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {database} from './database.js'
 import {own} from '../src/variant.js'
 import {Board} from '../src/board.js'
-import {stages} from '../src/stages.js'
+import {stages,timedStages} from '../src/stages.js'
 import {cars} from '../src/cars/index.js'
 import {Vehicle,neutralInput} from '../src/physics.js'
 import {RallyTape} from '../src/replay.js'
@@ -90,14 +90,14 @@ test('every song has its file, and gain levels it',()=>{
 })
 
 test('the board takes real runs, ranks them and refuses invented ones',{skip:!own},async t=>{
-  assert.deepEqual(Object.keys(limits.stages),stages.map(recordKey))
+  assert.deepEqual(Object.keys(limits.stages),timedStages.map(recordKey))
   assert.deepEqual(limits.cars,cars.map(car=>timesKey(car).slice(6)))
   const track=stages.find(t=>t.id==='circunvalar'),[slowCar,fastCar]=['renault-4-lider','renault-12-gordini'].map(id=>cars.find(car=>car.id===id))
   const slow=drive(track,slowCar,20),fast=drive(track,fastCar,24),rough=drive(track,slowCar,24,true)
   const limit=limits.stages[recordKey(track)],ms=run=>Math.round(run.time*1000)
   await t.test('driven runs pass, with recoveries and knocks too',()=>{
     for(const run of [slow,fast,rough])assert.equal(refuse(run.line.points,ms(run),limit),undefined)
-    for(const other of stages.filter(t=>t!==track)){
+    for(const other of timedStages.filter(t=>t!==track)){
       const run=drive(other,fastCar,other.hills?other.width<5||other.rally?12:19:24)
       assert.equal(refuse(run.line.points,ms(run),limits.stages[recordKey(other)]),undefined,other.name)
     }

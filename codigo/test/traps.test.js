@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {database} from './database.js'
 import {own} from '../src/variant.js'
-import {stages} from '../src/stages.js'
+import {stages,timedStages} from '../src/stages.js'
 import {cars} from '../src/cars/index.js'
 import {Vehicle} from '../src/physics.js'
 import {driverInput} from '../tools/pilot.js'
@@ -106,7 +106,7 @@ test('the Ranking de los Valientes: a line per driver and car, by way or togethe
 test('four lists: NO VECI, Los Valientes, laps and stages',only,()=>{
   const kinds=boardList(stages).map(t=>t.kind)
   assert.deepEqual([...new Set(kinds)],boardKinds.map(([kind])=>kind))
-  assert.deepEqual(boardKinds.map(([kind])=>boardSpan(stages,kind).count),[2,3,4,stages.length])
+  assert.deepEqual(boardKinds.map(([kind])=>boardSpan(stages,kind).count),[3,3,4,timedStages.length])
   for(const [kind] of boardKinds){
     const {from,count}=boardSpan(stages,kind),html=boardScreen(stages,from,null)
     assert.equal(html.match(/data-option/g).length,count,kind)

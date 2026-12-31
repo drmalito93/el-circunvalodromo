@@ -138,6 +138,8 @@ const avenue={
   'viejo-silverio':'/circunvalar/stages/viejo-silverio.webp',
   'viejo-colombia86':'/circunvalar/stages/viejo-colombia86.webp',
   'virgen-viejo':'/circunvalar/stages/virgen-viejo.webp',
+  'calle92-patios':'/circunvalar/stages/rally-canelazo.webp',
+  'patios-calle92':'/circunvalar/stages/rally-canelazo.webp',
   'rally-paramo':'/circunvalar/stages/rally-paramo.webp',
   'rally-camino-viejo':'/circunvalar/stages/rally-camino-viejo.webp',
   'rally-guadalupe':'/circunvalar/stages/rally-guadalupe.webp',

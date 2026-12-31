@@ -18,7 +18,7 @@ import './hud.css'
 import {cars,firstCar,inLivery,stepLivery} from './cars/index.js'
 import {brandOf} from './brands.js'
 import {specialsOf,sameSpecial,isSpecial} from './almanejo.js'
-import {stages,rallyStages,unlockStages,choachiStages,choachiZone} from './stages.js'
+import {stages,timedStages,rallyStages,unlockStages,choachiStages,choachiZone} from './stages.js'
 import {Vehicle,stepSize} from './physics.js'
 import {Controls} from './controls.js'
 import {StageGuide} from './stageGuide.js'
@@ -215,7 +215,7 @@ const ui=$('ui')
 const startGuide=new StageGuide($('startGuide'))
 let screen='', selected=0, stageIndex=0, mode=phone?2:0, full=false, times=[], previous='home',returnTo='home'
 // Offer a road that this player has not finished yet, in any car.
-if(own)stageIndex=Math.max(0,stages.findIndex(t=>!cars.some(c=>get(timesKey(c))[recordKey(t)])))
+if(own)stageIndex=Math.max(0,timedStages.findIndex(t=>!cars.some(c=>get(timesKey(c))[recordKey(t)])))
 let raceState='count', menuBeforePause=0
 // The headset, while the game is being played in it.
 let vr=null,vrBusy=false
@@ -748,7 +748,7 @@ async function openDuels(){
 function turnPick(what,step){
   const list=fleet()
   if(what==='car')pick.car=getCar(list[(list.findIndex(c=>c.id===pick.car.id)+step+list.length)%list.length])
-  else pick.stage=(pick.stage+step+stages.length)%stages.length
+  else pick.stage=(pick.stage+step+timedStages.length)%timedStages.length
   duelNote=''
   paintDuels(what==='car'?0:1)
 }
@@ -994,16 +994,20 @@ function paintRoam(which=selected){
     return placesOf(roamPick.way).map(({id,name,s})=>({name,s,on:id===from,act:'roamFrom:'+id}))
   })
   else openMap(roamTrack,hesiPins,()=>{
-    const legged=roadOf(roamTrack())==='choachi'
+    const road=roadOf(roamTrack()),legged=road==='choachi'
     // On a phone the numbers and the places along the road say enough.
-    return {ends:!legged||!phone,frame:legged?legs(stages):null}
+    return {ends:!legged||!phone,frame:legged?legs(stages):
+      // From the avenue the climb to Patios shows too.
+      road==='avenue'?stages.filter(t=>t===roamTrack()||t.id==='calle92-patios'):null}
   })
 }
 // NO VECI shows its whole road, with a number on every leg to press.
 function hesiPins(){
-  const list=legs(stages),there=roadOf(roamTrack())==='choachi',avenue=stages.find(t=>t.id==='norte-sur')
+  const list=legs(stages),there=roadOf(roamTrack()),avenue=stages.find(t=>t.id==='norte-sur'),climb=stages.find(t=>t.id==='calle92-patios')
   if(!list.length)return []
-  if(!there)return [{name:'Choachí',track:list[0],s:list[0].length/2,act:'roamWay:'+list[0].id}]
+  const choachi={name:'Choachí',track:list[0],s:list[0].length/2,act:'roamWay:'+list[0].id}
+  if(there==='avenue')return [choachi,{name:'Patios',track:climb,s:climb.length*.8,act:'roamWay:'+climb.id}]
+  if(there==='patios')return [choachi,{name:'Circunvalar',track:avenue,s:avenue.length*.4,act:'roamWay:norte-sur'}]
   return [...list.map((track,i)=>({name:String(i+1),label:track.name,track,s:track.length/2,on:track===roamTrack(),act:'roamWay:'+track.id})),
     // Too close to the first leg for a finger.
     ...(phone?[]:[{name:'Circunvalar',track:avenue,s:avenue.length*.88,act:'roamWay:norte-sur'}])]
@@ -1365,7 +1369,7 @@ function watchPads(){
 }
 function turnSplit(what,step){
   const i=+what.at(-1)
-  if(what==='stage')twoUp.stage=pick.stage=(twoUp.stage+step+stages.length)%stages.length
+  if(what==='stage')twoUp.stage=pick.stage=(twoUp.stage+step+timedStages.length)%timedStages.length
   else if(what==='layout')twoUp.stacked=!twoUp.stacked
   else if(what.startsWith('car')){
     const list=fleet()

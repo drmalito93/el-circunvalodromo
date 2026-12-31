@@ -24,6 +24,7 @@ const about={
   free:'The whole avenue with traffic, no clock and no finish. At the end you carry on the other way. Choose the checkpoint on the map.',
   hesi:'Points for driving fast and passing close to the traffic. Each pass raises the multiplier. If you crash, the points go back to zero.'
 }
+const toPatios='One lane each way: overtake when nobody comes. At either end you turn around and keep your points. A crash clears them.'
 const onLegs='One lane each way: overtake when nobody comes. You keep your points from one leg to the next. A crash clears them.'
 function picker(what,label,value,own=false){
   return `<div class="setting" data-option data-pick="${what}"><span>${label}</span>
@@ -31,20 +32,20 @@ function picker(what,label,value,own=false){
     <b${own?' lang="und"':''}>${value}</b><button aria-label="Next ${label}" data-act="roamPick:${what},1">${icon('right')}</button></div>`
 }
 export function roamScreen({pick,track,car,best,last=0,done=false}){
-  const choachi=roadOf(track)==='choachi',flag=done?finished+' ':''
+  const road=roadOf(track),choachi=road==='choachi',patios=road==='patios',flag=done?finished+' ':''
   const sky=pick.sky==='stage'?localWeather(track):weatherProfiles[pick.sky]
   const free=pick.mode==='free'
-  return `<section class="pane roamPage mapped ${pick.mode}"><div class="mapWindow"></div><div class="mapLayer"></div>${choachi?header(modeName[pick.mode]).replace('</header>',curvaLogo+'</header>'):header(modeName[pick.mode],'Avenida Circunvalar with traffic')}
-    ${choachi?picker('way','Road',`${flag}<small>${legOf(track)}/${last}</small> ${track.name}`):picker('way',pick.mode==='hesi'&&last?'Road':'Route',flag+(track.region.split(' • ')[0]==='Whole avenue, north to south'?pick.mode==='hesi'&&last?'Circunvalar, southbound':'North to south':pick.mode==='hesi'&&last?'Circunvalar, northbound':'South to north'))}
+  return `<section class="pane roamPage mapped ${pick.mode}"><div class="mapWindow"></div><div class="mapLayer"></div>${choachi?header(modeName[pick.mode]).replace('</header>',curvaLogo+'</header>'):header(modeName[pick.mode],patios?'Climb to Patios with traffic':'Avenida Circunvalar with traffic')}
+    ${choachi?picker('way','Road',`${flag}<small>${legOf(track)}/${last}</small> ${track.name}`):patios?picker('way','Road',flag+track.name):picker('way',pick.mode==='hesi'&&last?'Road':'Route',flag+(track.region.split(' • ')[0]==='Whole avenue, north to south'?pick.mode==='hesi'&&last?'Circunvalar, southbound':'North to south':pick.mode==='hesi'&&last?'Circunvalar, northbound':'South to north'))}
     ${free?picker('from','Start from',placeOf(pick.way,pick.from).name,true):''}
     ${picker('sky','Weather',sky.name)}
     ${picker('level','Traffic',levelName[pick.level])}
     ${picker('car','Car',car.name,true)}
-    <p class="roamAbout">${choachi?onLegs:about[pick.mode]}</p>
+    <p class="roamAbout">${choachi?onLegs:patios?toPatios:about[pick.mode]}</p>
     ${pick.mode==='hesi'?`<p class="roamBest"><span>Best score</span> <b>${best?.points?score(best.points):'—'}</b> ${best?.car?`<small lang="und">${best.car}</small>`:''}</p>`:''}
     <button class="gold" data-act="roamStart" data-option><span>Start driving ${icon('go')}</span></button>
     <p class="roamBoards">${pick.mode==='hesi'?`<button class="hint roamBoard" data-act="board">${icon('board')} See the board</button>`:''}
-      <button class="hint roamBoard" data-act="board:traps">${icon('camera')} <span lang="und">${trapName}</span></button></p>${choachi?curvaNote:''}</section>`
+      <button class="hint roamBoard" data-act="board:traps">${icon('camera')} <span lang="und">${trapName}</span></button></p>${choachi||patios?curvaNote:''}</section>`
 }
 export function roamPause({mode,hesi},v,ready,driving=true){
   const broken=!!v?.retired,choachi=roadOf(v?.track)==='choachi'

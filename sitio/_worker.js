@@ -576,7 +576,10 @@ var passFields = 4;
 var mostPasses = 2e4;
 
 // src/roads.js
-var roads = ["avenue", "choachi"];
+var roads = ["avenue", "choachi", "patios"];
+var avenue = ["norte-sur", "sur-norte"];
+var patios = ["calle92-patios", "patios-calle92"];
+var wayBack = Object.fromEntries([avenue, patios].flatMap(([a, b]) => [[a, b], [b, a]]));
 
 // server/scores.js
 var tableOf = (road) => road === "avenue" ? "scores" : "scores_" + road;
