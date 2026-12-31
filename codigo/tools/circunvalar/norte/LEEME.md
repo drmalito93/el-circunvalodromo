@@ -46,8 +46,13 @@ python3 $N/septima_hitos.py                   # edificios reconocibles, una sola
 VITE_STAGE=circunvalar node tools/circunvalar/vias.mjs vias.json septima   # desde codigo/, como los que siguen
 python3 $N/septima_orillas.py vias.json       # borde limpio entre andén y pasto
 python3 $N/septima_calle.py                   # fachadas corrientes, muros, setos y rejas de las fotos
+python3 $N/septima_pasos.py vias.json          # puentes peatonales y paso de la Calle 100, según fotos
 python3 $N/../dorso.py vias.json septima arregla   # el otro lado de lo que se vería transparente
 ```
+
+`septima_pasos.py` corre una sola vez, después de `septima_calle.py` y antes de `dorso.py`. Su tabla `PEATONALES` dice cuáles
+puentes son de concreto con barandas amarillas y cuáles de cercha; `CIEN` ubica las columnas pintadas de la Calle 100.
+Los árboles del censo de La Séptima crecen y abren la copa en `src/world/woodland.js` (`broad`), no en `arboles.bin`.
 
 `SEN` va hacia el norte; `SES` y `SET`, hacia el sur. Entre la Calle 187 y cerca de La Caro (SEN 10406 a 17499) es una sola vía
 de doble sentido. Los edificios tienen su planta y sus pisos reales; las fachadas se escogen por altura. Al norte del Distrito

@@ -289,7 +289,7 @@ export function treeLocations(w){
   const {forest,alpine,track,gorge,steppe}=w
   const r=random(579+track.length),beds=new Map(),occupied=new Map()
   const mixed=w.trees?.length>=14
-  const half=track.width*.5,spread=!!track.land
+  const half=track.width*.5,spread=!!track.land,broad=track.land==='septima'
   const grid=(x,z)=>Math.floor(x/3)*65536+Math.floor(z/3)
   function reserve(x,z,spacing){
     const k=grid(x,z)
@@ -349,10 +349,15 @@ export function treeLocations(w){
       if(!spread)h=Math.max(h,8.2)
       if(!evergreen(kind)&&!spread)kind=4
     }
+    // The city measured its street trees years ago: the young ones have grown.
+    if(broad&&q.surveyed&&h>1.9&&h<7&&near.d<half+22&&!evergreen(kind))h+=2.8
+    const common=broad&&h<15&&kind>3
     // Along the Séptima old street trees stand with round crowns over the lanes.
-    if(spread&&q.surveyed&&h>4&&kind<8&&near.d<half+14){
+    if(spread&&q.surveyed&&h>4&&(kind<8||broad&&kind===12)&&near.d<half+14){
       kind=kind%2||h<9?12:6
-      width=Math.max(width,h*.85);depth=Math.max(depth,h*.85)
+      // The old ones of the medians are wider than they are tall.
+      const crown=h*(common?1.2:.85)
+      width=Math.max(width,crown);depth=Math.max(depth,crown)
     }
     // Let high branches span a lane. A tree growing out of a deep cutting
     // can bring the lowest boughs right down to windscreen height.
@@ -381,7 +386,7 @@ export function treeLocations(w){
         // The avenue's street trees are pruned: a tall clear stem, and the
         // crown reaching over the kerb lane as the photographs show it.
         h=Math.max(h,top/bough)
-        if(spread){width=Math.max(width,h*.8);depth=Math.max(depth,h*.72)}
+        if(spread){width=Math.max(width,h*(common?1.12:.8));depth=Math.max(depth,h*(common?1.02:.72))}
         const scale=clamp((near.d-half+2.4)/(Math.max(width,depth)*specimen.aspect*.5),spread?.8:.5,1)
         width*=scale;depth*=scale
       }else if(Math.min(specimen.foot,.178)*h<top){
