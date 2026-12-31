@@ -80,7 +80,7 @@ export function steeringWheel({style='modern',grip=.0145,trim}={}){
   const o=new T.Group()
   o.name='volante'
   if(style==='aveo')return aveoWheel(o)
-  if(style==='picanto')return picantoWheel(o)
+  if(style==='picanto'||style==='picantogt')return picantoWheel(o,style==='picantogt')
   const part=group(o)
   const own=periodWheel(part,style,reach,trim)
   if(own){

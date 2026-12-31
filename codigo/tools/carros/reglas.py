@@ -81,6 +81,15 @@ CARS = {
         ('polarizado', 'polarizado', (10, 12, 14)),
         ('forro', 'interior', (168, 166, 158)), ('alfombra', 'interior', (28, 28, 30)), ('interior', 'interior', (40, 41, 44)),
         ('', 'negro', (22, 22, 24))]),
+    'picantogt': dict(length=3.595, turn=False, budget=1, error=.0004, whole='pintura', wipers='limpia', rules=[
+        # With --gtline: red trim, and two-tone alloys over a disc.
+        ('vivo', 'lustre', (168, 14, 22)), ('disco', 'rin', (120, 121, 123)), ('rueda', 'rin', (20, 20, 22)),
+        ('pintura', 'pintura', 0), ('vidrio', 'vidrio', 0), ('lente', 'lente', None), ('espejo', 'espejo', 0),
+        ('faro', 'faro', (226, 230, 234)), ('stop', 'stop', RED), ('llanta', 'llanta', D), (r'\|rin', 'rin', (188, 190, 193)),
+        ('tuerca', 'rin', (92, 94, 97)), ('tambor', 'rin', (52, 50, 50)), ('cromo', 'cromo', CHROME),
+        ('polarizado', 'polarizado', (10, 12, 14)),
+        ('forro', 'interior', (168, 166, 158)), ('alfombra', 'interior', (28, 28, 30)), ('interior', 'interior', (40, 41, 44)),
+        ('', 'negro', (22, 22, 24))]),
     # From march.py. It keeps the drawings of the source: dials, buttons, lamps.
     'march': dict(length=3.780, turn=False, budget=1, error=.0004, whole=r'\|primary', own=[
         dict(part='volante', of='^volante', at=(-.3202, .9259, -.3715), tilt=-.5287),

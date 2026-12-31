@@ -360,6 +360,25 @@ const picanto=model('picanto',{
   },
   sound:{cylinders:3,exhaustHz:430,warmth:.98},hood:{eye:[0,1.24,-.98],tilt:.083},chase:{height:1.88,distance:6.4}
 })
+// The private Picanto GT-Line, as in the maker's Colombian leaflet: 1.25 with
+// four cylinders, 83 hp at 6,000 rpm and 122 N m at 4,000, five speeds with
+// these ratios, 887 kg, 185/55 R15 and the bigger front discs. The shell comes
+// from the same source as the taxi, with its red trim and alloys.
+const picantogt=model('picantogt',{
+  id:'kia-picanto-gt-line',name:'Kia Picanto GT-Line',trim:'GT-Line 1.25',number:'25',era:'2022',engine:'1,248 cc',power:'83 hp',layout:'FWD',
+  registration:'LJX 482',headlights:pair(.555,.755,-1.63),
+  rearLights:{stop:[.62,.9,1.58],tail:[.64,.8,1.58],reverse:[.55,.59,1.68]},
+  finishes:[['blanco','Blanco','#ecece8'],['rojo','Rojo','#b0141c'],['gris','Gris titanio','#55595c',{metallic:true}],['plata','Plata','#b0b4b8',{metallic:true}],['azul','Azul','#1d4f9c',{metallic:true}],['negro','Negro','#141517']],
+  dynamics:{
+    suspension:{...compact,rollInertia:248,pitchInertia:856},track:1.408,wheelRadius:.2923,tyreWidth:.185,halfWidth:.8,halfLength:1.7975,
+    ratios:[3.545,1.895,1.192,.906,.719],finalDrive:4.235,reverse:3.636,
+    clutchCapacity:165,idle:780,redline:6400,launchRise:2450,
+    torque:[[0,40],[1000,86],[2000,108],[3000,117.5],[4000,122],[5000,114],[6000,watts(83*745.7,6000)],[6400,87],[6900,60]],
+    flywheelInertia:.1,wheelInertia:.76,gearEfficiency:fiveSpeed,
+    drag:.41,maxSteer:.59,steeringRatio:15.2,brake:9.7,frontStiffness:51000,rearStiffness:46000,asphalt:.955,gravel:.66
+  },
+  sound:{cylinders:4,exhaustHz:480,warmth:1},hood:{eye:[0,1.24,-.98],tilt:.083},chase:{height:1.88,distance:6.4}
+})
 // The K13 made in Aguascalientes, Mexico, as sold in Colombia in Advance trim:
 // HR16DE of 78 by 83.6 mm, 106 hp at 5,600 rpm and 142 N m at 4,000, with the
 // five ratios of the Colombian leaflet and 15-inch alloys.
@@ -650,4 +669,4 @@ const gasimba=model('gasimba',{
   },
   sound:{cylinders:6,exhaustHz:260,warmth:1.42,synth:'dt466',diesel:true,airBrakes:2,airServo:'servo'},hood:{eye:[0,2.02,-2.80],tilt:.12},chase:{height:4.1,distance:13.6},cabView:[.42,.12,.21]
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,npr,buseta,p300,volqueta,gasimba]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,npr,buseta,p300,volqueta,gasimba]

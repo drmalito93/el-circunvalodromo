@@ -63,6 +63,7 @@ const perches={
   twingo:{driver:[-.01,-.1,.08],rear:[1.24,.75],deck:[1.25,1.7]},
   march:{driver:[.02,-.02,.07],rear:[1.33,.8],deck:[1.32,1.85]},
   picanto:{driver:[.015,-.03,.075],rear:[1.36,.75],deck:[1.33,1.75]},
+  picantogt:{driver:[.015,-.03,.075],rear:[1.36,.75],deck:[1.33,1.75]},
   pickup:{driver:[0,.09,-.116],rear:[1.264,.131],deck:[1.239,2.408],
     rail:{...mount,x:.377,z:.378,pitch:.122,yaw:.011,fov:64.5}}
 }

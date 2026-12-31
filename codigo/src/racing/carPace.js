@@ -7,6 +7,7 @@ export const carPace={
   'renault-12-gordini':[7.88,7.23,6.05,5.67,381.02],
   'mazda-323f':[8.18,7.23,6.36,5.69,383.17],
   'chevrolet-swift-twincam':[7.97,7,6.4,5.83,383.18],
+  'kia-picanto-gt-line':[7.94,7.08,6.43,5.83,387.92],
   'nissan-march':[7.65,6.95,6.18,5.77,388.38],
   'chevrolet-monza':[7.69,7.13,6.1,5.63,388.42],
   'nissan-sentra':[7.76,6.79,6.32,5.69,389.84],

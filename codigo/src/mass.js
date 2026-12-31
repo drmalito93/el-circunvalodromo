@@ -78,6 +78,8 @@ export const installations={
   twingo:street(850,.62,.52,2.347,.96,{z:.72,y:.3,capacity:40},.1,.73,transverse(88,31,-1.33)),
   // 916 kg empty, as published in Colombia, and a full tank of 41 litres.
   march:street(946,.62,.53,2.4476,1.04,{z:.75,y:.3,capacity:41},.09,.78,transverse(108,33,-1.36)),
+  // 887 kg empty with the five-speed box, five more than the one-litre taxi.
+  picantogt:street(887,.625,.525,2.4,.98,{z:.75,y:.3,capacity:35},.1,.78,transverse(92,32,-1.33)),
   picanto:street(882,.62,.53,2.4,.98,{z:.75,y:.3,capacity:35},.1,.78,transverse(82,31,-1.32)),
   renault4:{shell:renault4Shell,block:98,gearbox:31,blockZ:-.98,gearZ:-1.42},
   renault4Master:{shell:masterShell,block:98,gearbox:31,blockZ:-.98,gearZ:-1.42},

@@ -10,7 +10,7 @@ import {aveoCabin,aveoDials} from './aveoCabin.js'
 import {aveoBowtie,aveoGrille} from './aveoGrille.js'
 import {fiat750zCabin,fiat750zClock,fiat750zDial,fiat750zFace} from './fiat750z.js'
 import {beetleCabin,beetleClock,beetleDial,beetleFace} from './escarabajo.js'
-import {picantoDials,picantoTaxi} from './picanto.js'
+import {picantoDials,picantoGT,picantoTaxi} from './picanto.js'
 import {dartCabin,dartDials} from './dart.js'
 import {camabajaCabin,equip,twin} from './camabaja.js'
 import {volquetaCabin,volquetaEquip,volquetaTwin} from './volqueta.js'
@@ -343,6 +343,9 @@ export const fittings={
     furnish:picantoTaxi,trinkets:{dog:{at:[.37,.990,-.66],size:1.45}},ride:.48,places:{front:[0,.4,-1.89],rear:[0,.45,1.72]}
   }
 }
+// The private GT-Line shares its shell and its dash with the taxi.
+const {trinkets:_dog,...PICANTO}=fittings.picanto
+fittings.picantogt={...PICANTO,wheel:{...PICANTO.wheel,style:'picantogt'},dials:{...PICANTO.dials,trip:'23 460 km'},furnish:picantoGT}
 
 // Velour in broad stripes, as on the seats of the time.
 function velour(){

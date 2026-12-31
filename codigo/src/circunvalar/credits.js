@@ -49,7 +49,7 @@ const models=[
   ['Mazda MX-5','Mazda Miata','JakobOlbracht','mazda-miata-925fa466d92b4393813491d81731cb27'],
   ['Mercedes-Benz W123','Mercedes Benz 300d w123','lazercar','mercedes-benz-300d-w123-8ba814a14e2e41dab69f127bdbf222d8'],
   ['BMW 2002 ti','BMW 2002ti','colakart','bmw-2002ti-be22631374fd4cf086be3a6271cb6838'],
-  ['Kia Picanto Taxi','Kia Picanto Morning GT-Line','niev','kia-picanto-morning-gt-line-b4fd928f3e814ef29900c706bccc344d'],
+  ['Kia Picanto Taxi, Kia Picanto GT-Line','Kia Picanto Morning GT-Line','niev','kia-picanto-morning-gt-line-b4fd928f3e814ef29900c706bccc344d'],
   ['Dodge Dart','1979 Dodge Aspen','hans1240','1979-dodge-aspen-5241a3b36d3a4588af330f5b5fca59b3'],
   ['Chevrolet Captiva Sport','Opel Antara 2006-2017','szymonpasterczyk','opel-antara-2006-2017-8c8162c11a364f95bf3adb0ee96fe5f2'],
   ['Nissan March','Nissan Micra','BHP3D','nissan-micra-4920e8c5856848afb577d8a022fe5980']

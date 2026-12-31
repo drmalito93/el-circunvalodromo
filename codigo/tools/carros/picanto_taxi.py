@@ -1,6 +1,10 @@
 """Turn the Kia Picanto GT-Line from Sketchfab into the Grand Eko Taxi.
 
-usage: python3 picanto_taxi.py <picanto.glb> <picanto_taxi.glb>
+usage: python3 picanto_taxi.py <picanto.glb> <picanto_taxi.glb> [--gtline]
+
+With --gtline it stays the private car: red trim, bright surrounds and badge
+as they come, and its own alloys brought down from 16 to the 15 inches of the
+one sold in Colombia, on 185/55 tyres. The rest is for the taxi.
 
 The taxi is the plain version of the car. It loses the alloy wheels, the red
 trim, the bright surrounds of fog lamps and exhaust and the GT-Line badge, and
@@ -25,10 +29,11 @@ from shapely.geometry import Point
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glb import load
 
+GT = '--gtline' in sys.argv
 LENGTH = 3.595
 CENTRE = np.array([1.0866, 0, -2.149])  # between the axles, in the source
 SCALE = LENGTH / 4.1011
-RADIUS, HALF = .2916, .0885  # of the tyre
+RADIUS, HALF = (.2923, .0925) if GT else (.2916, .0885)  # of the tyre
 HUBS = [(s * .704, RADIUS, z) for s in (-1, 1) for z in (-1.2, 1.2)]
 
 # Kind of piece for each material of the source.
@@ -38,6 +43,10 @@ KINDS = {
     'HeadLightsBase': 'negro', 'Black1': 'negro', 'Grille1': 'negro', 'Grille2': 'negro', 'WindowsTrims': 'negro',
     'UnderCarrier': 'negro', 'Default_Material': 'negro', 'Interior': 'interior', 'Color_M02': 'cromo', 'FogLights': 'negro',
 }
+if GT:
+    KINDS |= {'RedTrims': 'vivo', 'FogLights': 'cromo', 'Rims1': 'rin', 'Rims2': 'rueda', 'BrakeRotors': 'disco', 'BrakeRotors2': 'tambor'}
+WHEEL = .2935  # height of the axles in the source
+ALLOY = .926  # from the 16-inch wheels of the source to 15
 
 
 def loose(points):
@@ -102,11 +111,17 @@ for p in load(sys.argv[1])[0]:
     middle = (low + high) / 2
     kind = np.full(len(low), KINDS[name], dtype='<U14')
     # The marks on the caps of the old wheels.
-    if name == 'Color_M02':
+    if name == 'Color_M02' and not GT:
         kind[abs(middle[:, 0]) > .5] = ''
     # GT-Line badge, on the right of the tailgate.
-    kind[(low > [.38, .92, 1.6]).all(1) & (high < [.53, .98, 1.7]).all(1)] = ''
-    if name == 'Chrome1':
+    if not GT:
+        kind[(low > [.38, .92, 1.6]).all(1) & (high < [.53, .98, 1.7]).all(1)] = ''
+    if GT and (name in ('Rims1', 'Rims2', 'BrakeRotors', 'BrakeRotors2') or name == 'Color_M02'):
+        at = (abs(middle[:, 0]) > .5)[label]
+        hub = np.stack([np.sign(middle[:, 0]) * .704, np.full(len(low), RADIUS), np.sign(middle[:, 2]) * 1.2], 1)[label][at][:, None]
+        source = hub * [1, 0, 1] + [0, WHEEL, 0]
+        P[at] = (P[at] - source) * [.97, ALLOY, ALLOY] + hub
+    if name == 'Chrome1' and not GT:
         # Fog lamps, and the false exhausts.
         kind[(high[:, 1] < .40) & (abs(middle[:, 2]) > 1.5)] = 'negro'
     if name == 'Black1':
@@ -118,7 +133,8 @@ for p in load(sys.argv[1])[0]:
         kind[high[:, 1] - low[:, 1] > 1.1] = 'interior'
         kind[(high[:, 2] - low[:, 2] > 2) & (high[:, 1] < 1.05)] = 'alfombra'
         # Sun strip on the windscreen: a dark film that lets light through.
-        kind[(low[:, 1] > 1.25) & (high[:, 0] - low[:, 0] > .9)] = 'polarizado'
+        # The private car goes without it.
+        kind[(low[:, 1] > 1.25) & (high[:, 0] - low[:, 0] > .9)] = '' if GT else 'polarizado'
     faces = kind[label]
     if name == 'Interior':
         # The pale lining begins over the line of the windows, which climbs
@@ -224,12 +240,16 @@ rim = turn([(.062, .164), (.066, flange - .003), (.0700, flange), (.0735, flange
 wall = [(.0660, .1850), (.0740, .1900), (.0815, .2000), (.0868, .2150), (.0885, .2300), (.0880, .2440), (.0860, .2460), (.0855, .2490), (.0848, .2620), (.0800, .2760), (.0715, .2850), (.0600, .2895)]
 tread = [(.0420, .2908), (.0420, .2838), (.0350, .2838), (.0350, .2914), (.0045, RADIUS), (.0045, .2840), (-.0045, .2840), (-.0045, RADIUS)]
 half = wall + tread[:5]
-tyre = turn((half + [(.0045, .2840)] + [(-x, r) for x, r in reversed(half + [(.0045, .2840)])])[::-1], 84)
+if GT:
+    # 185/55 R15: the same outline, wider and with shorter walls.
+    half = [(x * HALF / .0885, .2005 + (q - .185) * (RADIUS - .2005) / (.2916 - .185)) for x, q in half]
+tyre = turn((half + [(half[-1][0], half[-1][1] - .0076)] + [(-x, r) for x, r in reversed(half + [(half[-1][0], half[-1][1] - .0076)])])[::-1], 84)
 drum = turn([(-.050, .10), (.004, .10), (.010, .094), (.012, .03), (.012, 0)], 40)
 cap = turn([(.026, .031), (.040, .031), (.043, .028), (.044, 0)], 32)
 for hub in HUBS:
     side = np.sign(hub[0])
-    for kind, (P, N) in (('llanta', tyre), ('rin', rim), ('rin', disc()), ('tuerca', nuts()), ('tambor', drum), ('tuerca', cap)):
+    steel = (('rin', rim), ('rin', disc()), ('tuerca', nuts()), ('tambor', drum), ('tuerca', cap))
+    for kind, (P, N) in (('llanta', tyre), *(() if GT else steel)):
         # Half a turn, not a mirror, takes the outer face to the left.
         flip = [side, 1, side]
         add(kind, P * flip + hub, N * flip)

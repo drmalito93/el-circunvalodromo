@@ -667,9 +667,28 @@ test('the garage lists every car under its maker',{skip:!own},()=>{
     assert.ok(!car.name.includes('"')&&modelOf(car),car.name)
   }
 })
+test('the private Picanto is a GT-Line with the 1.25, apart from the taxi',{skip:!own},async()=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{loadModel}=await import('../src/cars/bogota/model.js')
+  const [own,taxi]=['kia-picanto-gt-line','kia-picanto-taxi'].map(id=>cars.find(car=>car.id===id))
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  try{
+    const parts=async car=>{
+      const names=new Set(),{groups}=await loadModel(car.livery)
+      for(const g of Object.values(groups))g.traverse(o=>o.isMesh&&names.add(o.material.name))
+      return names
+    }
+    const mine=await parts(own),his=await parts(taxi)
+    // Red trim and red seams on one, the sign and the meter on the other.
+    for(const name of ['Car lustre','Car wheel seam','Car trim piping'])assert.ok(mine.has(name)&&!his.has(name),name)
+    for(const name of ['Car sign','Car sign lamp','Car meter'])assert.ok(his.has(name)&&!mine.has(name),name)
+  }finally{globalThis.fetch=fetched}
+  assert.ok(!own.livery.publicService&&own.sound.cylinders===4&&taxi.sound.cylinders===3)
+  const power=car=>Math.max(...car.dynamics.torque.map(([rpm,nm])=>nm*rpm*Math.PI/30/745.7))
+  assert.ok(Math.abs(power(own)-83)<1,`${power(own)} hp`)
+})
 test('the cars assembled in Colombia carry the badge',{skip:!own},()=>{
   const without=cars.filter(car=>!garageScreen(car,cars).includes('class="assembled"')).map(car=>car.id)
-  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-carens','kia-picanto-taxi','mazda-323f','mazda-mx5','mercedes-w123','nissan-march','nissan-sentra','nissan-sentra-coupe','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
+  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-carens','kia-picanto-gt-line','kia-picanto-taxi','mazda-323f','mazda-mx5','mercedes-w123','nissan-march','nissan-sentra','nissan-sentra-coupe','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
   assert.ok(assembledInColombia({id:'mazda-323-hatchback',name:'Mazda 323 Hatchback'}))
 })
 test('the Especiales Almanejo have a badge, a button of their own and a place with their maker',{skip:!own},()=>{

@@ -6,7 +6,7 @@ import {finishes,weave,pad,beam,hood,ventSlats,knob} from './upholstery.js'
 
 // The Grand Eko Taxi: cabin, steering wheel, clocks, roof sign and lettering
 // for the shell that tools/carros/picanto_taxi.py leaves. The company on the
-// doors is invented.
+// doors is invented. The private GT-Line shares the cabin, dressed in leather.
 const company=['TAXIS LA','CIRCUNVALAR']
 const drawn=(w,h,draw)=>typeof document==='undefined'?null:canvasMap(w,h,draw)
 const narrow='"Liberation Sans Narrow","Arial Narrow",Arial,sans-serif'
@@ -31,13 +31,22 @@ function mark(c,x,y,w,h){
 }
 
 /** Three spokes, a round air bag cover and keys for the radio. */
-export function picantoWheel(o){
+export function picantoWheel(o,sport=false){
   const make=(name,color,roughness,extra)=>new T.MeshStandardMaterial({name:'Car wheel '+name,color,roughness,...extra})
   const skin=make('rim',0x1a1b1d,.58),cover=make('hub',0x212226,.68),trim=make('trim',0x8f9398,.36,{metalness:.6}),key=make('keys',0x0f1012,.5)
   const part=group(o)
-  mesh(part,new T.TorusGeometry(.1745,.0155,14,72),skin)
+  if(sport){
+    // Leather, flat at the bottom, with the seam in red along the inside.
+    const ring=(r,flat)=>new T.CatmullRomCurve3(Array.from({length:72},(_,i)=>{
+      const a=i/36*Math.PI,x=r*Math.cos(a),y=r*Math.sin(a)
+      // The bottom bends into the flat instead of meeting it at a corner.
+      return new T.Vector3(x,y>-flat+.03?y:-flat+.03*Math.exp((y+flat-.03)/.03),0)
+    }),true)
+    mesh(part,new T.TubeGeometry(ring(.1745,.152),120,.0155,14,true),skin)
+    mesh(part,new T.TubeGeometry(ring(.1605,.138),120,.0014,6,true),new T.MeshStandardMaterial({name:'Car wheel seam',color:0xb3121c,roughness:.6}),0,0,.0085)
+  }else mesh(part,new T.TorusGeometry(.1745,.0155,14,72),skin)
   // Thicker where the thumbs rest.
-  for(const s of [-1,1])mesh(part,new T.TorusGeometry(.1735,.0178,12,12,.5),skin,0,0,0,0,0,s>0?.02:Math.PI-.52)
+  if(!sport)for(const s of [-1,1])mesh(part,new T.TorusGeometry(.1735,.0178,12,12,.5),skin,0,0,0,0,0,s>0?.02:Math.PI-.52)
   pad(part,cover,[.155,.13,.05],{r:.024,crown:.006},0,-.008,-.022)
   mesh(part,new T.CylinderGeometry(.058,.066,.03,40),cover,0,-.004,-.002,Math.PI/2).scale.set(1.12,1,1)
   for(const s of [-1,1]){
@@ -56,7 +65,7 @@ export function picantoWheel(o){
 }
 
 /** Two round clocks and a small display with the odometer between them. */
-export function picantoDials({width,height,top,dials:[rev,speed]},redline){
+export function picantoDials({width,height,top,trip='184 220 km',dials:[rev,speed]},redline){
   const px=1536/width
   return drawn(1536,Math.round(height*px),(c,w,h)=>{
     c.fillStyle='#090a0c';c.fillRect(0,0,w,h)
@@ -80,7 +89,7 @@ export function picantoDials({width,height,top,dials:[rev,speed]},redline){
     dial(speed,top/20,2,i=>i*20,'km/h',1)
     c.fillStyle='#0f1c2a';c.fillRect(w*.41,h*.2,w*.18,h*.62)
     c.fillStyle='#dfe9f2';c.font=`${h*.085}px Arial, sans-serif`
-    c.fillText('09:07',w/2,h*.29);c.fillText('ODO',w/2,h*.45);c.font=`bold ${h*.095}px Arial, sans-serif`;c.fillText('184 220 km',w/2,h*.56,w*.165)
+    c.fillText('09:07',w/2,h*.29);c.fillText('ODO',w/2,h*.45);c.font=`bold ${h*.095}px Arial, sans-serif`;c.fillText(trip,w/2,h*.56,w*.165)
     for(let i=0;i<8;i++){c.globalAlpha=i<5?1:.2;c.fillRect(w*.43+i*w*.0178,h*.7,w*.013,h*.055)}
     c.globalAlpha=1
     ;['#1b7a3a','#8a5a10','#8a1c14','#1c4f97'].forEach((tone,i)=>{c.fillStyle=tone;c.beginPath();c.arc(w*(.44+.04*i),h*.9,h*.022,0,7);c.fill()})
@@ -108,12 +117,14 @@ const meterFace=()=>drawn(512,192,(c,w,h)=>{
   c.fillText('0028',w/2,h*.44);c.font='bold 30px Arial, sans-serif';c.fillText('UNIDADES',w/2,h*.87)
 })
 
-function cabin(groups){
+function cabin(groups,gt=false){
   const m=finishes({...common(),
     dash:{color:0x222326,roughness:.8},vinyl:{color:0x26272b,roughness:.82},bezel:{color:0x9a9da1,roughness:.36,metalness:.55},
-    cloth:cloth(weave('#2b2d31',[['#41454c',700,3],['#1d1e21',600,3]]),0x2b2d31),carpet:cloth(weave('#18191b',[['#27282b',500,2]]),0x18191b),roof:{color:0xa8a69e,roughness:.95}})
+    cloth:cloth(weave('#2b2d31',[['#41454c',700,3],['#1d1e21',600,3]]),0x2b2d31),carpet:cloth(weave('#18191b',[['#27282b',500,2]]),0x18191b),roof:{color:0xa8a69e,roughness:.95},
+    // GT-Line: two tones of leather with red piping, and aluminium pedals.
+    ...(gt&&{cloth:{color:0x33353a,roughness:.5},hide:{color:0x17181a,roughness:.46},piping:{color:0xb3121c,roughness:.5},rubber:{color:0xb4b7bb,roughness:.34,metalness:.75}})})
   furnish(groups,{half:.665,wheel:[-.325,.905,-.365],belt:.955,rearRise:.07,front:-.95,door:[-.80,.21],rear:1.14,lever:[0,.66,-.2],
-    seat:{x:.33,z:-.05,y:.52,wide:.5,back:.58,lean:.24,bolster:.03,cross:5,rest:true},bench:{y:.56,z:.80,wide:1.16},shelf:[1.0,1.36,.42],shelfHalf:.6,post:[.6,1.26,.25],
+    seat:{x:.33,z:-.05,y:.52,wide:.5,back:.58,lean:.24,bolster:.03,cross:5,rest:true,...(gt&&{side:m.hide})},bench:{y:.56,z:.80,wide:1.16},shelf:[1.0,1.36,.42],shelfHalf:.6,post:[.6,1.26,.25],
     visor:{x:.272,y:1.357,z:-.308,wide:.265,tilt:-.22},card:{strip:false,winder:false}},m,o=>{
     beam(o,m.dash,[[-1.08,.80],[-1.07,.975,.02],[-.86,1.0,.06],[-.62,.992,.05],[-.545,.955,.03],[-.56,.875,.02],[-.535,.845,.02],[-.545,.72,.03],[-.60,.66,.03],[-.74,.64]],-.67,.67,{bow:.05,ends:false,tuck:[-.74,-1.08]})
     hood(o,m.dash,{x:-.325,y:.975,z:-.50,width:.30,height:.118,wall:.014,depth:.18,tilt:-.14,rake:.05,round:.55,below:.95})
@@ -137,9 +148,17 @@ function cabin(groups){
     }
     block(o,m.black,.2,.045,.03,0,.728,-.487,.006,-.1)
     for(const x of [-.05,.05])block(o,m.bezel,.016,.007,.004,x,.735,-.469,.001,-.1)
+    if(gt)for(const s of [-1,1]){
+      // Around the cushion and the back rest, in the frame of each seat.
+      const chair=group(o,s*.33,.52,-.05),back=group(chair,0,.045,.235,.24)
+      for(const k of [-1,1]){
+        tube(chair,m.piping,.0032,[[k*.158,.098,-.20],[k*.160,.078,.0],[k*.158,.058,.19]],12,6)
+        tube(back,m.piping,.0032,[[k*.150,.06,-.064],[k*.152,.29,-.070],[k*.150,.52,-.064]],12,6)
+      }
+    }
     // The meter, on the dash to the right of the screen.
-    block(o,m.black,.115,.05,.045,.205,1.012,-.60,.006,-.1,-.25)
-    mesh(o,new T.PlaneGeometry(.098,.037),lit('meter',meterFace(),.8),.1994,1.0145,-.5768,-.1,-.25)
+    if(!gt)block(o,m.black,.115,.05,.045,.205,1.012,-.60,.006,-.1,-.25)
+    if(!gt)mesh(o,new T.PlaneGeometry(.098,.037),lit('meter',meterFace(),.8),.1994,1.0145,-.5768,-.1,-.25)
     // Holder of the lever between the seats.
     pad(o,m.dash,[.19,.07,.5],{r:.025,crown:0},0,.575,-.27)
     column(o,m,-.325,.905,-.365)
@@ -202,6 +221,8 @@ function sign(groups){
   groups.carroceria.remove(o)
 }
 
+/** The private car: the same cabin without the taximeter, and no signs. */
+export const picantoGT=groups=>cabin(groups,true)
 export function picantoTaxi(groups,make,entry){
   cabin(groups)
   signs(groups,entry)

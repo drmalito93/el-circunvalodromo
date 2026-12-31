@@ -32,6 +32,7 @@ const files={
   bmw2002:{car:'/carros/bmw2002/car.bin'},
   twingo:{car:'/carros/twingo/car.bin'},
   picanto:{car:'/carros/picanto/car.bin'},
+  picantogt:{car:'/carros/picantogt/car.bin'},
   march:{car:'/carros/march/car.bin',t0:'/carros/march/t0.webp',t1:'/carros/march/t1.webp',
     t2:'/carros/march/t2.webp',t4:'/carros/march/t4.webp',t5:'/carros/march/t5.webp',t8:'/carros/march/t8.webp',
     t9:'/carros/march/t9.webp',t10:'/carros/march/t10.webp',t11:'/carros/march/t11.webp',t12:'/carros/march/t12.webp',
