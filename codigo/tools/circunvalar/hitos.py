@@ -532,8 +532,10 @@ def davivienda(o, alto):
 def dibujos():
     C = tex.capas() | javeriana_tex.capas()   # las de la Javeriana van despues
     R = hojas()
-    R['h'] = list(C)
-    R['l'] = R['l'][:LUZ0] + [''] * (LUZ0 - len(R['l'])) + ['luz_' + n for n in C]
+    # las paginas siguientes son de norte/septima_hitos.py
+    pagina = lambda nuevas, resto: nuevas + ([''] * (64 - len(nuevas)) + resto if resto else [])
+    R['l'] = R['l'][:LUZ0] + [''] * (LUZ0 - len(R['l'])) + pagina(['luz_' + n for n in C], R['l'][LUZ0 + 64:])
+    R['h'] = pagina(list(C), R['h'][64:])
     tex.hoja([c[0] for c in C.values()]).save(PISTA / 'h0.webp', quality=88, method=6)
     tex.hoja([c[1] for c in C.values()]).save(PISTA / 'luces1.webp', quality=80, method=6)
     JS.write_text(re.sub(r'export const sheets=\{.*\}\n', lambda _: 'export const sheets=' + json.dumps(R, separators=(',', ':')) + '\n', JS.read_text('utf8')), 'utf8')

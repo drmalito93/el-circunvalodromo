@@ -42,8 +42,17 @@ python3 $N/datos.py wc; python3 $N/dem.py; python3 $N/chm.py; python3 $N/s2.py; 
 python3 $N/septima_mdt.py; python3 $N/septima_orto.py   # terreno a 2 m y ortofoto a 1 m, de 2025
 python3 $N/septima_eje.py                     # centro y ancho de cada calzada, medidos en los planos
 python3 $N/septima_obra.py                    # escribe los archivos del juego, unos 2 minutos
+python3 $N/septima_hitos.py                   # edificios reconocibles, una sola vez sobre lo anterior
 ```
 
 `SEN` va hacia el norte; `SES` y `SET`, hacia el sur. Entre la Calle 187 y cerca de La Caro (SEN 10406 a 17499) es una sola vía
 de doble sentido. Los edificios tienen su planta y sus pisos reales; las fachadas se escogen por altura. Al norte del Distrito
 no hay planos: ahí la franja, las casas y las alturas salen de satélite y de OpenStreetMap.
+
+`septima_hitos.py` hace uno por uno los edificios reconocibles: Santa Fe, Hampton, Hacienda Santa Bárbara, Lumina, la W y sus
+vecinos, Teatro Patria, la torre sin terminar de la calle 100, el muro del Cantón Norte, Usaquén Plaza, el hotel bh con el Zeekr
+House, la torre BYD, Colsubsidio, Autogermana, Palatino, Quick Oil, North Point, el Simón Bolívar y las casas de La Mariposa. Quita
+sus cajas genéricas y pone las nuevas. Los dibujos (`septima_hitos_tex.py`) van en `h1.webp` (hoja `h`, desde la capa 64) y
+`luces2.webp` (hoja `l`, desde la 128); las plantas, en `datos/septima_hitos.json`. Para repetirlo, partir de los archivos de
+`septima/` que dejó `septima_obra.py` (los del commit b8aa325); `dibujos` cambia solo las texturas. Es aproximado: alturas de piso,
+ventanas prendidas, costados sin foto y el reparto de colores de La Mariposa, que sigue la altura de la ladera.

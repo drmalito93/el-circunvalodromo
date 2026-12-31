@@ -81,10 +81,11 @@ export function makeTrackGround(w,nearest){
 }
 
 // A stage in the hills uses few of the textures. Only those are kept in
-// memory, in the order they turn up.
+// memory, in the order they turn up. The avenue uses nearly all of them,
+// except for the landmarks of other zones and their lit windows.
 function layersInUse(w){
   const used={}
-  for(const {sheet,layer} of w.survey.meshes)if(sheets[sheet]&&sheet!=='l'){
+  for(const {sheet,layer} of w.survey.meshes)if(sheets[sheet]&&(w.track.hills||sheet==='h'||sheet==='l')){
     const set=used[sheet]??=new Set()
     for(const v of layer)set.add(v)
   }
@@ -92,7 +93,9 @@ function layersInUse(w){
 }
 
 function drawTrack(w){
-  const slots=w.trackLayers=w.track.hills?layersInUse(w):{}
+  // Lit windows travel with the ground of some zones, by day too.
+  if(!w.climate.street)w.survey.meshes=w.survey.meshes.filter(mesh=>mesh.tier!=='glow')
+  const slots=w.trackLayers=layersInUse(w)
   const slot=(sheet,layer)=>slots[sheet]?slots[sheet].indexOf(layer):layer
   if(w.climate.street)streetLamps(w)
   const materials=trackMaterials(w)
