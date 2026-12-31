@@ -2,6 +2,7 @@ import {clamp} from './stages.js'
 import {smooth} from './surface.js'
 import {touring} from './runningGear.js'
 import {own} from './variant.js'
+import {easeLock} from './arcade.js'
 
 export const steeringRatio=20
 
@@ -18,7 +19,8 @@ export function steerRack(v,input,settings,dt){
   const slide=own?tailOut(v,c):0,into=turn*slide>0
   const max=Math.min(c.maxSteer,.048+25/(42+v.u*v.u)+(into?Math.abs(slide):0))*(1-.32*bind)
   const caster=slide*.6*(1-Math.abs(turn))
-  const target=clamp(turn*max*(settings.sensitivity||1)+caster,-c.maxSteer,c.maxSteer)
+  const wanted=clamp(turn*max*(settings.sensitivity||1)+caster,-c.maxSteer,c.maxSteer)
+  const target=v.aids&&!slide?easeLock(v,wanted,v.aids):wanted
   const returning=!turn||turn*v.steer<0||into
   const speed=slide&&(into||!turn)?quickHands:returning?handLimit:8.7/ratio
   const aim=(target-v.aim)*(1-Math.exp(-dt*(returning?13.5:input.analog?20:9.2)))

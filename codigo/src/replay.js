@@ -42,7 +42,7 @@ function pose(v,tick){
 }
 function same(a,b){
   return a&&a.gas===b.gas&&a.brake===b.brake&&a.turn===b.turn&&
-    a.hand===b.hand&&a.shift===b.shift&&a.analog===b.analog&&a.wheel===b.wheel
+    a.hand===b.hand&&a.shift===b.shift&&a.analog===b.analog&&a.wheel===b.wheel&&a.simple===b.simple
 }
 function before(list,tick){
   let lo=0,hi=list.length
@@ -95,8 +95,8 @@ export class RallyTape{
       block=this.chapters.at(-1)
     }
     const last=block.inputs.at(-1)
-    if(!same(last,input)||last.sensitivity!==settings.sensitivity||last.transmission!==settings.transmission){
-      block.inputs.push({...input,tick:this.tick,sensitivity:settings.sensitivity,transmission:settings.transmission})
+    if(!same(last,input)||last.sensitivity!==settings.sensitivity||last.transmission!==settings.transmission||last.driving!==settings.driving){
+      block.inputs.push({...input,tick:this.tick,sensitivity:settings.sensitivity,transmission:settings.transmission,driving:settings.driving})
     }
     // At the finish the solver clips the last movement to the line.
     // Keep the preceding tick so interpolation never brakes the ghost

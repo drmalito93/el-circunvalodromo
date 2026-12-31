@@ -6,6 +6,7 @@ import {selectDrive,prepareDrive,linkDrive,readDrive} from './driveline.js'
 import {displaceWater} from './displacement.js'
 import {own} from './variant.js'
 import {tailOut} from './rack.js'
+import {antilock} from './arcade.js'
 
 const g=9.81
 const signedBrake=(x,b)=>Math.sign(x)*Math.max(0,Math.abs(x)-b)
@@ -77,7 +78,7 @@ export function tyreForces(v,hand,p,dt){
     const wetLoss=(.194+.073*smooth(6,29,a)-.105*dirt)*t.wet*(v.climate.slick??1)
     const patch=(1-t.lift)*(1-.095*film)
     const flat=t.flat||0
-    t.grip=grade*(1-.67*flat)*t.compound*(1-wetLoss)*patch*(1-clamp(.088*(ratio-1),-.08,.09))*(front?1:1+push)
+    t.grip=grade*(1-.67*flat)*t.compound*(1-wetLoss)*patch*(1-clamp(.088*(ratio-1),-.08,.09))*(front?1:1+push)*(v.aids?.grip??1)
     const stiffness=(front?c.frontStiffness:c.rearStiffness)*.5*ratio**.78
       *(1-.193*dirt-.124*t.wet)*(.8+.2*t.pressureRatio)*(1-.76*flat)*patch**1.19
     t.angle=align;t.cos=cos;t.sin=sin
@@ -105,6 +106,7 @@ export function tyreForces(v,hand,p,dt){
     }
     // A torn hydraulic hose leaves the cable-operated rear brake usable.
     t.brake=((front?frontBrake:rearBrake)*foot*(1-(t.hose||0))+(front?0:.32*down*hand))*(1-t.fade)
+    if(v.aids&&!(hand&&!front)&&t.muN>0)t.brake=antilock(t,v.aids)
     t.dig=t.brake>0?t.ground.bite*(1-t.shoulder)*smooth(1,4,a):0
     t.brakeWork=t.slipWork=0
     t.fx=t.fy=t.slip=0

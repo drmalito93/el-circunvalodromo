@@ -158,6 +158,10 @@ export const phrases={
   'Open the game from its new icon.':'Abre el juego desde su nuevo ícono.',
   'Your times, your leaderboard name and your unlocked cars go along.':'Tus tiempos, tu nombre del ranking y tus carros desbloqueados se van contigo.',
   // Settings
+  'Auto: Arcade with keys or a touch screen, Simulation with a controller or a wheel.':'Auto: Arcade con teclado o celular, Simulación con mando o timón.',
+  'Driving style':'Manejo',simulation:'simulación',arcade:'arcade',
+  'Arcade: more help, a little less grip. Same leaderboards.':'Arcade: más ayudas, un poco menos de agarre. Los mismos rankings.',
+  'Simulation: you brake, balance and catch the car yourself.':'Simulación: tú frenas, equilibras y salvas el carro.',
   'Steering sensitivity':'Sensibilidad de la dirección',Graphics:'Gráficos','Controller vibration':'Vibración del control',
   'Camera motion':'Movimiento de cámara','Motion blur · Effects on High':'Desenfoque · Con efectos en alto','Best run · B':'Mejor marca · B',
   'Best run':'Mejor marca','Stage movies':'Videos de etapa','Master volume':'Volumen general','Engine & gearbox':'Motor y caja',

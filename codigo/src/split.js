@@ -66,6 +66,7 @@ export class Seat{
     if(this.keys){
       const on=name=>+this.keys.some(half=>this.controls.keys.has(half[name]))
       a.gas=on('gas');a.brake=on('brake');a.turn=on('right')-on('left');a.hand=!!on('hand')
+      a.simple=true
       return a
     }
     const {pad}=this

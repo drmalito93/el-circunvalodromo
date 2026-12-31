@@ -101,7 +101,7 @@ const get=k=>{
   if(session.has(k))return session.get(k)
   try{return JSON.parse(localStorage.getItem('dr.v1.'+k))||{}}catch{return {}}
 }
-const settings={language:'es',quality:'auto',transmission:'automatic',steering:'thumb',sensitivity:1,vibration:.65,shake:.5,blur:1,comparison:'delta',films:'both',fps:'off',adaptive:'auto',frameLimit:'screen',strain:0,
+const settings={language:'es',quality:'auto',transmission:'automatic',driving:own?'auto':'simulation',steering:'thumb',sensitivity:1,vibration:.65,shake:.5,blur:1,comparison:'delta',films:'both',fps:'off',adaptive:'auto',frameLimit:'screen',strain:0,
   wheelForce:.7,wheelRoad:.5,wheelTurn:'900°',wheels:{},wheelSigns:{},
   engineVolume:1,roadVolume:1,weatherVolume:1,muted:false,...withMix(get('settings'))}
 const lightMode=new URLSearchParams(location.search).get('light')==='1'
@@ -1648,6 +1648,9 @@ function details(){
   const active=ui.querySelector('.resultsPage').classList.toggle('showSectors')
   $('footer').querySelector('[data-act="details"] span').textContent=active?'Rally times':'Stage sectors'
 }
+const drivingNote={auto:'Auto: Arcade with keys or a touch screen, Simulation with a controller or a wheel.',
+  arcade:'Arcade: more help, a little less grip. Same leaderboards.',
+  simulation:'Simulation: you brake, balance and catch the car yourself.'}
 function adjust(name,dir){
   const rows=menus.rowsOf(screen),values=rows.find(row=>row[0]===name)[2]
   if(!values)return action(name)
@@ -1675,6 +1678,7 @@ function adjust(name,dir){
   if(name==='volume')settings.muted=false
   if(name==='language')setLanguage(settings.language)
   if(name==='steering')steerBy(next)
+  if(name==='driving')toast(drivingNote[next],6000)
   if(name==='wheelTurn')controls.force.turnRange(parseInt(next))
   updateButtons();store('settings',settings)
   const idx=rows.findIndex(row=>row[0]===name)

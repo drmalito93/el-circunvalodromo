@@ -19,6 +19,7 @@ import {rideState,settleRide} from './runningGear.js'
 import {steeringRatio,steerRack,rackLoad,turnHands} from './rack.js'
 import {own} from './variant.js'
 import {tyreForces} from './tyres.js'
+import {aidsOf,throttle,steady} from './arcade.js'
 import {stageMotor,exhaustValve} from './driveline.js'
 const tau=Math.PI*2
 export const stepSize=1/120
@@ -115,6 +116,7 @@ export class Vehicle {
     const c=this.spec, track=this.track, centre=track.sample(this.s)
     const a=Math.abs(this.u)
     this.elapsed+=dt
+    const aids=this.aids=aidsOf(settings,input)
     // A lever on an axis pulls in proportion. A key or a button is `true`.
     const hand=+(input.hand||0)
     this.handbrake=hand>.1
@@ -182,7 +184,7 @@ export class Vehicle {
       }
     }
     const rev=this.gear===-1
-    this.gas=damp(this.gas,auto&&rev?input.brake:input.gas,14,dt)
+    this.gas=damp(this.gas,(auto&&rev?input.brake:input.gas)*(aids?throttle(this,aids):1),14,dt)
     const pedal=auto&&rev?input.gas:input.brake
     this.brake=damp(this.brake,pedal,pedal>this.brake?c.pedalRate??22:22,dt)
     if(failed){
@@ -204,6 +206,7 @@ export class Vehicle {
     }
     this.rate+=dt*(yaw/c.inertia-this.rate*(hand===1?.06:.49-.43*hand))
     this.v+=dt*(lat-this.u*this.rate)
+    if(aids)steady(this,aids,dt)
     const kinetic=own?rolling(a,this.v,dt):clamp((Math.hypot(a,this.v)-1.5)/3,0,1)
     const slowRate=Math.tan(this.steer)*this.u/c.wheelbase
     const quickest=own?3.8:2.31

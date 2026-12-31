@@ -19,6 +19,8 @@ export class Controls {
     this.wheel=null
     this.device='keyboard'
     this.analogActive=false
+    // Whoever steers or uses the pedals last: keys and touch, or a pad or a wheel.
+    this.simple=true
     this.padIndex=null
     window.addEventListener('keydown',e=>{
       if(e.altKey||e.ctrlKey||e.metaKey)return
@@ -174,6 +176,12 @@ export class Controls {
       a.hand||=h.hand
       if(!a.turn&&h.turn){a.turn=h.turn;a.analog=true}
     }
+    const {touch}=this
+    if(this.device==='wheel'&&this.wheel||b[7]?.value>.14||b[6]?.value>.14||Math.abs(stick)>.27||
+      this.headset&&(this.headset.gas>.14||this.headset.brake>.14||this.headset.turn))this.simple=false
+    else if(has('KeyW','ArrowUp','KeyS','ArrowDown','KeyA','ArrowLeft','KeyD','ArrowRight')||
+      touch&&(touch.gas||touch.brake||touch.turn))this.simple=true
+    a.simple=this.simple
     if(this.touch){
       a.gas=Math.max(a.gas,this.touch.gas);a.brake=Math.max(a.brake,this.touch.brake)
       a.hand||=this.touch.hand
