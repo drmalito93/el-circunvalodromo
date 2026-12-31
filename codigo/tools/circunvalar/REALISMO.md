@@ -293,3 +293,9 @@ y ya no crecen encima las matas oscuras sueltas: `bed.js` lo marca como podado. 
 `orillas.py vias.json corte`, una sola vez. En 575 fotos (una cada 40 m por calzada) se proyectaron puntos del suelo a 1 a 9 m del borde para ver
 dónde hay pasto y hasta dónde llega; las que en el juego eran monte se revisaron a ojo. Quedaron 27 tramos: las caras de `bosque` pasan a `pasto`
 con un filo ondulado y las matas de encima se encogen, sin mover ni renumerar nada. La ortofoto no sirvió sola: confunde copas lisas con pasto.
+
+## Setos
+
+`setos.py vias.json corte`, una sola vez, y después `cercas.mjs`. Repinta la capa `seto` con el verde de las fotos, menos vivo y con brotes y ramas secas.
+Entre S 7980 y 8036 pone delante la malla de las fotos. De ahí a S 8285 las fotos muestran baranda y un prado abierto con las casas al fondo:
+quita el seto y su remate, sigue la baranda desde S 8070, después de la bocacalle, y encoge los árboles, sin renumerar nada.
