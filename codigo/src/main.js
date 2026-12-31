@@ -1006,6 +1006,8 @@ function hesiPins(){
   const list=legs(stages),there=roadOf(roamTrack()),avenue=stages.find(t=>t.id==='norte-sur'),climb=stages.find(t=>t.id==='calle92-patios')
   if(!list.length)return []
   const choachi={name:'Choachí',track:list[0],s:list[0].length/2,act:'roamWay:'+list[0].id}
+  // The Séptima lies on a map of its own.
+  if(there==='septima')return []
   if(there==='avenue')return [choachi,{name:'Patios',track:climb,s:climb.length*.8,act:'roamWay:'+climb.id}]
   if(there==='patios')return [choachi,{name:'Circunvalar',track:avenue,s:avenue.length*.4,act:'roamWay:norte-sur'}]
   return [...list.map((track,i)=>({name:String(i+1),label:track.name,track,s:track.length/2,on:track===roamTrack(),act:'roamWay:'+track.id})),

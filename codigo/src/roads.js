@@ -3,18 +3,21 @@
 // legs, the stages choachi-1 to choachi-5. A run carries on from one leg to the
 // next, and each road has a board of its own. The climb to Patios is one road
 // for both directions too, with a stage for each, and turns around at its ends.
-export const roads=['avenue','choachi','patios']
+// So does the Carrera Séptima, with two carriageways in the south and in La Caro
+// and one road for both directions in between.
+export const roads=['avenue','choachi','patios','septima']
 // Where the game keeps the best score of each road.
 export const bestKey=road=>road==='avenue'?'hesi':'hesi.'+road
-export const boardName={avenue:'NO VECI',choachi:'NO VECI Curva Ciega',patios:'NO VECI Patios'}
-const avenue=['norte-sur','sur-norte'],patios=['calle92-patios','patios-calle92']
-export const wayBack=Object.fromEntries([avenue,patios].flatMap(([a,b])=>[[a,b],[b,a]]))
+export const boardName={avenue:'NO VECI',choachi:'NO VECI Curva Ciega',patios:'NO VECI Patios',septima:'NO VECI Séptima'}
+const avenue=['norte-sur','sur-norte'],patios=['calle92-patios','patios-calle92'],septima=['calle92-caro','caro-calle92']
+export const wayBack=Object.fromEntries([avenue,patios,septima].flatMap(([a,b])=>[[a,b],[b,a]]))
 export const legOf=track=>Number(/^choachi-(\d+)$/.exec(track?.id)?.[1]??0)
-export const roadOf=track=>legOf(track)?'choachi':patios.includes(track?.id)?'patios':'avenue'
+export const roadOf=track=>legOf(track)?'choachi':patios.includes(track?.id)?'patios':track?.land==='septima'?'septima':'avenue'
 export const legs=stages=>stages.filter(legOf).sort((a,b)=>legOf(a)-legOf(b))
 export const openRoads=stages=>roads.filter(road=>road==='avenue'||stages.some(t=>roadOf(t)===road))
-// Every place to set off from, in the order of the menu.
-export const ways=(stages,mode)=>[...avenue,...mode==='hesi'?[...patios.filter(id=>stages.some(t=>t.id===id)),...legs(stages).map(t=>t.id)]:[]]
+const built=(ids,stages)=>ids.filter(id=>stages.some(t=>t.id===id))
+// Every place to set off from, in the order of the menu. Free Roam keeps to the two avenues.
+export const ways=(stages,mode)=>[...avenue,...built(septima,stages),...mode==='hesi'?[...built(patios,stages),...legs(stages).map(t=>t.id)]:[]]
 export const nextLeg=(stages,track)=>legs(stages).find(t=>legOf(t)===legOf(track)+1)
 
 // The same road, driven the other way.

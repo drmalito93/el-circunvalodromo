@@ -23,6 +23,9 @@ import {reach,stringRoads} from './roadPath.js'
 // SET  southbound from SEN 10502, by Calle 170 1540 and Calle 100 9450, to Calle 92 10515
 // S, N the avenue, in metres of norte-sur and sur-norte
 const lead=226
+// The one road of the Séptima, up to where its carriageways lie 8 m apart, axis
+// to axis: closer than that two lanes each way do not fit.
+const septimaShared={SEN:[10335,17600],SES:[4345,4563],SET:[0,165]}
 export const hillDefinitions=[
   {id:'choachi-1',name:'Bogotá – Las Monas',sign:'Las Monas',signs:['Guadalupe','Las Monas'],region:'Vía a Choachí • Guadalupe',
     path:[['CHO',30,9000]],before:[['S',11070,11265],['CHO',0,30]]},
@@ -73,7 +76,7 @@ export const hillDefinitions=[
     ['calle170-calle92','Calle 170','Calle 92','Calle 134 • Usaquén • Calle 100',[['SET',1650,10285]]],
     ['calle170-caro','Calle 170','La Caro','Calle 183 • Torca • La Caro',[['SEN',9080,21780]]],
     ['caro-calle170','La Caro','Calle 170','Torca • Calle 183 • Calle 170',[['SES',240,4563],['SEN',17382,10502],['SET',0,1430]]]]
-    .map(([id,from,to,region,path])=>({id,land:'septima',name:from+' – '+to,sign:to,signs:[from,to],region,path})),
+    .map(([id,from,to,region,path])=>({id,land:'septima',shared:septimaShared,name:from+' – '+to,sign:to,signs:[from,to],region,path})),
   // The legs of Rally Frailejones, in running order. They stay out of the
   // zones of the time trial.
   {id:'rally-paramo',rally:true,name:'Ruta del Páramo',sign:'Camino Viejo',signs:['El Verjón','Camino Viejo'],
@@ -158,6 +161,19 @@ export function bends(points){
   return list.filter(([s,len])=>s>25&&s+len<points.length-15)
 }
 
+// From where to where along a stage both directions share the asphalt, given
+// in metres of each of its roads. Elsewhere each direction has its own.
+function together(marks,shared,start,count){
+  let first=Infinity,last=-Infinity
+  marks.forEach(([row,road,from,way],i)=>{
+    if(!shared[road])return
+    const end=(marks[i+1]?.[0]??count)-1,[a,b]=shared[road].map(s=>row+(s-from)*way).sort((a,b)=>a-b)
+    if(b<row||a>end)return
+    first=Math.min(first,Math.max(row,a));last=Math.max(last,Math.min(end,b))
+  })
+  return first>last?[1,0]:[first-start,last-start]
+}
+
 function measured(def){
   const {rows,surfaces,joints,marks,start,finish}=survey(def),datum=Math.round(rows[start].y*10)/10
   const last=rows.length-1,change=(k,i)=>{
@@ -195,7 +211,7 @@ function measured(def){
     surface:loose.every(Boolean)?'gravel':loose.some(Boolean)?'mixed':'asphalt',
     width:Math.round(widths[widths.length>>1]*10)/10,elevation:Math.round(points[length].y),startAltitude:Math.round(datum),
     edge:(s,side)=>side<0?sample(s).left:sample(s).right,
-    splits:def.splits??[Math.round(length/3),Math.round(length*2/3)],twoWay:[-start,last-start]}
+    splits:def.splits??[Math.round(length/3),Math.round(length*2/3)],twoWay:def.shared?together(marks,def.shared,start,rows.length):[-start,last-start]}
 }
 const lazy=['datum','length','points','notes','sample','roadAt','surfaces','joints','surface','width','elevation','startAltitude','edge','splits','twoWay']
 // The roads are only unpacked for a stage that is looked at.

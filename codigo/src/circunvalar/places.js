@@ -1,16 +1,20 @@
 import {stages} from '../stages.js'
 
-// Checkpoints of the avenue, where Free Roam can set off. Metres along each
-// of the two full runs. A run cannot start at its own end.
+// Checkpoints of the Circunvalar and the Séptima, where Free Roam can set off.
+// Metres along each of the full runs. A run cannot start at its own end.
 export const places=[
-  {id:'calle92',name:'Calle 92',at:{'norte-sur':0}},
+  {id:'calle92',name:'Calle 92',at:{'norte-sur':0,'calle92-caro':0}},
   {id:'calle72',name:'Calle 72',at:{'norte-sur':2400,'sur-norte':9340}},
   {id:'calle53',name:'Calle 53',at:{'norte-sur':4910,'sur-norte':6800}},
   {id:'javeriana',name:'Javeriana',at:{'norte-sur':6100,'sur-norte':5760}},
   {id:'parque',name:'Parque Nacional',at:{'norte-sur':6440,'sur-norte':5170}},
   {id:'calle26',name:'Calle 26',at:{'sur-norte':2480}},
   {id:'monserrate',name:'Monserrate',at:{'norte-sur':9810,'sur-norte':1700}},
-  {id:'candelaria',name:'La Candelaria',at:{'sur-norte':0}}
+  {id:'candelaria',name:'La Candelaria',at:{'sur-norte':0}},
+  {id:'usaquen',name:'Usaquén',at:{'calle92-caro':2800,'caro-calle92':18745}},
+  {id:'calle170',name:'Calle 170',at:{'calle92-caro':8815,'caro-calle92':12745}},
+  {id:'torca',name:'Torca',at:{'calle92-caro':13760,'caro-calle92':7805}},
+  {id:'caro',name:'La Caro',at:{'caro-calle92':0}}
 ]
 export const placesOf=way=>places.filter(place=>place.at[way]!==undefined)
   .sort((a,b)=>a.at[way]-b.at[way]).map(({id,name,at})=>({id,name,s:at[way]}))

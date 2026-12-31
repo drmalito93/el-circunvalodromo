@@ -41,22 +41,26 @@ test('the time trial shows one zone, the rally its own legs',{skip:!own},()=>{
   assert.ok(!stagesScreen(true,{},firstCar).includes('zone:'))
 })
 test('each checkpoint of Free Roam leaves road ahead, and names the same place both ways',{skip:!own},()=>{
-  const [south,north]=['norte-sur','sur-norte'].map(way=>({way,track:stages.find(t=>t.id===way),list:placesOf(way)}))
-  for(const {track,list} of [south,north]){
-    assert.equal(list[0].s,0)
-    for(const {id,s} of list)assert.ok(s<track.length-1000,id)
-  }
-  for(const {id,s} of south.list){
-    const back=north.list.find(place=>place.id===id)
-    if(!back)continue
-    const a=south.track.sample(s),b=north.track.sample(back.s)
-    assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<260,id)
+  for(const pair of [['norte-sur','sur-norte'],['calle92-caro','caro-calle92']]){
+    const [south,north]=pair.map(way=>({way,track:stages.find(t=>t.id===way),list:placesOf(way)}))
+    for(const {track,list} of [south,north]){
+      assert.equal(list[0].s,0)
+      for(const {id,s} of list)assert.ok(s<track.length-1000,id)
+    }
+    for(const {id,s} of south.list){
+      const back=north.list.find(place=>place.id===id)
+      if(!back)continue
+      const a=south.track.sample(s),b=north.track.sample(back.s)
+      assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<260,id)
+    }
   }
 })
 test('NO VECI and Free Roam both leave room for the map',{skip:!own},()=>{
-  for(const [mode,track] of [['free',stages.find(t=>t.id==='norte-sur')],['hesi',stages.find(t=>t.id==='sur-norte')],['hesi',legs(stages)[2]]]){
+  for(const [mode,track] of [['free',stages.find(t=>t.id==='norte-sur')],['hesi',stages.find(t=>t.id==='sur-norte')],['hesi',legs(stages)[2]],...['free','hesi'].map(mode=>[mode,stages.find(t=>t.id==='calle92-caro')])]){
     const html=roamScreen({pick:{mode,way:track.id,sky:'stage',level:'normal'},track,car:firstCar,last:legs(stages).length})
     assert.ok(html.includes('class="mapLayer"')&&html.includes('class="mapWindow"'),mode+' '+track.id)
+    assert.ok(!html.includes('undefined'),mode+' '+track.id)
+    if(track.land)assert.match(html,/Séptima, northbound/)
   }
 })
 test('the pages with roads of Curva Ciega link to it',{skip:!own},()=>{

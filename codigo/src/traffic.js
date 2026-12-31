@@ -46,14 +46,14 @@ const painted=0xffffff
 export const densities={low:.55,normal:1,high:1.6}
 // On a road with one lane each way, passing needs gaps in what comes.
 const rural=.4
+// A shared stretch longer than this counts as such a road, too.
+const longStretch=3000
 const ahead=480,behind=150,think=12
 // Half of a bike and half of a car, with a hand of air. Buses leave no room.
 const squeeze=1.48
 // Seconds without a tow truck once one is left behind.
 const rest=40
 const kind=m=>m.tow?2:m.bike?1:0
-// The stages of the Carrera Séptima carry the name of their land.
-const partOf=track=>track?.land==='septima'?'septima':roadOf(track)
 const choices=[0,1,2].map(k=>models.map((m,model)=>({model,avenue:m.share,choachi:m.choachi??m.share,patios:m.patios??m.share,septima:m.septima??m.share,kind:kind(m)})).filter(m=>m.kind===k))
 
 export class Traffic{
@@ -69,6 +69,8 @@ export class Traffic{
     this.passes=[]
     const thin=densities[density]*limit*(opposite?.mirror?rural:1)
     const count=Math.max(3,Math.round(11*thin)),extra=bikes?Math.max(2,Math.round(4*thin)):0
+    // How many of each flow a long shared stretch takes, cars and bikes.
+    this.room=opposite&&!opposite.mirror?[count,extra].map(n=>Math.max(2,Math.round(n*rural))):null
     this.cars=this.flows.flatMap((_,flow)=>[
       ...Array.from({length:count},()=>({flow,active:false,wait:0})),
       ...Array.from({length:extra},()=>({flow,bike:true,active:false,wait:0}))])
@@ -96,6 +98,12 @@ export class Traffic{
     // A gate of the toll takes one car, in the middle.
     if(p.left+p.right<4)return 0
     return lane?-clamp(p.left??4,2.4,4.6)*.5:clamp(p.right??4,2.4,4.6)*.5
+  }
+  // Whether a long shared stretch has all the traffic that leaves gaps to pass.
+  full(car,s){
+    const {flow}=car,[a,b]=this.flows[flow].twoWay??[1,0]
+    if(!this.room||car.tow||b-a<longStretch||s<a||s>b)return false
+    return this.cars.filter(o=>o!==car&&o.active&&o.flow===flow&&!o.tow&&!o.bike===!car.bike&&this.shared(flow,o.s)).length>=this.room[car.bike?1:0]
   }
   // The line a car keeps to. Bikes ride off the middle of their lane, and
   // between the two lanes when they slip past a queue.
@@ -135,10 +143,10 @@ export class Traffic{
   // Put a car on the road at the first try that leaves room around it, also
   // from cars that have not finished leaving that lane.
   place(car,from,to){
-    const {flow}=car,track=this.flows[flow],r=()=>this.random(),list=choices[kind(car)],part=partOf(this.flows[0]),total=list.reduce((sum,m)=>sum+m[part],0)
+    const {flow}=car,track=this.flows[flow],r=()=>this.random(),list=choices[kind(car)],part=roadOf(this.flows[0]),total=list.reduce((sum,m)=>sum+m[part],0)
     for(let tries=0;tries<5;tries++){
       const s=from+(to-from)*r()
-      if(s<-190||s>track.length+190)continue
+      if(s<-190||s>track.length+190||this.full(car,s))continue
       let pick=r()*total,which=0
       while((pick-=list[which][part])>0&&which<list.length-1)which++
       const {model}=list[which],slow=models[model].mass>2000,lane=this.shared(flow,s)||r()<(slow?.85:.55)?0:1,length=models[model].halfLength

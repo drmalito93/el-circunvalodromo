@@ -291,7 +291,7 @@ export class StageMap{
         const depth=Math.max(200,z+far),u=(x+dx)/depth,v=(y+dy)/depth
         a=Math.min(a,u);b=Math.max(b,u);c=Math.min(c,v);d=Math.max(d,v)
       }
-      far=clamp(far*Math.max((b-a)/(x1-x0),(d-c)/(y1-y0),.5),3600,40000)
+      far=clamp(far*Math.max((b-a)/(x1-x0),(d-c)/(y1-y0),.5),3600,80000)
       dx+=((x0+x1)/2-(a+b)/2)*far;dy+=((y0+y1)/2-(c+d)/2)*far
     }
     return {far,yaw,pitch,target:centre.addScaledVector(side,-dx).addScaledVector(up,-dy)}

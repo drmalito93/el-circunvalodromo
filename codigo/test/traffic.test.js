@@ -263,11 +263,11 @@ test('the legs to Choachí follow each other and only NO VECI goes there',only,(
   assert.deepEqual(legs(all),[one,two])
   assert.equal(nextLeg(all,one),two)
   assert.equal(nextLeg(all,two),undefined)
-  assert.deepEqual(ways(all,'hesi'),['norte-sur','sur-norte','calle92-patios','patios-calle92','choachi-1','choachi-2'])
-  assert.deepEqual(ways(all,'free'),['norte-sur','sur-norte'])
-  assert.deepEqual(openRoads(all),['avenue','choachi','patios'])
+  assert.deepEqual(ways(all,'hesi'),['norte-sur','sur-norte','calle92-caro','caro-calle92','calle92-patios','patios-calle92','choachi-1','choachi-2'])
+  assert.deepEqual(ways(all,'free'),['norte-sur','sur-norte','calle92-caro','caro-calle92'])
+  assert.deepEqual(openRoads(all),['avenue','choachi','patios','septima'])
   assert(oncoming(all,one).mirror)
-  assert.deepEqual(openRoads(all.filter(t=>!t.roam)),['avenue','choachi'])
+  assert.deepEqual(openRoads(all.filter(t=>!t.roam)),['avenue','choachi','septima'])
   assert.equal(oncoming(all,road('norte-sur')).id,'sur-norte')
 })
 test('the radar places everybody around the driver and warns of who shares the road',only,()=>{
@@ -343,6 +343,44 @@ test('the hybrid bus works the Carrera Séptima and no other road',only,async()=
   const file=await readFile(new URL('../public/circunvalar/trafico.bin',import.meta.url))
   const bus=unpack(file.buffer.slice(file.byteOffset,file.byteOffset+file.length))[hybrid]
   assert(Math.abs(bus.length-2*models[hybrid].halfLength)<.05&&Math.abs(bus.width-2*models[hybrid].halfWidth)<.05,`${bus.width} by ${bus.length}`)
+})
+
+test('the Séptima carries traffic both ways, meets head-on nowhere and leaves gaps on its one road',only,()=>{
+  const [north,south]=['calle92-caro','caro-calle92'].map(road)
+  for(const [track,back] of [[north,south],[south,north]]){
+    assert.equal(oncoming(stages,track),back)
+    const p=track.sample(track.length),q=back.sample(0)
+    assert(Math.hypot(p.x-q.x,p.z-q.z)<80,'the way back begins next to the end')
+    const [a,b]=track.twoWay
+    assert(b-a>7000&&b-a<7500,`${a} to ${b}`)
+    let worst=Infinity,moving=0,seen=0
+    for(const [seed,at] of [[2,a-500],[5,a-500],[3,a+2500],[4,a+2500],[2,b-400],[5,b-400],[6,3000]]){
+      const v=new Vehicle(track,cars[0].dynamics)
+      v.recover(at)
+      const t=v.traffic=new Traffic(track,back,{seed,bikes:true,tow:true})
+      t.populate(v)
+      let gaps=0,looks=0
+      for(let k=0;k<120*40;k++){
+        v.s+=13*stepSize;v.excursion??={};t.advance(v,stepSize)
+        if(k%60||k<240)continue
+        const on=t.cars.filter(c=>c.active)
+        looks++;gaps+=!on.some(c=>c.flow&&c.s<t.focus[1]&&c.s>t.focus[1]-100)
+        for(const m of on){
+          seen++;moving+=m.u>2.5
+          const A=t.pose(m),co=Math.cos(A.bearing),si=Math.sin(A.bearing),{halfWidth,halfLength}=models[m.model]
+          for(const o of on)if(m.flow<o.flow){
+            const B=t.pose(o),dx=B.x-A.x,dz=B.z-A.z
+            worst=Math.min(worst,Math.max(Math.abs(co*dx+si*dz)-halfWidth-models[o.model].halfWidth,Math.abs(si*dx-co*dz)-halfLength-models[o.model].halfLength))
+          }
+        }
+      }
+      if(at===a+2500)assert(gaps/looks>.15,`a gap only ${gaps/looks} of the time`)
+    }
+    assert(worst>.2,`oncoming cars come within ${worst} m`)
+    assert(moving/seen>.85,`only ${moving/seen} moves on ${track.id}`)
+  }
+  // South of the one road every metre has a carriageway of its own.
+  assert.deepEqual(road('calle170-calle92').twoWay,[1,0])
 })
 
 test('traffic flows both ways on the five legs to Choachí',only,()=>{

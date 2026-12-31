@@ -106,7 +106,7 @@ test('the Ranking de los Valientes: a line per driver and car, by way or togethe
 test('four lists: NO VECI, Los Valientes, laps and stages',only,()=>{
   const kinds=boardList(stages).map(t=>t.kind)
   assert.deepEqual([...new Set(kinds)],boardKinds.map(([kind])=>kind))
-  assert.deepEqual(boardKinds.map(([kind])=>boardSpan(stages,kind).count),[3,3,4,timedStages.length])
+  assert.deepEqual(boardKinds.map(([kind])=>boardSpan(stages,kind).count),[4,3,4,timedStages.length])
   for(const [kind] of boardKinds){
     const {from,count}=boardSpan(stages,kind),html=boardScreen(stages,from,null)
     assert.equal(html.match(/data-option/g).length,count,kind)
