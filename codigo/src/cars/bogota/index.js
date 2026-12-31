@@ -560,7 +560,7 @@ const hilux=model('hilux',{
     flywheelInertia:.32,wheelInertia:2.1,gearEfficiency:[.85,.86,.87,.88,.87,.86],
     drag:.74,maxSteer:.58,steeringRatio:18,brake:8.6,brakeBias:.66,frontStiffness:92000,rearStiffness:88000,asphalt:.88,gravel:.71
   },
-  sound:{cylinders:4,exhaustHz:310,warmth:1.2,synth:'toyota1gd',diesel:true},hood:{eye:[0,1.60,-1.02],tilt:.1},chase:{height:2.45,distance:8.3}
+  sound:{cylinders:4,exhaustHz:240,warmth:1,synth:'toyota1gd',diesel:true},hood:{eye:[0,1.60,-1.02],tilt:.1},chase:{height:2.45,distance:8.3}
 })
 // The “mamavan de Yarix”: a third-generation Carens (RP) in light grey,
 // with the nose sold from 2017 and an aluminium basket on the roof. The body
@@ -602,7 +602,7 @@ const prado=model('prado',{
     flywheelInertia:.29,wheelInertia:2.1,gearEfficiency:[.83,.84,.85,.87,.85],
     drag:.98,maxSteer:.58,steeringRatio:17.8,brake:8.7,brakeBias:.66,frontStiffness:97000,rearStiffness:98000,asphalt:.9,gravel:.71
   },
-  sound:{cylinders:4,exhaustHz:330,warmth:1.2,synth:'toyota1kd',diesel:true},hood:{eye:[0,1.56,-.80],tilt:.09},chase:{height:2.3,distance:7.6}
+  sound:{cylinders:4,exhaustHz:240,warmth:1,synth:'toyota1kd',diesel:true},hood:{eye:[0,1.56,-.80],tilt:.09},chase:{height:2.3,distance:7.6}
 })
 // The Duster that Sofasa built in Envigado from 2012, in its 4x4 Dynamique trim:
 // 2.0 F4R, a six-speed box with a short first and a clutch that sends torque to

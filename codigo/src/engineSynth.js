@@ -72,20 +72,20 @@ export const engines={
     turbo:{hz:2350,level:.05},
     whine:{order:25,side:3,level:.26}
   },
-  // Toyota 1GD: a 2.8 common-rail four, 1-3-4-2. Pilot injections take the edge
-  // off the knock, so what is left is a light, quick clatter over an even drone,
-  // with a small turbo that whistles as soon as it pulls.
+  // Toyota 1GD: a 2.8 common-rail four, 1-3-4-2. The pilot injections take the
+  // edge off the knock, but the big pistons still land one by one: a deep, gruff
+  // drone with uneven branches, iron under the clatter and little whistle.
   toyota1gd:{
     diesel:true,fire:[0,180,360,540],bands:[720,1040,1480,2100,2950,4100],
-    exhaust:[[1,0],[.9,.7],[1.05,.3],[.94,1.1]],
-    pulse:{rise:.0014,fall:.0074,scatter:.05,rough:.14},
-    pipe:[[47,.024,.75],[88,.018,1],[148,.012,1],[246,.0078,.75],[425,.0044,.48],[720,.0024,.25]],
-    knock:{level:[1,.92,1.05,.95],scatter:.18,jitter:.8,burst:.0013,lead:8},
-    block:[[340,.0042,.4],[690,.003,.65],[1180,.002,.8],[1850,.0013,.85],[2800,.0009,.65],[4100,.0005,.35]],
+    exhaust:[[1,0],[.79,1.4],[1.14,.3],[.86,2.1]],
+    pulse:{rise:.0012,fall:.0092,scatter:.1,rough:.3},
+    pipe:[[39,.029,.85],[70,.022,1],[112,.0155,1],[182,.0105,1.15],[298,.0066,1.15],[470,.0040,.85],[760,.0024,.4]],
+    knock:{level:[1,.84,1.13,.91],scatter:.25,jitter:1.1,burst:.0019,lead:9},
+    block:[[215,.0062,.6],[440,.0046,.95],[760,.0031,1],[1240,.0019,.9],[1950,.0012,.65],[3100,.0007,.35]],
     ticks:{count:8,level:.12},
-    fan:{blades:9,level:.1},
-    breath:[[118,.014,.6],[330,.005,.5],[980,.0015,.4]],
-    turbo:{hz:2700,level:.07}
+    fan:{blades:9,level:.14},
+    breath:[[92,.018,.8],[230,.0085,.75],[620,.0026,.45]],
+    turbo:{hz:2500,level:.03}
   },
   // The 4HK1 of the later N series: common rail, so the knock is softer and
   // more even than that of the 4HF1, with a turbo that is heard over it.
@@ -148,20 +148,20 @@ export const engines={
     turbo:{hz:2050,level:.065}
   },
   // Toyota 1KD-FTV: a common-rail four, 1-3-4-2, with four valves, balance
-  // shafts and a variable turbo. The pilot injection takes the edge off the
-  // knock, so it is a quick, dry tick rather than the hammer of an old pump,
-  // over a full four-beat growl. The whistle comes early and stays thin.
+  // shafts and a variable turbo. Three litres in four cylinders come out as a
+  // hoarse, low growl with a hard knock from the iron block, louder than in the
+  // later 1GD. The whistle comes early and stays thin.
   toyota1kd:{
     diesel:true,fire:[0,180,360,540],bands:[720,1000,1400,1950,2650,3600],
-    exhaust:[[1,0],[.9,.7],[1.06,.3],[.94,1.1]],
-    pulse:{rise:.0014,fall:.0070,scatter:.05,rough:.16},
-    pipe:[[48,.024,.7],[90,.018,1],[150,.0125,1],[248,.008,.8],[430,.0048,.5],[710,.0024,.26]],
-    knock:{level:[1,.92,1.05,.95],scatter:.17,jitter:.7,burst:.0013,lead:14},
-    block:[[380,.0044,.45],[720,.0032,.7],[1250,.0021,.95],[1950,.0013,.9],[2900,.0009,.65],[4300,.0006,.35]],
+    exhaust:[[1,0],[.76,1.5],[1.17,.4],[.84,2.3]],
+    pulse:{rise:.0011,fall:.0096,scatter:.12,rough:.34},
+    pipe:[[37,.030,.9],[66,.023,1],[106,.016,1],[172,.011,1.2],[282,.007,1.25],[445,.0042,.95],[720,.0025,.45]],
+    knock:{level:[1,.82,1.15,.9],scatter:.28,jitter:1.2,burst:.0020,lead:11},
+    block:[[230,.0060,.6],[480,.0045,1],[830,.0030,1.05],[1350,.0018,1],[2100,.0012,.75],[3300,.0007,.42]],
     ticks:{count:16,level:.12},
-    fan:{blades:10,level:.12},
-    breath:[[120,.015,.7],[290,.007,.7],[760,.0024,.45],[1700,.0009,.25]],
-    turbo:{hz:2700,level:.05}
+    fan:{blades:10,level:.15},
+    breath:[[88,.019,.8],[215,.009,.8],[580,.0028,.5],[1400,.001,.2]],
+    turbo:{hz:2500,level:.025}
   },
   // Toyota 2F: a long-stroke petrol six, 1-5-3-6-2-4. Front and rear trios
   // fire alternately into one cast manifold, for a slow, even throb with a
