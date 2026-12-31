@@ -52,7 +52,7 @@ Three.js uses MIT. Barlow, Barlow Condensed and Archivo Black use the SIL Open F
 
 ## Av. Circunvalar stage
 
-The files in `public/circunvalar` and `src/circunvalar/route.js` derive from the road network, 2025 terrain model, 2025 aerial photographs and building footprints published by Unidad Administrativa Especial de Catastro Distrital (Bogotá) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were smoothed, resampled, rotated and simplified. `tools/circunvalar` contains the scripts.
+The files in `public/circunvalar` and `src/circunvalar/route.js` derive from the road network, 2025 terrain model, 2025 aerial photographs and building footprints published by Unidad Administrativa Especial de Catastro Distrital (Bogotá) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were smoothed, resampled, rotated and simplified. `tools/circunvalar` contains the scripts. The footprint of the Félix Restrepo building of Universidad Javeriana is © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
 
 `public/circunvalar/cerros.bin` holds the church of Monserrate, the shrine of Guadalupe, the funicular and the cable cars from [Bogotown](https://github.com/juliannunezbarrero/bogotown), © 2026 Julián Núñez and contributors, under the [MIT licence](tools/circunvalar/cerros/LICENSE). Plans and routes © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
 

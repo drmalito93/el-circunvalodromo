@@ -18,6 +18,7 @@ import shapely
 from shapely.geometry import Polygon
 
 import hitos_tex as tex
+import javeriana_tex
 from bordes import JS, PISTA, Piezas, guarda, lee
 from luces_med import compacta
 from mundo import hojas, une
@@ -529,7 +530,7 @@ def davivienda(o, alto):
 
 # --- Poner y quitar ---------------------------------------------------------
 def dibujos():
-    C = tex.capas()
+    C = tex.capas() | javeriana_tex.capas()   # las de la Javeriana van despues
     R = hojas()
     R['h'] = list(C)
     R['l'] = R['l'][:LUZ0] + [''] * (LUZ0 - len(R['l'])) + ['luz_' + n for n in C]

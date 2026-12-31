@@ -270,6 +270,17 @@ Si cambia lo que se ve desde el metro 2467 de la calzada sur-norte, hay que reha
 - Fenicia sale en el fondo del título: después hay que correr `node tools/circunvalar/titulo.mjs`.
 - Aproximado: la altura de cada piso, el reparto de ventanas prendidas, el remate de Bacatá y CityU y las fachadas que no se ven en fotos.
 
+## Edificios de la Javeriana
+
+`javeriana.py` rehace el Edificio Barón, la torre de laboratorios de Ingeniería, el edificio de Ciencias (Félix Restrepo), Teología (Pedro
+Arrupe) y Ciencias Sociales (Manuel Briceño). Sus dibujos son propios (`javeriana_tex.py`) y van en la hoja `h`, después de los de `hitos.py`.
+
+- Plantas: Catastro y la ortofoto 2025 (IDECA, CC BY 4.0); la de Ciencias, © contribuyentes de OpenStreetMap (ODbL). Las alturas se midieron en una foto
+  aérea del campus, después de ubicar su cámara con nueve puntos del suelo: el error es de cerca de un metro. Las fotos son solo referencia.
+- Se corre una sola vez sobre el mapa anterior. Para repetirlo: recuperar `z-1.bin`, `lejos.bin`, `luces.bin` y `src/circunvalar/pista.js`.
+- No cambia choques ni rejas, así que no hace falta `cercas.mjs`.
+- Aproximado: las fachadas que no salen en fotos, el reparto de ventanas prendidas, las láminas de cobre de Ciencias y sus apoyos en el suelo.
+
 ## Demarcación
 
 `demarca.py vias.json corte`, una sola vez: vuelve a dibujar las flechas de `pintura.webp`, que medían 26 cm de ancho, pone la flecha de giro en la
