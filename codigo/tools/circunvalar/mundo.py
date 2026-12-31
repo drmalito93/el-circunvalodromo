@@ -42,6 +42,8 @@ def clase(tipo, k, n):
 
 
 def archivos(cerros=False):
+    if isinstance(cerros, str):   # una zona del norte: septima, calera o norte
+        return sorted((PISTA.parent / cerros).glob('z-*_*.bin'))
     return sorted(CERROS.glob('z-*_*.bin')) if cerros else sorted(PISTA.glob('z*.bin'))
 
 

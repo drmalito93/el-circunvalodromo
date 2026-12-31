@@ -134,6 +134,7 @@ export function trackMaterials(w){
     // In the hills the strips beside the road run on into the land around them.
     const strips=name==='a'&&w.survey.cover?turfs.filter(n=>n!=='tierra').map(n=>slot('a',n)).filter(at=>at>=0):[]
     const mown=name==='a'&&!w.survey.cover?['pasto','prado'].map(n=>slot('a',n)).filter(at=>at>=0):[]
+    const worn=name==='a'&&w.track.land==='septima'?slot('a','anden'):-1
     mat.onBeforeCompile=shader=>{
       receiveLamps(shader,w)
       shadeCanopy(shader,w)
@@ -161,6 +162,13 @@ export function trackMaterials(w){
                 texel.rgb*=${w.climate.street?'mix(vec3(1.15,1.3,1.05),vec3(1.2,1.25,1.1),worn)':'mix(vec3(1.38,1.88,.72),vec3(1.95,1.98,.95),worn)'};
               }`:''}
             }`:''}
+          ${worn>=0?`
+            // Pavements of the Séptima: old grey concrete in slabs of a metre, stained by the traffic.
+            if(slice==${worn.toFixed(1)}){
+              texel=texture(layers,vec3(vPlace.xy*.5,slice));
+              float stain=texture2D(sward,vPlace.xy*.043).g+texture2D(sward,vPlace.yx*.0117+.37).g;
+              texel.rgb=mix(texel.rgb,vec3(dot(texel.rgb,vec3(.3,.59,.11))),.45)*vec3(.7,.67,.61)*clamp(.72+2.*stain,.72,1.12);
+            }`:''}
           ${cutout&&needles>=0?`
             // Pine needles swept to the kerb: a dusty brown, not a rust red.
             if(slice==${needles.toFixed(1)})texel.rgb=mix(texel.rgb,vec3(dot(texel.rgb,vec3(.3,.59,.11))),.45)*vec3(.88,.86,.84);`:''}
@@ -181,7 +189,7 @@ export function trackMaterials(w){
         shadeCuttings(shader,w,among(['tierra','roca','roca_clara']),among(['pasto','prado','bosque','monte','paramo','hojarasca']))
       }
     }
-    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+name+tier+(w.survey.horizon?'wide':'')+(name==='a'?turf:green+'-'+needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
+    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+(worn>=0?'worn-':'')+name+tier+(w.survey.horizon?'wide':'')+(name==='a'?turf:green+'-'+needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
     mat.addEventListener('dispose',()=>{map.dispose();w.facadeRelief?.dispose()})
     return mat
   }

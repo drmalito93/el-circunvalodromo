@@ -43,6 +43,10 @@ python3 $N/septima_mdt.py; python3 $N/septima_orto.py   # terreno a 2 m y ortofo
 python3 $N/septima_eje.py                     # centro y ancho de cada calzada, medidos en los planos
 python3 $N/septima_obra.py                    # escribe los archivos del juego, unos 2 minutos
 python3 $N/septima_hitos.py                   # edificios reconocibles, una sola vez sobre lo anterior
+VITE_STAGE=circunvalar node tools/circunvalar/vias.mjs vias.json septima   # desde codigo/, como los que siguen
+python3 $N/septima_orillas.py vias.json       # borde limpio entre andén y pasto
+python3 $N/septima_calle.py                   # fachadas corrientes, muros, setos y rejas de las fotos
+python3 $N/../dorso.py vias.json septima arregla   # el otro lado de lo que se vería transparente
 ```
 
 `SEN` va hacia el norte; `SES` y `SET`, hacia el sur. Entre la Calle 187 y cerca de La Caro (SEN 10406 a 17499) es una sola vía
@@ -56,3 +60,8 @@ sus cajas genéricas y pone las nuevas. Los dibujos (`septima_hitos_tex.py`) van
 `luces2.webp` (hoja `l`, desde la 128); las plantas, en `datos/septima_hitos.json`. Para repetirlo, partir de los archivos de
 `septima/` que dejó `septima_obra.py` (los del commit b8aa325); `dibujos` cambia solo las texturas. Es aproximado: alturas de piso,
 ventanas prendidas, costados sin foto y el reparto de colores de La Mariposa, que sigue la altura de la ladera.
+
+`septima_orillas.py`, `septima_calle.py` y `dorso.py` son la primera ronda de realismo de la Séptima, comparada con 1.365 vistas de Mapillary en
+41 puntos y a lo largo de toda la vía. Van una sola vez y en ese orden: si `septima_hitos.py` se repite, hay que repetirlos después. Las fachadas
+corrientes ya no se escogen por altura: `datos/septima_calle.json` dice cuál lleva cada edificio (262 clasificados a ojo, 659 por el color medido y
+el resto con las proporciones de sus vecinos) y qué hay de verdad donde había un muro o un seto inventado.

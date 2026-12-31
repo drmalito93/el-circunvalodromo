@@ -1,6 +1,7 @@
 """Busca superficies que se ven transparentes desde la via, y las arregla.
 
-Uso: python3 tools/circunvalar/dorso.py vias.json [arregla] [cerros] [repaso] [desde=poses.json]     (vias.json: ver vias.mjs)
+Uso: python3 tools/circunvalar/dorso.py vias.json [arregla] [cerros|septima|calera|norte] [repaso] [desde=poses.json]     (vias.json: ver vias.mjs)
+Para una zona del norte, vias.json solo trae las vias de esa zona (vias.mjs salida.json septima).
 El juego solo pinta una cara de cada triangulo (hojas a y b). Desde las vias se lanzan rayos en todas las
 direcciones, a la altura del chofer y de la camara de atras, y se anota que triangulos se ven por detras.
 Una pieza que solo se ve por detras esta al reves: se voltea. A una cara suelta que se ve por los dos lados se
@@ -127,7 +128,7 @@ def adentro(P, F, n, area, par):
 def principal(ruta, arregla, cerros, repaso=False, fotos=None):
     P, F, _, I, nombres = carga(cerros)
     simple, vias = una_cara(nombres, I), json.load(open(ruta))
-    vias = {k: v for k, v in vias.items() if (k not in 'SN') == cerros}
+    vias = {k: v for k, v in vias.items() if (k not in 'SN') == bool(cerros)}
     E = Escena(P, F)
     atras, frente = mira(P, F, E, simple, vias, 7, 5000) if repaso else mira(P, F, E, simple, vias)
     if fotos:
@@ -185,5 +186,5 @@ def principal(ruta, arregla, cerros, repaso=False, fotos=None):
 
 
 if __name__ == '__main__':
-    principal(sys.argv[1], 'arregla' in sys.argv[2:], 'cerros' in sys.argv[2:], 'repaso' in sys.argv[2:],
+    principal(sys.argv[1], 'arregla' in sys.argv[2:], next((z for z in ('cerros', 'septima', 'calera', 'norte') if z in sys.argv[2:]), False), 'repaso' in sys.argv[2:],
               next((a[6:] for a in sys.argv[2:] if a.startswith('desde=')), None))
