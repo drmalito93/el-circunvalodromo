@@ -2,6 +2,7 @@ import {weigh} from '../../mass.js'
 import {plateCity} from '../plateCity.js'
 import {penixTurbo} from './turbos.js'
 import {hauler,delivery,omnibus,midibus,tipper,compact,crossover,minivan,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
+import {duster as dusterLegs} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
 // gearing follow the makers' figures for the versions sold here or their
@@ -562,6 +563,31 @@ const carens=model('carens',{
   },
   sound:{cylinders:4,exhaustHz:425,warmth:1.0},hood:{eye:[0,1.30,-1.02],tilt:.083},chase:{height:2.12,distance:7.2}
 })
+// The Duster that Sofasa built in Envigado from 2012, in its 4x4 Dynamique trim:
+// 2.0 F4R, a six-speed box with a short first and a clutch that sends torque to
+// the rear wheels when the front ones slip. The body is adapted from the model
+// of razor24 (CC BY 4.0). Power is the 138 hp of the launch in Colombia; a later
+// test there gives 143. Sizes, kerb mass, tyres and first gear (11/49) follow
+// the Colombian press, and torque the same engine in Brazil. The other ratios
+// are those published for the TL8 box. The final drive, the torque between its
+// peaks, the suspension and the split of the weight are estimates. The plates
+// are made up. The white one works in special service, as Juan asked.
+const duster=model('duster',{
+  id:'renault-duster',name:'Renault Duster',trim:'Duster 4x4',number:'12',era:'2012',engine:'1,998 cc',power:'138 hp',layout:'4×4',
+  registration:'RDS 412',headlights:pair(.62,.815,-1.95),
+  rearLights:{stop:[.67,1.12,2.0],tail:[.67,1.12,2.0],reverse:[.67,.935,2.03]},
+  finishes:[['blanco','Servicio especial','#e9e9e5',{publicService:true,registration:'SZR 412'}],['bronce','Bronce Cayú','#5b3a24',{metallic:true}],['beige','Gris Beige','#8f8a7f',{metallic:true}],['estrella','Gris Estrella','#a6a9ac',{metallic:true}],
+    ['negro','Negro Nacarado','#121315',{metallic:true}],['rojo','Rojo Vivo','#a3141a'],['verde','Verde Amazonie','#3b4a3a',{metallic:true}]],
+  dynamics:{
+    suspension:dusterLegs,track:1.5577,wheelRadius:.33889,tyreWidth:.215,halfWidth:.911,halfLength:2.157,driven:'4x4',mainAxle:'front',onTheMove:true,
+    ratios:[4.4545,2.588,1.689,1.171,.872,.674],finalDrive:4.857,reverse:4.476,
+    clutchCapacity:270,idle:750,redline:6200,launchRise:2100,shift:{full:6000,part:3300,down:1900,light:1400,spin:3500},
+    torque:[[0,70],[1000,140],[2000,174],[3000,188],[3750,193],[4700,187],[5500,watts(138*745.7,5500)],[6200,150],[6600,93]],
+    flywheelInertia:.15,wheelInertia:1.25,gearEfficiency:[.86,.86,.86,.86,.86,.85],
+    drag:.60,maxSteer:.58,steeringRatio:17,brake:9.0,frontStiffness:72000,rearStiffness:67000,asphalt:.915,gravel:.695
+  },
+  sound:{cylinders:4,exhaustHz:425,warmth:1.05},hood:{eye:[0,1.34,-.92],tilt:.083},chase:{height:2.12,distance:7.1}
+})
 // The buseta that everybody in Bogotá rode in the eighties and nineties: a body
 // built over a Chevrolet truck chassis, with the driver on top of the front
 // axle. Colmotores put the 5.7 V8 of 175 hp in its Chevrolet trucks of the
@@ -693,4 +719,4 @@ const sitp=model('sitp',{
   },
   sound:{cylinders:4,exhaustHz:280,warmth:1.38,synth:'isuzu4hk1',diesel:true,airBrakes:1.45},hood:{eye:[0,1.95,-3.62],tilt:.12},chase:{height:4.0,distance:13.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,npr,buseta,p300,volqueta,gasimba,sitp]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,npr,buseta,p300,volqueta,gasimba,sitp]

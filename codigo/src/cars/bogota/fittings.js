@@ -18,6 +18,7 @@ import {busetaCabin,busetaDials,busetaEquip,busetaTwin} from './buseta.js'
 import {sitpCabin,sitpDials,sitpEquip} from './sitp.js'
 import {clusterShape,gasimbaCabin,gasimbaDials,gasimbaEquip,gasimbaTwin} from './gasimba.js'
 import {carensCabin,carensDials} from './carens.js'
+import {dusterCabin,dusterDials} from './duster.js'
 import {marchCabin} from './march.js'
 import {captivaCabin,captivaDials} from './captiva.js'
 import {group,mesh,block,batch,tube,canvasMap} from '../dacia1300/cabParts.js'
@@ -326,6 +327,16 @@ export const fittings={
     centre:[0,1.425,-.40],glass:[-.852,1.166,-.518,1.08,1.62,.54],oval:true,mirror:[-.875,1.176,-.46],knob:[.012,.78,-.30],
     floor:[[.31,1.92],[.31,1.1],[.27,.3],[.25,-.75],[.42,-1.12],[.85,-1.16]],floorHalf:.78,
     lining:0x2c2d30,tint:.76,furnish:carensCabin,ride:.52,places:{front:[0,.545,-2.285],rear:[0,.885,2.18]}
+  },
+  duster:{
+    wheel:{at:[-.3755,1.0485,-.458],tilt:-.42,style:'duster'},eye:[0,0,0],
+    screen:{low:[1.092,-1.066,.70],high:[1.490,-.297,.60]},
+    dials:{at:[-.3755,1.084,-.632],width:.30,height:.122,tilt:-.14,top:220,face:dusterDials,dials:[[-.0885,-.005,.049],[.0885,-.005,.049]],
+      rings:[[-.0885,-.005,.0515],[.0885,-.005,.0515]]},
+    centre:[-.003,1.395,-.42],glass:[-.910,1.115,-.665,1.06,1.52,.333],oval:true,mirror:[-.93,1.115,-.72],lever:[0,.70,-.285],
+    lining:0x37383b,furnish:dusterCabin,
+    badges:[{text:'DUSTER',colour:'#a4a8ac',width:.150,height:.020,at:[-.40,.985,2.0885,-.13]},{text:'4x4',colour:'#a4a8ac',width:.060,height:.024,at:[.43,.985,2.0885,-.13]}],
+    ride:.55,places:{front:[0,.594,-2.168],rear:[0,.867,2.110,-.10]}
   },
   twingo:{
     wheel:{at:[-.35,.893,-.455],tilt:-.44},eye:[0,0,0],

@@ -128,6 +128,14 @@ export const crossover={
   rollInertia:640,pitchInertia:2380,tyreRate:236000,jounce:.095,droop:.11,antiDive:.15,beamInertia:20,
   camberGain:.78,compliance:.056,tyreResponse:.3
 }
+// Duster 4x4: struts in front and a multi-link axle behind, long in travel and
+// soft enough for the dirt roads of the hills.
+export const duster={
+  ...crossover,
+  front:{mass:42,spring:25500,compression:1330,rebound:2440,bar:12200,centre:.1},
+  rear:{mass:40,spring:23500,compression:1190,rebound:2200,bar:5600,centre:.13},
+  rollInertia:510,pitchInertia:1890,tyreRate:212000,jounce:.105,droop:.12,tyreResponse:.31
+}
 // Carens: struts in front and a twist beam behind, sprung for seven seats.
 export const minivan={
   ...touring,

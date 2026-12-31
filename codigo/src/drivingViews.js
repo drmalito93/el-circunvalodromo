@@ -61,6 +61,7 @@ const perches={
   dart:{driver:[-.05,-.075,.11],rear:[1.25,.95],deck:[1.2,2.6]},
   captiva:{driver:[.005,.1,.05],rear:[1.52,.9],deck:[1.5,2.2]},
   carens:{driver:[-.01,.05,.03],rear:[1.45,.9],deck:[1.42,2.1]},
+  duster:{driver:[-.035,.115,.0],rear:[1.55,.9],deck:[1.50,2.12]},
   twingo:{driver:[-.01,-.1,.08],rear:[1.24,.75],deck:[1.25,1.7]},
   march:{driver:[.02,-.02,.07],rear:[1.33,.8],deck:[1.32,1.85]},
   picanto:{driver:[.015,-.03,.075],rear:[1.36,.75],deck:[1.33,1.75]},

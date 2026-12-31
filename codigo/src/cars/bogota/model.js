@@ -53,6 +53,7 @@ const files={
   volqueta:{car:'/carros/volqueta/car.bin'},
   carens:{car:'/carros/carens/car.bin'},
   captiva:{car:'/carros/captiva/car.bin'},
+  duster:{car:'/carros/duster/car.bin'},
   mazda323f:{car:'/carros/mazda323f/car.bin',t2:'/carros/mazda323f/t2.webp',t3:'/carros/mazda323f/t3.webp',t6:'/carros/mazda323f/t6.webp',
     t8:'/carros/mazda323f/t8.webp',t9:'/carros/mazda323f/t9.webp',t10:'/carros/mazda323f/t10.webp',t11:'/carros/mazda323f/t11.webp'}
 }

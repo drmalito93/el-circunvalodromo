@@ -299,6 +299,20 @@ const wheels={
     word(part,['KIA'],.027,.0105,0,.0035,.0160,{ink:'#d7dadd',font:'900 92px Arial, sans-serif'})
     column(part,dark,.042)
   },
+  // Duster of 2012: a broad almond over two arms, a short foot with a black
+  // insert, and the diamond in relief on a bright ring.
+  duster(part,reach){
+    const skin=plastic('rim',0x232427,.52),cover=plastic('hub',0x35373a,.68),dark=plastic('dark',0x0d0e10,.6),gloss=plastic('gloss',0x0b0b0c,.16),metal=plastic('mark',0xcfd2d5,.2,{metalness:.9})
+    rim(part,skin,reach,.0162)
+    for(const s of [-1,1])arm(part,skin,[[s*.07,.020,-.016],[s*.115,.022,-.011],[s*.150,.018,-.005],[s*.170,.010,0]],[.058,.046,.050,.076],.022,{square:3.4,along:22})
+    arm(part,skin,[[0,-.060,-.014],[0,-.105,-.009],[0,-.145,-.004],[0,-.170,0]],[.092,.078,.084,.100],.020,{square:3.6,along:22})
+    cushion(part,gloss,outline(mirrored([[0,-.074],[.036,-.074],[.032,-.150],[0,-.153]]),.007,100),{front:.0045,back:-.012,crown:.002,soft:.004})
+    cushion(part,cover,outline(mirrored([[0,.066],[.058,.062],[.104,.044],[.130,.016],[.112,-.018],[.066,-.064],[.030,-.086],[0,-.090]]),.026,190),{front:.016,back:-.032,crown:.010,soft:.012,flare:.004})
+    mesh(part,new T.TorusGeometry(.0335,.0016,8,56),dark,0,.002,.0150)
+    // Two bevelled bands make the diamond, dark in its middle.
+    for(const [r,m,z] of [[.0235,metal,.0166],[.0178,dark,.0170],[.0160,metal,.0173],[.0095,dark,.0177]])mesh(part,new T.CylinderGeometry(r*.94,r,.0014,4),m,0,.002,z,PI/2,0,0).scale.set(.76,1,1)
+    column(part,dark,.042)
+  },
   // Chevrolet and GMC trucks of 1978 to 1987: a round section all the way, two
   // broad flat arms that widen towards a square horn cover, and the gold tie
   // on a black plate with a bright edge.

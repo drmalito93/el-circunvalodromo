@@ -14,6 +14,7 @@ export const slogans={
   'nissan-sentra-coupe':'El carro de Peñix',
   'nissan-sentra':'Sentra, sentra el agua, sentra el ruido',
   'mazda-323-hatchback':'Made in Bogotá',
+  'renault-duster':'Servicio especial',
   'renault-4':'El amigo fiel',
   'renault-9':'El Nalgas de Pipe',
   '1300-17':'¿Sumercé hace acarreos?',

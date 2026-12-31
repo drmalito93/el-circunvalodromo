@@ -218,6 +218,7 @@ export const limits={
   "renault-9-maximo",
   "renault-12-gordini",
   "renault-18",
+  "renault-duster",
   "renault-logan",
   "renault-twingo",
   "subaru-leone",

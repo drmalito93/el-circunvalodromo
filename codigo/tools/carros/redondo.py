@@ -2,8 +2,10 @@
 import numpy as np
 
 
-def rounded(P, UV, limit, cuts):
-    """Curve a coarse mesh (PN triangles). Creases and open edges stay straight."""
+def rounded(P, UV, limit, cuts, normals=None):
+    """Curve a coarse mesh (PN triangles). Creases and open edges stay straight.
+
+    With normals, one for each corner, the maker's own shading guides the curves."""
     ids = np.unique(P.reshape(-1, 3).round(4), axis=0, return_inverse=True)[1].reshape(-1, 3)
     # Neighbours first agree on which side is out.
     shared = {}
@@ -28,6 +30,9 @@ def rounded(P, UV, limit, cuts):
                         queue.append(other)
     turned = turned == 1
     P, UV, ids = P.copy(), UV.copy(), ids.copy()
+    if normals is not None:
+        normals = normals.copy()
+        normals[turned] = normals[turned][:, ::-1]
     P[turned], UV[turned], ids[turned] = P[turned][:, ::-1], UV[turned][:, ::-1], ids[turned][:, ::-1]
     g = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
     face = g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-12)
@@ -41,6 +46,8 @@ def rounded(P, UV, limit, cuts):
         near = face[t] @ face[t].T > limit
         m = near @ g[t]
         n[t, [c[1] for c in group]] = m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-12)
+    if normals is not None:
+        n = normals
     edges = {}
     for t, row in enumerate(ids):
         for k in range(3):

@@ -77,6 +77,8 @@ export const installations={
   captiva:street(1680,.58,.66,2.7048,1.27,{z:1.0,y:.42,capacity:73},.03,.95,transverse(146,92,-1.52)),
   // Two litres and the automatic: 1,469 kg empty.
   carens:street(1469,.59,.60,2.75,1.24,{z:.85,y:.33,capacity:58},.05,.86,transverse(124,82,-1.52)),
+  // 1,356 kg empty, as published in Colombia for the 4x4, and a full tank.
+  duster:street(1394,.58,.63,2.675,1.19,{z:.72,y:.40,capacity:50},-.02,.93,transverse(134,68,-1.46)),
   twingo:street(850,.62,.52,2.347,.96,{z:.72,y:.3,capacity:40},.1,.73,transverse(88,31,-1.33)),
   // 916 kg empty, as published in Colombia, and a full tank of 41 litres.
   march:street(946,.62,.53,2.4476,1.04,{z:.75,y:.3,capacity:41},.09,.78,transverse(108,33,-1.36)),

@@ -213,6 +213,14 @@ CARS = {
         ('pintura', 'pintura', 0), ('vidrio', 'vidrio', 0), ('lente', 'lente', None), ('espejo', 'espejo', 0), ('faro', 'faro', (228, 232, 235)),
         ('stop', 'stop', RED), ('reversa', 'cromo', (214, 210, 206)), ('cuenco', 'cromo', (150, 140, 132)), ('llanta', 'llanta', D), (r'\|rin', 'rin', (150, 153, 157)), ('freno', 'rin', (92, 92, 94)),
         ('cromo', 'cromo', CHROME), ('grafito', 'negro', (40, 41, 44)), ('hueco', 'negro', (10, 10, 11)), ('', 'negro', (46, 47, 50))]),
+    # From duster.py, which names each material by its kind. duster.js draws the cabin.
+    'duster': dict(length=None, turn=False, budget=1, error=.0004, sheen=.0001, wipers='^escobilla', whole='^(persiana|rombo|faldon delantero)', own=[
+        dict(part='retrovisor', of='^retrovisor', at=(0, 0, 0))], rules=[
+        ('pintura', 'pintura', 0), ('vidrio', 'vidrio', 0), ('lente', 'lente', None), ('espejo', 'espejo', 0), ('faro', 'faro', (228, 232, 235)),
+        ('stop', 'stop', RED), ('reversa', 'cromo', (226, 226, 222)), ('direccional', 'direccional', AMBER), ('llanta', 'llanta', D),
+        (r'\|rin', 'rin', (172, 175, 179)), ('rueda.freno', 'rin', (74, 74, 77)), ('cromo', 'cromo', CHROME), ('plata', 'cromo', (150, 153, 157)),
+        ('grafito', 'negro', (44, 45, 48)), ('hueco', 'negro', (9, 9, 10)), ('cielo', 'interior', (150, 149, 144)), ('forro', 'interior', (44, 45, 48)),
+        ('', 'negro', (30, 31, 33))]),
     # Drawn by tools/carros/modelar/swift.py. Its cabin is in cabins.js.
     'swift': dict(length=3.652, turn=False, budget=0, paint=0, wipers='^escobilla', rules=[
         ('brillante', 'techo', (11, 11, 13)), (r'rueda\|rin', 'rin', (92, 94, 99)), ('negro_claro', 'negro', (74, 75, 78)),

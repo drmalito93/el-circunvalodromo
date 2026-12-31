@@ -178,7 +178,7 @@ test('each Bogotá car has its whole model, furnished and seen from both sides',
 
 test('the wheels drawn after real ones stay within the rim that the gloves hold',async()=>{
   const {steeringWheel}=await import('../src/cars/bogota/steeringWheel.js'),{Vector3}=await import('three')
-  for(const style of ['logan','spark','monza','fj40','fiat147','swift','corsa','dart','fiat750z','escarabajo','captiva','carens','squarebody','durastar']){
+  for(const style of ['logan','spark','monza','fj40','fiat147','swift','corsa','dart','fiat750z','escarabajo','captiva','carens','duster','squarebody','durastar']){
     const wheel=steeringWheel({style}),p=new Vector3(),names=new Set()
     let reach=0
     wheel.updateMatrixWorld(true)
