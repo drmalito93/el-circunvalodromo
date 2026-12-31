@@ -17,7 +17,8 @@ export function steerRack(v,input,settings,dt){
   const turn=input.analog?input.turn*(.45+.55*Math.abs(input.turn)):input.turn
   // The lock shrinks with speed, except for steering into a slide.
   const slide=own?tailOut(v,c):0,into=turn*slide>0
-  const max=Math.min(c.maxSteer,.048+25/(42+v.u*v.u)+(into?Math.abs(slide):0))*(1-.32*bind)
+  // `reach` gives more of it at speed to a wheelbase that needs it.
+  const max=Math.min(c.maxSteer,(c.reach??1)*(.048+25/(42+v.u*v.u))+(into?Math.abs(slide):0))*(1-.32*bind)
   const caster=slide*.6*(1-Math.abs(turn))
   const wanted=clamp(turn*max*(settings.sensitivity||1)+caster,-c.maxSteer,c.maxSteer)
   const target=v.aids&&!slide?easeLock(v,wanted,v.aids):wanted

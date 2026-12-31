@@ -335,6 +335,7 @@ export const limits={
   "toyota-hilux",
   "toyota-fj40",
   "toyota-prado",
-  "volkswagen-escarabajo"
+  "volkswagen-escarabajo",
+  "volvo-b215rh-hibrido"
  ]
 }

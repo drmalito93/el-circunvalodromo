@@ -15,7 +15,8 @@ import {dartCabin,dartDials} from './dart.js'
 import {camabajaCabin,equip,twin} from './camabaja.js'
 import {volquetaCabin,volquetaEquip,volquetaTwin} from './volqueta.js'
 import {busetaCabin,busetaDials,busetaEquip,busetaTwin} from './buseta.js'
-import {sitpCabin,sitpDials,sitpEquip} from './sitp.js'
+import {hybridDials,sitpCabin,sitpDials,sitpEquip} from './sitp.js'
+import {hybridCabin} from './hibrido.js'
 import {clusterShape,gasimbaCabin,gasimbaDials,gasimbaEquip,gasimbaTwin} from './gasimba.js'
 import {carensCabin,carensDials} from './carens.js'
 import {hiluxCabin,hiluxDials} from './hilux.js'
@@ -153,6 +154,14 @@ export const fittings={
     centre:[0,2.33,-2.94],glass:[-1.327,2.075,-3.449,1.52,4.55,.25],mirror:[-1.34,2.05,-3.50],knob:[-.15,1.44,-2.52],stick:[-.15,.98,-2.35],throw:.36,
     lining:0xc9ccce,furnish:sitpCabin,equip:sitpEquip,twin:busetaTwin,badges:[],
     ride:.95,places:{front:[0,.60,-3.640],rear:[0,.99,4.575]}
+  },
+  hibrido:{
+    wheel:{at:[-.55,1.685,-4.99],tilt:-.95,style:'volvobus'},eye:[0,0,0],
+    screen:{low:[1.48,-5.60,1.08],high:[2.88,-5.18,1.04]},
+    dials:{at:[-.55,1.650,-5.200],width:.45,height:.17,tilt:-.30,top:120,sweep:.70,revs:3000,face:hybridDials,dials:[[-.130,-.002,.066],[.130,-.002,.066]]},
+    centre:[0,2.45,-4.99],glass:[-1.460,2.155,-5.565,1.55,5.95,.25],mirror:[-1.46,2.13,-5.61],knob:[-.165,1.44,-4.57],stick:[-.165,.98,-4.40],throw:.36,
+    lining:0xd2d4d6,furnish:hybridCabin,equip:sitpEquip,twin:busetaTwin,badges:[],
+    ride:.95,places:{front:[0,.70,-5.665],rear:[0,1.015,6.475]}
   },
   sprinter:{
     wheel:{at:[-.47,1.42,-1.21],tilt:-.60,style:'sprinter'},eye:[0,0,0],

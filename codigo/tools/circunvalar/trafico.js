@@ -27,8 +27,8 @@ window.shoot=(s,seconds,mode)=>{
   for(let i=0;i<seconds/stepSize;i++)v.advance(driverInput(v,+get('u',12)))
   // ?desfile=0 o 1: un carro de cada modelo, de espaldas o de frente.
   if(q.has('desfile'))v.traffic.cars.forEach((c,i)=>{
-    const flow=+get('desfile'),n=i%v.traffic.cars.length,here=n<16&&n>=+get('desde',0)
-    if(c.active=here)Object.assign(c,{flow,model:n,s:v.traffic.focus[flow]+(flow?-1:1)*(+get('lejos',7)+3.6*(n-get('desde',0))),offset:v.traffic.across[flow]+(n%2?3.1:-3.1)*(flow?-1:1),yaw:0,paint:[0xf2b705,0x8e1d1f,0x24406b,0x9ba0a4,0xe9e9e6,0x55595d,0x6d7a5a,0xe9e9e6,0xffffff,0x1b1d20,0x8e1d1f,0x24406b,0xe9e9e6,0xffffff,0xffffff,0xffffff][n],spin:0,lean:0,split:false,aside:0,brake:n%2,signal:0,hurt:0,pull:0})
+    const flow=+get('desfile'),n=i%v.traffic.cars.length,here=n<17&&n>=+get('desde',0)
+    if(c.active=here)Object.assign(c,{flow,model:n,s:v.traffic.focus[flow]+(flow?-1:1)*(+get('lejos',7)+3.6*(n-get('desde',0))),offset:v.traffic.across[flow]+(n%2?3.1:-3.1)*(flow?-1:1),yaw:0,paint:[0xf2b705,0x8e1d1f,0x24406b,0x9ba0a4,0xe9e9e6,0x55595d,0x6d7a5a,0xe9e9e6,0xffffff,0x1b1d20,0x8e1d1f,0x24406b,0xe9e9e6,0xffffff,0xffffff,0xffffff,0xffffff][n],spin:0,lean:0,split:false,aside:0,brake:n%2,signal:0,hurt:0,pull:0})
   })
   view.frame=0;view.chaseHeading=null
   view.draw(v,mode,.016,0);view.draw(v,mode,.016,0)

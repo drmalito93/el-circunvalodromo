@@ -288,6 +288,23 @@ test('the SITP bus fits its cabin inside the wall, carries its number and shows 
     assert.ok(whole.max.y<3.75&&whole.max.z-whole.min.z<=2*bus.dynamics.halfLength,JSON.stringify(whole))
   }finally{globalThis.fetch=fetched}
 })
+test('the hybrid of the Séptima fits its cabin, has doors on both sides and shows its made-up name, number and route',{skip:!cars.some(c=>c.id==='volvo-b215rh-hibrido')},async()=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Box3}=await import('three')
+  const {loadModel}=await import('../src/cars/bogota/model.js'),{fittings}=await import('../src/cars/bogota/fittings.js'),{body}=await import('../src/cars/bogota/hibrido.js')
+  const {sloganOf}=await import('../src/slogans.js'),bus=cars.find(c=>c.id==='volvo-b215rh-hibrido')
+  assert.equal(sloganOf(bus),'Híbrido: Funciona con diesel e impuestos')
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  try{
+    const {groups}=await loadModel(bus.livery),named=n=>groups.carroceria.children.filter(o=>o.name===n)
+    for(const n of ['letrero numero','letrero placa'])assert.equal(named(n).length,2,n)
+    assert.ok(groups.interior.getObjectByName('tablero de ruta'))
+    assert.equal(fittings.hibrido.wheel.style,'volvobus')
+    for(const u of [.3,1.2,3,6,9.2,13])for(const y of [.6,1.2,2])assert.ok(Math.abs(body.around(...body.wall(u,y,1))-u)<.02,u+' '+y)
+    const inside=new Box3().setFromObject(groups.interior),whole=new Box3().setFromObject(groups.carroceria)
+    assert.ok(inside.max.x<1.27&&inside.min.x>-1.27&&inside.min.z>whole.min.z&&inside.max.z<whole.max.z&&inside.max.y<whole.max.y,JSON.stringify([inside,whole]))
+    assert.ok(whole.max.y<3.75&&whole.max.z-whole.min.z<=2*bus.dynamics.halfLength+.05,JSON.stringify(whole))
+  }finally{globalThis.fetch=fetched}
+})
 test('the busetas carry their ornaments, with dice and the sticker only in some',{skip:!cars.some(c=>c.id==='dodge-p300')},async()=>{
   const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Group}=await import('three')
   const {loadModel}=await import('../src/cars/bogota/model.js'),{fittings}=await import('../src/cars/bogota/fittings.js'),{ornaments}=await import('../src/cars/bogota/adornos.js')
@@ -706,7 +723,7 @@ test('the private Picanto is a GT-Line with the 1.25, apart from the taxi',{skip
 })
 test('the cars assembled in Colombia carry the badge',{skip:!own},()=>{
   const without=cars.filter(car=>!garageScreen(car,cars).includes('class="assembled"')).map(car=>car.id)
-  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-carens','kia-picanto-gt-line','kia-picanto-taxi','mazda-323f','mazda-mx5','mercedes-sprinter','mercedes-w123','nissan-march','nissan-sentra','nissan-sentra-coupe','subaru-leone','toyota-corolla-cross','toyota-fj40','toyota-hilux','toyota-prado','volkswagen-escarabajo'])
+  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-carens','kia-picanto-gt-line','kia-picanto-taxi','mazda-323f','mazda-mx5','mercedes-sprinter','mercedes-w123','nissan-march','nissan-sentra','nissan-sentra-coupe','subaru-leone','toyota-corolla-cross','toyota-fj40','toyota-hilux','toyota-prado','volkswagen-escarabajo','volvo-b215rh-hibrido'])
   assert.ok(assembledInColombia({id:'mazda-323-hatchback',name:'Mazda 323 Hatchback'}))
 })
 test('the Especiales Almanejo have a badge, a button of their own and a place with their maker',{skip:!own},()=>{

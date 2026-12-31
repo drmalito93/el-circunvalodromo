@@ -56,14 +56,14 @@ function paint(groups){
   }
 }
 // ---- signs that follow the curve of the wall
-function text(c,line,x,y,wide,tall,ink=WHITE,font='900 100px "Arial Black","Liberation Sans",Arial,sans-serif'){
+export function text(c,line,x,y,wide,tall,ink=WHITE,font='900 100px "Arial Black","Liberation Sans",Arial,sans-serif'){
   c.save();c.translate(x,y);c.font=font;c.textAlign='left';c.textBaseline='alphabetic'
   const m=c.measureText(line),w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight,h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent
   c.scale(wide/w,tall/h);c.fillStyle=ink;c.fillText(line,m.actualBoundingBoxLeft-w/2,m.actualBoundingBoxAscent-h/2);c.restore()
 }
 /** face: -1 left side, 1 right side, 'cola' and 'frente'. x is measured from
  * the front axle on the sides, and from the middle at both ends. */
-function sign(groups,name,face,x,y,wide,tall,px,draw,off=.004){
+export const signWriter=({END,us,wall})=>function sign(groups,name,face,x,y,wide,tall,px,draw,off=.004){
   const map=drawn()?canvasMap(px,Math.round(px*tall/wide),(c,w,h)=>{c.scale(w/wide,h/tall);draw(c,wide,tall)}):null
   if(map)map.anisotropy=8
   const m=new T.MeshStandardMaterial({name:'Car sign',map,transparent:true,depthWrite:false,roughness:.38,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
@@ -81,6 +81,7 @@ function sign(groups,name,face,x,y,wide,tall,px,draw,off=.004){
   if(!map)o.visible=false
   return o
 }
+const sign=signWriter(body)
 function signs(groups,entry){
   const number=(c,w,h)=>{
     text(c,entry.number,w/2,h*.36,w*.94,h*.56)
@@ -118,7 +119,7 @@ function signs(groups,entry){
 }
 
 // ---- lit boards: amber dots, one lamp to each pixel of a small drawing
-function dots(lines,cols,rows,pitch=8){
+export function dots(lines,cols,rows,pitch=8){
   if(!drawn())return null
   const small=document.createElement('canvas');small.width=cols;small.height=rows
   const s=small.getContext('2d',{willReadFrequently:true})
@@ -152,7 +153,7 @@ function boards(groups){
 
 // ---- clocks of the N series: revs and road speed, two small gauges between
 // them over a green screen, and a row of telltales at the foot.
-export function sitpDials({width,height,top,sweep,revs,dials:[rev,road]},redline){
+const busDials=({small=[['TEMP','C','H',.46],['FUEL','E','F',.74]],lines=['412 096 km','AIRE 8.2 bar'],over=.46}={})=>({width,height,top,sweep,revs,dials:[rev,road]},redline)=>{
   const px=1536/width
   return canvasMap(1536,Math.round(height*px),(c,w,h)=>{
     const X=x=>w/2+x*px,Y=y=>h/2-y*px,ink='#eef1f2'
@@ -175,23 +176,28 @@ export function sitpDials({width,height,top,sweep,revs,dials:[rev,road]},redline
     }
     dial(rev,revs,500,100,v=>v/100,'x100 rpm',[.40,.72])
     dial(road,top,20,5,v=>v,'km/h')
-    for(const [x,name,low,high,t] of [[-.027,'TEMP','C','H',.46],[.027,'FUEL','E','F',.74]]){
+    for(const [i,[name,low,high,t]] of small.entries()){
+      const x=i?.027:-.027
       const R=.0235*px
       c.save();c.translate(X(x),Y(.030));c.strokeStyle='#d6dadc';c.lineWidth=R*.07;c.beginPath();c.arc(0,0,R*.9,-PI*.80,-PI*.20);c.stroke()
-      say(low,-R*.62,R*.02,R*.32);say(high,R*.62,R*.02,R*.32);say(name,0,R*.46,R*.24,'#b9bfc2')
+      say(low,-R*.62,R*.02,R*.32);say(high,R*.62,R*.02,R*.32);say(name,0,R*over,R*(over<0?.30:.24),'#b9bfc2')
       c.rotate((t-.5)*.60*PI);c.fillStyle='#f0502c';c.fillRect(-R*.035,-R*.86,R*.07,R*.92);c.restore()
     }
     // The screen: odometer over the pressure of the air tanks.
     c.fillStyle='#050606';c.beginPath();c.roundRect(X(-.036),Y(-.004),.072*px,.034*px,.003*px);c.fill()
     c.fillStyle='#9db67a';c.fillRect(X(-.0335),Y(-.0065),.067*px,.029*px)
-    c.fillStyle='#1c2413';c.font=`bold ${.0088*px}px "Courier New",monospace`;c.fillText('412 096 km',X(0),Y(-.0140));c.fillText('AIRE 8.2 bar',X(0),Y(-.0268))
+    c.fillStyle='#1c2413';c.font=`bold ${.0088*px}px "Courier New",monospace`;lines.forEach((line,i)=>c.fillText(line,X(0),Y(-.0140-.0128*i)))
     ;['#6d7a1e','#8c2a22','#8a6a22','#1b5a2c','#1c3f77','#8c2a22','#8a6a22'].forEach((tone,i)=>{c.fillStyle=tone;c.beginPath();c.roundRect(X(-.036+.0106*i),Y(-.046),.0084*px,.0066*px,.001*px);c.fill()})
   })
 }
 
+export const sitpDials=busDials()
+// The hybrid runs on diesel and on taxes, as Juan says of it.
+export const hybridDials=busDials({small:[['DIÉSEL','E','F',.58],['IMPTOS.','E','F',.97]],lines:['BATERÍA 74 %','AIRE 8.6 bar'],over:-1.14})
+
 // ---- cabin. The driver's place is laid out about the wheel, like that of the
 // buseta, 82 cm further forward.
-function dash(o,m){
+export function dash(o,m,line=ROUTE[0],stop='Parque Nacional'){
   // A long shelf of dark plastic that swells over the clocks.
   beam(o,m.dash,[[-2.63,1.42],[-2.62,1.520,.02],[-2.44,1.555,.05],[-2.315,1.540,.03],[-2.300,1.47,.03],[-2.320,1.38,.03],[-2.38,1.34]],-.15,1.06)
   beam(o,m.dash,[[-2.63,1.42],[-2.62,1.560,.02],[-2.45,1.668,.05],[-2.285,1.690,.020],[-2.275,1.672,.012],[-2.375,1.656,.01],[-2.405,1.41]],-1.06,-.11)
@@ -205,9 +211,9 @@ function dash(o,m){
   // On board computer of the fleet: the route, the next stop and the time.
   const map=drawn()?canvasMap(512,300,(c,w,h)=>{
     c.fillStyle='#0b2447';c.fillRect(0,0,w,h);c.fillStyle='#1358bd';c.fillRect(0,0,w,64)
-    c.textBaseline='middle';c.fillStyle='#fff';c.font='bold 40px Arial,sans-serif';c.textAlign='left';c.fillText(ROUTE[0],18,34);c.textAlign='right';c.fillText('10:42',w-18,34)
+    c.textBaseline='middle';c.fillStyle='#fff';c.font='bold 40px Arial,sans-serif';c.textAlign='left';c.fillText(line,18,34);c.textAlign='right';c.fillText('10:42',w-18,34)
     c.textAlign='left';c.font='26px Arial,sans-serif';c.fillStyle='#9fc2ee';c.fillText('Próxima parada',18,104)
-    c.fillStyle='#fff';c.font='bold 38px Arial,sans-serif';c.fillText('Parque Nacional',18,150)
+    c.fillStyle='#fff';c.font='bold 38px Arial,sans-serif';c.fillText(stop,18,150)
     c.fillStyle='#36c26b';c.fillRect(18,204,300,70);c.fillStyle='#d8432e';c.fillRect(334,204,160,70)
     c.fillStyle='#fff';c.font='bold 28px Arial,sans-serif';c.textAlign='center';c.fillText('A tiempo +1',168,240);c.fillText('SOS',414,240)
   }):null
@@ -229,7 +235,7 @@ function dash(o,m){
   // Defroster slots under the screen.
   for(const x of [-.55,.50])for(let i=0;i<9;i++)block(o,m.black,.030,.003,.075,x+(i-4)*.042,x<0?1.632:1.548,-2.53,.001,x<0?-.42:-.15)
 }
-function driversPlace(o,m){
+export function driversPlace(o,m){
   const floor=.87
   pedals(o,m,-.5,1.03,-2.30)
   tube(o,m.black,.042,[[-.5,1.565,-2.18],[-.5,1.40,-2.31],[-.5,.92,-2.45]],8,18)
@@ -251,7 +257,7 @@ function driversPlace(o,m){
   mesh(o,new T.CylinderGeometry(.052,.052,.27,24),m.red,.34,floor+.14,-1.30);mesh(o,new T.SphereGeometry(.052,20,10,0,7,0,PI/2),m.red,.34,floor+.275,-1.30).scale.set(1,.6,1);block(o,m.black,.028,.045,.075,.34,floor+.325,-1.285,.005)
 }
 /** The lever: straight black steel out of its boot, with a pattern on the knob. */
-function lever(groups,m,{knob:[kx,ky,kz],stick:[x,y,z]}){
+export function lever(groups,m,{knob:[kx,ky,kz],stick:[x,y,z]}){
   const o=groups.palanca=group(groups.interior,x,y,z),end=[kx-x,ky-y,kz-z],on=t=>end.map((v,i)=>v*t+(i===2?.03*sin(t*PI):0))
   o.name='palanca'
   const parts=group(o)
@@ -279,7 +285,7 @@ function shell(o,m,x,y,z){
   // Vinyl on the seat and on the back, in the same red.
   block(o,m.pad,.33,.018,.31,x,y+.022,z-.005,.008,.07);block(back,m.pad,.29,.34,.018,0,.27,.006,.008)
 }
-function bench(o,m,x,z,seats){
+export function bench(o,m,x,z,seats){
   const wide=.425,y=FLOOR+.42
   for(let i=0;i<seats;i++)shell(o,m,x+(i-(seats-1)/2)*wide,y,z)
   const w=seats*wide
@@ -289,7 +295,7 @@ function bench(o,m,x,z,seats){
   }
 }
 // Reader of the travel cards, on a post by the turnstile.
-function reader(o,m,x,y,z){
+export function reader(o,m,x,y,z){
   tube(o,m.yellow,.0165,[[x,FLOOR,z],[x,y-.08,z]],1,12)
   block(o,m.hollow,.155,.235,.085,x,y,z,.018,.22);block(o,m.blue,.135,.105,.006,x,y-.048,z-.037-.012,.010,.22)
   block(o,m.lcd,.105,.050,.006,x,y+.055,z-.044+.012,.004,.22)

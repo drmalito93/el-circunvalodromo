@@ -213,6 +213,14 @@ export const midibus={
   rear:{mass:245,spring:133000,compression:6500,rebound:11000,bar:7600,centre:.38,friction:480},
   rollInertia:4500,pitchInertia:20500,tyreRate:650000,jounce:.10,droop:.11,beamInertia:190
 }
+// The hybrid Volvo on its air bellows, two in front and four behind, softer for
+// its weight than the leaves of the small bus.
+export const airbus={
+  ...hauler,
+  front:{mass:250,spring:158000,compression:12500,rebound:20000,bar:52000,centre:.42},
+  rear:{mass:480,spring:262000,compression:19000,rebound:30000,bar:30000,centre:.50,friction:150},
+  rollInertia:13500,pitchInertia:122000,tyreRate:1050000,jounce:.10,droop:.11,beamInertia:430
+}
 // The International 4300 with its body for soft drinks: twice the weight of the
 // tow truck on stiffer leaves, tuned to about the same frequency and damping.
 export const delivery={

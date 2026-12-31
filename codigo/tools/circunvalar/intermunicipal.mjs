@@ -73,7 +73,7 @@ export function livery(list){
   })
 }
 // Un letrero plano centrado en `at`, con `along` hacia donde se lee y `up` hacia arriba.
-function lettering(font,text,size,at,along,up,color){
+export function lettering(font,text,size,at,along,up,color){
   const normal=[along[1]*up[2]-along[2]*up[1],along[2]*up[0]-along[0]*up[2],along[0]*up[1]-along[1]*up[0]]
   const flat=[],index=[]
   const letters=text.normalize('NFD').replaceAll('\u0301',''),{glyphs,resolution}=font.data
@@ -105,7 +105,7 @@ function plate(width,height,at,along,up,color,columns=1){
   return {kind:matte,exact:true,hub:[0,0],index,vertices}
 }
 // Acuesta un letrero sobre la carrocería: cada punto va a la superficie de más afuera, `out` metros por encima.
-function drape(sign,parts,axis,side,out){
+export function drape(sign,parts,axis,side,out){
   const [a,b]=[0,1,2].filter(k=>k!==axis)
   for(const v of sign.vertices){
     let best=-Infinity

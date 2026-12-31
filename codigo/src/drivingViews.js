@@ -42,6 +42,7 @@ const perches={
   sprinter:{driver:[-.137,.485,-.957],rear:[1.95,1.9],deck:[1.32,3.0],rail:{...mount,z:.40}},
   gasimba:{driver:[-.16,.805,-1.552],rear:[2.05,4.4],deck:[1.35,4.6],rail:{...mount,z:.40}},
   sitp:{driver:[-.16,.685,-2.592],rear:[1.95,4.5],deck:[1.45,4.65],rail:{...mount,z:-.22}},
+  hibrido:{driver:[-.21,.685,-4.642],rear:[2.05,6.35],deck:[1.45,6.55],rail:{...mount,z:-2.27}},
   volqueta:{driver:[-.135,.625,-.44],rear:[1.95,.6],deck:[2.35,2.9],rail:{...mount,z:.30}},
   fj40:{driver:[-.077,.433,.499],rear:[1.72,1.1],deck:[1.62,2.2]},
   r18:{driver:[-.03,-.095,.125],rear:[1.16,.85],deck:[1.1,2.15]},

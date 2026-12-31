@@ -259,6 +259,10 @@ CARS = {
     'sitp': dict(length=None, turn=False, budget=0, paint=0, error=.0006, sheen=.0002, wipers='^escobilla', eyes=(-.3, 1.0, -2.05), rules=[
         (r'techo\|techo|claraboya|costura', 'techo', (18, 82, 178)), ('techo_int', 'interior', (206, 207, 204)), (r'rueda\|rin', 'rin', (30, 78, 150)), (r'rueda\|cromo', 'rin', (150, 152, 156)),
         (r'rueda\|hueco', 'rin', (12, 12, 13)), ('blanco', 'negro', (232, 232, 228)), *OURS]),
+    # The hybrid bus of the Carrera Septima, from modelar/hibrido.py. The roof brings its three colours.
+    'hibrido': dict(length=None, tyres=(.46, .56), turn=False, budget=0, paint=0, error=.0006, sheen=.0002, wipers='^escobilla', eyes=(-.3, 1.0, -4.10), rules=[
+        ('techo_int', 'interior', (206, 207, 204)), (r'\|plata', 'techo', (172, 176, 180)), (r'\|verde', 'techo', (112, 188, 34)), (r'techo\|techo|claraboya\|techo|costura', 'techo', (190, 20, 28)), ('amarillo', 'negro', (242, 178, 10)),
+        (r'rueda\|rin', 'rin', (150, 16, 24)), (r'rueda\|cromo', 'rin', (150, 152, 156)), (r'rueda\|hueco', 'rin', (12, 12, 13)), ('blanco', 'negro', (232, 232, 228)), *OURS]),
     # Drawn by tools/carros/modelar/gasimba.py. The game paints the shutters, which come as `techo`.
     'gasimba': dict(length=None, turn=False, budget=0, paint=0, error=.0006, sheen=.0002, tyres=(.44, .56), wipers='^escobilla', eyes=(0, .98, -1.55), rules=[
         ('persiana', 'techo', (255, 255, 255)), (r'rueda\|(tuerca|hueco|negro)', 'rin', (52, 52, 54)), (r'rueda\|rin', 'rin', (158, 161, 165)), ('caucho', 'negro', (20, 20, 21)),

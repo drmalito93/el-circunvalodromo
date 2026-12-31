@@ -407,6 +407,22 @@ const wheels={
     column(part,dark,.042)
     return {tie:[.040,0,-.006,.0205]}
   },
+  // Volvo buses of the 2010s: a rim of 45 cm, four arms that leave a tall pad
+  // almost level, and the iron mark with its bar across it.
+  volvobus(part,reach){
+    const skin=plastic('rim',0x1d1e20,.56),cover=plastic('hub',0x2b2d30,.7),dark=plastic('dark',0x111214,.66),bright=plastic('mark',0xc9cdd0,.24,{metalness:.9})
+    rim(part,skin,reach,.0150)
+    for(const s of [-1,1]){
+      arm(part,cover,[[s*.060,.030,-.018],[s*.115,.044,-.011],[s*.176,.056,-.001]],[.046,.038,.034,.046],.020,{square:4,along:12})
+      arm(part,cover,[[s*.056,-.046,-.018],[s*.106,-.082,-.011],[s*.152,-.112,-.001]],[.046,.038,.034,.046],.020,{square:4,along:12})
+      for(const y of [.030,.012,-.006])block(part,dark,.026,.013,.003,s*.078,y,.0150,.0015)
+    }
+    cushion(part,cover,outline(mirrored([[0,.076],[.074,.072],[.100,.050],[.094,-.044],[.062,-.092],[0,-.098]]),.022,150),{front:.018,back:-.032,crown:.007,soft:.011,flare:.005})
+    seam(part,dark,outline(mirrored([[0,.062],[.052,.058],[.060,.036],[.056,-.036],[.040,-.074],[0,-.080]]),.018,120),.0160,.0006)
+    mesh(part,new T.TorusGeometry(.0175,.0026,10,48),bright,0,.004,.0262)
+    block(part,bright,.052,.0032,.002,0,.004,.0268,.0008,0,0,.72)
+    column(part,dark,.044)
+  },
   // International 4300: a thick rim, two broad arms that fall a little towards
   // it, each with its switch, and a deep pad with the diamond under a crease.
   durastar(part,reach){

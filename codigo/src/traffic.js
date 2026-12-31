@@ -29,10 +29,12 @@ export const models=[
   // The long Sprinters that work the roads to Choachí and La Calera, each with its
   // own sign. They are seen more there than in the city.
   {name:'sprinter-intermunicipal',mass:3100,share:2,choachi:18,patios:0,pace:14},
-  {name:'sprinter-calera',mass:3100,share:2,choachi:0,patios:18,pace:14}
+  {name:'sprinter-calera',mass:3100,share:2,choachi:0,patios:18,pace:14},
+  // The short hybrid of TransMilenio, that only works the Carrera Séptima.
+  {name:'bus-hibrido',mass:11900,share:0,septima:22,pace:11.5}
 ]
-// Outer size without the mirrors, as measured by tools/circunvalar/trafico.mjs.
-const sizes=[[1.74,4.29],[1.64,4.06],[1.46,3.66],[1.53,4.07],[1.8,4.32],[1.82,4.48],[1.68,3.99],[2,5.9],[2.45,8.6],[.71,2.12],[.71,1.96],[.7,2],[.75,1.93],[2.28,7.64],[2,6.95],[2,6.95]]
+// Outer size without the mirrors, as measured by tools/circunvalar/trafico.mjs and hibrido.mjs.
+const sizes=[[1.74,4.29],[1.64,4.06],[1.46,3.66],[1.53,4.07],[1.8,4.32],[1.82,4.48],[1.68,3.99],[2,5.9],[2.45,8.6],[.71,2.12],[.71,1.96],[.7,2],[.75,1.93],[2.28,7.64],[2,6.95],[2,6.95],[2.58,12.2]]
 models.forEach((m,i)=>{[m.halfWidth,m.halfLength]=sizes[i].map(x=>x/2)})
 // Bogotá drives white, grey, black and red, and its taxis are yellow.
 export const paints=[0xe9e9e6,0xe9e9e6,0x9ba0a4,0x55595d,0x1b1d20,0x8e1d1f,0x24406b,0x6d7a5a,0xc7b48c]
@@ -50,7 +52,9 @@ const squeeze=1.48
 // Seconds without a tow truck once one is left behind.
 const rest=40
 const kind=m=>m.tow?2:m.bike?1:0
-const choices=[0,1,2].map(k=>models.map((m,model)=>({model,avenue:m.share,choachi:m.choachi??m.share,patios:m.patios??m.share,kind:kind(m)})).filter(m=>m.kind===k))
+// The stages of the Carrera Séptima carry the name of their land.
+const partOf=track=>track?.land==='septima'?'septima':roadOf(track)
+const choices=[0,1,2].map(k=>models.map((m,model)=>({model,avenue:m.share,choachi:m.choachi??m.share,patios:m.patios??m.share,septima:m.septima??m.share,kind:kind(m)})).filter(m=>m.kind===k))
 
 export class Traffic{
   constructor(track,opposite=null,{density='normal',seed=1,limit=1,bikes=false,tow=false}={}){
@@ -131,7 +135,7 @@ export class Traffic{
   // Put a car on the road at the first try that leaves room around it, also
   // from cars that have not finished leaving that lane.
   place(car,from,to){
-    const {flow}=car,track=this.flows[flow],r=()=>this.random(),list=choices[kind(car)],part=roadOf(this.flows[0]),total=list.reduce((sum,m)=>sum+m[part],0)
+    const {flow}=car,track=this.flows[flow],r=()=>this.random(),list=choices[kind(car)],part=partOf(this.flows[0]),total=list.reduce((sum,m)=>sum+m[part],0)
     for(let tries=0;tries<5;tries++){
       const s=from+(to-from)*r()
       if(s<-190||s>track.length+190)continue

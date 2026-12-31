@@ -37,8 +37,9 @@ const GUTTER=.004
 /** HALF is half the wheelbase; XF, XR and WIDE the ends and the half width; AF,
  * NF, AR and NR the depth and the squareness of the corners in front and behind.
  * rake, lean and narrow are [height, value] lists, bulge swells the nose, and
- * LOW and TALL say which part of the height goes on the drawing. */
-export function busWall({HALF,XF,XR,WIDE,AF,NF,AR,NR,LOW,TALL,bulge,...plan}){
+ * LOW and TALL say which part of the height goes on the drawing, and BOW where
+ * the nose begins to lean back. */
+export function busWall({HALF,XF,XR,WIDE,AF,NF,AR,NR,LOW,TALL,bulge,BOW=.75,...plan}){
   const rake=chain(...plan.rake),lean=chain(...plan.lean),narrow=chain(...plan.narrow)
   const nose=quarter(AF,WIDE,NF),tail=quarter(AR,WIDE,NR,true)
   const U0=nose(PI/2),U1=U0+XR-AR-XF-AF,END=U1+tail(0),FOLD=END/4
@@ -46,7 +47,7 @@ export function busWall({HALF,XF,XR,WIDE,AF,NF,AR,NR,LOW,TALL,bulge,...plan}){
   function around(X,y,Z){
     let x=Z+HALF
     const base=x,out=bulge(y)
-    for(let i=0;i<4;i++)x=base-rake(y)*ease((.75-x)/1.5)**.8-lean(y)*ease((x-XR+1.04)/.9)
+    for(let i=0;i<4;i++)x=base-rake(y)*ease((BOW-x)/1.5)**.8-lean(y)*ease((x-XR+1.04)/.9)
     if(x<XF+AF)x=XF+AF-(XF+AF-x)/(1+out/AF)
     const w=min(1,abs(X)/narrow(y)/WIDE/(1+out/WIDE*ease((XF+AF-x)/.12)))
     if(x<XF+AF)return nose(atan2(w**(NF/2),max(0,(XF+AF-x)/AF)**(NF/2)))
@@ -67,7 +68,7 @@ export function busWall({HALF,XF,XR,WIDE,AF,NF,AR,NR,LOW,TALL,bulge,...plan}){
     }
     const swell=([x,w])=>{const back=flat(XF+AF-x),out=bulge(y);return [x-out*back/AF,w*(1+out/WIDE*ease(back/.12))]}
     const [x,w]=swell(base(u)),e=.004,[xa,wa]=swell(base(max(0,u-e))),[xb,wb]=swell(base(min(END,u+e))),l=Math.hypot(xb-xa,wb-wa)||1
-    const X=x+rake(y)*ease((.75-x)/1.5)**.8+lean(y)*ease((x-XR+1.04)/.9)-(wb-wa)/l*off
+    const X=x+rake(y)*ease((BOW-x)/1.5)**.8+lean(y)*ease((x-XR+1.04)/.9)-(wb-wa)/l*off
     return [s*(w*narrow(y)+(xb-xa)/l*off),y,X-HALF]
   }
 

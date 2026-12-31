@@ -335,7 +335,8 @@ var limits = {
     "toyota-hilux",
     "toyota-fj40",
     "toyota-prado",
-    "volkswagen-escarabajo"
+    "volkswagen-escarabajo",
+    "volvo-b215rh-hibrido"
   ]
 };
 
@@ -817,7 +818,8 @@ var trapLimits = {
     "toyota-hilux": 1592,
     "toyota-fj40": 1352,
     "toyota-prado": 1489,
-    "volkswagen-escarabajo": 1257
+    "volkswagen-escarabajo": 1257,
+    "volvo-b215rh-hibrido": 961
   },
   "north": {
     "bmw-2002": 1899,
@@ -864,7 +866,8 @@ var trapLimits = {
     "toyota-hilux": 1828,
     "toyota-fj40": 1576,
     "toyota-prado": 1729,
-    "volkswagen-escarabajo": 1493
+    "volkswagen-escarabajo": 1493,
+    "volvo-b215rh-hibrido": 1087
   }
 };
 

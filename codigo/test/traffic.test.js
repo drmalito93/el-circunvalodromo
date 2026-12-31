@@ -324,6 +324,27 @@ test('every bus wears the blue and yellow of the SITP',only,async()=>{
     if(c.active&&models[c.model].name==='buseta')assert.equal(c.paint,0xffffff)
 })
 
+test('the hybrid bus works the Carrera Séptima and no other road',only,async()=>{
+  const hybrid=models.findIndex(m=>m.name==='bus-hibrido')
+  const seen=track=>{
+    let on=0,all=0
+    for(let seed=1;seed<40;seed++){
+      const v=new Vehicle(track,cars[0].dynamics)
+      v.recover(300)
+      v.traffic=new Traffic(track,null,{seed,density:'high'});v.traffic.populate(v)
+      for(const c of v.traffic.cars)if(c.active){all++;on+=c.model===hybrid;if(c.model===hybrid)assert.equal(c.paint,0xffffff)}
+    }
+    return on/all
+  }
+  for(const track of stages){
+    if(track.land==='septima')assert(seen(track)>.08&&seen(track)<.3,`${track.id} ${seen(track)}`)
+    else if(['norte-sur','sur-norte','choachi-1','calle92-patios','patios-calera'].includes(track.id))assert.equal(seen(track),0,track.id)
+  }
+  const file=await readFile(new URL('../public/circunvalar/trafico.bin',import.meta.url))
+  const bus=unpack(file.buffer.slice(file.byteOffset,file.byteOffset+file.length))[hybrid]
+  assert(Math.abs(bus.length-2*models[hybrid].halfLength)<.05&&Math.abs(bus.width-2*models[hybrid].halfWidth)<.05,`${bus.width} by ${bus.length}`)
+})
+
 test('traffic flows both ways on the five legs to Choachí',only,()=>{
   const five=legs(stages)
   assert.deepEqual(five.map(t=>t.id),[1,2,3,4,5].map(n=>'choachi-'+n))

@@ -5,6 +5,8 @@
 // motos y la Sprinter intermunicipal, de https://github.com/juliannunezbarrero/bogotown (ver motos.mjs e
 // intermunicipal.mjs). La camabaja es la nuestra (ver grua.mjs).
 //
+// El híbrido de la Séptima no sale de aquí: después de este programa hay que correr hibrido.mjs.
+//
 // Formato: uint32 con el largo del encabezado, encabezado JSON (con espacios hasta un múltiplo
 // de 4) y los datos. Por vértice: posición int16x3 en 1/4000 m, normal int8x3, color uint8x3,
 // clase uint8 y eje de la rueda int16x2 en 1/4000 m (0,0 si no gira). Índices uint16.

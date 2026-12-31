@@ -1,7 +1,7 @@
 import {weigh} from '../../mass.js'
 import {plateCity} from '../plateCity.js'
 import {penixTurbo} from './turbos.js'
-import {hauler,delivery,omnibus,midibus,tipper,compact,crossover,tallHatch,minivan,pickup4x4,landCruiser,van,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
+import {hauler,delivery,omnibus,midibus,airbus,tipper,compact,crossover,tallHatch,minivan,pickup4x4,landCruiser,van,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
 import {duster as dusterLegs} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
@@ -803,4 +803,28 @@ const sitp=model('sitp',{
   },
   sound:{cylinders:4,exhaustHz:280,warmth:1.38,synth:'isuzu4hk1',diesel:true,airBrakes:1.45},hood:{eye:[0,1.95,-3.62],tilt:.12},chase:{height:4.0,distance:13.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,hilux,prado,corollacross,npr,buseta,p300,volqueta,sprinter,gasimba,sitp]
+// The short hybrid of TransMilenio that works the Carrera Séptima, on the Volvo
+// B215RH. From the sheet of the chassis: 4.76 litres, 215 hp and 800 N m from
+// diesel, 160 hp and 800 N m from the electric motor on the same shaft, the
+// I-Shift with a first gear of 14.94 and a last one of 1, the 4.63 axle, the
+// wheelbase, the tyres and the discs. An empty bus never needs the twelve gears:
+// here it uses every second one from the fifth, and the last.
+// The curve joins both machines, with less than their sum at the start. It, the
+// weight, the body and the suspension are estimates. The rest is made up.
+const hibrido=model('hibrido',{
+  id:'volvo-b215rh-hibrido',name:'Volvo Híbrido Séptima',trim:'B215RH',number:'H092',era:'2014',engine:'4,764 cc + 120 kW',power:'215 + 160 hp',layout:'RWD',
+  registration:'WGK 092',headlights:pair(.90,1.0,-5.42),
+  rearLights:{stop:[1.125,1.055,6.42],tail:[1.125,1.055,6.42],reverse:[.86,.655,6.47]},
+  finishes:[['rojo','Rojo y verde','#c3121b',{publicService:true}]],
+  dynamics:{
+    suspension:airbus,track:2.15,wheelRadius:.505,tyreWidth:.295,halfWidth:1.29,halfLength:6.10,driven:'rear',
+    ratios:[5.54,3.44,2.08,1.27,1],finalDrive:4.63,reverse:11.73,converter:1.05,
+    idle:600,redline:2500,launchRise:500,
+    torque:[[0,800],[600,820],[900,1080],[1200,1220],[1700,1220],[2200,watts(281000,2200)],[2400,860],[2550,300],[2800,0]],
+    flywheelInertia:1.7,wheelInertia:16,gearEfficiency:[.88,.89,.90,.91,.93],clutchCapacity:1700,
+    shift:{full:2250,part:1550,down:950,light:820,spin:1700},
+    drag:4.6,maxSteer:.62,reach:1.35,steeringRatio:22,brake:7.4,brakeBias:.46,frontStiffness:430000,rearStiffness:780000,asphalt:.79,gravel:.58
+  },
+  sound:{cylinders:4,exhaustHz:300,warmth:1.30,synth:'d5f',diesel:true,airBrakes:1.7},hood:{eye:[0,2.05,-5.68],tilt:.12},chase:{height:4.9,distance:18.2}
+})
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,hilux,prado,corollacross,npr,buseta,p300,volqueta,sprinter,gasimba,sitp,hibrido]

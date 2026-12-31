@@ -101,6 +101,21 @@ export const engines={
     breath:[[104,.017,.75],[260,.0075,.75],[690,.0025,.55]],
     turbo:{hz:2550,level:.075}
   },
+  // Volvo D5F of the hybrid buses, helped by an electric motor on the same shaft:
+  // a quiet four with common rail, and the song of the motor over it.
+  d5f:{
+    diesel:true,fire:[0,180,360,540],bands:[600,830,1130,1500,1950,2450],
+    exhaust:[[1,0],[.93,.5],[1.04,.2],[.96,.8]],
+    pulse:{rise:.0014,fall:.0070,scatter:.05,rough:.15},
+    pipe:[[42,.026,.7],[78,.019,1],[132,.013,.9],[215,.008,.75],[370,.0046,.5],[600,.0025,.28]],
+    knock:{level:[1,.94,1.04,.97],scatter:.15,jitter:.7,burst:.0016,lead:8},
+    block:[[290,.0050,.5],[560,.0038,.75],[900,.0026,.8],[1450,.0016,.65],[2200,.0010,.45],[3300,.0006,.25]],
+    ticks:{count:16,level:.08},
+    fan:{blades:9,level:.16},
+    breath:[[115,.016,.7],[280,.007,.7],[720,.0024,.5]],
+    turbo:{hz:2700,level:.05},
+    motor:{order:24,side:2,level:.17}
+  },
   // The 4HF1 again, in a tuner's hands: a turbo, more fuel and an open stack.
   isuzu4hf1t:{
     diesel:true,fire:[0,180,360,540],bands:[640,900,1250,1720,2350,3100],
@@ -409,12 +424,18 @@ export class SynthEngine{
       clip.getChannelData(0).set(whineClip(this.spec.whine))
       this.whine=sound.loop(clip,sound.engineBus,at)
     }
+    if(this.spec.motor){
+      const clip=ctx.createBuffer(1,synthRate,synthRate)
+      clip.getChannelData(0).set(whineClip(this.spec.motor))
+      this.motor=sound.loop(clip,sound.engineBus,at)
+    }
   }
 
   quiet(set){
     for(const voice of this.voices||[])set(voice.gain,0,.02)
     if(this.whistle)set(this.whistle.gain,0,.02)
     if(this.whine)set(this.whine.gain,0,.02)
+    if(this.motor)set(this.motor.gain,0,.02)
   }
 
   drive(set,rpm,gas,load,cam,shift,field,startFade,exhaust=0){
@@ -454,6 +475,13 @@ export class SynthEngine{
       // a little sooner than the flywheel slows.
       set(this.whine.rate,field.source*rpm*(1-.07*shift)/whineRpm,.018)
       set(this.whine.gain,spec.whine.level*lift*place.block*startFade,.035)
+    }
+    if(this.motor){
+      // The electric motor pulls hardest from rest, and brakes the bus as a
+      // generator when the driver lifts.
+      const turns=Math.max(0,Math.min(1,(rpm-low)/500))
+      set(this.motor.rate,field.source*rpm/whineRpm,.018)
+      set(this.motor.gain,spec.motor.level*turns*Math.max(load*(1-.5*span),.6*(1-gas))*(1-.7*shift)*place.block*startFade,.05)
     }
     for(const voice of this.voices){
       set(voice.rate,field.source*rpm/voice.rpm,.018)
