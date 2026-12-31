@@ -3,6 +3,8 @@ import {group,mesh,block,batch,tube,surface,canvasMap} from '../dacia1300/cabPar
 import {finishes,doorCard,gaiter,pad,pedals,visors} from './upholstery.js'
 import {common} from './interior.js'
 import {beacons} from './camabaja.js'
+import {chokeSwitch} from './chokeSwitch.js'
+import {dieselSmoke} from './dieselSmoke.js'
 import {dash,lever} from './buseta.js'
 import {windscreenName} from './adornos.js'
 import {virginCard} from './busetaCharms.js'
@@ -70,6 +72,7 @@ export function volquetaCabin(groups,make,entry,spec){
   }
   // Wedged into the rubber of the screen, in the driver's corner.
   virginCard(o,[-.655,1.790,-1.187],[-.64,.10,.05])
+  chokeSwitch(groups.interior,[-.109,1.547,-.977],-.18)
   lever(groups,m,spec)
   slogan(groups,entry.letters??'#f4f2ea')
   windscreenName(groups,{name:sticker.path,scale:.35,left:.05,at:[0,2.121,-1.011],facing:[0,.598,-.801],size:[1.12,.28]})
@@ -77,9 +80,10 @@ export function volquetaCabin(groups,make,entry,spec){
 
 /** Beacon over the cab and marker lamps, for the outside only. */
 export function volquetaEquip(shell){
-  const spin=beacons(shell,[.42,2.242,-.70],[0],false),lamps=new Set()
+  const spin=beacons(shell,[.42,2.242,-.70],[0],false),smoke=dieselSmoke(shell,[1.137,2.935,.15],3150,{pull:0}),lamps=new Set()
   shell.traverse(o=>{if(o.material?.name==='Car direccional')lamps.add(o.material)})
   return (view,lit)=>{
+    smoke(view)
     spin(view.rainClock??performance.now()/1000,min(1,lit))
     for(const m of lamps)m.emissiveIntensity=.12+1.5*min(1,lit)
   }

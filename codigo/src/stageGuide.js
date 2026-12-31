@@ -18,7 +18,7 @@ export const controlRows=[
   ['Switch view',keys.camera[0]+' · 1–4',keys.camera[1]],
   ['Look back · Hold','X','Right stick down'],
   ['Wipers · Auto, fast, off','V','Left stick press'],['Rally lights','L','Right stick press'],
-  ...(own?[['Exhaust brake · La Porcelana','J','D-pad down']]:[]),
+  ...(own?[['Exhaust brake · Diesel trucks and bus','J','D-pad down']]:[]),
   ['Recover to road · +5 s',...keys.recover],['Restart stage',...keys.restart],
   ['Pause',...keys.pause],['Sound / Fullscreen','M / F','—'],
   ...(tracks.length?[['Next song','N','—']]:[])

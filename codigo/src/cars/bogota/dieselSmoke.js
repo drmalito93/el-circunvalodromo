@@ -44,9 +44,11 @@ function cloud(){
   o.count=0
   return o
 }
-/** Smoke from a stack whose mouth is at `mouth`, in the space of `shell`. */
-export function dieselSmoke(shell,mouth,redline){
-  const puffs=[],at=new T.Vector3(),last=new T.Vector3(),drag=new T.Vector3(),local=new T.Vector3(),inverse=new T.Matrix4(),pose=new T.Matrix4()
+/** Smoke from a stack whose mouth is at `mouth`, in the space of `shell`. An
+ * engine in good order (`pull` 0) only shows the blow of its exhaust brake. `out`
+ * is where the pipe points, in metres per second of the blow. */
+export function dieselSmoke(shell,mouth,redline,{pull=1,out=[0,2.6,0]}={}){
+  const puffs=[],at=new T.Vector3(),last=new T.Vector3(),drag=new T.Vector3(),local=new T.Vector3(),inverse=new T.Matrix4(),pose=new T.Matrix4(),aim=new T.Vector3(),turn=new T.Matrix3()
   let mesh=null,clock=null,gas=0,rush=0,due=0,packed=0,blast=0
   return view=>{
     const now=view.rainClock,throttle=view.throttle
@@ -72,8 +74,10 @@ export function dieselSmoke(shell,mouth,redline){
       const shut=view.shut||0
       if(shut>.5)packed=Math.min(1,packed+dt/1.2)
       else if(packed&&shut<.3){blast=Math.max(blast,packed);packed=0}
-      due+=shut>.3?0:dt*(9+37*Math.min(1,throttle+rush)+115*blast)
-      const thick=Math.max(dark,1.05*Math.sqrt(blast)),jet=2.6*blast
+      due+=shut>.3?0:dt*(pull*(9+37*Math.min(1,throttle+rush))+115*blast)
+      const thick=Math.max(dark,1.05*Math.sqrt(blast)),jet=2.6*blast,rise=out[1]>0?1.7:.35
+      // The direction of the pipe turns with the truck.
+      aim.set(...out).applyMatrix3(turn.setFromMatrix4(shell.matrixWorld)).multiplyScalar(blast)
       blast=blast>.02?blast*Math.exp(-dt/.3):0
       for(const q of puffs){
         q.age+=dt
@@ -87,7 +91,7 @@ export function dieselSmoke(shell,mouth,redline){
       for(let i=0;i<born;i++){
         if(puffs.length===COUNT)puffs.shift()
         const t=(i+random())/born
-        puffs.push({p:last.clone().lerp(at,t),v:new T.Vector3(drag.x*.22+spread()*.35,1.7+1.5*throttle+jet+spread()*.3,drag.z*.22+spread()*.35),age:(1-t)*dt,life:1.5+random()*1.3,dark:thick,seed:random()*7,wide:.8+random()*.5+.12*jet})
+        puffs.push({p:last.clone().lerp(at,t),v:new T.Vector3(drag.x*.22+aim.x+spread()*.35,rise+pull*1.5*throttle+aim.y+spread()*.3,drag.z*.22+aim.z+spread()*.35),age:(1-t)*dt,life:1.5+random()*1.3,dark:thick,seed:random()*7,wide:.8+random()*.5+.12*jet})
       }
       last.copy(at)
     }

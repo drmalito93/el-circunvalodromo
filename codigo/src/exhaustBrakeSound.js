@@ -4,7 +4,8 @@
 // The air cylinder that moves the butterfly gives a short spit at each end.
 import {rate,hiss,random} from './airBrakeSound.js'
 
-// Two firings per turn, as in any four-stroke four.
+// Two firings per turn, as in any four-stroke four. With more cylinders the
+// same loop runs faster.
 export const blowRpm=2000
 const firing=2*blowRpm/60
 export function blowClip(){
@@ -48,12 +49,12 @@ export class ExhaustBrakeSound{
     this.closed=null
   }
   quiet(set){set(this.blow.gain,0,.02);this.closed=null}
-  update(set,vehicle,cam,field){
+  update(set,vehicle,cam,field,cylinders=4){
     const shut=vehicle.shut||0,inside=cam===0,place=inside?.7:cam===1?.62:1.04-.3*(field.front||0)
     const closed=this.closed?shut>.4:shut>.6
     if(this.closed!==null&&closed!==this.closed)this.sound.hit(this.clips[closed?'shut':'open'],(closed?.2:.3)*place,1,0,-.1)
     this.closed=closed
-    set(this.blow.rate,field.source*Math.max(.3,vehicle.rpm/blowRpm),.02)
-    set(this.blow.gain,1.1*shut*Math.min(1.1,.25+.75*vehicle.rpm/3200)*place*(field.pipe??1),.03)
+    set(this.blow.rate,field.source*Math.max(.3,vehicle.rpm/blowRpm*cylinders/4),.02)
+    set(this.blow.gain,1.1*shut*Math.min(1.1,.25+.75*vehicle.rpm/(vehicle.spec?.exhaustBrake?.rated??3200))*place*(field.pipe??1),.03)
   }
 }

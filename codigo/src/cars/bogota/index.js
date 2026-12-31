@@ -499,6 +499,7 @@ const npr=model('npr',{
     torque:[[0,150],[700,222],[1200,267],[1800,285],[2400,275],[2900,262],[3200,watts(115*745.7,3200)],[3450,205],[3750,70]],
     flywheelInertia:.85,wheelInertia:6.5,gearEfficiency:[.88,.88,.87,.9,.87],clutchCapacity:460,
     shift:{full:3080,part:2350,down:1330,light:1080},
+    exhaustBrake:{torque:150,rated:3200,low:1800,high:3050},
     drag:2.3,maxSteer:.62,steeringRatio:22,brake:7.3,brakeBias:.55,frontStiffness:215000,rearStiffness:255000,asphalt:.8,gravel:.6
   },
   sound:{cylinders:4,exhaustHz:300,warmth:1.3,synth:'isuzu4hf1',diesel:true},hood:{eye:[0,1.95,-3.42],tilt:.12},chase:{height:3.7,distance:12.2}
@@ -620,6 +621,8 @@ const volqueta=model('volqueta',{
     torque:[[0,240],[700,380],[1000,475],[1300,548],[1700,583],[2100,572],[2500,540],[3000,watts(205*745.7,3000)],[3150,330],[3300,120],[3600,0]],
     flywheelInertia:.95,wheelInertia:13,gearEfficiency:[.84,.85,.86,.87,.91],clutchCapacity:800,
     shift:{full:2880,part:2150,down:1330,light:1020,spin:2100},
+    // The same back pressure as in La Porcelana, on 8.2 litres.
+    exhaustBrake:{torque:285,rated:3000,low:1700,high:2900},
     drag:2.6,maxSteer:.62,steeringRatio:24,brake:7,brakeBias:.56,frontStiffness:215000,rearStiffness:270000,asphalt:.78,gravel:.66
   },
   sound:{cylinders:8,exhaustHz:270,warmth:1.38,synth:'detroit82',diesel:true,airBrakes:2},hood:{eye:[0,1.98,-1.55],tilt:.12},chase:{height:3.5,distance:10.8}
@@ -642,6 +645,7 @@ const gasimba=model('gasimba',{
     torque:[[0,330],[700,500],[1000,628],[1400,705],[1800,692],[2300,watts(210*745.7,2300)],[2600,480],[2800,190]],
     flywheelInertia:2.1,wheelInertia:19,gearEfficiency:[.86,.87,.88,.88,.89,.93],clutchCapacity:980,
     shift:{full:2380,part:1850,down:1080,light:900},
+    exhaustBrake:{torque:265,rated:2300,low:1500,high:2350},
     drag:3.6,maxSteer:.66,steeringRatio:22,brake:7,brakeBias:.5,frontStiffness:330000,rearStiffness:420000,asphalt:.76,gravel:.58
   },
   sound:{cylinders:6,exhaustHz:260,warmth:1.42,synth:'dt466',diesel:true,airBrakes:2,airServo:'servo'},hood:{eye:[0,2.02,-2.80],tilt:.12},chase:{height:4.1,distance:13.6},cabView:[.42,.12,.21]

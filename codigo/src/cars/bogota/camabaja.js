@@ -3,11 +3,15 @@ import {DecalGeometry} from 'three/addons/geometries/DecalGeometry.js'
 import {group,mesh,block,batch,canvasMap} from '../dacia1300/cabParts.js'
 import {windscreenName} from './adornos.js'
 import {nprCabin,nprExtras} from './nprCabin.js'
+import {chokeSwitch} from './chokeSwitch.js'
+import {dieselSmoke} from './dieselSmoke.js'
 
 // The flat-bed tow truck. tools/carros/npr.py joins the cab and the bed. Here
 // it gets its cabin, its signs and lamps, and the car that rides on the bed.
 const ROOF=2.517,TAIL=3.994,SIDE=1.131
 // The flat of the bed, and where its tail starts to slope down.
+// Mouth of the tail pipe, on the driver's side.
+const PIPE=[-1.02,.50,.95]
 const DECK=1.087,KNEE=2.12,FALL=.0635
 
 function write(c,text,x,y,wide,tall){
@@ -52,6 +56,9 @@ function tail(groups,make){
     // Mud flaps behind the rear wheels.
     block(o,black,.52,.36,.012,s*.83,.42,2.80,.004)
   }
+  // The tail pipe comes out under the bed, before the rear wheels.
+  mesh(o,new T.CylinderGeometry(.045,.045,.34,20,1,true),black,PIPE[0]+.17,PIPE[1],PIPE[2],0,0,Math.PI/2).material=Object.assign(steel.clone(),{side:T.DoubleSide})
+
   // Winch behind the cab, with its drum and rollers.
   block(o,black,.52,.05,.26,0,DECK+.025,-1.38,.008)
   for(const s of [-1,1])block(o,black,.03,.20,.22,s*.20,DECK+.12,-1.38,.01)
@@ -67,6 +74,7 @@ function tail(groups,make){
 export async function camabajaCabin(groups,make,entry,spec){
   await nprCabin(groups,spec)
   nprExtras(groups)
+  chokeSwitch(groups.interior,[-.138,1.674,-2.998],-.1,.08)
   signs(groups,entry)
   windscreenName(groups)
   tail(groups,make)
@@ -185,9 +193,10 @@ const DECK_FRONT=-.30
 
 /** What the truck carries outside. The cockpit does without it. */
 export async function equip(shell,entry){
-  const spin=beacons(shell),glow=markers(shell)
+  const spin=beacons(shell),glow=markers(shell),smoke=dieselSmoke(shell,PIPE,3400,{pull:0,out:[-3,.4,.6]})
   if(entry.cargo)await passenger(shell,entry.cargo)
   return (view,lit)=>{
+    smoke(view)
     spin(view.rainClock??performance.now()/1000,Math.min(1,lit))
     glow(Math.min(1,lit))
   }

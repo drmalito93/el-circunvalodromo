@@ -4,6 +4,8 @@ import {finishes,beam,gaiter,knob,pad,pedals,doorCard,belt,seat,visors} from './
 import {common} from './interior.js'
 import {glyphs} from './gasimbaLetters.js'
 import {fittings} from './fittings.js'
+import {chokeSwitch} from './chokeSwitch.js'
+import {dieselSmoke} from './dieselSmoke.js'
 
 // The International DuraStar 4300 that delivers "Gasimba", a soft drink that does not
 // exist. tools/carros/modelar/gasimba.py draws the truck. Here it gets the sign,
@@ -456,14 +458,18 @@ export function gasimbaCabin(groups,make,entry,spec){
     part.name='interior '+part.material.name
     part.castShadow=part.receiveShadow=true
   }
+  chokeSwitch(groups.interior,[-.212,1.700,-2.018],-.15,.05)
   lever(groups,m,spec)
 }
 
 /** Marker lamps along the body, for the outside only. */
 export function gasimbaEquip(shell){
-  const lamps=new Set()
+  const smoke=dieselSmoke(shell,[1.035,3.40,at(1.965)],2700,{pull:0}),lamps=new Set()
   shell.traverse(o=>{if(o.material?.name==='Car direccional')lamps.add(o.material)})
-  return (view,lit)=>{for(const m of lamps)m.emissiveIntensity=.10+1.5*min(1,lit)}
+  return (view,lit)=>{
+    smoke(view)
+    for(const m of lamps)m.emissiveIntensity=.10+1.5*min(1,lit)
+  }
 }
 /** Twin tyres behind. The outer rim there is dished, not domed. */
 export function gasimbaTwin(rolling,wheel){

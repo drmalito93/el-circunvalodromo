@@ -17,9 +17,10 @@ const at=(slope,kmh,gear,choke)=>{
 }
 const run=(v,seconds,input,settings)=>{for(let i=0;i<seconds/stepSize;i++)v.advance({...neutralInput(),...input},settings);return v}
 
-test('only La Porcelana has the exhaust brake',()=>{
+test('La Porcelana and the three diesel trucks have the exhaust brake',()=>{
   const fitted=bogota.flatMap(c=>c.liveries.map(l=>[l.id,{...c.dynamics,...l.swap?.dynamics}])).filter(([,d])=>d.exhaustBrake).map(([id])=>id)
-  assert.deepEqual(fitted,['buseta-porcelana'])
+  assert.deepEqual([...new Set(fitted.map(id=>id.split('-')[0]))].sort(),['buseta','gasimba','npr','volqueta'])
+  assert.deepEqual(fitted.filter(id=>id.startsWith('buseta')),['buseta-porcelana'])
 })
 
 test('it holds the bus on a hill where the bare engine lets it run away',()=>{
@@ -27,6 +28,18 @@ test('it holds the bus on a hill where the bare engine lets it run away',()=>{
   assert.ok(free.speed>held.speed+12,`${free.speed} ${held.speed}`)
   assert.ok(held.speed<40&&held.speed>5,held.speed)
   assert.ok(held.shut>.95)
+})
+
+test('each truck keeps its pace down a hill of 7 per cent',()=>{
+  for(const [id,gear] of [['chevrolet-npr-camabaja',3],['chevrolet-c70',3],['international-4300-gasimba',4]]){
+    const {dynamics}=bogota.find(c=>c.id===id)
+    const [free,held]=[false,true].map(on=>{
+      const v=new Vehicle(road(-.07),dynamics)
+      v.u=40/3.6;v.gear=gear;v.choke=on
+      return run(v,8,{},manual)
+    })
+    assert.ok(free.speed>held.speed+10&&held.speed<41,`${id} ${free.speed} ${held.speed}`)
+  }
 })
 
 test('it opens with the pedal, with the clutch and near idle, and does nothing when off',()=>{
@@ -89,4 +102,18 @@ test('the hint only shows in a car that has it, and each half of the keyboard ha
   assert.equal(new Seat('left',{}).press('KeyZ'),'choke')
   assert.equal(new Seat('right',{}).press('KeyJ'),'choke')
   assert.equal(new Seat('pad0',{}).press(13,0),'choke')
+})
+
+test('a truck in good order only smokes as its exhaust brake opens',async()=>{
+  const {Group}=await import('three'),{dieselSmoke}=await import('../src/cars/bogota/dieselSmoke.js')
+  const shell=new Group(),smoke=dieselSmoke(shell,[-1,.5,1],3400,{pull:0,out:[-3,.4,.6]})
+  let t=0
+  const go=(seconds,view)=>{
+    for(const end=t+seconds;t<end;t+=1/60)smoke({rainClock:t,rpm:2000,throttle:0,...view})
+    return shell.getObjectByName('humo negro').count
+  }
+  assert.equal(go(2,{throttle:1}),0)
+  assert.equal(go(2,{shut:1}),0)
+  assert.ok(go(.4,{shut:0})>15)
+  assert.equal(go(4,{shut:0}),0)
 })

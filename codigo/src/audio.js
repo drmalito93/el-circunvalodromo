@@ -330,7 +330,7 @@ export class Sound {
     }
     if(profile.airBrakes)(this.airBrakes??=new AirBrakeSound(this)).update(set,vehicle,cam,field,profile.airBrakes,profile.airServo)
     else this.airBrakes?.quiet(set)
-    if(vehicle.spec?.exhaustBrake)(this.exhaustBrake??=new ExhaustBrakeSound(this)).update(set,vehicle,cam,field)
+    if(vehicle.spec?.exhaustBrake)(this.exhaustBrake??=new ExhaustBrakeSound(this)).update(set,vehicle,cam,field,profile.cylinders)
     else this.exhaustBrake?.quiet(set)
     if(vehicle.bumpCount>this.lastBump){
       // Play each axle's own contact and preserve spacing when a slow video
