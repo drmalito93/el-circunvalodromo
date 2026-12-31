@@ -309,6 +309,17 @@ test('a tow truck with the Captiva drives in NO VECI, one at a time, and leaves 
   assert(moving/samples>.8,`it moves only ${moving/samples} of the time`)
 })
 
+test('no car of the traffic is painted taxi yellow, the Logan least of all',only,()=>{
+  const logans=new Set()
+  for(let seed=1;seed<60;seed++)for(const c of setOff('norte-sur','sur-norte',20,{seed,density:'high'}).traffic.cars){
+    if(!c.active)continue
+    const [r,g,b]=[16,8,0].map(k=>c.paint>>k&255)
+    assert(!(r>200&&g>140&&b<90),`${models[c.model].name} in ${c.paint.toString(16)}`)
+    if(models[c.model].name==='renault-logan')logans.add(c.paint)
+  }
+  assert(logans.size>5,`the Logan comes in ${logans.size} colours`)
+})
+
 test('every bus wears the blue and yellow of the SITP',only,async()=>{
   const file=await readFile(new URL('../public/circunvalar/trafico.bin',import.meta.url))
   const bus=unpack(file.buffer.slice(file.byteOffset,file.byteOffset+file.length))[models.findIndex(m=>m.name==='buseta')]

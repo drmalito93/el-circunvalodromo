@@ -36,9 +36,8 @@ export const models=[
 // Outer size without the mirrors, as measured by tools/circunvalar/trafico.mjs and hibrido.mjs.
 const sizes=[[1.74,4.29],[1.64,4.06],[1.46,3.66],[1.53,4.07],[1.8,4.32],[1.82,4.48],[1.68,3.99],[2,5.9],[2.45,8.6],[.71,2.12],[.71,1.96],[.7,2],[.75,1.93],[2.28,7.64],[2,6.95],[2,6.95],[2.58,12.2]]
 models.forEach((m,i)=>{[m.halfWidth,m.halfLength]=sizes[i].map(x=>x/2)})
-// Bogotá drives white, grey, black and red, and its taxis are yellow.
+// Bogotá drives white, grey, black and red. No car here is a yellow taxi: the Logan is not one.
 export const paints=[0xe9e9e6,0xe9e9e6,0x9ba0a4,0x55595d,0x1b1d20,0x8e1d1f,0x24406b,0x6d7a5a,0xc7b48c]
-export const taxi=0xf2b705
 // These bring their colours in the mesh: the buses, in the blue and yellow of the SITP,
 // the tow truck and the intercity vans.
 const painted=0xffffff
@@ -200,9 +199,8 @@ export class Traffic{
       if(this.cars.some(o=>o!==car&&o.active&&o.flow===flow&&(o.lane===lane||Math.abs(o.offset-this.lane(flow,s,lane))<2.2)&&Math.abs(o.s-s)<length+models[o.model].halfLength+11))continue
       const aside=car.bike?.9*r()-.25:0
       const offset=this.lane(flow,s,lane)+aside*(lane?-1:1),pace=models[model].pace*(.85+.35*r())*(lane?1.12:1)
-      const cab=model===0&&r()<.55
       Object.assign(car,{active:true,id:++this.serial,s,lane,offset,model,pace,u:Math.min(pace,this.bend(track,s)),w:0,yaw:0,spin:0,
-        paint:cab?taxi:slow&&model!==7?(r(),painted):paints[Math.floor(r()*paints.length)],
+        paint:slow&&model!==7?(r(),painted):paints[Math.floor(r()*paints.length)],
         brake:0,signal:0,turnIn:0,hurt:0,turn:0,passed:false,gap:Infinity,met:s>this.focus[flow],patience:r()*6,
         ...car.bike&&{aside,split:false,lean:0}})
       return true

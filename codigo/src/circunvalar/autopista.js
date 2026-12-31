@@ -6,6 +6,9 @@ const axis=[[4528.5,2225,2567.7],[4523,2238.5,2568.1],[4516.5,2252,2568.6],[4510
   [4482,2328.5,2568.1],[4478,2342,2567.7],[4473.4,2355,2567.5],[4468,2368,2567.4],[4462.5,2381,2567.4],[4458,2394.5,2567.2],[4454,2408,2566.9],
   [4449.4,2421,2566.6],[4443.8,2434,2566.3],[4438.5,2447,2566.2],[4433.5,2460,2566.3],[4428.5,2473,2566.5],[4423,2486,2566.7],[4417,2499,2566.8]]
 const half=3.7
+// Metres past the turn until its traffic uses the left lane: the cars that turn in
+// from the Autopista cross there.
+const clear=60
 // A line in steps of a metre from the place `p` through the points that follow.
 function line(p,datum){
   const points=[[p.x,p.z,p.y],...axis.map(([x,z,y])=>[x,z,y-datum])],n=points.length-1
@@ -36,7 +39,7 @@ function line(p,datum){
 // The same stage, with that way out from the metre `at` on.
 export function leaving(track,at){
   const rows=line(track.sample(at),track.datum),{id,length,datum}=track
-  return {id,length,datum,land:track.land,twoWay:[track.twoWay[0],at],beyond:at+rows.length-1-length,
+  return {id,length,datum,land:track.land,twoWay:[track.twoWay[0],at+clear],beyond:at+rows.length-1-length,
     sample(s){
       if(s<at)return track.sample(s)
       const d=Math.min(rows.length-1.001,s-at),i=Math.floor(d),t=d-i,a=rows[i],b=rows[i+1],p={s}
