@@ -17,9 +17,9 @@ const at=(slope,kmh,gear,choke)=>{
 }
 const run=(v,seconds,input,settings)=>{for(let i=0;i<seconds/stepSize;i++)v.advance({...neutralInput(),...input},settings);return v}
 
-test('La Porcelana, the SITP bus and the three diesel trucks have the exhaust brake',()=>{
+test('only La Porcelana and the three diesel trucks have the exhaust brake',()=>{
   const fitted=bogota.flatMap(c=>c.liveries.map(l=>[l.id,{...c.dynamics,...l.swap?.dynamics}])).filter(([,d])=>d.exhaustBrake).map(([id])=>id)
-  assert.deepEqual([...new Set(fitted.map(id=>id.split('-')[0]))].sort(),['buseta','gasimba','npr','sitp','volqueta'])
+  assert.deepEqual([...new Set(fitted.map(id=>id.split('-')[0]))].sort(),['buseta','gasimba','npr','volqueta'])
   assert.deepEqual(fitted.filter(id=>id.startsWith('buseta')),['buseta-porcelana'])
 })
 
@@ -31,7 +31,7 @@ test('it holds the bus on a hill where the bare engine lets it run away',()=>{
 })
 
 test('each truck keeps its pace down a hill of 7 per cent',()=>{
-  for(const [id,gear] of [['chevrolet-npr-camabaja',3],['chevrolet-c70',3],['international-4300-gasimba',4],['chevrolet-nqr-sitp',3]]){
+  for(const [id,gear] of [['chevrolet-npr-camabaja',3],['chevrolet-c70',3],['international-4300-gasimba',4]]){
     const {dynamics}=bogota.find(c=>c.id===id)
     const [free,held]=[false,true].map(on=>{
       const v=new Vehicle(road(-.07),dynamics)

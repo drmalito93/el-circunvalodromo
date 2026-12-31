@@ -755,8 +755,6 @@ const sitp=model('sitp',{
     torque:[[0,190],[700,285],[1000,352],[1300,404],[1600,419],[2100,420],[2600,watts(153*745.7,2600)],[2850,318],[3050,120],[3400,0]],
     flywheelInertia:1.05,wheelInertia:6,gearEfficiency:[.86,.87,.88,.89,.92,.90],clutchCapacity:640,
     shift:{full:2650,part:2000,down:1180,light:980,spin:2100},
-    // An estimate too: some 4.3 bar of back pressure at the rated speed.
-    exhaustBrake:{torque:180,rated:2600,low:1500,high:2700},
     drag:3.0,maxSteer:.70,steeringRatio:22,brake:7.4,brakeBias:.56,frontStiffness:215000,rearStiffness:345000,asphalt:.79,gravel:.58
   },
   sound:{cylinders:4,exhaustHz:280,warmth:1.38,synth:'isuzu4hk1',diesel:true,airBrakes:1.45},hood:{eye:[0,1.95,-3.62],tilt:.12},chase:{height:4.0,distance:13.2}

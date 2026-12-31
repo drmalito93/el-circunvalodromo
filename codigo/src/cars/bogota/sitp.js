@@ -4,7 +4,6 @@ import {finishes,beam,gaiter,knob,pad,pedals,seat,ventSlats} from './upholstery.
 import {common} from './interior.js'
 import {busWall,ease,figures} from './busWall.js'
 import {plateMap,turnstile} from './buseta.js'
-import {chokeSwitch} from './chokeSwitch.js'
 
 // The blue bus of Bogotá's public transport, on the Chevrolet NQR that Colmotores
 // assembles. tools/carros/modelar/sitp.py draws the body after photographs of
@@ -372,7 +371,6 @@ export function sitpCabin(groups,make,entry,spec){
     part.name='interior '+part.material.name
     part.castShadow=part.receiveShadow=true
   }
-  chokeSwitch(groups.interior,[-.785,1.625,-3.168],-.12,.05)
   lever(groups,m,spec)
   signs(groups,entry)
   boards(groups)
