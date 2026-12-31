@@ -29,6 +29,8 @@ from piedras import Puesto
 # de, a, distancias al eje (negativas al lado D): casas que salen enteras
 CASAS = [(3578, 3790, -22, -4.6), (3856, 3902, -52, -4.6), (4128, 4226, -22, -4.6), (3594, 3624, 4.6, 24), (3664, 3768, 4.6, 27), (3856, 3902, 4.6, 26), (3954, 4112, 4.6, 24), (4112, 4226, 4.6, 24)]
 MUROS = [(3786, 3990, -9.5, -4.6), (3954, 4112, -9.5, -4.6)]   # los muros y rejas viejos de este costado, por textura
+PUENTE = []
+CERCADO = False   # con True tambien salen las cercas de postes de CASAS
 PELADO = [(3626, 3668, 4.6, 42), (3990, 4060, 4.6, 12)]   # potrero sin arboles
 PLANOS = [(3578, 3790, 'D', 9., 15.), (4180, 4226, 'D', 9., 14.), (3868, 3884, 'D', 10., 15.), (3960, 3980, 'D', 9., 14.), (3594, 3622, 'I', 10., 16.), (3666, 3764, 'I', 12., 20.), (3956, 4112, 'I', 12., 20.), (3862, 3900, 'I', 9., 18., 9), (4112, 4150, 'I', 6., 15., 9), (4150, 4180, 'I', 12., 22., 12), (4180, 4194, 'I', 3.6, 12., 12), (4194, 4224, 'I', 13., 22., 12)]
 PISOS = [(3622, 3772, 'D', 6., 'concreto'), (3866, 3886, 'D', 10., 'destapado'), (3961, 3979, 'D', 8., 'lad_osc'), (4180, 4226, 'D', 5., 'concreto'), (3594, 3622, 'I', 4., 'concreto'), (3700, 3764, 'I', 6., 'concreto'),
@@ -734,7 +736,7 @@ def quita(V, cuenta):
             p = m['p'][m['f']]
             c = p.mean(1)
             s, q = lugar(V, c[:, 0], c[:, 2])
-            k = np.flatnonzero((s > 3540) & (s < 4270) & (np.abs(q) < 60) & (np.abs(q) > 4))
+            k = np.flatnonzero((s > CASAS[0][0] - 40) & (s < max(c[1] for c in CASAS) + 45) & (np.abs(q) < 60) & (np.abs(q) > 4))
             P.append(p[k])
             D += [(j, a) for a in k]
             N += [R[m['k']][x] if m['k'] in R else m['k'] for x in m['l'][m['f'][k, 0]]]
@@ -747,13 +749,15 @@ def quita(V, cuenta):
         fuera = zona(s, q, MUROS) & np.isin(N, ['piedra', 'i_qpiedra', 'concertina', 'ladrillo_tag', 'concreto', 'lad_claro']) & (np.ptp(P[:, :, 1], axis=1) < 3.2)
         orden = np.argsort(e, kind='stable')
         for k in np.split(orden, np.flatnonzero(np.diff(e[orden])) + 1):
-            if np.isin(N[k], ['strada_metal', 'strada_galv', 'senales', 'reductor', 'pintura_vieja']).any() or np.isin(N[k], ['corteza', 'corteza_clara']).all():
+            if np.isin(N[k], ['strada_metal', 'strada_galv', 'senales', 'reductor', 'pintura_vieja']).any() or not CERCADO and np.isin(N[k], ['corteza', 'corteza_clara']).all():
                 continue
             v = P[k].reshape(-1, 3)
             s, q = lugar(V, v[:, 0], v[:, 2])
             m, c = (s.min() + s.max()) / 2, (q.min() + q.max()) / 2
             if (N[k] == 'concreto').all() and np.ptp(v[:, 1]) > 6 and np.ptp(s) < 1.5:
                 continue   # un poste
+            if zona(np.array([m]), np.array([c]), PUENTE)[0] and np.isin(N[k], ['pal_ext', 'concreto']).all():
+                continue   # el puente peatonal
             if zona(np.array([m]), np.array([c]), CASAS)[0]:
                 fuera[k] = True
         for j in np.unique(D[fuera, 0]):
@@ -811,14 +815,14 @@ def torres(vias, radio=250):
     return int(fuera.sum())
 
 
-def principal(vias):
+def principal(vias, hasta=4400):
     azar, cuenta = np.random.default_rng(57), collections.Counter()
-    V = patios.Via(vias, hasta=4400)
+    V = patios.Via(vias, hasta=hasta)
     cuenta['torres de fondo quitadas'] = torres(vias)
     quita(V, cuenta)
     for p in PLANOS:
         patios.aplana(V, *p)
-    V = patios.Via(vias, hasta=4400)
+    V = patios.Via(vias, hasta=hasta)
     Z = Piezas(hojas(True))
     for de, a, lado, ancho, piel in PISOS:
         cuenta['piso'] += patios.piso(Z, V, de, a, lado, ancho, piel, azar)[0]
