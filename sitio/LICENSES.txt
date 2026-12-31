@@ -74,6 +74,8 @@ The files in `public/circunvalar` and `src/circunvalar/route.js` derive from the
 
 `public/circunvalar/curva-ciega.svg` is the logo of [Curva Ciega](https://curvaciega.heyanabelle.com), by Anabelle Handdoek. It belongs to its author and is outside the licences of this game.
 
+`public/circunvalar/almanejo.webp` is the logo of [Almanejo](https://www.youtube.com/@Almanejo), used with permission. It is outside the licences of this game.
+
 
 three
 The MIT License

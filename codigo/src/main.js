@@ -17,6 +17,7 @@ import './finish.css'
 import './hud.css'
 import {cars,firstCar,inLivery,stepLivery} from './cars/index.js'
 import {brandOf} from './brands.js'
+import {specialsOf,sameSpecial,isSpecial} from './almanejo.js'
 import {stages,rallyStages,unlockStages,choachiStages,choachiZone} from './stages.js'
 import {Vehicle,stepSize} from './physics.js'
 import {Controls} from './controls.js'
@@ -46,6 +47,7 @@ import './unlocks.css'
 import {Surprise} from './surprise.js'
 import './prize.css'
 import './brands.css'
+import './almanejo.css'
 import {sloganBanner} from './slogans.js'
 import './slogans.css'
 import {Music,mix,withMix} from './music.js'
@@ -141,6 +143,8 @@ const surprise=new Surprise({get,store,cars:own?cars:[]})
 let hidden=null,prizeDue=null,prizeShow=null
 // The garage and every list of cars leave out what would give the joke away.
 const fleet=()=>surprise.shown(cars)
+// The garage lists the Especiales Almanejo instead of the cars of one maker.
+let specials=false
 let fastOpen=unlocks.open,prizeRun=null
 const newlyOpen=()=>!fastOpen&&(fastOpen=unlocks.open)
 // The run that wins the red Sentra counts once the leaderboard takes it, a
@@ -427,7 +431,7 @@ async function load(garage=false){
       if(screen!=='loading')return
       view.showroom()
       if(own)openBrands()
-      else page('garage',menus.garageScreen(car,fleet(),0,padlocks))
+      else{specials=false;page('garage',menus.garageScreen(car,fleet(),0,padlocks))}
     }else{
       if(own)await view.setRival(live?.rival?getCar(car,live.rival.paint):null)
       if(own)await view.setField(cup?cup.rivals.map(car=>({car})):null)
@@ -1745,7 +1749,7 @@ function goWide(){
 const lastOfBrand={}
 function openBrands(){
   view.setAngle(0)
-  page('brands',menus.brandScreen(car,fleet()),menus.brandIndex(car,fleet()))
+  page('brands',menus.brandScreen(car,fleet()),menus.brandIndex(car,fleet(),specials&&isSpecial(car)))
   ui.querySelector('.brands .selected')?.scrollIntoView({block:'nearest'})
 }
 function brandCar(name){
@@ -1763,23 +1767,23 @@ function stepGrid(code){
   select(selected+step,true)
   list[selected].scrollIntoView({block:'nearest'})
 }
-async function showCar(base){
+async function showCar(base,paint){
   if(!base)return
-  const change=base.id!==car.id
+  const change=base.id!==car.id||!!paint&&paint!==car.livery.id
   if(!change&&screen==='garage')return
   repainting=true
   document.body.classList.add('fetching')
   try{
     if(change){
-      const next=getCar(base)
+      const next=getCar(base,paint)
       await view.setCar(next)
       view.showroom(true)
-      car=next
+      paint?rememberPaint(next):car=next
       if(!padlocks.locked(car)){settings.carId=car.id;store('settings',settings)}
       readTimes()
     }
     if(own)lastOfBrand[brandOf(car)]=car.id
-    page('garage',menus.garageScreen(car,fleet(),view.fixed,padlocks)+(change?sloganBanner(car):''))
+    page('garage',menus.garageScreen(car,fleet(),view.fixed,padlocks,specials)+(change?sloganBanner(car):''))
   }catch(error){
     console.error(error)
     await view.setCar(car)
@@ -1817,7 +1821,14 @@ async function action(act){
     case 'chooseCar':
     case 'garage':fromGrid=screen==='stages';load(true);break
     case 'brands':if(own&&screen==='garage')openBrands();break
-    case 'brand':if(screen==='brands')await showCar(brandCar(arg));break
+    case 'brand':if(screen==='brands'){specials=false;await showCar(brandCar(arg))}break
+    case 'specials':{
+      if(screen!=='brands')break
+      const list=specialsOf(fleet()),next=list.find(c=>sameSpecial(c,car))||list.find(c=>!padlocks.locked(c))||list[0]
+      specials=true
+      await showCar(next,next.livery.id)
+      break
+    }
     case 'angle':{
       if(screen!=='garage')break
       if(view.fixed===6&&+arg!==6)audio.stop()
@@ -1876,6 +1887,7 @@ async function action(act){
           button.setAttribute('aria-pressed',String(button.dataset.act==='paint:'+car.livery.id))
         })
         $('entryNumber').textContent='#'+car.number
+        $('almanejoBadge')?.toggleAttribute('hidden',!isSpecial(car))
         ui.querySelector('.garageStats').innerHTML=menus.garageStats(car)
         $('benchEngine').textContent=car.engine+' · '+car.power
         $('specName').textContent=car.livery.family?car.era+' · '+car.livery.name:car.engineCode||car.livery.name
@@ -1890,9 +1902,9 @@ async function action(act){
     case 'model':
     case 'car':{
       if(screen!=='garage')break
-      const list=fleet(),base=type==='model'?list.find(c=>c.id===arg):
+      const list=specials?specialsOf(fleet()):fleet(),base=type==='model'?list.find(c=>c.id===arg):
         list[(list.findIndex(c=>c.id===car.id)+Number(arg)+list.length)%list.length]
-      await showCar(base)
+      await showCar(base,specials?base?.livery.id:undefined)
       break
     }
     case 'pause':pause();break
@@ -2120,7 +2132,7 @@ function key(code){
   }
   if(code==='Enter'||code==='Space'){
     const active=document.activeElement
-    if(active?.matches('.socials a:focus-visible,.support a:focus-visible,.tipPage a:focus-visible')){active.click();return}
+    if(active?.matches('.socials a:focus-visible,.support a:focus-visible,.production a:focus-visible,.almanejo:focus-visible,.tipPage a:focus-visible')){active.click();return}
     if(active?.tagName==='BUTTON' && active.matches(':focus-visible')&&!active.matches('.specialStage')){
       active.click();return
     }

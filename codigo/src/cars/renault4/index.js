@@ -16,6 +16,8 @@ const finishes=[
 const dress=(list,own)=>list.map(e=>({number:'4',accent:'#20262b',family:'renault4',roadTrim:true,headlights,...e,...own}))
 const liveries=dress(finishes,{model:name,registration:'BBF 025',topMark:180})
 liveries[1].registration='CHF 455'
+// Only the blue Líder is one of the Especiales Almanejo, not the blue Master.
+liveries[0].almanejo=true
 
 export const lider={
   id:'renault-4-lider',name,trim:'Líder',number:'4',era:'1991',engine:'1,289 cc',power:'62 hp',layout:'FWD',

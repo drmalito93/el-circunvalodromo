@@ -15,6 +15,7 @@ import {phone} from './phone.js'
 import {brandLogo} from './brandLogos.js'
 import {brandOf,modelOf,brandsOf,assembledInColombia} from './brands.js'
 import {current} from './i18n.js'
+import {specialBadge,specialsOf,specialsName,sameSpecial,almanejoLogo,production} from './almanejo.js'
 import {tracks} from './circunvalar/tracks.js'
 import {credits} from './circunvalar/credits.js'
 import {tipButton,modButton} from './circunvalar/tip.js'
@@ -51,6 +52,7 @@ export function home(car,lightMode=false){
   return `<section class="startLine">
     ${ownMark?`<h1 class="own">${ownMark}</h1>
     <div class="underMark" lang="${current()}">
+      ${production()}
       <p class="variant">${current()==='es'?'Prueba no oficial, basada en':'Unofficial test, based on'} 1300Rally</p>
       <p class="socials"><span>${current()==='es'?'Sígueme':'Follow me'}</span>${socials.map(([name,url])=>
         `<a href="${url}" target="_blank" rel="noopener noreferrer" aria-label="${name} @isjuanma" title="${name}">${brandIcon(name)}<b>@isjuanma</b></a>`).join('')}</p>
@@ -275,21 +277,28 @@ export function prizeScreen(car,won='rally'){
       <button class="gold" data-act="prize" data-option><span>Continue ${icon('go')}</span></button></footer></section>`
 }
 export const unlockedNote=prizes=>`<h3>Fast cars unlocked!</h3><p lang="und">${listed(prizes.map(car=>car.name))}</p>`
+// The first button goes straight to the cars of the channel, which also stay
+// with their makers.
+const specialsButton=(car,cars)=>{
+  const list=specialsOf(cars)
+  return list.length?`<button class="specials" data-act="specials" data-option${list.some(c=>sameSpecial(c,car))?' aria-current="true"':''}><strong lang="und">${specialsName}</strong>
+        ${almanejoLogo}<span lang="und">${list.map(c=>c.name).join(' · ')}</span></button>`:''
+}
 // The garage opens on its makers. Each one leads to a short list of cars.
 export function brandScreen(car,cars){
   return `<section class="brandsPage">${header('Garage','Choose a brand')}
-    <nav class="brands" aria-label="Brand">${brandsOf(cars).map(({name,cars})=>
+    <nav class="brands" aria-label="Brand">${specialsButton(car,cars)}${brandsOf(cars).map(({name,cars})=>
       `<button data-act="brand:${name}" data-option${name===brandOf(car)?' aria-current="true"':''}><strong lang="und">${name}</strong>
         ${brandLogo(name)}<span lang="und">${cars.map(modelOf).join(' · ')}</span></button>`).join('')}</nav></section>`
 }
-export const brandIndex=(car,cars)=>brandsOf(cars).findIndex(brand=>brand.name===brandOf(car))
+export const brandIndex=(car,cars,specials)=>specials?0:!!specialsOf(cars).length+brandsOf(cars).findIndex(brand=>brand.name===brandOf(car))
 // A version of a car can carry another engine, so the garage redraws these.
 export const garageStats=car=>[['Engine',car.engine],['Power',car.power],['Drive',car.layout],['Gearbox',car.gears],['With crew',car.weight]].map(([k,v])=>`<span><small>${k}</small>${v}</span>`).join('')
-export function garageScreen(car,choices,angle=0,unlocks){
-  const lines=own?choices.filter(c=>brandOf(c)===brandOf(car)):choices
+export function garageScreen(car,choices,angle=0,unlocks,specials=false){
+  const lines=specials?specialsOf(choices):own?choices.filter(c=>brandOf(c)===brandOf(car)):choices
   const picker=choices.length>1?`<nav class="carPicker${own?' fullNames':''}" aria-label="Car">${own?`<button class="toBrands" data-act="brands" aria-keyshortcuts="B">${icon('left')}<span>Brands</span><kbd>B</kbd></button>
-    <h3 lang="und">${brandOf(car)}</h3>`:''}${lines.map(c=>
-    `<button data-act="model:${c.id}" aria-pressed="${c.id===car.id}"${unlocks?.locked(c)?' class="locked"':''}>${own?`<span lang="und">${modelOf(c)}</span>`:c.trim}<small>${unlocks?.locked(c)?icon('lock')+' ':''}${c.power}</small></button>`).join('')}</nav>`:''
+    <h3 lang="und">${specials?specialsName:brandOf(car)}</h3>`:''}${lines.map(c=>
+    `<button data-act="model:${c.id}" aria-pressed="${c.id===car.id}"${unlocks?.locked(c)?' class="locked"':''}>${own?`<span lang="und">${specials?c.name:modelOf(c)}</span>`:c.trim}<small>${unlocks?.locked(c)?icon('lock')+' ':''}${c.power}</small></button>`).join('')}</nav>`:''
   const spec=car.livery.family?car.era+' · '+car.livery.name:car.engineCode||car.livery.name
   const views=[['Orbit',0],['Front',1],['Side',2],['Rear',3],['Rear ¾',5],...(car.estate?[['Load bay',8]]:car.pickup?[['Tailgate',8]]:[]),['Interior',4],...(car.sealed?[]:[['Engine',6]]),...(own?[]:[['Underside',7]])]
   const {frontShare,mass}=car.dynamics
@@ -301,7 +310,7 @@ export function garageScreen(car,choices,angle=0,unlocks){
     </button>`).join('')}</nav>`:''
   return `<section class="garageTop">${header('Garage')}</section>${picker}
     <nav class="angles" aria-label="Garage view">${views.map(([label,i])=>`<button data-act="angle:${i}" aria-pressed="${i===angle}"${i>=4?' data-detail':''}>${label}</button>`).join('')}</nav>
-    <div class="garageInfo${car.livery.family?' series':''}${car.liveries?.length>4?' fleet':''}${car.name.length>22?' long':''}"><span>${assembledInColombia(car)?'':flag(car)} <b id="entryNumber">#${car.number}</b> <span id="specName">${spec}</span></span><h2>${car.name}</h2>${assembledInColombia(car)?`<p class="assembled">${colombia}<b>Assembled in Colombia</b></p>`:''}
+    <div class="garageInfo${car.livery.family?' series':''}${car.liveries?.length>4?' fleet':''}${car.name.length>22?' long':''}"><span>${assembledInColombia(car)?'':flag(car)} <b id="entryNumber">#${car.number}</b> <span id="specName">${spec}</span></span><h2>${car.name}</h2><div class="badges">${specialBadge(car)}${assembledInColombia(car)?`<p class="assembled">${colombia}<b>Assembled in Colombia</b></p>`:''}</div>
       ${paint}
       <div class="garageStats">${garageStats(car)}</div>
     </div>

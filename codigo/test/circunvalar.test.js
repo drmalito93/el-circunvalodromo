@@ -5,6 +5,7 @@ import {garageScreen,brandScreen,home,modesScreen,modeIndex} from '../src/menus.
 import {phrases} from '../src/spanish.js'
 import {brandLogo} from '../src/brandLogos.js'
 import {brandOf,modelOf,brandsOf,assembledInColombia} from '../src/brands.js'
+import {specialsOf,channel} from '../src/almanejo.js'
 import {stages} from '../src/stages.js'
 import {cars,firstCar,inLivery} from '../src/cars/index.js'
 import {Vehicle,neutralInput} from '../src/physics.js'
@@ -650,7 +651,7 @@ test('the Leone keeps its rear axle in on wet ground at any speed, and only ther
 
 test('the main menu links to the author on X and Instagram and to GameHunt',{skip:!own},()=>{
   const links=[...home(firstCar).matchAll(/<a href="([^"]+)" target="_blank"/g)].map(m=>m[1])
-  assert.deepEqual(links,['https://x.com/isjuanma','https://www.instagram.com/isjuanma/',
+  assert.deepEqual(links,['https://www.youtube.com/@Almanejo','https://x.com/isjuanma','https://www.instagram.com/isjuanma/',
     'https://gamehunt.lol/g/el-circunvalo-dromo-by-dr-malito-36d8?utm_source=badge'])
 })
 
@@ -670,6 +671,21 @@ test('the cars assembled in Colombia carry the badge',{skip:!own},()=>{
   const without=cars.filter(car=>!garageScreen(car,cars).includes('class="assembled"')).map(car=>car.id)
   assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-carens','kia-picanto-taxi','mazda-323f','mazda-mx5','mercedes-w123','nissan-march','nissan-sentra','nissan-sentra-coupe','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
   assert.ok(assembledInColombia({id:'mazda-323-hatchback',name:'Mazda 323 Hatchback'}))
+})
+test('the Especiales Almanejo have a badge, a button of their own and a place with their maker',{skip:!own},()=>{
+  const badge=car=>/id="almanejoBadge"([^>]*)>/.exec(garageScreen(car,cars))?.[1],lider=cars.find(car=>car.id==='renault-4-lider')
+  const list=specialsOf(cars)
+  assert.ok(list.some(car=>car.id===lider.id&&car.livery.id==='azul-aviacion'))
+  for(const car of list){
+    assert.ok(badge(car).includes(channel)&&!badge(car).includes('hidden'),car.id)
+    const page=garageScreen(car,cars,0,undefined,true)
+    assert.deepEqual([...page.matchAll(/data-act="model:([^"]+)"/g)].map(m=>m[1]),list.map(c=>c.id))
+  }
+  // Only the blue one, and not the blue Master.
+  assert.match(badge(inLivery(lider,'rojo-lider')),/hidden/)
+  assert.equal(badge(cars.find(car=>car.id==='renault-4-master')),undefined)
+  assert.equal(brandScreen(lider,cars).match(/data-act="([^"]+)" data-option/)[1],'specials')
+  assert.ok(home(lider).includes(`class="production"`)&&home(lider).includes(channel))
 })
 test('every maker in the garage has its emblem',{skip:!own},()=>{
   for(const {name} of brandsOf(cars))assert.match(brandLogo(name),/<path d="M/i,name)
