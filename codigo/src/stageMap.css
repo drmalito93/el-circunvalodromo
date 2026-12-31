@@ -2,7 +2,7 @@
 .mapLayer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;visibility:hidden}
 body.mapped .mapLayer{visibility:visible}
 .mapWindow{position:fixed;visibility:hidden;pointer-events:none}
-body.mapped :is(.itinerary,.roamPage){touch-action:none}
+body.mapped,body.mapped :is(.itinerary,.roamPage){touch-action:none}
 body.mapped #layer{background:none;backdrop-filter:none}
 body.mapped .stageShots{background:none}
 body.mapped .stageShots .stagePhoto{display:none}
@@ -23,6 +23,27 @@ body.mapped .stageShots:after{background:
 .mapLabel.to i{border-radius:.08em;background:repeating-conic-gradient(#0a1014 0 25%,#fff 0 50%) 0 0/.36em .36em;box-shadow:0 0 0 .12em #0a1014}
 .mapLabel.cursor{z-index:3;color:#fff}
 .mapLabel.cursor i{width:1em;height:1em;left:-.5em;top:-.5em;box-shadow:0 0 0 .2em #0a1014,0 0 0 .32em var(--gold)}
+
+/* The map can be handled: its buttons sit in the lower right corner of the
+   free part of the screen. */
+body.mapped,body.mapped :is(.itinerary,.roamPage){cursor:grab}
+body.mapped:active,body.mapped :is(.itinerary,.roamPage):active{cursor:grabbing}
+body.mapped.onRoad,body.mapped.onRoad :is(.itinerary,.roamPage){cursor:pointer}
+.mapTools{position:absolute;z-index:4;width:0;height:0}
+.mapTools button{position:absolute;right:0;bottom:0;width:40px;height:40px;display:grid;place-items:center;pointer-events:auto;color:#fff;background:#0c1419d9;border:1px solid #ffffff52;border-radius:50%}
+.mapTools button:hover{background:#344449;color:var(--gold)}
+.mapTools svg{width:20px;height:20px}
+.mapTools button:first-child{bottom:46px}
+.mapTools .mapHome{bottom:92px;opacity:0;visibility:hidden;transition:opacity .2s}
+.mapTools.moved .mapHome{opacity:1;visibility:visible}
+.mapTip{position:absolute;right:58px;bottom:-34px;margin:0;width:max-content;max-width:62vw;padding:.5em .8em;border-radius:4px;background:#0c1419d9;font-size:clamp(12px,1.7vh,17px);line-height:1.25;color:#e8eeee}
+.mapHint{position:absolute;left:14px;top:-34px;z-index:5;padding:.3em .6em;white-space:nowrap;background:#0c1419ee;border-left:3px solid var(--gold);font:700 clamp(13px,1.9vh,19px)/1.2 'Barlow',sans-serif;color:#fff}
+/* Fingers zoom by themselves. */
+body.phone .mapTools button:not(.mapHome){display:none}
+body.phone .mapTools .mapHome{bottom:0;width:44px;height:44px}
+body.phone .mapTip{right:0;bottom:-18px;max-width:none;white-space:nowrap;font-size:12.5px}
+.mapTip{animation:mapTip 9s ease-in forwards}
+@keyframes mapTip{90%{opacity:1}100%{opacity:0;visibility:hidden}}
 
 /* Zones of the time trial, above their stages. */
 .zones{position:absolute;left:var(--offset);width:calc(var(--span) + 3vw);top:20.4vh;height:4.7vh;display:flex;gap:.35vw}

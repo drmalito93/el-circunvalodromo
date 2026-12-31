@@ -18,7 +18,7 @@ import './hud.css'
 import {cars,firstCar,inLivery,stepLivery} from './cars/index.js'
 import {brandOf} from './brands.js'
 import {specialsOf,sameSpecial,isSpecial} from './almanejo.js'
-import {stages,timedStages,rallyStages,unlockStages,choachiStages,choachiZone} from './stages.js'
+import {stages,timedStages,rallyStages,zoneStages,unlockStages,choachiStages,choachiZone} from './stages.js'
 import {Vehicle,stepSize} from './physics.js'
 import {Controls} from './controls.js'
 import {StageGuide} from './stageGuide.js'
@@ -67,7 +67,7 @@ import './split.css'
 import {Traffic} from './traffic.js'
 import {Headset,headsetReady,requestHeadset} from './vr.js'
 import './vr.css'
-import {bestKey,wayBack,ways,legs,nextLeg,oncoming,roadOf} from './roads.js'
+import {bestKey,wayBack,ways,legs,nextLeg,oncoming,roadOf,legOf as roadLeg} from './roads.js'
 import {placesOf,placeOf} from './circunvalar/places.js'
 import {HesiScore} from './hesi.js'
 import {Shouter} from './shouts.js'
@@ -84,6 +84,7 @@ import {roomKey,readRoom} from './racing/rules.js'
 import './racing/cup.css'
 import './stageDeck.css'
 import './stageMap.css'
+import {MapGestures,choose} from './mapGestures.js'
 import './curvaCiega.css'
 import {isWednesday,miataScreen} from './miata.js'
 import './miata.css'
@@ -372,7 +373,15 @@ async function home(which=0){
 const legOf=n=>stages.indexOf(rallyStages[n])
 const place=()=>full?rallyStages.indexOf(stages[stageIndex]):stageIndex
 // ---- The map behind the stage menus ----
-let stageMap=null,mapLoading=null
+let stageMap=null,mapLoading=null,mapPage=''
+// The buttons of the map, and once, how to handle it.
+function mapTools(){
+  const el=document.createElement('div')
+  el.className='mapTools'
+  el.innerHTML=`<button data-act="mapZoom:1" aria-label="Zoom in">${icon('more')}</button><button data-act="mapZoom:-1" aria-label="Zoom out">${icon('less')}</button>
+    <button class="mapHome" data-act="mapHome" aria-label="Centre the map">${icon('aim')}</button>${mapTip?`<p class="mapTip">${phone?'Move with one finger, zoom and turn with two':'Drag to move, wheel to zoom, right button to turn'}</p>`:''}`
+  return el
+}
 // The part of the window that the menus leave free for the map.
 const mapWindow=()=>{
   const {left,top,right,bottom}=(ui.querySelector('.mapWindow')??ui.querySelector('.mapLayer')).getBoundingClientRect()
@@ -393,8 +402,12 @@ async function openMap(track,pins,options){
     if(screen!==from||!layer||vr)return
     stageMap=map
     view.scalePixels(1)
-    map.open(layer,mapWindow,pins?.(),options?.())
-    map.show(from==='stages'?stages[previewIndex]:track(),{instant:true})
+    // Another road on the same page is a flight, and not a cut.
+    const instant=mapPage!==from
+    mapPage=from
+    gestures.cancel()
+    map.open(layer,mapWindow,pins?.(),{...options?.(),tools:mapTools()})
+    map.show(from==='stages'?stages[previewIndex]:track(),{instant})
     document.body.classList.add('render','mapped')
   }catch(error){
     // The photographs stay on screen without it.
@@ -1983,6 +1996,8 @@ async function action(act){
     case 'cupRoom':if(screen==='cupFriends')createCupRoom();break
     case 'cupSplit':if(screen==='cupFriends')openSplit(cupPick);break
     case 'cupSetup':openCup();break
+    case 'mapZoom':mapShown()?.closer(-.45*arg);break
+    case 'mapHome':mapShown()?.home();break
     case 'roamWay':if(screen==='roam'&&ways(stages,roamPick.mode).includes(arg)){roamPick.way=arg;store('roam',roamPick);paintRoam()}break
     case 'roamFrom':
       if(screen!=='roam')break
@@ -2213,20 +2228,54 @@ function hover(e){
   select([...ui.querySelectorAll('[data-option]')].indexOf(b),true)
 }
 ui.addEventListener('pointermove',hover);ui.addEventListener('focusin',hover)
-// Drag the map to turn it. It fills everything that is not a button.
-let grip=null
-ui.addEventListener('pointerdown',e=>{
-  if(document.body.classList.contains('mapped')&&!e.target.closest('button,a,.setting,.profilePlotInner,.stagesList'))grip=[e.pointerId,e.clientX,e.clientY]
-})
-window.addEventListener('pointermove',e=>{
-  if(grip?.[0]!==e.pointerId)return
-  stageMap.orbit(e.clientX-grip[1],e.clientY-grip[2])
-  grip=[e.pointerId,e.clientX,e.clientY]
-})
-for(const end of ['pointerup','pointercancel'])window.addEventListener(end,()=>{grip=null})
-ui.addEventListener('wheel',e=>{
-  if(document.body.classList.contains('mapped')&&!e.target.closest('.stagesList'))stageMap.closer(e.deltaY*.0008)
-},{passive:true})
+// The map fills everything that is not a button or a list.
+const mapShown=()=>stageMap&&document.body.classList.contains('mapped')?stageMap:null
+// Beside the narrow panel of NO VECI there is only the page itself.
+const mapFree=target=>(ui.contains(target)||[document.body,document.documentElement,$('view')].includes(target))&&!target.closest('button:not(.mapLabel),a,input,.setting,.profilePlotInner,.stagesList,.zones')
+// Where the menu can go from here, and the list that a road picks from first.
+const mapRoads=()=>screen==='stages'?full?[rallyStages,rallyStages]:[zoneStages.flat(),menus.stageRows(false,zone)]:
+  screen==='roam'?[ways(stages,roamPick.mode).map(id=>stages.find(t=>t.id===id)),[]]:[[],[]]
+function roadAt(x,y,reach){
+  const [all,rows]=mapRoads(),near=stageMap.near(all,x,y,reach),now=screen==='roam'?roamTrack():stages[previewIndex]
+  // The road being driven is chosen already. Its other way has a button.
+  if(screen==='roam'&&near.some(t=>roadOf(t)===roadOf(now)&&(t===now||!roadLeg(t))))return null
+  const to=choose(near,rows,now)
+  return to===now?null:to
+}
+function tapMap(x,y,touch){
+  const to=roadAt(x,y,touch?24:12)
+  if(!to)return
+  stageMap.point('')
+  if(screen==='roam')return action('roamWay:'+to.id)
+  const at=menus.stageRows(full,zone).indexOf(to)
+  if(at>=0)return select(at,true)
+  audio.ui('select')
+  const there=menus.zoneOf(to)
+  turnZone(there,menus.stageRows(false,there).indexOf(to))
+}
+let mapTip=!get('mapTip').seen
+const gestures=new MapGestures({map:mapShown,free:mapFree,tap:tapMap,
+  hover(at){
+    const to=at&&roadAt(...at,12)
+    document.body.classList.toggle('onRoad',!!to)
+    stageMap.point(to?.name??'',...at??[])
+  },
+  used(){
+    if(!mapTip)return
+    mapTip=false;store('mapTip',{seen:true})
+    ui.querySelector('.mapTip')?.remove()
+  }})
+window.addEventListener('pointerdown',e=>gestures.down(e))
+window.addEventListener('pointermove',e=>gestures.move(e))
+for(const end of ['pointerup','pointercancel'])window.addEventListener(end,e=>gestures.up(e))
+window.addEventListener('click',e=>gestures.click(e),true)
+window.addEventListener('contextmenu',e=>{if(mapShown()&&mapFree(e.target))e.preventDefault()})
+// Safari has a pinch of its own, which would enlarge the page.
+for(const pinch of ['gesturestart','gesturechange'])window.addEventListener(pinch,e=>{if(mapShown())e.preventDefault()},{passive:false})
+window.addEventListener('wheel',e=>{
+  if(mapShown()&&e.ctrlKey)e.preventDefault()
+  gestures.wheel(e)
+},{passive:false})
 window.addEventListener('blur',()=>{if(!vr){pause();pauseDuo()}})
 document.addEventListener('visibilitychange',()=>{if(away()){pause();pauseDuo()}})
 window.addEventListener('resize',()=>{

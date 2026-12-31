@@ -139,7 +139,7 @@ const flat=points=>points.flatMap(p=>[p.x,p.y,p.z])
 
 export class StageMap{
   constructor(renderer,{phone=false}={}){
-    Object.assign(this,{r:renderer,phone,ready:false,time:0,view:null,goal:null,turn:0,tilt:0,zoom:1,grown:1,labels:[],models:new Map(),fetching:new Set()})
+    Object.assign(this,{r:renderer,phone,ready:false,time:0,view:null,goal:null,turn:0,tilt:0,zoom:1,pan:new T.Vector3(),courses:new Map(),grown:1,labels:[],models:new Map(),fetching:new Set()})
     this.camera=new T.PerspectiveCamera(32,1,60,60000)
     this.still=globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches
   }
@@ -186,8 +186,8 @@ export class StageMap{
   // `box` is the free part of the screen. `pins` are places to choose from, on
   // the stage shown or on a `track` of their own. With `ends`, the stage keeps
   // the names of its two ends. `frame` lists stages that have to fit as well.
-  open(layer,box,pins=null,{ends=!pins,frame=null}={}){
-    Object.assign(this,{layer,box,pins,ends,frame:this.ready&&frame?.flatMap(t=>trace(t,this.ground.height,20).filter((_,i)=>i%8===0))})
+  open(layer,box,pins=null,{ends=!pins,frame=null,tools=null}={}){
+    Object.assign(this,{layer,box,pins,ends,tools,frame:this.ready&&frame?.flatMap(t=>trace(t,this.ground.height,20).filter((_,i)=>i%8===0))})
     this.dirty=true
   }
   show(track,{instant=false}={}){
@@ -218,9 +218,10 @@ export class StageMap{
         this.scene.add(line)
         return line
       })
-      this.turn=this.tilt=0;this.zoom=1
+      this.turn=this.tilt=0;this.zoom=1;this.pan.set(0,0,0);this.homing=false
       this.grown=this.still||instant?1:0
     }
+    this.tools?.classList.toggle('moved',this.moved)
     this.name()
     this.mark(null)
     this.aim()
@@ -239,7 +240,7 @@ export class StageMap{
       this.layer.append(el)
       this.labels.push({el,at,rank})
     }
-    this.layer.replaceChildren()
+    this.layer.replaceChildren(...[this.tools].filter(Boolean))
     this.labels=[]
     const {height}=ground
     if(pins)for(const pin of pins){
@@ -255,6 +256,11 @@ export class StageMap{
     for(const place of landmarks)if(place.land===track.land&&(place.peak||!known.includes(place.name)))
       add(place.peak?'peak':'place',place.name,new T.Vector3(place.x,height(place.x,place.z)*tall+(place.peak?40:15),place.z),place.peak?2:3)
     this.labels.sort((a,b)=>a.rank-b.rank)
+    // The name of the road under the mouse.
+    this.hint=document.createElement('span')
+    this.hint.className='mapHint'
+    this.hint.hidden=true
+    this.layer.append(this.hint)
     this.cursor=document.createElement('span')
     this.cursor.className='mapLabel cursor'
     this.cursor.innerHTML='<i></i>'
@@ -305,17 +311,98 @@ export class StageMap{
       if(!best||cost<best.cost)best={...goal,cost}
     }
     this.goal=best
+    if(this.tools)this.tools.style.cssText=`left:${this.phone?box.right:Math.min(innerWidth-12,box.right+54)}px;top:${box.bottom}px`
     this.dirty=true
+  }
+  // Everything the driver does with the map is kept apart from the view that
+  // fits the stage: `pan` in metres on the ground, `turn`, `tilt` and `zoom`.
+  get moved(){return this.pan.lengthSq()>1||Math.abs(this.turn)>.01||Math.abs(this.tilt)>.01||Math.abs(this.zoom-1)>.01}
+  touched(){
+    this.homing=false
+    this.held=this.dirty=true
+    this.tools?.classList.toggle('moved',this.moved)
+  }
+  // From the middle of the screen to what lies under a point of it, on level
+  // ground. Low views reach very far, so those are held back.
+  offset(x,y){
+    const v=this.view??this.goal,yaw=v.yaw+this.turn,pitch=clamp(v.pitch+this.tilt,.2,1.5)
+    const metres=2*v.far*this.zoom*Math.tan(this.camera.fov*Math.PI/360)/innerHeight
+    const u=(x-innerWidth/2)*metres,w=(innerHeight/2-y)*metres/Math.max(.35,Math.sin(pitch)),c=Math.cos(yaw),s=Math.sin(yaw)
+    return new T.Vector3(-s*u-c*w,0,-c*u+s*w)
+  }
+  // A change that leaves the ground under a point of the screen where it was.
+  around(x,y,change){
+    const before=this.offset(x,y)
+    change()
+    this.shift(before.sub(this.offset(x,y)))
+  }
+  // The middle of the view stays over the model.
+  shift(by){
+    const [x0,x1,z0,z1]=this.ground.bounds,{target}=this.goal
+    this.pan.add(by)
+    this.pan.x=clamp(this.pan.x,Math.min(0,x0-target.x),Math.max(0,x1-target.x))
+    this.pan.z=clamp(this.pan.z,Math.min(0,z0-target.z),Math.max(0,z1-target.z))
+    this.touched()
+  }
+  middle(){
+    const {left,right,top,bottom}=this.box()
+    return [(left+right)/2,(top+bottom)/2]
+  }
+  drag(dx,dy){
+    const [x,y]=this.middle()
+    if(this.route)this.shift(this.offset(x,y).sub(this.offset(x+dx,y+dy)))
   }
   orbit(dx,dy){
-    this.turn=clamp(this.turn-dx*.005,-2.6,2.6)
-    this.tilt=clamp(this.tilt+dy*.004,-.4,.7)
-    this.held=true
-    this.dirty=true
+    if(this.route)this.around(...this.middle(),()=>{
+      this.turn-=dx*.005
+      this.tilt=clamp(this.tilt+dy*.004,.2-this.goal.pitch,1.5-this.goal.pitch)
+    })
   }
-  closer(step){
-    this.zoom=clamp(this.zoom*Math.exp(step),.4,1.7)
-    this.dirty=true
+  twist(angle,x,y){
+    if(this.route)this.around(x,y,()=>{this.turn+=angle})
+  }
+  closer(step,x,y){
+    if(!this.route)return
+    const [mx,my]=this.middle(),[x0,x1,z0,z1]=this.ground.bounds
+    this.around(x??mx,y??my,()=>{
+      const {far}=this.goal
+      this.zoom=clamp(this.zoom*Math.exp(step),Math.min(.6,1400/far),Math.max(1.7,1.3*Math.max(x1-x0,z1-z0)/far))
+    })
+  }
+  // Back to the view that fits the stage.
+  home(){
+    this.turn=Math.atan2(Math.sin(this.turn),Math.cos(this.turn))
+    this.held=false
+    this.homing=this.dirty=true
+    this.tools?.classList.remove('moved')
+  }
+  // The tracks whose road passes under a point of the screen, closest first.
+  near(tracks,x,y,reach){
+    if(!this.route)return []
+    const p=new T.Vector3(),w=innerWidth/2,h=innerHeight/2,hits=[]
+    for(const track of tracks){
+      if(track.land!==this.country)continue
+      if(!this.courses.has(track))this.courses.set(track,trace(track,this.ground.height,20))
+      let best=Infinity,last=null
+      for(const at of this.courses.get(track)){
+        p.copy(at).project(this.camera)
+        const q=p.z<1?[(p.x+1)*w-x,(1-p.y)*h-y]:null
+        if(q&&last){
+          const [ax,ay]=last,dx=q[0]-ax,dy=q[1]-ay,k=clamp(-(ax*dx+ay*dy)/(dx*dx+dy*dy||1),0,1)
+          best=Math.min(best,Math.hypot(ax+dx*k,ay+dy*k))
+        }
+        last=q
+      }
+      if(best<reach)hits.push([best,track])
+    }
+    return hits.sort((a,b)=>a[0]-b[0]).map(([,track])=>track)
+  }
+  point(text,x,y){
+    if(!this.hint)return
+    this.hint.hidden=!text
+    if(!text)return
+    if(this.hint.textContent!==text)this.hint.textContent=text
+    this.hint.style.transform=`translate(${x}px,${y}px)`
   }
   draw(dt){
     if(!this.ready||!this.route||!this.layer?.isConnected)return
@@ -330,8 +417,12 @@ export class StageMap{
     const sways=!this.still&&!this.phone&&!this.held
     const k=this.still?1:1-Math.exp(-dt*4.5),v=this.view
     const moving=v.target.distanceTo(goal.target)>1||Math.abs(v.far-goal.far)>1||Math.abs(v.yaw-goal.yaw)>1e-3||this.grown<1
-    if(!sways&&!moving&&!this.dirty)return
+    if(!sways&&!moving&&!this.dirty&&!this.homing)return
     this.dirty=false
+    if(this.homing){
+      this.pan.multiplyScalar(1-k);this.turn*=1-k;this.tilt*=1-k;this.zoom+=(1-this.zoom)*k
+      if(!this.moved){this.pan.set(0,0,0);this.turn=this.tilt=0;this.zoom=1;this.homing=false}
+    }
     v.target.lerp(goal.target,k)
     for(const key of ['far','yaw','pitch'])v[key]+=(goal[key]-v[key])*k
     this.grown=Math.min(1,this.grown+dt/.9)
@@ -340,12 +431,17 @@ export class StageMap{
     const yaw=v.yaw+this.turn+(sways?.06*Math.sin(this.time*.22):0),pitch=clamp(v.pitch+this.tilt,.2,1.5),far=v.far*this.zoom
     const {ahead}=this.basis(yaw,pitch)
     camera.aspect=w/h
-    camera.position.copy(v.target).addScaledVector(ahead,-far)
+    const target=this.eye??=new T.Vector3()
+    target.copy(v.target).add(this.pan)
+    camera.position.copy(target).addScaledVector(ahead,-far)
+    // Over the hills, however close.
+    const under=this.ground.height(camera.position.x,camera.position.z)*tall+far*.08+120-camera.position.y
+    if(under>0){camera.position.y+=under;target.y+=under}
     camera.up.set(0,1,0)
-    camera.lookAt(v.target)
+    camera.lookAt(target)
     camera.near=Math.max(20,far*.02);camera.far=far*6
     camera.updateProjectionMatrix();camera.updateMatrixWorld()
-    land.material.uniforms.focus.value.set(v.target.x,v.target.z)
+    land.material.uniforms.focus.value.set(target.x,target.z)
     land.material.uniforms.reach.value=far*.85
     const {r}=this
     r.setRenderTarget(null)
@@ -357,6 +453,8 @@ export class StageMap{
   }
   place(w,h){
     const taken=[],p=new T.Vector3()
+    // Names keep clear of the buttons of the map.
+    if(this.tools&&(!this.phone||this.moved)){const {right,bottom}=this.tools.getBoundingClientRect();taken.push([right-44,bottom-(this.phone?44:this.moved?132:86),right,bottom])}
     const put=(el,at)=>{
       p.copy(at).project(this.camera)
       const x=(p.x+1)*w/2,y=(1-p.y)*h/2
@@ -394,7 +492,7 @@ export class StageMap{
   }
   dispose(){
     for(const {scene} of this.models.values())scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
-    this.models.clear()
+    this.models.clear();this.courses.clear()
     this.shade?.dispose();this.gold?.dispose()
     this.ready=false
   }

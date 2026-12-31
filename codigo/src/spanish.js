@@ -84,6 +84,8 @@ export const phrases={
   'Two lanes up to Calle 187, then one each way almost to La Caro: overtake when nobody comes. At either end you turn around and keep your points.':'Dos carriles hasta la Calle 187 y luego uno por sentido casi hasta La Caro: adelanta si no viene nadie. En cada extremo das la vuelta con tus puntos.',
   'Avenida Circunvalar with traffic':'La Avenida Circunvalar con tráfico','Free Roam':'Vuelta libre',Route:'Sentido',Weather:'Clima',Traffic:'Tráfico',
   'Roads to Choachí and La Calera adapted from Curva Ciega, a game by Anabelle Handdoek':'Vías a Choachí y La Calera adaptadas de Curva Ciega, juego desarrollado por Anabelle Handdoek',
+  'Zoom in':'Acercar','Zoom out':'Alejar','Centre the map':'Centrar el mapa','Move with one finger, zoom and turn with two':'Mueve con un dedo, acerca y gira con dos',
+  'Drag to move, wheel to zoom, right button to turn':'Arrastra para mover, rueda para acercar, botón derecho para girar',
   Road:'Vía','Circunvalar, southbound':'Circunvalar hacia el sur','Circunvalar, northbound':'Circunvalar hacia el norte',
   'One lane each way: overtake when nobody comes. You keep your points from one leg to the next. A crash clears them.':'Un carril por sentido: adelanta si no viene nadie. Los puntos pasan de un tramo a otro. Un choque los borra.',
   'You made it to Choachí':'Llegaste a Choachí','Drive it again':'Volver a empezar',
