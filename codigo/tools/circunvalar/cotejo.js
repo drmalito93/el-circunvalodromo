@@ -28,7 +28,7 @@ if(q.get('dorso'))view.scene.traverse(o=>{
 })
 window.shoot=p=>{
   const v=new Vehicle(track,car.dynamics,view.climate,view.world.course,car.livery)
-  v.recover(p.s>60?p.s-40:p.s+60)
+  v.recover(p.s>60?p.s-(p.atras??40):p.s+60)
   const camera=view.cam,look=camera.updateMatrixWorld
   camera.updateMatrixWorld=function(...a){
     this.position.set(p.x,p.y,p.z);this.up.set(0,1,0);this.lookAt(p.x+p.fx,p.y+(p.fy??0),p.z+p.fz)
@@ -39,5 +39,5 @@ window.shoot=p=>{
   for(let i=0;i<3;i++)view.draw(v,2,.016,0)
   camera.updateMatrixWorld=look
 }
-window.datum=track.datum
+window.datum=track.datum;window.view=view
 document.title='listo'

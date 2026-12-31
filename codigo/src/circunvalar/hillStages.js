@@ -36,7 +36,7 @@ export const hillDefinitions=[
     path:[['CHO',28000,37110]]},
   // Back the other way, and the roads along the ridge. The rally drives other
   // stretches, or these ones in the other direction.
-  {id:'lasmonas-bogota',name:'Las Monas – Bogotá',sign:'Bogotá',signs:['Guadalupe','Bogotá'],region:'Vía a Choachí • Descenso a Bogotá',
+  {id:'lasmonas-bogota',name:'Las Monas – Bogotá',sign:'Bogotá',signs:['Guadalupe','Bogotá'],region:'Vía a Choachí • Descenso a Bogotá',settled:true,
     path:[['CHO',9000,40]]},
   {id:'virgen-lasmonas',name:'La Virgen – Las Monas',sign:'Las Monas',signs:['Alto de Silverio','Las Monas'],region:'El Verjón • Alto de Silverio',
     path:[['VER',2720,10780]]},
@@ -92,7 +92,10 @@ export const hillDefinitions=[
     path:[['RAM',200,0],['CAL',41,5790]],before:[['RAM',404,200]]},
   {id:'patios-calle92',roam:true,name:'Patios – Calle 92',sign:'Calle 92',signs:['Bogotá','Calle 92'],region:'Vía a La Calera • Descenso a Bogotá',
     path:[['CAL',5790,41],['RAM',0,200]],after:[['RAM',200,404],['S',545,610]]}
-].map(def=>({andes:true,hills:true,recordsId:def.id+'-r1',rails:[],views:[],...def}))
+// `settled` keeps the ground and roadsides a stage had before the photographs of
+// Patios, El Verjón and Choachí were compared: thickets, cuttings and asphalt.
+// The lands further north were not part of that.
+].map(def=>({andes:true,hills:true,recordsId:def.id+'-r1',rails:[],views:[],settled:!!def.land,...def}))
 
 const fields=['x','y','z','slope','bank','heading','curvature','left','right']
 function around(path,side){
@@ -156,7 +159,7 @@ export function bends(points){
 }
 
 function measured(def){
-  const {rows,surfaces,joints,start,finish}=survey(def),datum=Math.round(rows[start].y*10)/10
+  const {rows,surfaces,joints,marks,start,finish}=survey(def),datum=Math.round(rows[start].y*10)/10
   const last=rows.length-1,change=(k,i)=>{
     const a=Math.max(0,i-2),b=Math.min(last,i+2)
     return (rows[b][k]-rows[a][k])/(b-a)
@@ -183,13 +186,18 @@ function measured(def){
   grounds[0][0]=0
   while(grounds.length>1&&grounds.at(-1)[0]>=length)grounds.pop()
   const loose=grounds.map(([,kind])=>kind==='gravel'||kind==='rock')
-  return {datum,length,points,notes,sample,surfaces:grounds,joints:joints.map(([i,n,key])=>[i-start,n,key]),
+  // The road and its own metre at a place along the stage.
+  const roadAt=s=>{
+    const row=Math.max(0,Math.min(last,Math.round(s)+start)),[at,name,from,way]=marks.findLast(m=>m[0]<=row)
+    return [name,from+(row-at)*way]
+  }
+  return {datum,length,points,notes,sample,roadAt,surfaces:grounds,joints:joints.map(([i,n,key])=>[i-start,n,key]),
     surface:loose.every(Boolean)?'gravel':loose.some(Boolean)?'mixed':'asphalt',
     width:Math.round(widths[widths.length>>1]*10)/10,elevation:Math.round(points[length].y),startAltitude:Math.round(datum),
     edge:(s,side)=>side<0?sample(s).left:sample(s).right,
     splits:def.splits??[Math.round(length/3),Math.round(length*2/3)],twoWay:[-start,last-start]}
 }
-const lazy=['datum','length','points','notes','sample','surfaces','joints','surface','width','elevation','startAltitude','edge','splits','twoWay']
+const lazy=['datum','length','points','notes','sample','roadAt','surfaces','joints','surface','width','elevation','startAltitude','edge','splits','twoWay']
 // The roads are only unpacked for a stage that is looked at.
 export function hillStage(def,index){
   let made

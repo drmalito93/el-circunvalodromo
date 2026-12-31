@@ -7,7 +7,7 @@ import {photographs as north} from './norte.js'
 import {photographs as calera} from './calera.js'
 import {photographs as septima} from './septima.js'
 import {naturalGreens} from './greens.js'
-import {shadeLand} from './fields.js'
+import {shadeLand,shadeCuttings} from './fields.js'
 import {facadeKinds,shadeFacades} from './facades.js'
 
 // The track's own textures. Those that repeat share two texture arrays, and
@@ -109,6 +109,7 @@ export function trackMaterials(w){
     const at=sheets[name].indexOf(layer)
     return w.trackLayers?.[name]?w.trackLayers[name].indexOf(at):at
   }
+  const needles=w.track.settled?-1:slot('c','hojarasca_via')
   const green=slot('c','semaforo_v'),turf=turfs.map(n=>slot('a',n)).filter(at=>at>=0)
   if(!turf.length)turf.push(-1)
   const sheet=name=>arrays[name]??=textureArray(w,name)
@@ -149,6 +150,9 @@ export function trackMaterials(w){
                 texel.rgb*=${w.climate.street?'mix(vec3(1.15,1.3,1.05),vec3(1.2,1.25,1.1),worn)':'mix(vec3(1.38,1.88,.72),vec3(1.95,1.98,.95),worn)'};
               }`:''}
             }`:''}
+          ${cutout&&needles>=0?`
+            // Pine needles swept to the kerb: a dusty brown, not a rust red.
+            if(slice==${needles.toFixed(1)})texel.rgb=mix(texel.rgb,vec3(dot(texel.rgb,vec3(.3,.59,.11))),.45)*vec3(.88,.86,.84);`:''}
           diffuseColor*=texel;
           ${cutout?`
             // Coverage shrinks with every mip level. Keep thin bars solid.
@@ -161,8 +165,12 @@ export function trackMaterials(w){
       const grown=name==='a'&&turfs.filter(n=>n!=='tierra').map(n=>slot('a',n)).filter(at=>at>=0)
       if(grown?.length)naturalGreens(shader,w,`(${grown.map(n=>'slice=='+n.toFixed(1)).join('||')}?.5:0.)`,'1.5')
       if(strips.length)shadeLand(shader,w,strips.map(n=>'slice=='+n.toFixed(1)).join('||'),'diffuseColor*=texel;')
+      if(strips.length&&!w.track.settled){
+        const among=names=>'('+(names.map(n=>slot('a',n)).filter(at=>at>=0).map(n=>'slice=='+n.toFixed(1)).join('||')||'false')+')'
+        shadeCuttings(shader,w,among(['tierra','roca','roca_clara']),among(['pasto','prado','bosque','monte','paramo','hojarasca']))
+      }
     }
-    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+name+tier+(name==='a'?turf:green)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips:'')
+    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+name+tier+(name==='a'?turf:green+'-'+needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
     mat.addEventListener('dispose',()=>{map.dispose();w.facadeRelief?.dispose()})
     return mat
   }
@@ -201,8 +209,8 @@ export function trackMaterials(w){
     // Seen from behind, a road sign is bare metal, not its picture the wrong way round.
     const plate=name==='rotulos'||name.startsWith('letreros')
     const bare=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n if(!gl_FrontFacing)diffuseColor.rgb=vec3(.21,.22,.22);')}
-    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(plate)bare(shader);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(drawn||name==='bordes')naturalGreens(shader,w);if(tier)veil(shader,w,tier)}
-    mat.customProgramCacheKey=()=>'bogota-plain-'+(name==='senales')+(plate?'plate':'')+(name==='bordes')+tier+(soft?'fringe':drawn?name.startsWith('o-')?'land':'remote':'')
+    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(plate)bare(shader);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(soft&&!w.track.settled)shadeCuttings(shader,w,'(vMapUv.y>=5./6.)','false');if(drawn||name==='bordes')naturalGreens(shader,w);if(tier)veil(shader,w,tier)}
+    mat.customProgramCacheKey=()=>'bogota-plain-'+(name==='senales')+(plate?'plate':'')+(name==='bordes')+tier+(soft?'fringe'+(w.track.settled?'':'cut'):drawn?name.startsWith('o-')?'land':'remote':'')
     return mat
   }
   // Lit windows are added to the facade behind them. A distant tower averages its
@@ -245,6 +253,8 @@ export function trackMaterials(w){
   return {
     asphalt:()=>sheet('a'),
     paved:()=>w.survey.cover?[]:['asfalto_uni','asfalto_dual','asfalto_doble','asfalto_lat'].map(n=>slot('a',n)).filter(at=>at>=0),
+    // One descent keeps the look it is liked for.
+    hillPaved:()=>!w.survey.cover||w.track.settled?[]:['asfalto_choachi','asfalto_liso','asfalto_gris','losa_calera'].map(n=>slot('a',n)).filter(at=>at>=0),
     loose:()=>['destapado','destapado_pasto','grava','roca_via'].map(n=>slot('a',n)).filter(at=>at>=0),
     of(name,tier){
       const haze=name!=='l'&&tier in hazes?tier:'',laid=tier==='mark',key=name+haze+(laid?'mark':'')

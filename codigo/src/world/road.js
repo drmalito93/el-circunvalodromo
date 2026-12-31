@@ -250,6 +250,10 @@ const pavement = /* glsl */ `
         // Worn asphalt: in the photographs it is lighter and warmer than under this sky.
         if(PAVED)laid*=vec3(1.3,1.225,1.17);
       #endif
+      #ifdef HILL_PAVED
+        // Up in the hills it has a browner cast: 84 photographs of three roads.
+        if(HILL_PAVED)laid*=vec3(1.05,.985,.88);
+      #endif
       float mottle=mix(1.,.5+.5*grain/.105,.85*(1.-smoothstep(6.,38.,length(vViewPosition))));
       substrate=laid*mottle*1.12;
       #ifdef LOOSE
@@ -319,6 +323,9 @@ const normals = /* glsl */ `
   vec3 chipN=texture2D(debrisNormals,shoulderUV).xyz*2.-1.;
   vec3 mapN=mix(mix(baseN,patchN,patchMix),chipN,debrisMix);
   #ifdef LOOSE
+    // The other two scans of a mixed stage are of stones. They belong to the
+    // dirt: on asphalt they looked like cobbles.
+    mapN=mix(baseN*vec3(.75,.75,1.),mapN,dirt);
     mapN.xy*=1.+.5*dirt;
   #endif
   #ifdef GRAVEL
@@ -510,6 +517,8 @@ function roadFinish(w, reflection) {
   const loose=w.andes?w.trackMaterials.loose():[];
   const paved=w.andes?w.trackMaterials.paved():[];
   if(paved.length)mat.defines.PAVED=paved.map(n=>'slice=='+n.toFixed(1)).join('||');
+  const brown=w.andes?w.trackMaterials.hillPaved():[];
+  if(brown.length)mat.defines.HILL_PAVED=brown.map(n=>'slice=='+n.toFixed(1)).join('||');
   if(loose.length)mat.defines.LOOSE=loose.map(n=>'slice=='+n.toFixed(1)).join('||');
   mat.onBeforeCompile=shader=>{
     shadeCanopy(shader,w,.76);

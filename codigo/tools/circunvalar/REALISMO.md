@@ -324,3 +324,14 @@ y las nubes junto al sol guardan su relieve. Vale para la mañana y el mediodía
 `bocas.py vias.json corte`, una sola vez, y después `cercas.mjs`. Quita la baranda que tapaba la entrada de N 7951 a 7980 y pinta sus franjas amarillas y su cebra,
 la cebra de N 7450, la cuña blanca de N 7205 y las dos flechas de N 3604. Una barra que caería fuera del asfalto no se pinta y sale en la lista `fuera`.
 También vuelve sólidas las barreras rojas y blancas (capa `cierre`) que cierran las calles laterales: 684 choques nuevos al final de la tabla, porque el carro las atravesaba.
+
+## Las vías de los cerros
+
+Se comparan con 84 fotos de Patios, El Verjón y Choachí. No hay script del mapa: todo está en el código.
+
+- `src/world/road.js`: en las etapas que mezclan asfalto y destapado, el relieve de piedra es solo del destapado; sobre el asfalto se veía como un empedrado. `HILL_PAVED` da el tono pardo de las fotos.
+- `src/circunvalar/materials.js`: la hojarasca de pino junto al sardinel es de un pardo apagado, no rojiza.
+- `src/circunvalar/fields.js`, `thickets`: matorral contra la vía. `hedged` dice en qué metros de cada vía lo muestran las fotos y en qué parte de los dos costados. Deja libres los primeros dos metros, donde están las señales, y los patios de las casas. En celular siembra la mitad.
+- `settled:true` en `hillStages.js` deja una etapa como estaba. Lo usa Las Monas a Bogotá.
+- Para comparar, `cotejo.js` acepta `atras` en cada pose: los metros que el carro queda detrás de la cámara. Con 9 la vegetación cercana sale con todo su detalle; con 40, el valor de siempre, desaparecen matas cercanas.
+- `src/circunvalar/fields.js`, `shadeCuttings`: los taludes. La tierra y la roca salen donde el terreno es empinado, con bordes irregulares, y sus capas se pintan de pie desde los dos costados en vez de estirarse cuesta abajo.

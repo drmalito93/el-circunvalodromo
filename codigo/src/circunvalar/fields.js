@@ -4,6 +4,7 @@ import {plantBatch} from '../world/plantVisibility.js'
 import {vergeMaterial,clump} from '../world/meadow.js'
 import {receiveLamps} from '../world/lamps.js'
 import {shadeCanopy} from '../world/canopy.js'
+import {phone} from '../phone.js'
 
 // What grows on the hills, in squares of 4 m, from the aerial photographs and
 // four years of Sentinel-2: tools/circunvalar/cobertura.py. Columns run
@@ -128,6 +129,34 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
   `)
 }
 const groundGain=1.85
+
+// Cuttings beside the road. The bare patches were flat pictures with straight
+// edges, stretched down the slope. Here the steepness of the ground and a noise
+// decide where the earth shows, across those edges, and the strata are drawn
+// upright from both sides. `earth` and `turf` are conditions of the shader.
+// Call it after shadeLand, whose noise it shares.
+export function shadeCuttings(shader,w,earth,turf){
+  shader.uniforms.strata={value:w.texture('/ground/cliff_side_diff.webp')}
+  shader.fragmentShader='uniform sampler2D strata;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    if(${earth}||${turf}){
+      vec3 at=cameraPosition-vViewPosition*mat3(viewMatrix);
+      vec3 face=abs(normalize(cross(dFdx(at),dFdy(at))));
+      float steep=1.-face.y;
+      vec2 along=vec2(at.x+at.z,at.y*1.7);
+      float ragged=.5*speck(along*.16+9.)+.32*speck(along*.61)+.18*speck(along*2.1)-.5;
+      bool dug=${earth};
+      float shown=dug?smoothstep(.36,.5,.6+.5*(steep-.3)+1.3*ragged):smoothstep(.5,.62,1.5*steep-.1+1.2*ragged);
+      if(dug||shown>0.){
+        float wide=.17,turn=face.x/max(.001,face.x+face.z);
+        vec3 rock=mix(texture2D(strata,at.xy*wide).rgb,texture2D(strata,at.zy*wide).rgb,smoothstep(.35,.65,turn));
+        rock=mix(rock,vec3(grey(rock)),.58)*mix(vec3(1.02,1.,.93),vec3(1.32,1.27,1.14),speck(along*.07));
+        if(dug)diffuseColor.rgb=mix(vec3(.05,.062,.021),vec3(.088,.09,.034),speck(at.xz*.4))*${groundGain.toFixed(2)}
+          *(.35+3.4*grey(texture2D(blades,along*.4).rgb));
+        diffuseColor.rgb=mix(diffuseColor.rgb,rock,shown);
+      }
+    }
+    #include <color_fragment>`)
+}
 
 // --- Plants -----------------------------------------------------------------
 
@@ -274,6 +303,36 @@ function sward(w,free){
 
 // --- Trees and shrubs, handed to the woodland --------------------------------
 
+// Where the photographs show a hedge or a thicket against the road, and on what
+// share of both sides. The páramo in between stays open.
+const hedged={CAL:[[0,6568,.5]],VER:[[0,10831,.85]],CHO:[[0,12500,.5],[28500,37342,.6]]}
+function thickets(w,plant){
+  const {cover}=w.survey,{roadAt,settled}=w.track
+  if(!roadAt||settled)return
+  const r=random(40813)
+  eachSquare(w,48,(x,z)=>{
+    const code=cover(x,z)
+    if(code>2)return
+    // Houses keep their front open, and so do the yards around them.
+    const yard=[[9,0],[-9,0],[0,9],[0,-9],[6,6],[-6,6],[6,-6],[-6,-6]].some(([a,b])=>cover(x+a,z+b)===land.bare)
+    for(let i=0;i<(phone?2:4);i++){
+      const px=x+4*r()-2,pz=z+4*r()-2,pick=r(),size=r(),kind=r(),wide=r(),shade=r()
+      const near=w.nearest(px,pz),off=near.d-w.track.edge(near.s,near.lateral)
+      // The road signs stand in the first two metres.
+      if(off<2.1||!w.survey.green(px,pz))continue
+      const [road,at]=roadAt(near.s),share=hedged[road]?.find(([a,b])=>at>=a&&at<b)?.[2]??0
+      // Long runs with gaps: the noise is of the place, so every stage that
+      // passes by shows the same ones.
+      const run=noise(px*.021+5,pz*.021),hedge=!yard&&share>0&&off<7&&run<.2+.6*share
+      if(pick>(hedge?.85:code===land.wood?(off<14?.17:.06):road==='VER'&&code===land.moor?.05:0))continue
+      const tall=hedge?1.7+2.1*size:.9+1.8*size
+      plant({x:px,z:pz},kind<.5?14:7,Math.min(tall,.9+1.1*off),// Slim enough next to the road to keep off it.
+        Math.min(tall*(1+.5*wide),1.75*off-.5),
+        color(kind<.3?0x8a9444:kind<.7?0x7f913c:0x68803c,.9+.6*shade))
+    }
+  })
+}
+
 /** Woods past the surveyed ones beside the road, and shrubs over pasture and páramo. */
 export function hillWoods(w,plant){
   const {cover}=w.survey,r=random(22061)
@@ -297,6 +356,8 @@ export function hillWoods(w,plant){
     const h=code===land.moor?.6+1.1*r():.9+(edge?2:1.3)*r()
     plant({x:px,z:pz},r()<.5?14:7,h,h*(1+.5*r()),color(code===land.moor?0x7c7f45:r()<.4?0x6f8038:0x5a7033,.72+.5*r()))
   })
+  // Last, so that everything above keeps its place and shape.
+  thickets(w,plant)
 }
 
 // --- Cattle -----------------------------------------------------------------
