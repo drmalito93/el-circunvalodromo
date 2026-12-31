@@ -1256,13 +1256,13 @@ function lineUpCup(){
   $('routelabel').textContent=say(cup.circuit.name)
   $('timingSub').textContent=''
   showCupHud(cup)
-  drawCupHud(cup,cup.status(vehicle))
+  drawCupHud(cup,cup.status(vehicle),vehicle)
   controls.clear()
   startCountdown()
 }
 function runCup(dt){
   const status=cup.status(vehicle)
-  drawCupHud(cup,status)
+  drawCupHud(cup,status,vehicle)
   if(vehicle.splits.length>lastSplit){
     const {splits}=vehicle,lap=splits[lastSplit]-(splits[lastSplit-1]??0)
     lastSplit=splits.length

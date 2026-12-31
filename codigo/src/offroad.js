@@ -63,7 +63,7 @@ export function terrainFrame(v,p,dt){
     const l=fore(v,t)
     const x=f.x+ca*t.arm+sa*l,z=f.z+sa*t.arm-ca*l
     const a=co*l-si*t.arm,d=v.offset+co*t.arm+si*l
-    const s=v.s+f.along+a/Math.max(.7,1-p.curvature*v.offset)
+    const s=v.s+f.along+a/Math.max(tightest(track,.7),1-p.curvature*v.offset)
     const q=track.sample(s)
     const half=roadHalf(track,s,d)
     const verge=Math.max(0,Math.abs(d)-half,Math.abs(f.along)-1.4)
@@ -105,6 +105,23 @@ export function fieldPose(v,p){
   return p
 }
 
+// How much shorter the inside of a bend may be than its axis. The hairpins of
+// the circuits use all of the tarmac, up to three quarters of the radius.
+export const tightest=(track,other)=>track.circuit?.25:other
+// On a circuit the place in the race hangs on the distance round the lap. Who
+// cuts inside the centre of a hairpin has the axis on both sides, and the local
+// projection would stay on the arm already driven. Look for the nearest metre a
+// little further on, at the same height, and catch up with it.
+function ahead(v,p){
+  const {field:f,track}=v
+  if(1-p.curvature*v.offset>.35&&Math.abs(v.offset)<track.edge(v.s,Math.sign(v.offset))+1.5&&Math.abs(f.along)<1)return 0
+  let best=Math.hypot(f.x-p.x,f.z-p.z)-.5,at=0
+  for(let d=1;d<=60;d++){
+    const q=track.sample(v.s+d),far=Math.hypot(f.x-q.x,f.z-q.z)
+    if(far<best&&Math.abs(q.y-(f.y??p.y))<2.5){best=far;at=d}
+  }
+  return at
+}
 export function moveField(v,p,transverse,dt){
   const f=v.field
   const co=Math.cos(f.heading),si=Math.sin(f.heading)
@@ -115,11 +132,14 @@ export function moveField(v,p,transverse,dt){
   const track=v.track,L=track.length
   // Local projection, bounded by actual travel per step. No jumping to
   // an adjacent loop, even if a different strip of asphalt is closer.
-  const limit=Math.hypot(dx,dz)*1.57+.00001
+  const limit=Math.hypot(dx,dz)*(track.circuit?4:1.57)+.00001
   let s=v.s
-  for(let i=0;i<2;i++){
+  const further=track.circuit?ahead(v,p):0
+  // Not at once: server/laps.js would take a leap for a trick.
+  if(further>1){s+=Math.min(further,limit*.625);p=track.sample(Math.min(s,L))}
+  else for(let i=0;i<2;i++){
     const along=(f.x-p.x)*Math.sin(p.heading)-(f.z-p.z)*Math.cos(p.heading)
-    s=clamp(s+along/Math.max(.63,1-p.curvature*v.offset),v.s-limit,v.s+limit)
+    s=clamp(s+along/Math.max(tightest(track,.63),1-p.curvature*v.offset),v.s-limit,v.s+limit)
     p=track.sample(clamp(s,track.entryLimit??-4,L))
   }
   v.offset=(f.x-p.x)*Math.cos(p.heading)+(f.z-p.z)*Math.sin(p.heading)

@@ -19,6 +19,8 @@ import {Vehicle} from '../src/physics.js'
 import {RallyTape} from '../src/replay.js'
 import {neutralInput} from '../src/physics.js'
 import {build} from './stageWorld.js'
+import {moveField} from '../src/offroad.js'
+import {drawMinimap,outline,plan,reach,runners,spot} from '../src/racing/minimap.js'
 
 // Run with VITE_STAGE=circunvalar.
 const skip=!own,car=id=>cars.find(c=>c.id===id)
@@ -147,4 +149,59 @@ test('each level of difficulty is quicker than the one before',{skip},()=>{
     return f.drivers.reduce((sum,d)=>sum+d.done,0)/3
   })
   assert.ok(pace[0]>pace[1]*1.06&&pace[1]>pace[2]*1.015&&pace[2]>pace[3]*1.005,pace.map(t=>t.toFixed(1)).join())
+})
+
+test('cutting a hairpin tight never sends the driver back along the lap',{skip},()=>{
+  let tried=0
+  // A car on the straight way from one arm to the other, inside the bend.
+  for(const c of circuits){
+    const track=raceOf(c,2)
+    for(const n of c.notes.filter(n=>Math.abs(n.delta)>1.7&&Math.abs(n.delta)<3.14&&n.radius<9&&n.len<70)){
+      const from=Math.floor(n.s-12),to=Math.ceil(n.s+n.len+12),a=track.sample(from),b=track.sample(to),v={s:from,offset:0,yaw:0,rate:0,u:0,track,
+        field:{x:a.x,z:a.z,heading:a.heading,grade:0,cross:0,along:0}}
+      const way=[],far=Math.hypot(b.x-a.x,b.z-a.z)
+      if(far>45)continue
+      for(let d=.07;d<far;d+=.07)way.push([a.x+(b.x-a.x)*d/far,a.z+(b.z-a.z)*d/far,a.y+(b.y-a.y)*d/far])
+      for(let d=0;d<45;d+=.07){const p=track.sample(to+d);way.push([p.x,p.z,p.y])}
+      let last=from
+      tried++
+      for(const [x,z,y] of way){
+        const f=v.field,d=Math.hypot(x-f.x,z-f.z)
+        f.heading=Math.atan2(x-f.x,f.z-z);f.y=y;v.u=d*120
+        moveField(v,track.sample(v.s),0,1/120)
+        assert.ok(v.s>last-9,c.id+' goes back at '+v.s)
+        last=Math.max(last,v.s)
+      }
+      assert.ok(Math.abs(v.s-(to+45))<1&&Math.abs(v.offset)<.5,c.id+' lost after '+n.s+': '+v.s+' of '+(to+45))
+    }
+  }
+  assert.ok(tried>=4,tried+' hairpins')
+})
+test('the hairpin of the Javeriana turns at the corner, and a car covers there what its speed says',{skip},()=>{
+  for(const id of ['circuito-javeriana','circuito-monserrate']){
+    const c=circuits.find(c=>c.id===id),n=c.notes.filter(n=>n.dir==='left'&&n.hairpin).find(n=>{const p=c.sample(n.s+n.len/2);return Math.hypot(p.x+1.8,p.z+12.3)<12})
+    assert.ok(n,id)
+    // The kerb of the corner is at -1.8, -12.3: no wide way round any more.
+    for(let s=n.s;s<n.s+n.len;s++){const p=c.sample(s);assert.ok(Math.hypot(p.x+1.8,p.z+12.3)<9,id+' wide at '+s)}
+    const v=new Vehicle(raceOf(c,1),car('renault-4-lider').dynamics,{wetness:0})
+    const s=n.s+n.len/2,p=c.sample(s)
+    placeCar(v,s,-.6/Math.abs(p.curvature));v.u=4
+    const before=spot(v);v.advance(neutralInput(),{});const after=spot(v)
+    assert.ok(Math.abs(Math.hypot(after.x-before.x,after.z-before.z)*120-4)<.5,'moves at '+Math.hypot(after.x-before.x,after.z-before.z)*120)
+  }
+})
+test('the map shows the whole lap or the road around, with everybody on it',{skip},()=>{
+  assert.deepEqual(circuits.map(c=>outline(c).fits),[true,true,false,false])
+  const small=plan(outline(circuits[1]),200,200)
+  for(const [x,z] of outline(circuits[1]).points){const [a,b]=small.at({x,z});assert.ok(a>9&&a<191&&b>9&&b<191)}
+  // What lies ahead goes up, and what lies right goes right.
+  const turn=1.1,near=plan(outline(circuits[3]),200,200,{x:50,z:70,turn}),scale=200/(reach.ahead+reach.behind)
+  const [a,b]=near.at({x:50+Math.sin(turn)*100+Math.cos(turn)*20,z:70-Math.cos(turn)*100+Math.sin(turn)*20})
+  assert.ok(Math.abs(a-(100+20*scale))<1e-6&&Math.abs(b-(reach.ahead-100)*scale)<1e-6)
+  const cup=new Cup(readPick({circuit:'circuito-javeriana'}),car('renault-4-lider'),cars),v=new Vehicle(cup.track,cup.car.dynamics,{wetness:0})
+  cup.board(v,{wetness:0},null)
+  const list=runners(v.traffic,[v])
+  assert.deepEqual(list.map(r=>r.kind),['rival','rival','rival','rival','rival','you'])
+  const dots=[],pen=new Proxy({},{get:(o,k)=>o[k]??((...xs)=>{if(k==='arc')dots.push(xs)}),set:(o,k,value)=>(o[k]=value,true)})
+  for(const circuit of circuits){dots.length=0;drawMinimap({clientWidth:200,clientHeight:200,getContext:()=>pen},circuit,runners(v.traffic,[v]));if(circuit===cup.circuit)assert.equal(dots.length,6)}
 })

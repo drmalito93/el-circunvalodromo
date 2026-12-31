@@ -2,13 +2,16 @@
 // measures it, as perfil.mjs does for the stages.
 // Run: python3 circuitos.py <pista.zip> lineas.json, then
 //      VITE_STAGE=circunvalar node tools/circunvalar/circuitos.mjs lineas.json
+// To take a hairpin tighter, on the circuits as they are, name it with the
+// metres where the new bend leaves and joins the axis, and its radius:
+//      VITE_STAGE=circunvalar node tools/circunvalar/circuitos.mjs horquilla javeriana,1662,1716,5.5 …
 import {readFileSync,writeFileSync} from 'node:fs'
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads'
 const {circuitTrack}=await import('../../src/circunvalar/circuits.js')
 const {build}=await import('../../test/stageWorld.js')
 const {trackWalls}=await import('../../src/circunvalar/scene.js')
 const {crown}=await import('../../src/surface.js')
-const lines=JSON.parse(readFileSync(process.argv[2]??workerData.file))
+const again=process.argv[2]==='horquilla',lines=again?null:JSON.parse(readFileSync(process.argv[2]??workerData.file))
 
 const mod=(i,n)=>(i%n+n)%n
 const smoothed=(list,span)=>list.map((_,i)=>{
@@ -158,10 +161,66 @@ function fit(id,line){
     'tightest',(1/Math.abs(tight.curvature)).toFixed(1),'m at',tight.s,'no road',spans(missing),'narrow',spans(l.flatMap((v,i)=>v+r[i]<4.2?[i]:[])))
   return route
 }
-if(!isMainThread)parentPort.postMessage(fit(workerData.id,lines[workerData.id]))
+// Swaps the bend between two points of a finished circuit for two straights
+// and an arc. Only that piece is measured again; the rest keeps its numbers.
+function tighten(old,from,to,radius){
+  const rows=circuitTrack(old,0).points.slice(0,-1),a=rows[from],b=rows[to],turn=Math.sign(wrap(b.heading-a.heading)||1)
+  const side=p=>[Math.cos(p.heading)*turn,Math.sin(p.heading)*turn],ahead=p=>[Math.sin(p.heading),-Math.cos(p.heading)]
+  // The centre lies one radius inside both arms.
+  const [n1,n2,d1,d2]=[side(a),side(b),ahead(a),ahead(b)],p1=[a.x+n1[0]*radius,a.z+n1[1]*radius],p2=[b.x+n2[0]*radius,b.z+n2[1]*radius]
+  const t=((p2[0]-p1[0])*d2[1]-(p2[1]-p1[1])*d2[0])/(d1[0]*d2[1]-d1[1]*d2[0]),c=[p1[0]+d1[0]*t,p1[1]+d1[1]*t]
+  const back=(p2[0]-c[0])*d2[0]+(p2[1]-c[1])*d2[1]
+  if(t<0||back<0)throw Error(old.id+': the arc does not fit, '+t.toFixed(1)+' '+back.toFixed(1))
+  const sweep=Math.abs(rows.slice(from+1,to+1).reduce((sum,p,i)=>sum+wrap(p.heading-rows[from+i].heading),0)),bend=[]
+  for(let q=0;q<t;q+=.5)bend.push([a.x+d1[0]*q,a.z+d1[1]*q])
+  for(let k=0,m=Math.ceil(sweep*radius/.25);k<=m;k++){
+    const g=k/m*sweep*turn,co=Math.cos(g),si=Math.sin(g),x=-n1[0]*radius,z=-n1[1]*radius
+    bend.push([c[0]+x*co-z*si,c[1]+x*si+z*co])
+  }
+  for(let q=back;q>0;q-=.5)bend.push([b.x-d2[0]*q,b.z-d2[1]*q])
+  const run=[0];bend.forEach((p,i)=>{if(i)run.push(run[i-1]+Math.hypot(p[0]-bend[i-1][0],p[1]-bend[i-1][1]))})
+  const m=Math.round(run.at(-1)),fresh=[]
+  for(let i=0,j=0;i<m;i++){
+    const q=i*run.at(-1)/m;while(run[j+1]<q)j++
+    const f=(q-run[j])/(run[j+1]-run[j]),height=a.y+(b.y-a.y)*i/m
+    fresh.push([bend[j][0]+(bend[j+1][0]-bend[j][0])*f,bend[j][1]+(bend[j+1][1]-bend[j][1])*f,height+old.altitude])
+  }
+  const keep=p=>[p.x,p.z,p.y+old.altitude]
+  let points=[...rows.slice(0,from).map(keep),...fresh,...rows.slice(to).map(keep)]
+  const less=to-from-m,edge=4,first=from-edge,last=from+m+edge,inside=i=>i>=first&&i<=last
+  // Round off the corners where the pieces meet.
+  const soft=[0,1].map(k=>smoothed(points.map(p=>p[k]),1.2))
+  points=points.map((p,i)=>inside(i)?[soft[0][i],soft[1][i],p[2]]:p)
+  let made
+  for(let pass=0;pass<4;pass++){
+    made=survey(pack(old.id,points))
+    points=points.map((p,i)=>inside(i)?[p[0],p[1],p[2]+made.rise[i]]:p)
+  }
+  const {track,lean,left,right,open}=survey(pack(old.id,points)),here=track.points
+  const inner=(v,c)=>c>1/12?Math.min(v,.75/c):v,calm=(list,i)=>Math.min(list[i-1],list[i],list[i+1])
+  const route=pack(old.id,points,points.map((_,i)=>{
+    if(!inside(i)){const p=rows[i<from?i:i+less];return {left:p.left,right:p.right,lean:p.bank,rise:0}}
+    return {left:inner(calm(left,i),-here[i].curvature),right:inner(calm(right,i),here[i].curvature),lean:lean[i],rise:0}
+  }))
+  route.closed=[...old.closed.filter(([p,q])=>q<first||p>to+edge).map(([p,q,side])=>p>from?[p-less,q-less,side]:[p,q,side]),
+    ...closures(circuitTrack(route,0),open).filter(([p,q])=>q>=first&&p<=last)].sort((a,b)=>a[2]-b[2]||a[0]-b[0])
+  console.log(old.id,'from',old.length,'to',route.length,'m, centre',c.map(v=>v.toFixed(1)).join(' '),'closed',JSON.stringify(route.closed.filter(([p,q])=>q>=first&&p<=last)))
+  for(let i=first;i<=last;i+=4)console.log(i,left[i].toFixed(1),right[i].toFixed(1),(1/here[i].curvature).toFixed(1),points[i][2].toFixed(2))
+  return route
+}
+const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+const write=routes=>writeFileSync(new URL('../../src/circunvalar/circuitRoutes.js',import.meta.url),
+  '// Written by tools/circunvalar/circuitos.mjs, from the circuits of the Assetto Corsa track.\nexport const circuitRoutes=[\n'+routes.map(r=>JSON.stringify(r)).join(',\n')+'\n]\n')
+if(again){
+  const {circuitRoutes}=await import('../../src/circunvalar/circuitRoutes.js'),routes=[...circuitRoutes]
+  for(const job of process.argv.slice(3)){
+    const [id,...at]=job.split(','),i=routes.findIndex(r=>r.id===id)
+    routes[i]=tighten(routes[i],...at.map(Number))
+  }
+  write(routes)
+}else if(!isMainThread)parentPort.postMessage(fit(workerData.id,lines[workerData.id]))
 else{
   const routes=await Promise.all(Object.keys(lines).map(id=>new Promise((done,fail)=>
     new Worker(new URL(import.meta.url),{workerData:{id,file:process.argv[2]},argv:[process.argv[2]]}).on('message',done).on('error',fail))))
-  writeFileSync(new URL('../../src/circunvalar/circuitRoutes.js',import.meta.url),
-    '// Written by tools/circunvalar/circuitos.mjs, from the circuits of the Assetto Corsa track.\nexport const circuitRoutes=[\n'+routes.map(r=>JSON.stringify(r)).join(',\n')+'\n]\n')
+  write(routes)
 }

@@ -1,3 +1,4 @@
+import {drawMinimap,runners} from './racing/minimap.js'
 import {icon,badge} from './icons.js'
 import {time,difference} from './timing.js'
 import {current} from './i18n.js'
@@ -58,6 +59,12 @@ export function splitEnd(race){
     ${options([['splitAgain','Rematch','restart'],['splitSetup','Change cars','settings'],['home','Main menu','home']])}</section>`
 }
 
+const $map=root=>{
+  const canvas=document.createElement('canvas')
+  canvas.className='halfMap';canvas.setAttribute('aria-hidden','true')
+  root.append(canvas)
+  return canvas
+}
 // A small set of instruments for each half.
 const ordinal=()=>current()==='es'?['1.º','2.º']:['1st','2nd']
 export class SplitHud{
@@ -76,11 +83,19 @@ export class SplitHud{
         rev:q('.halfTach i'),gear:q('.halfDial p b'),speed:q('.halfDial p strong'),way:q('.halfWay').children,note:q('.halfNote'),cue:q('.halfCue')}
     })
   }
+  // One map for both, on the line between the halves.
+  minimap(){
+    const {race}=this
+    if(!race.field)return
+    this.map??=$map(this.parts[0].half.parentNode)
+    drawMinimap(this.map,race.cup.circuit,runners(race.field,race.lanes.map(lane=>lane.vehicle)),{still:true})
+  }
   cue(text,go=false){
     for(const {cue} of this.parts){setText(cue,text);cue.classList.toggle('green',go)}
   }
   draw(){
     const {race}=this,{length}=race.track
+    this.minimap()
     const rows=race.field?.standings(),laps=race.track.laps
     race.lanes.forEach((lane,i)=>{
       const p=this.parts[i],{vehicle:v,result}=lane,gap=race.racing?race.gap(i):null

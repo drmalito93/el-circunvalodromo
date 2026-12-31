@@ -4,7 +4,7 @@ import {leavingDeck} from './bridge.js'
 import {audience,scatter} from './scatter.js'
 import {moveDebris} from './debris.js'
 import {collide} from './scenery.js'
-import {terrainFrame,moveField} from './offroad.js'
+import {terrainFrame,moveField,tightest} from './offroad.js'
 import {leaveRoad,stepExcursion} from './excursion.js'
 import {freshCondition,conditionStep} from './damage.js'
 import {consumeFuel} from './mass.js'
@@ -221,7 +221,7 @@ export class Vehicle {
     const middle=this.v-(c.frontShare-.5)*c.wheelbase*this.rate
     if(this.field)moveField(this,centre,middle,dt)
     else{
-      const ds=(this.u*Math.cos(this.yaw)-middle*Math.sin(this.yaw))/Math.max(.7,1-p.curvature*this.offset)
+      const ds=(this.u*Math.cos(this.yaw)-middle*Math.sin(this.yaw))/Math.max(tightest(track,.7),1-p.curvature*this.offset)
       const side=this.u*Math.sin(this.yaw)+middle*Math.cos(this.yaw)
       this.offset+=side*dt
       this.yaw+=dt*(this.rate-p.curvature*ds)

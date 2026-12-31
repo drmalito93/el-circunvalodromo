@@ -6,6 +6,7 @@ import {bestLap,circuitOf,grid,matched} from './cup.js'
 import {nameField} from '../duelMenu.js'
 import {safe} from '../boardMenu.js'
 import {skyOf} from './skies.js'
+import {drawMinimap,runners} from './minimap.js'
 
 export const cupName='Circuitos de Carreras'
 const header=(title,sub='')=>`<header>${badge}<h2>${title}</h2>${sub?`<p>${sub}</p>`:''}</header>`
@@ -59,16 +60,18 @@ export function cupPause(cup,v,ready,driving){
 const $=id=>document.getElementById(id)
 export function showCupHud(cup){
   const box=$('cupHud')
-  box.hidden=false
+  box.hidden=$('minimap').hidden=false
+  delete $('minimap').turn
   box.innerHTML=`<p><b lang="und"></b><small lang="und">/${grid}</small><span>Lap</span> <strong lang="und"></strong></p><div lang="und"></div><div lang="und"></div>`
 }
-export const hideCupHud=()=>{$('cupHud').hidden=true}
+export const hideCupHud=()=>{$('cupHud').hidden=$('minimap').hidden=true}
 const put=(el,text)=>{if(el.textContent!==text)el.textContent=text}
-export function drawCupHud(cup,status){
+export function drawCupHud(cup,status,vehicle){
   const box=$('cupHud'),[ahead,behind]=box.querySelectorAll('div')
   put(box.querySelector('b'),ordinal(status.place))
   put(box.querySelector('strong'),status.lap+'/'+cup.track.laps)
   const line=(mark,other)=>other?mark+' '+other.name+(other.gap===null?'':'  '+other.gap.toFixed(1)+' s'):''
+  drawMinimap($('minimap'),cup.circuit,runners(vehicle.traffic,[vehicle]))
   put(ahead,line('▲',status.ahead));put(behind,line('▼',status.behind))
 }
 export function cupTable(cup,rows){
