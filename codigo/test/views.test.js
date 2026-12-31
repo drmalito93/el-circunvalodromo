@@ -31,7 +31,7 @@ test('keys support held pedals, single shifts, individual camera presses and los
   key('KeyA')
   key('KeyE')
   key('KeyE',true)
-  assert.deepEqual(controller.read(),{...neutralInput(),gas:1,turn:-1,shift:1})
+  assert.deepEqual(controller.read(),{...neutralInput(),gas:1,turn:-1,shift:1,simple:true})
   assert.equal(controller.read().shift,0)
   for (let i=0; i<3; i++) {
     key('KeyC')
@@ -46,7 +46,7 @@ test('keys support held pedals, single shifts, individual camera presses and los
   key('KeyX')
   events.dispatchEvent(new Event('blur'))
   assert.ok(!controller.lookingBack)
-  assert.deepEqual(controller.read(),neutralInput())
+  assert.deepEqual(controller.read(),{...neutralInput(),simple:true})
 })
 
 test('a standard controller supplies analog input and disconnect clears its held state', t => {
@@ -73,7 +73,10 @@ test('a standard controller supplies analog input and disconnect clears its held
   events.dispatchEvent(Object.assign(new Event('gamepaddisconnected'),{gamepad:pad}))
   assert.equal(actions.at(-1),'Blur')
   assert.ok(!controller.lookingBack)
-  assert.deepEqual(controller.read(),neutralInput())
+  // Arcade on Auto waits for the next key before it takes over from the pad.
+  assert.deepEqual(controller.read(),{...neutralInput(),simple:false})
+  events.dispatchEvent(Object.assign(new Event('keydown'),{code:'KeyW'}))
+  assert.equal(controller.read().simple,true)
 })
 
 test('stage hints follow deliberate input including the controller camera, recovery and restart buttons',t=>{
