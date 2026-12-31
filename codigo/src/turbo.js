@@ -23,3 +23,18 @@ export class Spool{
     return this.bar
   }
 }
+// Blow-off valve. When the throttle shuts on a compressor that is still
+// pushing, the valve empties the pipe outdoors in one blow.
+export class BlowOff{
+  constructor({peak}){this.peak=peak;this.held=0}
+  /** How hard it blows at this moment, from 0 to 1. It is 0 while shut. */
+  step(bar,gas,dt){
+    // Eased off slowly, the pressure drops by itself and nothing is left to blow.
+    if(gas>.35)this.held=Math.max(0,bar)
+    else this.held*=Math.exp(-dt/.25)
+    if(gas>=.2)return 0
+    const force=Math.min(1,this.held/this.peak)
+    this.held=0
+    return force>.3?force:0
+  }
+}

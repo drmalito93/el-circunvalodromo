@@ -46,7 +46,7 @@ export function hiss(seconds,seed,hz,level,{q=1.1,rush=.5,clack=0}={}){
 const open=(t,rise)=>1-Math.exp(-t/rise)
 // The narrow port of the clutch servo sings over its own hiss: a high tone
 // that drops with the pressure and wavers with the flow.
-function whistle(clip,hz,level,octave=0){
+export function whistle(clip,hz,level,octave=0){
   const next=random(83)
   let phase=0,drift=0,breath=0,peak=0
   const out=clip.map((v,i)=>{

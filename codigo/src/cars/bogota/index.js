@@ -247,7 +247,7 @@ const sentraCoupe=model('sentracoupe',{
     flywheelInertia:.11,wheelInertia:.78,gearEfficiency:fiveSpeed,
     drag:.42,maxSteer:.58,steeringRatio:16.8,brake:9.6,frontStiffness:61000,rearStiffness:55000,asphalt:1.03,gravel:.625
   },
-  sound:{cylinders:4,exhaustHz:400,warmth:1.18,sixteenValve:true,turbo:{...penixTurbo,hz:2250,level:.075}},hood:{eye:[0,1.146,-.76],tilt:.083},chase:{height:1.83,distance:6.9}
+  sound:{cylinders:4,exhaustHz:400,warmth:1.18,sixteenValve:true,turbo:{...penixTurbo,hz:2250,level:.075,blowOff:true}},hood:{eye:[0,1.146,-.76],tilt:.083},chase:{height:1.83,distance:6.9}
 })
 // Pipe's own car, "El Nalgas": the last and best equipped Renault 9 of Sofasa,
 // with the 1.6 C2L, its double carburettor and five speeds. Power and torque
