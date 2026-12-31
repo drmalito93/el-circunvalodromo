@@ -207,19 +207,21 @@ export const fittings={
     lining:0x232526,furnish:r9Cloth,ride:.475,places:{front:[0,.372,-2.02],rear:[0,.792,2.018]}
   },
   mx5:{
-    wheel:{at:[-.401,.717,-.108],tilt:-.36,style:'wood'},eye:[0,0,0],
-    screen:{low:[.821,-.638,.68],high:[1.105,-.115,.54]},
-    dials:{at:[-.402,.744,-.318],width:.32,height:.1,corner:.045,tilt:-.2,top:220,style:'roadster',dials:[[.0625,-.0015,.0385],[-.0625,-.0015,.0385]],
-      rings:[[.0625,-.0015,.0402],[-.0625,-.0015,.0402],[-.1285,-.004,.0215],[.1285,-.004,.0215],[0,.0145,.0195]]},
-    centre:[0,1.06,-.08],glass:[-.793,.85,-.004,1.05,1.05,.2],mirror:[-.83,.86,0],knob:[-.04,.46,-.088],
-    popups:[.735,-1.435,.5,.142],badges:[{text:'MX-5',width:.115,height:.02,at:[.33,.75,1.8835,-.24,.16]},{text:'MAZDA',width:.125,height:.018,at:[-.33,.75,1.8835,-.24,-.16]}],
-    // The bay behind the mouth is empty: close it, so the road does not show.
+    wheel:{at:[-.3895,.72,-.205],tilt:-.34,style:'wood'},eye:[0,-.02,-.055],fov:66,crew:[0,.2],
+    screen:{low:[.835,-.64,.655],high:[1.165,-.055,.53]},
+    dials:{at:[-.3895,.758,-.4085],width:.345,height:.136,corner:.062,tilt:-.084,top:220,style:'roadster',dials:[[-.058,-.013,.0455],[.058,-.013,.0455]],
+      small:[[-.1398,-.029,.0245],[0,.043,.0195],[.1397,-.029,.0245]]},
+    centre:[-.05,1.092,-.075],glass:[-.786,.882,-.043,1.24,1.22,.12],oval:true,mirror:[-.842,.861,-.06],knob:[0,.56,-.157],
+    popups:[.728,-1.42,.89,0],badges:[{text:'MX-5',width:.115,height:.02,at:[.33,.75,1.8835,-.24,.16]},{text:'MAZDA',width:.125,height:.018,at:[-.33,.75,1.8835,-.24,-.16]}],
     lining:0x141416,furnish:(groups,make,entry)=>{
-      const o=block(groups.interior,make('negro',0x0b0b0c),1.16,.34,.02,0,.42,-1.61,.004)
-      o.name='interior backing'
+      // The foot of the mirror, on the rail.
+      const o=block(groups.interior,make('negro',0x141416),.11,.01,.045,0,1.169,-.056,.004,.45)
+      o.name='interior mirror foot'
+      // Neither model has the tail pipe.
+      mesh(groups.carroceria,new T.CylinderGeometry(.026,.026,.2,20,1,true),make('cromo',0x9a9c9f),.47,.232,1.9,Math.PI/2).name='exhosto'
       if(entry.fangs)fangs(groups.carroceria,make('negro',0xf3efe2),[.262,.424,-1.895],.108)
     },
-    ride:.45,places:{front:[0,.4,-1.97,-.03],rear:[0,.607,1.915]}
+    ride:.45,places:{front:[0,.4,-1.97,-.03],rear:[0,.65,1.93]}
   },
   mazda323f:{
     wheel:{at:[-.3962,.7268,-.3759],tilt:-.233},eye:[0,0,0],

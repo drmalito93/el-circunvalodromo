@@ -157,20 +157,15 @@ CARS = {
         ('filete', 'interior', (186, 188, 188)), (r'^(consola|palanca|tablero)\|direccional', 'interior', (206, 104, 34)), (r'^(consola|silla|banca|detalle.*)\|stop', 'interior', (150, 14, 18)), (r'^(consola|palanca)\|reversa', 'interior', (214, 214, 208)),
         (r'rueda\|rin', 'rin', (182, 185, 189)), *OURS, ('dash', 'interior', (56, 60, 60)), ('panel', 'interior', (60, 63, 63)), ('gris', 'interior', (128, 127, 120)),
         ('tela', 'interior', (92, 95, 97)), ('vinilo', 'interior', (38, 39, 40)), ('alfombra', 'interior', (40, 40, 42)), ('lamina', 'interior', (84, 120, 104)), ('techo_int', 'interior', (150, 147, 138)), ('', 'negro', (30, 30, 32))]),
-    'mx5': dict(length=3.97, turn=True, lids='popuplight|^lightin', lamps='flightin|flight_glass', budget=42000, paint=30000,
-        rules=[
-        # The bay of the engine, the boot, and a second panel for Europe.
-        ('^(eng|octp|skr|intrc|flaps|Cylinder00[12]_|pipe1|Box00[2-6]_|blkprt|Line001|headlightwist|caphead|brace|gearmch|gears|timing|sprklpug|Cylinder017|cblwire|oilcap|coolndbox|trunkinside|screw|europ|bwhlight|plate_)', 'x', 0),
-        # The game draws its own dials and steering wheel.
-        ('^(steeringwheel|Line004|gaugescreen|texture|Object00[4-7]|slvring|gaugscrew|gsug|Cylinder00[4-8]|scrn|gaugeplastic)', 'x', 0),
-        ('^tire', 'llanta', D), ('^(rim|spokes)', 'rin', (178, 181, 186)), (r'\|Material_(71|70)$', 'pintura', 0),
-        ('^(win|sidewin|ingauge)', 'vidrio', 0), ('glass', 'lente', None), ('^mirror(l)?_', 'espejo', 0),
-        ('^flightin', 'faro', (236, 238, 240)), ('^fcheeckin', 'direccional', AMBER), ('^sidelight', 'direccional', AMBER),
-        ('^(rearlightIN|rsidelight)', 'stop', 'T'), ('^lightin', 'negro', (28, 28, 30)),
-        ('^(handle|hndl|Cylinder003)', 'cromo', (120, 122, 126)), ('^inrter', 'negro', (46, 47, 50)),
-        ('^(sideskirt|Line002|tophood|sid(left|right)|enginebed)', 'negro', (22, 22, 24)),
-        ('^(piece1|piece2|midsection|Box008|outsd|insblk|speak|radio|slv|leather_)', 'interior', (40, 40, 43)),
-        ('^(pedals|podl|metalbox)', 'interior', (90, 90, 94)), ('^seats', 'interior', (34, 34, 37)), ('', 'interior', (26, 26, 28))]),
+    # From miata.py, which joins two models: the body of one and the cabin of the other.
+    'mx5': dict(length=None, turn=True, lids=r'^l\.tapa', wipers='^escobilla', budget=60000, paint=36000, error=.00006, own=[
+        dict(part='retrovisor', of=r'^l\.retrovisor', at=(0, 0, 0)), dict(part='palanca', of=r'^j\.44\.', at=(0, .45, -.157))], rules=[
+        ('pintura', 'pintura', 0), ('^llanta', 'llanta', D), ('^(rin|cubo)', 'rin', (186, 188, 192)),
+        ('vidrio', 'vidrio', 0), (r'tapa\.lente', 'lente', None), (r'tapa\.faro', 'faro', (236, 238, 240)), (r'^l\.stop', 'stop', 'T'),
+        (r'^l\.cocuyo', 'lustre', 'T'), (r'^l\.direccional', 'direccional', AMBER), (r'^l\.cromo|puerta\.133', 'cromo', CHROME), (r'^j\.51', 'cromo', (176, 178, 182)),
+        (r'^l\.espejo', 'espejo', 0), (r'^l\.(hueco|faldon|chorro|tapa)', 'negro', (20, 20, 22)), ('^escobilla', 'negro', (24, 24, 26)),
+        (r'^j\.(52|54)\.', 'interior', 'T'), (r'^j\.77', 'interior', (12, 26, 24)), ('^j.asientos', 'interior', (34, 34, 37)), (r'^j\.puerta', 'interior', (36, 36, 39)),
+        ('^j', 'interior', (40, 40, 43)), ('', 'interior', (28, 28, 30))]),
     'w123': dict(length=4.725, turn=True, within=((-.86, -.656, -2.3), (.86, .7, 2.3)),
         # The source is dense and good. Keep its shape to a fraction of a millimetre. The
         # game draws the cabin, the grille, the lamps and the bumpers (w123.js).

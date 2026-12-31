@@ -102,7 +102,7 @@ export async function createCockpit(entry){
   function resize(aspect,shoulder=mounted){
     camera.aspect=Math.max(.25,aspect||16/9)
     mounted=shoulder
-    camera.fov=shoulder?mount.fov:60.5
+    camera.fov=shoulder?mount.fov:spec.fov??60.5
     if(shoulder)camera.position.set(mount.x,mount.y,mount.z)
     else camera.position.set(.007+spec.eye[0],.01+spec.eye[1],.117+spec.eye[2])
     mirror.position.set(...spec.centre).add(car.position)

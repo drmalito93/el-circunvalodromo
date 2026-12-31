@@ -22,7 +22,7 @@ const files={
   fiat147:{car:'/carros/fiat147/car.bin'},
   r18:{car:'/carros/r18/car.bin'},
   leone:{car:'/carros/leone/car.bin'},
-  mx5:{car:'/carros/mx5/car.bin',t3:'/carros/mx5/t3.webp',t5:'/carros/mx5/t5.webp'},
+  mx5:{car:'/carros/mx5/car.bin',t0:'/carros/mx5/t0.webp',t1:'/carros/mx5/t1.webp',t2:'/carros/mx5/t2.webp',t3:'/carros/mx5/t3.webp'},
   w123:{car:'/carros/w123/car.bin'},
   sprint:{car:'/carros/sprint/car.bin'},
   mazda323:{car:'/carros/mazda323/car.bin'},
@@ -411,7 +411,7 @@ export function dials(spec,redline=6000){
 }
 // Clocks of the eighties: small dials on one black panel, the road speed on
 // the left, warning lamps and gauges around them.
-function period({width,height,top,revs=8000,dials:[rev,speed],style},redline){
+function period({width,height,top,revs=8000,dials:[rev,speed],style,small=[[-.1285,-.004,.02],[0,.0145,.018],[.1285,-.004,.02]]},redline){
   const px=1536/width
   return canvasMap(1536,Math.round(height*px),(c,w,h)=>{
     const X=x=>w/2+x*px,Y=y=>h/2-y*px,ink='#f1efe6'
@@ -455,7 +455,8 @@ function period({width,height,top,revs=8000,dials:[rev,speed],style},redline){
         c.fillStyle='#15161a';c.beginPath();c.arc(0,0,R*.16,0,7);c.fill()
         c.restore()
       }
-      round(-.1285,-.004,.02,'TEMP','C','H',.45);round(0,.0145,.018,'OIL','0','6',.6);round(.1285,-.004,.02,'FUEL','E','F',.8)
+      const [left,middle,right]=small
+      round(...left,'TEMP','C','H',.45);round(...middle,'OIL','0','6',.6);round(...right,'FUEL','E','F',.8)
       return
     }
     // Fuel and temperature share the clock on the left, over a row of lamps.
