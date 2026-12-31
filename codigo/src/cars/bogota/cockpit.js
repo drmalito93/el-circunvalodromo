@@ -2,7 +2,8 @@ import * as T from 'three'
 import {cabinMaterials,group,mesh} from '../dacia1300/cabParts.js'
 import {rearview} from '../dacia1300/cabGlass.js'
 import {rainOnGlass} from '../dacia1300/beads.js'
-import {wiperAssembly,pane,glassHalfSpan,glassTaper} from '../dacia1300/linkage.js'
+import {wiperAssembly} from '../dacia1300/linkage.js'
+import {fitScreen,frontGlass,layOnGlass,seatScreen} from './windscreen.js'
 import {fracturedPane} from '../dacia1300/windscreenDamage.js'
 import {pressParts} from '../dacia1300/deformation.js'
 import {exposure} from '../dacia1300/exposure.js'
@@ -13,16 +14,6 @@ import {ornaments} from './adornos.js'
 import {dangle} from './dice.js'
 import {dials,display,loadModel} from './model.js'
 import {PopUps} from './popups.js'
-
-// The Dacia's screen runs from y -0.217, z -1.018 by 0.475 up and 0.667 back,
-// around x 0.34. Stretch the same sheet over this car's opening.
-function fitScreen(parent,{low,high},origin){
-  const o=group(parent)
-  const wide=(low[2]+high[2])/(2*glassHalfSpan-glassTaper)*.985,tall=(high[0]-low[0])/.475,deep=(high[1]-low[1])/.667
-  o.scale.set(wide,tall,deep)
-  o.position.set(-origin[0]-.34*wide,low[0]-origin[1]+.217*tall,low[1]-origin[2]+1.018*deep)
-  return o
-}
 
 // An egg-shaped mirror: the same glass, cut to an ellipse.
 function round(glass){
@@ -73,8 +64,9 @@ export async function createCockpit(entry){
   bracket.matrixAutoUpdate=false
   bracket.matrix.multiplyMatrices(door,outside.matrix.clone().invert())
   bracket.add(outside)
-  const screen=fitScreen(cabin,spec.screen,origin)
-  const glass=fracturedPane(screen),sweepScreen=wiperAssembly(screen,pane),beads=rainOnGlass(screen)
+  const eye=new T.Vector3(.007+spec.eye[0],.01+spec.eye[1],.117+spec.eye[2])
+  const hit=frontGlass(vidrios,spec.screen),screen=fitScreen(cabin,seatScreen(spec.screen,hit),origin)
+  const glass=fracturedPane(screen),sweepScreen=wiperAssembly(screen,layOnGlass(screen,origin,eye,hit)),beads=rainOnGlass(screen)
   const pose=driver(cabin,volante,m,true)
   const lightCabin=exposure(scene,cabin,origin)
   const dents=pressParts(carroceria.children)
@@ -104,7 +96,7 @@ export async function createCockpit(entry){
     mounted=shoulder
     camera.fov=shoulder?mount.fov:spec.fov??60.5
     if(shoulder)camera.position.set(mount.x,mount.y,mount.z)
-    else camera.position.set(.007+spec.eye[0],.01+spec.eye[1],.117+spec.eye[2])
+    else camera.position.copy(eye)
     mirror.position.set(...spec.centre).add(car.position)
     mirror.scale.setScalar(.92)
     mirror.rotation.y=-.3

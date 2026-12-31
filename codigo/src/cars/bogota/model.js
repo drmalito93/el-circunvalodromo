@@ -5,6 +5,7 @@ import {fitPlate,bogotaPlate} from '../dacia1300/bogotaPlate.js'
 import {canvasMap} from '../dacia1300/cabParts.js'
 import {steeringWheel} from './steeringWheel.js'
 import {fittings} from './fittings.js'
+import {loosenWipers,restWipers} from './windscreen.js'
 
 // Everyday cars of Bogotá, most from CC BY models on Sketchfab. The makers are
 // named in the credits. The Renault 18, the Leone, the Sprint, the Mazda 323, the two Sentra, the Swift, the Corsa, the buseta, the C70, the Carens, the Sprinter, the International the SITP bus and the hybrid Volvo come from tools/carros/modelar, and
@@ -278,6 +279,8 @@ export async function loadModel(entry){
     all.push(o)
     return o
   },entry,spec)
+  if(key==='fj40')loosenWipers(groups)
+  restWipers(key,groups.limpiabrisas,spec.screen)
   if(spec.floor)floor(groups.interior,spec.floor,spec.floorHalf)
   groups.volante??=steeringWheel({...spec.wheel,trim:entry.cabin&&{colour:entry.cabin,wood:entry.edition==='se'}})
   groups.volante.position.set(...spec.wheel.at)
