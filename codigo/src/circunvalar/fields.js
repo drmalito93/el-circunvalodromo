@@ -119,7 +119,7 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     }
     vec3 ground=meadow*max(0.,1.-wood-moor-bare-crop)+tussock*moor+litter*wood+field*crop;
     // Yards and paths keep the colour of the photograph, with grit on it.
-    ground+=bare*mix(wide,vec3(.13,.115,.09),.45)*(.7+.6*mix(1.,straw,near*.7));
+    ground+=bare*${w.track.settled?'mix(wide,vec3(.13,.115,.09),.45)':'mix(wide,vec3(.165,.125,.075),.62)'}*(.7+.6*mix(1.,straw,near*.7));
     // The photograph varies from slope to slope. Its hue is less reliable.
     ground*=mix(tone,1.,.35*crop+.3*moor);
     ${photograph?'ground=mix(ground,ground*wide/max(.012,grey(wide)),.22);':''}
@@ -150,7 +150,7 @@ export function shadeCuttings(shader,w,earth,turf){
         float wide=.17,turn=face.x/max(.001,face.x+face.z);
         vec3 rock=mix(texture2D(strata,at.xy*wide).rgb,texture2D(strata,at.zy*wide).rgb,smoothstep(.35,.65,turn));
         rock=mix(rock,vec3(grey(rock)),.58)*mix(vec3(1.02,1.,.93),vec3(1.32,1.27,1.14),speck(along*.07));
-        if(dug)diffuseColor.rgb=mix(vec3(.05,.062,.021),vec3(.088,.09,.034),speck(at.xz*.4))*${groundGain.toFixed(2)}
+        if(dug)diffuseColor.rgb=mix(vec3(.074,.066,.028),vec3(.118,.1,.05),speck(at.xz*.4))*${groundGain.toFixed(2)}
           *(.35+3.4*grey(texture2D(blades,along*.4).rgb));
         diffuseColor.rgb=mix(diffuseColor.rgb,rock,shown);
       }
