@@ -1,7 +1,7 @@
 import {weigh} from '../../mass.js'
 import {plateCity} from '../plateCity.js'
 import {penixTurbo} from './turbos.js'
-import {hauler,delivery,omnibus,midibus,tipper,compact,crossover,minivan,landCruiser,van,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
+import {hauler,delivery,omnibus,midibus,tipper,compact,crossover,minivan,pickup4x4,landCruiser,van,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
 import {duster as dusterLegs} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
@@ -541,6 +541,27 @@ const captiva=model('captiva',{
   },
   sound:{cylinders:4,exhaustHz:415,warmth:1.04},hood:{eye:[0,1.36,-.98],tilt:.083},chase:{height:2.1,distance:7.2}
 })
+// Eighth Hilux in the 2.8 diesel 4x4 automatic sold in Colombia, built in
+// Argentina. Power, torque, gears, weight, tyres and sizes follow the maker's
+// Colombian sheet of October 2018; the final drive, the Australian one. The
+// torque between its peaks, the suspension, the split of the weight and the
+// drag are estimates. The plate is made up. The body is adapted from the model
+// of David_Holiday (CC BY 4.0).
+const hilux=model('hilux',{
+  id:'toyota-hilux',name:'Toyota Hilux',trim:'Hilux 2.8 4×4',number:'19',era:'2019',engine:'2,755 cc',power:'174 hp',layout:'4×4',
+  registration:'FRV 280',headlights:pair(.56,.955,-2.28),
+  rearLights:{stop:[.78,1.13,2.66],tail:[.78,1.13,2.66],reverse:[.74,.90,2.71]},
+  finishes:[['blanco','Blanco','#ebebe7'],['plata','Plata','#b4b7ba',{metallic:true}],['gris','Gris','#55585c',{metallic:true}],['negro','Negro','#141517',{metallic:true}],['rojo','Rojo','#8a141a',{metallic:true}],['azul','Azul','#1d3a66',{metallic:true}]],
+  dynamics:{
+    suspension:pickup4x4,track:1.5425,wheelRadius:.388,tyreWidth:.265,halfWidth:.9275,halfLength:2.6675,driven:'4x4',
+    ratios:[3.6,2.09,1.488,1,.687,.58],finalDrive:3.909,reverse:3.732,converter:1.85,
+    clutchCapacity:600,idle:750,redline:4400,launchRise:900,shift:{full:3850,part:2450,down:1450,light:1200,spin:2500},
+    torque:[[0,140],[800,240],[1200,360],[1600,450],[2400,450],[2900,408],[3400,watts(174*745.7,3400)],[3900,300],[4400,215],[4800,90]],
+    flywheelInertia:.32,wheelInertia:2.1,gearEfficiency:[.85,.86,.87,.88,.87,.86],
+    drag:.74,maxSteer:.58,steeringRatio:18,brake:8.6,brakeBias:.66,frontStiffness:92000,rearStiffness:88000,asphalt:.88,gravel:.71
+  },
+  sound:{cylinders:4,exhaustHz:310,warmth:1.2,synth:'toyota1gd',diesel:true},hood:{eye:[0,1.60,-1.02],tilt:.1},chase:{height:2.45,distance:8.3}
+})
 // The “mamavan de Yarix”: a third-generation Carens (RP) in light grey,
 // with the nose sold from 2017 and an aluminium basket on the roof. The body
 // is adapted from the model of teenlin3 (CC BY 4.0). Colombia had it with the 2.0 petrol
@@ -759,4 +780,4 @@ const sitp=model('sitp',{
   },
   sound:{cylinders:4,exhaustHz:280,warmth:1.38,synth:'isuzu4hk1',diesel:true,airBrakes:1.45},hood:{eye:[0,1.95,-3.62],tilt:.12},chase:{height:4.0,distance:13.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,prado,npr,buseta,p300,volqueta,sprinter,gasimba,sitp]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,hilux,prado,npr,buseta,p300,volqueta,sprinter,gasimba,sitp]

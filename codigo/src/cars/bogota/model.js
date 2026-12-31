@@ -52,6 +52,7 @@ const files={
   sprinter:{car:'/carros/sprinter/car.bin'},
   sitp:{car:'/carros/sitp/car.bin'},
   volqueta:{car:'/carros/volqueta/car.bin'},
+  hilux:{car:'/carros/hilux/car.bin'},
   carens:{car:'/carros/carens/car.bin'},
   prado:{car:'/carros/prado/car.bin'},
   captiva:{car:'/carros/captiva/car.bin'},

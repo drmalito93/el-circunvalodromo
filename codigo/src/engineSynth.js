@@ -72,6 +72,21 @@ export const engines={
     turbo:{hz:2350,level:.05},
     whine:{order:25,side:3,level:.26}
   },
+  // Toyota 1GD: a 2.8 common-rail four, 1-3-4-2. Pilot injections take the edge
+  // off the knock, so what is left is a light, quick clatter over an even drone,
+  // with a small turbo that whistles as soon as it pulls.
+  toyota1gd:{
+    diesel:true,fire:[0,180,360,540],bands:[720,1040,1480,2100,2950,4100],
+    exhaust:[[1,0],[.9,.7],[1.05,.3],[.94,1.1]],
+    pulse:{rise:.0014,fall:.0074,scatter:.05,rough:.14},
+    pipe:[[47,.024,.75],[88,.018,1],[148,.012,1],[246,.0078,.75],[425,.0044,.48],[720,.0024,.25]],
+    knock:{level:[1,.92,1.05,.95],scatter:.18,jitter:.8,burst:.0013,lead:8},
+    block:[[340,.0042,.4],[690,.003,.65],[1180,.002,.8],[1850,.0013,.85],[2800,.0009,.65],[4100,.0005,.35]],
+    ticks:{count:8,level:.12},
+    fan:{blades:9,level:.1},
+    breath:[[118,.014,.6],[330,.005,.5],[980,.0015,.4]],
+    turbo:{hz:2700,level:.07}
+  },
   // The 4HK1 of the later N series: common rail, so the knock is softer and
   // more even than that of the 4HF1, with a turbo that is heard over it.
   isuzu4hk1:{

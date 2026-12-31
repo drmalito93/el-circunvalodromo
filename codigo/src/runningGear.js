@@ -144,6 +144,15 @@ export const minivan={
   rollInertia:520,pitchInertia:2060,tyreRate:208000,jounce:.085,droop:.1,antiDive:.14,beamInertia:17,
   camberGain:.74,compliance:.053,tyreResponse:.285
 }
+// Hilux: wishbones in front and a live axle on long leaves, stiff enough for a
+// tonne in the bed, so the empty tail skips a little.
+export const pickup4x4={
+  ...touring,
+  front:{mass:58,spring:38500,compression:1950,rebound:3450,bar:17500,centre:.12},
+  rear:{mass:98,spring:41500,compression:1700,rebound:3000,bar:0,centre:.33,friction:190},
+  rollInertia:860,pitchInertia:3900,tyreRate:262000,jounce:.11,droop:.13,beamInertia:52,
+  antiDive:.1,tyreResponse:.35,camberGain:.72,compliance:.06
+}
 // Prado: double wishbones in front and a rigid axle on coils behind. Soft and
 // tall, for bad roads.
 export const landCruiser={

@@ -100,6 +100,9 @@ Toyota Prado: "land-cruiser" by Andrew.Sardone, https://sketchfab.com/3d-models/
 Volkswagen Escarabajo 1600i: "Fusca" by joaomoyses, https://sketchfab.com/3d-models/fusca-0bf5a09fd6124ec4beb39830839b2c63
   (found in https://github.com/anabelle/curva-ciega-piezas)
   Changes: panels separated and smoothed; new glass, lamps, bumpers, wheels, badges and cabin.
+Toyota Hilux: "Toyota Hilux SRX 2019" by David_Holiday, https://sketchfab.com/3d-models/toyota-hilux-srx-2019-62355d6e59954b18b2670719bf09f9bf
+  (found through https://github.com/juliannunezbarrero/bogotown by Julián Núñez)
+  Changes: fewer polygons, fitted to the factory dimensions; new tyres, chassis, bed liner, lamps, plates and cabin.
 Kia Carens: modelled for this game; the curves of its body were measured on "2013 Kia Carens" by teenlin3, https://sketchfab.com/3d-models/2013-kia-carens-53dc14aa103844b89cf7bc74312bc46a
   Changes: fitted to the factory dimensions, smoothed and built again from scratch, with its own details, wheels, basket and cabin.
 Renault Duster: "2011 Dacia (Renault) Duster" by razor24, https://sketchfab.com/3d-models/2011-dacia-renault-duster-30bc2e09de66426bb67be72c95fa2476

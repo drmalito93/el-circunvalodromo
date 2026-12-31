@@ -51,6 +51,8 @@ The files in `public/circunvalar` and `src/circunvalar/route.js` derive from the
 
 `public/carros/gasimba` was modelled from scratch for this game with `tools/carros/modelar/gasimba.py`, after reference photographs supplied by Dr Malito. Gasimba is a fictitious brand. Its sign is original work in `src/cars/bogota/gasimba.js`, drawn with outlines of Titan One (Copyright 2011 Rodrigo Fuenzalida, www.rfuenzalida.com), under the SIL Open Font License.
 
+`public/carros/hilux` is adapted from [Toyota Hilux SRX 2019 by David_Holiday](https://sketchfab.com/3d-models/toyota-hilux-srx-2019-62355d6e59954b18b2670719bf09f9bf), under CC BY 4.0, found through [Bogotown](https://github.com/juliannunezbarrero/bogotown) by Julián Núñez. `tools/carros/hilux.py` fits it to the factory dimensions, simplifies the wheels and adds tyres, chassis and bed liner. The cabin is original work in `src/cars/bogota/hilux.js`.
+
 `public/carros/sprinter` is adapted from [Mercedes Sprinter Passenger by kuwalol93](https://sketchfab.com/3d-models/mercedes-sprinter-passenger-d3029b62317c4956bd0a28140ffef83d) (CC BY 4.0) with `tools/carros/modelar/sprinter.py`, which fits it to the factory dimensions, smooths its panels and draws the wheels, grille, lamps, door gaps, hinges, wipers and badges. Its cabin, saloon and livery are original work in `src/cars/bogota/sprinter.js`. Expreso Circunvalódromo is a fictitious company.
 
 `public/carros/sentra` and `public/carros/sentracoupe` were modelled from scratch for this game with `tools/carros/modelar/sentra.py`, from factory dimensions and photographs, one of them of the car that the coupé portrays, supplied by Dr Malito.

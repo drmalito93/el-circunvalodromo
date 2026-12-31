@@ -77,6 +77,8 @@ export const installations={
   dartse:street(1560,.56,.55,2.9065,1.35,{z:1.75,y:.42,capacity:68},.35,.68,inline(248,58,-1.42,-.55)),
   // LS trim with the four-cylinder and front drive: 3,760 lb.
   captiva:street(1680,.58,.66,2.7048,1.27,{z:1.0,y:.42,capacity:73},.03,.95,transverse(146,92,-1.52)),
+  // The maker's 2,075 kg for the 2.8 diesel with the automatic, and 80 litres of tank.
+  hilux:street(2075,.57,.72,3.085,1.42,{z:.62,y:.52,capacity:80},-.02,1.07,{block:262,gearbox:112,blockZ:-1.55,gearZ:-.72}),
   // Two litres and the automatic: 1,469 kg empty.
   carens:street(1469,.59,.60,2.75,1.24,{z:.85,y:.33,capacity:58},.05,.86,transverse(124,82,-1.52)),
   // 2,150 kg empty on the Colombian sheet, with an iron four and a full-time transfer case.

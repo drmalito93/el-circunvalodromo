@@ -331,6 +331,7 @@ var limits = {
     "renault-logan",
     "renault-twingo",
     "subaru-leone",
+    "toyota-hilux",
     "toyota-fj40",
     "toyota-prado",
     "volkswagen-escarabajo"
@@ -811,6 +812,7 @@ var trapLimits = {
     "renault-logan": 1460,
     "renault-twingo": 1485,
     "subaru-leone": 1467,
+    "toyota-hilux": 1592,
     "toyota-fj40": 1352,
     "toyota-prado": 1489,
     "volkswagen-escarabajo": 1257
@@ -856,6 +858,7 @@ var trapLimits = {
     "renault-logan": 1726,
     "renault-twingo": 1730,
     "subaru-leone": 1710,
+    "toyota-hilux": 1828,
     "toyota-fj40": 1576,
     "toyota-prado": 1729,
     "volkswagen-escarabajo": 1493

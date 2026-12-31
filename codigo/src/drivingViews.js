@@ -61,6 +61,7 @@ const perches={
   bmw2002:{driver:[-.005,-.129,.088],rear:[1.22,.8],deck:[1.16,2.15]},
   dart:{driver:[-.05,-.075,.11],rear:[1.25,.95],deck:[1.2,2.6]},
   captiva:{driver:[.005,.1,.05],rear:[1.52,.9],deck:[1.5,2.2]},
+  hilux:{driver:[-.03,.215,0],rear:[1.65,.62],deck:[1.45,2.55]},
   carens:{driver:[-.01,.05,.03],rear:[1.45,.9],deck:[1.42,2.1]},
   prado:{driver:[-.025,.235,.14],rear:[1.66,1.1],deck:[1.6,2.35]},
   duster:{driver:[-.035,.115,.0],rear:[1.55,.9],deck:[1.50,2.12]},

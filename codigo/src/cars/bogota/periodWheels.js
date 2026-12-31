@@ -278,6 +278,26 @@ const wheels={
     column(part,dark,.042)
     return {tie:[.046,0,.012,.0118]}
   },
+  // Eighth Hilux: a broad cover on two arms with keys, the maker's three ovals
+  // and a bright V that opens towards the foot of the rim.
+  hilux(part,reach){
+    const skin=plastic('rim',0x1b1c1e,.5),cover=plastic('hub',0x232427,.62),dark=plastic('dark',0x0d0e10,.55),trim=plastic('trim',0xbcbfc2,.3,{metalness:.6}),bright=plastic('bright',0xd4d7da,.18,{metalness:.92})
+    rim(part,skin,reach,.0165)
+    for(const s of [-1,1]){
+      arm(part,cover,[[s*.045,.012,-.018],[s*.095,.016,-.012],[s*.14,.014,-.006],[s*.176,.010,0]],[.074,.066,.060,.064,.090],.022,{square:4})
+      arm(part,trim,[[s*.052,-.050,-.003],[s*.046,-.088,-.003],[s*.038,-.126,-.001],[s*.040,-.168,.003]],[.016,.022,.030,.046],.016,{square:3,along:24})
+      block(part,dark,.046,.040,.004,s*.110,.014,.0002,.003,0,0,-s*.03)
+      for(const y of [.0245,.0045])for(const x of [-.011,.011])block(part,cover,.0185,.0150,.003,s*.110+x,y,.0026,.0015,0,0,-s*.03)
+    }
+    cushion(part,trim,outline(mirrored([[0,-.140],[.030,-.140],[.052,-.176],[0,-.182]]),.006),{front:.003,back:-.012,crown:.001,soft:.004})
+    cushion(part,cover,outline(mirrored([[0,.056],[.056,.052],[.080,.036],[.078,-.012],[.058,-.062],[.034,-.082],[0,-.084]]),.018,160),{front:.013,back:-.034,crown:.007,soft:.009,flare:.003})
+    const oval=(wide,tall,y,size)=>{
+      const o=mesh(part,new T.TorusGeometry(1,size/wide,8,56),bright,0,y,.0136)
+      o.scale.set(wide,tall,wide)
+    }
+    oval(.0265,.0180,.004,.0019);oval(.0092,.0165,.004,.0016);oval(.0195,.0068,.0125,.0016)
+    column(part,dark,.042)
+  },
   // Third Carens: two broad arms that droop, a round push with the maker's
   // oval in a bright ring, and a silver fork at the foot.
   carens(part,reach){

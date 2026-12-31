@@ -18,6 +18,7 @@ import {busetaCabin,busetaDials,busetaEquip,busetaTwin} from './buseta.js'
 import {sitpCabin,sitpDials,sitpEquip} from './sitp.js'
 import {clusterShape,gasimbaCabin,gasimbaDials,gasimbaEquip,gasimbaTwin} from './gasimba.js'
 import {carensCabin,carensDials} from './carens.js'
+import {hiluxCabin,hiluxDials} from './hilux.js'
 import {pradoCabin,pradoDials,pradoFront} from './prado.js'
 import {dusterCabin,dusterDials} from './duster.js'
 import {marchCabin} from './march.js'
@@ -328,6 +329,14 @@ export const fittings={
     lining:0x3a3b3d,furnish:captivaCabin,
     badges:[{width:.15,at:[0,.893,-2.196,-.5]},{width:.13,at:[0,1.14,2.2]},{text:'CAPTIVA',width:.17,height:.022,at:[.49,.882,2.149,-.12,.23],colour:'#c9ccd0'}],
     ride:.58,places:{front:[0,.56,-2.28],rear:[0,.97,2.19]}
+  },
+  hilux:{
+    wheel:{at:[-.37,1.155,-.46],tilt:-.42,style:'hilux'},eye:[0,0,0],
+    screen:{low:[1.235,-1.255,.715],high:[1.715,-.545,.59]},
+    dials:{at:[-.37,1.208,-.655],width:.298,height:.120,tilt:-.14,top:220,revs:6000,face:hiluxDials,dials:[[-.086,-.004,.047],[.086,-.004,.047]],
+      rings:[[-.086,-.004,.0505],[.086,-.004,.0505]]},
+    centre:[0,1.625,-.50],glass:[-.878,1.330,-.735,1.12,1.6,.31],mirror:[-.94,1.318,-.76],knob:[.012,.965,-.296],
+    lining:0x2a2b2e,furnish:hiluxCabin,ride:.62,places:{front:[0,.615,-2.555],rear:[0,.60,2.745]}
   },
   carens:{
     wheel:{at:[-.35,.99,-.44],tilt:-.4,style:'carens'},eye:[0,0,0],
