@@ -97,8 +97,9 @@ export const hillDefinitions=[
     path:[['CAL',5790,41],['RAM',0,200]],after:[['RAM',200,404],['S',545,610]]}
 // `settled` keeps the ground and roadsides a stage had before the photographs of
 // Patios, El Verjón and Choachí were compared: thickets, cuttings and asphalt.
-// The lands further north were not part of that.
-].map(def=>({andes:true,hills:true,recordsId:def.id+'-r1',rails:[],views:[],settled:!!def.land,...def}))
+// The Séptima has its own round: tools/circunvalar/norte/LEEME.md. `grazed` keeps the
+// grass of the valleys further north short, as cattle and the road crews do.
+].map(def=>({andes:true,hills:true,recordsId:def.id+'-r1',rails:[],views:[],settled:def.land==='septima',grazed:def.land==='calera'||def.land==='norte',...def}))
 
 const fields=['x','y','z','slope','bank','heading','curvature','left','right']
 function around(path,side){

@@ -50,8 +50,9 @@ MOJON = {'blanco': 0, 'amarillo': 2, 'oscuro': 4, 'gris': 5, 'verde': 8, 'metal'
 
 
 class Via:
-    def __init__(self, vias):
-        V = np.array(json.load(open(vias))['CAL'])
+    def __init__(self, vias, nombre='CAL', hasta=1e9):
+        V = np.array(json.load(open(vias))[nombre])
+        V = V[V[:, 0] <= hasta]
         self.s, self.x, self.y, self.z, self.h = V[:, 0], V[:, 1], V[:, 2], V[:, 3], np.unwrap(V[:, 4])
         P, N = {'suelo': [], 'medio': []}, {'suelo': [], 'medio': []}
         R, self.R = hojas(True), hojas(True)
@@ -244,7 +245,7 @@ def tapa(Z, q, n, color, tipo='medio'):
     Z.cara(q, [[u, .2], [u, .8], [u, .8], [u, .2]], n, 'pal_ext', tipo)
 
 
-def puente(Z, V):
+def puente(Z, V, PUENTE=PUENTE, color='blanco'):
     """Puente peatonal metalico: tablero en arco suave, cerchas a los lados, apoyos en V y una escalera en cada orilla."""
     q = np.linspace(-9.2, 9.2, 13)
     x, y, z = V.en(np.full(13, float(PUENTE)), q)
@@ -258,12 +259,12 @@ def puente(Z, V):
     for lado in (1, -1):
         Q = P + o * lado
         for a, b in zip(Q[:-1], Q[1:]):
-            barra(Z, a - up * .08, b - up * .08, .16, 'blanco')
-            barra(Z, a + up * 1.15, b + up * 1.15, .1, 'blanco')
-            barra(Z, a + up * .55, b + up * .55, .05, 'blanco')
-            barra(Z, a, b + up * 1.15, .06, 'blanco')
+            barra(Z, a - up * .08, b - up * .08, .16, color)
+            barra(Z, a + up * 1.15, b + up * 1.15, .1, color)
+            barra(Z, a + up * .55, b + up * .55, .05, color)
+            barra(Z, a, b + up * 1.15, .06, color)
         for a in Q:
-            barra(Z, a, a + up * 1.15, .07, 'blanco')
+            barra(Z, a, a + up * 1.15, .07, color)
     for i, signo in ((1, -1), (-2, 1)):
         pie, _ = V.suelo(np.full(1, float(PUENTE)), np.array([q[i]]))
         for w in (.9, -.9):
@@ -285,9 +286,9 @@ def puente(Z, V):
             tapa(Z, [c - t * .8, b - t * .8, b + t * .8, c + t * .8], b - a, 'gris')
         for w in (.8, -.8):
             for sube in (0, 1.05):
-                barra(Z, F[0] + t * w + up * sube, F[-1] + t * w + up * sube, .1, 'blanco')
+                barra(Z, F[0] + t * w + up * sube, F[-1] + t * w + up * sube, .1, color)
             for j in range(0, 23, 4):
-                barra(Z, F[j] + t * w, F[j] + t * w + up * 1.05, .05, 'blanco')
+                barra(Z, F[j] + t * w, F[j] + t * w + up * 1.05, .05, color)
         barra(Z, [*g[11][[0]], g[11][1] - .3, g[11][2]], F[11], .16, 'gris')
 
 

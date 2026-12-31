@@ -97,6 +97,7 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     float dry=mix(mix(1.,strawFar,.6*middle),straw,near*.75);
     // Grazed meadow: short, with ranker clumps where the cattle leave it.
     vec3 meadow=mix(vec3(.052,.083,.017),vec3(.098,.112,.03),clamp(1.5*broad+.5*patches-.55,0.,1.));
+    ${w.track.grazed?'meadow*=mix(vec3(1.2,1.,.42),vec3(1.3,1.,1.5),smoothstep(.35,.75,speck(spot*.03+3.)));':''}
     meadow*=grass*(.82+.36*patches)*(1.-.3*middle*smoothstep(.62,.86,tuft));
     // Tussock grass of the páramo, yellow above and dark in between.
     float clumps=mix(.55,smoothstep(.25,.72,.6*tuft+.4*fine),middle);
@@ -286,15 +287,18 @@ function sward(w,free){
   const blades=plantBatch(w,clump(),vergeMaterial(w),118,40)
   const fresh=color(0xc3dc7a),rank=color(0x97bd5c),straw=color(0xfff3b8,1.75),gold=color(0xf6dc8a,1.6)
   eachSquare(w,78,(x,z)=>{
-    const code=cover(x,z),moor=code===land.moor,lawn=code===land.lawn
+    const code=cover(x,z),moor=code===land.moor,lawn=code===land.lawn||w.track.grazed&&code===land.pasture
     if(code>1&&!moor&&!lawn)return
     const count=moor?5:lawn?3:code?1:5
     for(let i=0;i<count;i++){
       const px=x+4*r()-2,pz=z+4*r()-2,thick=noise(px*.11,pz*.11),old=noise(px*.031+9,pz*.031)
+      // Cattle leave the ranker clumps, and nothing of the rest stands up.
+      if(w.track.grazed&&!moor&&thick<.7)continue
       if(r()>(moor?.62+.5*thick:.12+.95*thick)||!free(px,pz,3.2))continue
-      const h=moor?.42+.42*r()*thick+.2*thick:(.14+.34*thick*thick+.12*r())*(lawn?.55:1)
-      const width=moor?.55+.5*r():.5+.55*r()
+      const h=moor?.42+.42*r()*thick+.2*thick:(.14+.34*thick*thick+.12*r())*(lawn?.55:1)*(w.track.grazed&&!moor?.8:1)
+      const width=moor?.55+.5*r():(.5+.55*r())*(w.track.grazed?.4:1)
       const tint=moor?straw.clone().lerp(gold,r()):fresh.clone().lerp(rank,thick).lerp(straw,.2*smooth(.55,.9,old))
+      if(w.track.grazed&&!moor)tint.lerp(straw,.3)
       blades.add(px,w.ground(px,pz)-.06*h,pz,0,r()*TAU,0,width,h,width,tint.multiplyScalar(.72+.5*r()),1)
     }
   })
@@ -305,7 +309,9 @@ function sward(w,free){
 
 // Where the photographs show a hedge or a thicket against the road, and on what
 // share of both sides. The páramo in between stays open.
-const hedged={CAL:[[0,6568,.5]],VER:[[0,10831,.85]],CHO:[[0,12500,.5],[28500,37342,.6]]}
+const hedged={CAL:[[0,6568,.5]],VER:[[0,10831,.85]],CHO:[[0,12500,.5],[28500,37342,.6]],
+  LCG:[[600,2400,.3],[2400,8900,.55],[11000,29000,.4],[29000,35000,.65]],
+  NOR:[[2500,18500,.4],[18500,31000,.5]]}
 function thickets(w,plant){
   const {cover}=w.survey,{roadAt,settled}=w.track
   if(!roadAt||settled)return

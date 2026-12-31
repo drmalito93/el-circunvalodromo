@@ -289,7 +289,7 @@ export function treeLocations(w){
   const {forest,alpine,track,gorge,steppe}=w
   const r=random(579+track.length),beds=new Map(),occupied=new Map()
   const mixed=w.trees?.length>=14
-  const half=track.width*.5,spread=track.land==='septima'
+  const half=track.width*.5,spread=!!track.land
   const grid=(x,z)=>Math.floor(x/3)*65536+Math.floor(z/3)
   function reserve(x,z,spacing){
     const k=grid(x,z)
