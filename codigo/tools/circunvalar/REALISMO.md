@@ -287,3 +287,9 @@ Medido en el centro del carril de 44 fotos y 44 cuadros del juego: la foto da 11
 `road.js` (`PAVED`) aclara y entibia las cuatro capas de asfalto de la avenida; en 12 vistas quedó en 120, 115, 110 contra 121, 115, 112 de la foto.
 La pintura del piso sube igual para no perder contraste. El pasto de las orillas (`pasto` y `prado`) es más claro, con parches secos,
 y ya no crecen encima las matas oscuras sueltas: `bed.js` lo marca como podado. Los recorridos de los cerros no cambian.
+
+## Orillas de pasto que eran monte
+
+`orillas.py vias.json corte`, una sola vez. En 575 fotos (una cada 40 m por calzada) se proyectaron puntos del suelo a 1 a 9 m del borde para ver
+dónde hay pasto y hasta dónde llega; las que en el juego eran monte se revisaron a ojo. Quedaron 27 tramos: las caras de `bosque` pasan a `pasto`
+con un filo ondulado y las matas de encima se encogen, sin mover ni renumerar nada. La ortofoto no sirvió sola: confunde copas lisas con pasto.

@@ -141,7 +141,7 @@ export function trackMaterials(w){
               // The city mows the verges of the avenue: brighter grass, drier in patches.
               if(slice==${mown.map(n=>n.toFixed(1)).join('||slice==')}){
                 float worn=smoothstep(.7,1.5,texture2D(sward,spot.xz*.021).g/.11);
-                texel.rgb*=${w.climate.street?'mix(vec3(1.15,1.3,1.05),vec3(1.2,1.25,1.1),worn)':'mix(vec3(1.65,1.95,1.05),vec3(2.15,2.05,1.25),worn)'};
+                texel.rgb*=${w.climate.street?'mix(vec3(1.15,1.3,1.05),vec3(1.2,1.25,1.1),worn)':'mix(vec3(1.38,1.88,.72),vec3(1.95,1.98,.95),worn)'};
               }`:''}
             }`:''}
           diffuseColor*=texel;
