@@ -14,7 +14,7 @@ test('a stage away from Bogotá only fetches its own land',{skip:!stages.length}
     const urls=Object.values(avenueFiles(t))
     assert.ok(urls.length>10&&urls.every(url=>url.startsWith(`/circunvalar/${t.land}/`)||url.startsWith(`/circunvalar/horizonte/${t.land}-`)),t.id)
   }
-  for(const t of hillStages.filter(t=>!t.land))assert.ok(!Object.values(avenueFiles(t)).some(url=>/\/(norte|calera|septima)\//.test(url)),t.id)
+  for(const t of hillStages.filter(t=>!t.land))assert.ok(!Object.values(avenueFiles(t)).some(url=>/\/(norte|calera|septima|yerbabuena)\//.test(url)),t.id)
 })
 test('both ways share one road, from the motorway to the pass',{skip:!stages.length},()=>{
   const at=id=>stages.find(t=>t.id===id),up=at('guasca-cuchilla'),down=at('cuchilla-guasca')
@@ -62,4 +62,28 @@ test('no cattle grazes in the city',{skip:!stages.length},()=>{
   for(let s=0;s<t.length;s+=50)for(const d of [-60,-15,15,60]){
     const p=t.sample(s);assert.notEqual(cover(p.x+Math.cos(p.heading)*d,p.z+Math.sin(p.heading)*d),land.pasture)
   }
+})
+test('one road joins the Autopista and El Salitre over the Alto de Yerbabuena',{skip:!stages.length},()=>{
+  const at=id=>stages.find(t=>t.id===id),t=at('autopista-salitre'),up=at('autopista-yerbabuena'),down=at('yerbabuena-salitre')
+  assert.ok(Math.abs(t.length-17090)<30)
+  assert.ok(Math.abs(up.startAltitude+up.elevation-3000)<25,'the pass lies at about 3,000 m')
+  assert.ok(Math.abs(down.path[0][1]-up.path[0][2])<50)
+  assert.deepEqual([...new Set(t.surfaces.map(([,kind])=>kind))].sort(),['asphalt','cement','gravel'])
+  for(let i=1;i<t.points.length;i++){
+    const p=t.points[i],q=t.points[i-1]
+    assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<1.1&&Math.abs(p.y-q.y)<.17,'step at '+i)
+  }
+  // The way back leaves the one-way Autopista alone.
+  for(const id of ['salitre-autopista','yerbabuena-autopista'])assert.ok(at(id).path[0][2]>1660,id)
+})
+test('the Castillo Marroquín stands beside the Autopista, clear of the road',{skip:!stages.length},()=>{
+  const w=build(stages.find(t=>t.id==='autopista-yerbabuena')),stone=w.survey.meshes.filter(m=>m.sheet==='castillo_muro')
+  assert.ok(stone.length)
+  let near=Infinity,top=-Infinity
+  for(const m of stone)for(let i=0;i<m.position.length;i+=3){
+    top=Math.max(top,m.position[i+1])
+    for(let s=850;s<1050;s+=5){const p=w.track.points[s];near=Math.min(near,Math.hypot(p.x-m.position[i],p.z-m.position[i+2]))}
+  }
+  assert.ok(near>50&&near<100,`${near} m from the road`)
+  assert.ok(top>15)
 })

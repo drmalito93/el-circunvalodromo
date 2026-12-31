@@ -21,6 +21,9 @@ import {reach,stringRoads} from './roadPath.js'
 //      one road both ways from 10406 to 17499, La Caro 21900. In the land called septima.
 // SES  southbound from La Caro 0 to where it becomes one road, at SEN 17382
 // SET  southbound from SEN 10502, by Calle 170 1540 and Calle 100 9450, to Calle 92 10515
+// YER  Autopista Norte 0, Castillo Marroquín 1275, turn to Yerbabuena 1660, Alto de Yerbabuena 6976 and
+//      gravel from there on, road from Codito 10624, road from Sopó 14298, toll 15624, El Salitre 17655.
+//      In the land called yerbabuena, with its own origin.
 // S, N the avenue, in metres of norte-sur and sur-norte
 const lead=226
 // The one road of the Séptima, up to where its carriageways lie 8 m apart, axis
@@ -70,6 +73,15 @@ export const hillDefinitions=[
     ['calera-patios','La Calera','Patios','Vía La Calera • Ascenso',10900,560]]
     .map(([id,from,to,region,a,b])=>({id,land:'calera',name:from+' – '+to,sign:to,signs:[from,to],region,path:[['LCG',a,b]],
       ...Math.max(a,b)===10900&&{recordsId:id+'-r2'}})),
+  // From the Autopista, which is one way here, over the Alto de Yerbabuena to El
+  // Salitre. The way back ends before it would join the traffic head on.
+  ...[['autopista-salitre','Autopista','El Salitre','Castillo Marroquín • Altos de Yerbabuena',330,17420],
+    ['autopista-yerbabuena','Autopista','Alto de Yerbabuena','Castillo Marroquín • Ascenso',330,6960],
+    ['yerbabuena-salitre','Alto de Yerbabuena','El Salitre','Yerbabuena • Vía Sopó – La Calera',6980,17420],
+    ['salitre-yerbabuena','El Salitre','Alto de Yerbabuena','Vía Sopó – La Calera • Ascenso',17420,6980],
+    ['yerbabuena-autopista','Alto de Yerbabuena','Autopista','Altos de Yerbabuena • Descenso',6960,1800],
+    ['salitre-autopista','El Salitre','Autopista','Vía Sopó – La Calera • Altos de Yerbabuena',17420,1800]]
+    .map(([id,from,to,region,a,b])=>({id,land:'yerbabuena',name:from+' – '+to,sign:to,signs:[from,to],region,path:[['YER',a,b]]})),
   // Carrera Séptima. Southbound uses its own carriageway wherever there is one.
   ...[['calle92-caro','Calle 92','La Caro','Usaquén • Calle 170 • La Caro',[['SEN',140,21780]]],
     ['caro-calle92','La Caro','Calle 92','Calle 170 • Usaquén • Calle 92',[['SES',240,4563],['SEN',17382,10502],['SET',0,10285]]],
@@ -100,7 +112,7 @@ export const hillDefinitions=[
 // Patios, El Verjón and Choachí were compared: thickets, cuttings and asphalt.
 // The Séptima has its own round: tools/circunvalar/norte/LEEME.md. `grazed` keeps the
 // grass of the valleys further north short, as cattle and the road crews do.
-].map(def=>({andes:true,hills:true,recordsId:def.id+'-r1',rails:[],views:[],settled:def.land==='septima',grazed:def.land==='calera'||def.land==='norte',...def}))
+].map(def=>({andes:true,hills:true,recordsId:def.id+'-r1',rails:[],views:[],settled:def.land==='septima',grazed:['calera','norte','yerbabuena'].includes(def.land),...def}))
 
 const fields=['x','y','z','slope','bank','heading','curvature','left','right']
 function around(path,side){

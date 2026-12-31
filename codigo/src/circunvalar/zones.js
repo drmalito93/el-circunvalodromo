@@ -33,6 +33,8 @@ export const zones=[
     stages:['guadalupe-bogota','virgen-lasmonas','viejo-silverio','viejo-colombia86','virgen-viejo']},
   {id:'calera',name:'Towards La Calera',about:'Patios · La Calera · Guasca · La Cuchilla',
     stages:['patios-calera','calera-guasca','salitre-cuchilla','cuchilla-salitre','guasca-calera','calera-patios']},
+  {id:'yerbabuena',name:'Altos de Yerbabuena',about:'Autopista Norte · Castillo Marroquín · El Salitre',
+    stages:['autopista-yerbabuena','yerbabuena-salitre','autopista-salitre','salitre-autopista','salitre-yerbabuena','yerbabuena-autopista']},
   {id:'cuchilla',name:'Páramo de la Cuchilla',about:'Autopista · Guatavita · Guasca · La Cuchilla',
     stages:['autopista-guatavita','guatavita-guasca','guasca-cuchilla','cuchilla-guasca','guasca-guatavita','guatavita-autopista']}
 ]

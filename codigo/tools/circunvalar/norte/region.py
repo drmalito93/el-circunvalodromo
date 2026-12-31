@@ -18,6 +18,15 @@ TABLA=dict(
  septima=dict(hoja='s',origen=(4885500,2085000),via='SEN',de='Calle 92 with Carrera Séptima',a='La Caro',largo=None,paso=[],autopista=False,puentes=[],alza=[],sec=[(0,'asfalto_gris',5)],
   sin_pueblo=0,cercas=100,flechas=0,baranda=[],paramo=10**9,alto=10**9,frailejones=10**9,agua=0,sin_cuneta=[],lugares=[(330,1,3),(2450,1,0),(3300,1,1),(4400,1,6),(8300,1,2),(9950,1,4),(11600,1,3),(16500,1,3),(20500,1,3),(17050,-1,7),(13500,-1,7),(11300,-1,4),(22700,1,7),(25200,1,7),(27500,1,2),(30600,1,7),(31900,1,6),(32900,1,1),(33900,1,0),(35800,1,5)],
   avisos=[('USAQUÉN','Calle 119'),('CALLE 127','Unicentro'),('CALLE 170','Autopista Norte'),('LA CARO','Chía - Zipaquirá'),('CALLE 183','San Antonio'),('CALLE 92','La Calera - Centro'),('CALLE 134','Los Cedros'),('BOGOTÁ','Carrera Séptima')]),
+ yerbabuena=dict(hoja='y',explanada=((4748.2,1901.5),(-0.98086,0.19471),-10,33,-1.5,66,2569.45),antes=0,peaje=15624,pend=.15,origen=(4891000,2093500),via='YER',de='the Autopista Norte at Castillo Marroquín, by Altos de Yerbabuena,',a='El Salitre',largo=None,
+  # OpenStreetMap: pavimentada hasta el alto, destapada con 120 m de placa en la bajada y asfalto desde la via Codito - Sopo.
+  paso=[(4.8500,-74.0300),(4.8500,-74.0300),(4.8651,-74.0238),(4.8602384,-73.9919243),(4.8629063,-73.9641103),(4.8355,-73.9348),(4.8238,-73.9350),(4.8229,-73.9300)],
+  autopista=True,puentes=[],alza=[(990,1240,3.2)],paso_elevado=(950,1290),
+  sec=[(0,'asfalto_dual',5.2),(1650,'asfalto_gris',2.9),(6976,'destapado',2.9),(9986,'cemento_piedra',2.9),(10110,'destapado',2.9),(10624,'asfalto_liso',3.2),(14290,'asfalto_choachi',3.6)],
+  su=[(0,'a'),(6976,'dest'),(9986,'cem'),(10110,'dest'),(10624,'a')],
+  sin_pueblo=1700,cercas=1720,flechas=1720,baranda=[],paramo=10**9,alto=10**9,frailejones=0,agua=0,sin_cuneta=[(0,1700),(10700,18200)],
+  lugares=[(420,1,1),(1330,1,0),(1560,1,0),(1760,-1,5),(1720,1,4),(6900,1,2),(7060,-1,2),(10560,1,4),(10700,-1,0),(14180,1,4),(14420,-1,0),(15500,1,4),(16900,1,4),(17560,1,6),(17300,-1,3)],
+  avisos=[('ALTOS DE YERBABUENA','Sopó - La Calera'),('LA CARO','Castillo Marroquín'),('ALTO DE YERBABUENA','3.000 m s. n. m.'),('SOPÓ','Autopista Norte'),('EL SALITRE','La Calera - Guasca'),('AUTOPISTA NORTE','Bogotá - Tunja'),('GUASCA','La Calera'),('PEAJE SOPÓ - SALITRE','Vía La Calera - Sopó')]),
 )
 R_=TABLA[NOMBRE];E0,N0=R_['origen']
 # En calera las estaciones de esta tabla se cuentan desde el peaje; la via empieza antes, del lado de Bogota.

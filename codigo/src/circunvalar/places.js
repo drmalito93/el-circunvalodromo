@@ -32,6 +32,8 @@ export const landmarks=[
   {land:'septima',name:'Calle 92',x:1135,z:-10559},{land:'septima',name:'Usaquén',x:-98,z:-8024},{land:'septima',name:'Calle 170',x:-1141,z:-2368},
   {land:'septima',name:'Torca',x:-535,z:2348},{land:'septima',name:'La Caro',x:-667,z:10000},
   {land:'norte',name:'Sesquilé',x:-5228,z:11236},{land:'norte',name:'Embalse de Tominé',x:-1915,z:3563},
+  {land:'yerbabuena',name:'Castillo Marroquín',x:4715,z:1893},{land:'yerbabuena',name:'Alto de Yerbabuena',x:879,z:1633,peak:true},
+  {land:'yerbabuena',name:'El Salitre',x:-5357,z:-2382},
   ...['calle92','calle72','javeriana','candelaria'].map(id=>{
     const {name,at}=places.find(place=>place.id===id),[way,s]=Object.entries(at)[0]
     return {name,way,s}

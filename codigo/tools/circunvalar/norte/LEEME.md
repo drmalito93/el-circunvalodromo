@@ -28,11 +28,15 @@ en cada lote y los postes de luz entre los que se ven en las fotos. Las curvas m
 
 Al cambiar la vía hay que correr `node tools/circunvalar/limits.mjs` para el ranking.
 
-## Las otras dos vías
+## Las otras vías
 
 `region.py` dice qué cambia de una a otra. Se escoge con una variable, y cada región usa su propia carpeta de trabajo:
 
 - `REGION=calera`: Patios – La Calera – Guasca – Alto de la Cuchilla (`LCG`, 48,4 km). Los mismos pasos de arriba.
+- `REGION=yerbabuena`: Autopista Norte – Castillo Marroquín – Altos de Yerbabuena – El Salitre (`YER`, 18,2 km). Los mismos pasos de la primera, con
+  las calles de OpenStreetMap entre 4,75 y 4,95 N y 74,10 y 73,90 O. `castillo.py` modela el Castillo Marroquín y las barreras del paso elevado, y
+  `paisaje.py` lo llama. De la subida no hay fotos de la calle: el pavimento sale de OpenStreetMap y lo demás es supuesto. En el castillo son
+  supuestos el costado sur, la parte de atrás y las medidas de los vanos.
 - `REGION=septima`: Carrera Séptima, de la Calle 92 a La Caro. Tiene dos calzadas y sale de los planos de IDECA:
 
 ```sh

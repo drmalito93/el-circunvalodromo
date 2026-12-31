@@ -7,6 +7,7 @@ import {layers,photographs as ridge} from './cerros.js'
 import {photographs as north} from './norte.js'
 import {photographs as calera} from './calera.js'
 import {photographs as septima} from './septima.js'
+import {photographs as yerbabuena} from './yerbabuena.js'
 import {naturalGreens} from './greens.js'
 import {shadeLand,shadeCuttings} from './fields.js'
 import {facadeKinds,shadeFacades} from './facades.js'
@@ -30,13 +31,14 @@ const single={
   i_rmural:'/circunvalar/pista/i_rmural.webp',i_rtoreto:'/circunvalar/pista/i_rtoreto.webp',
   i_rvolqueta:'/circunvalar/pista/i_rvolqueta.webp'
 }
-const photographs={...ridge,...north,...calera,...septima}
+const photographs={...ridge,...north,...calera,...septima,...yerbabuena}
 const sides={a:1024,b:512,c:512,h:512,l:512}
 
 // The hills' own layers begin on a page after the avenue's.
 for(const k in layers)pages[k][layers[k].from/{a:16,b:64,c:32}[k]]=layers[k].page
 Object.assign(single,{bordes:'/circunvalar/cerros/bordes.webp',rotulos:'/circunvalar/cerros/rotulos.webp',letreros_n:'/circunvalar/norte/letreros.webp',letreros_c:'/circunvalar/calera/letreros.webp',
-  letreros_s:'/circunvalar/septima/letreros.webp'},
+  letreros_s:'/circunvalar/septima/letreros.webp',letreros_y:'/circunvalar/yerbabuena/letreros.webp',
+  castillo_muro:'/circunvalar/yerbabuena/castillo_muro.webp',castillo_det:'/circunvalar/yerbabuena/castillo_det.webp'},
   Object.fromEntries(Object.entries(photographs).map(([name,[url]])=>[name,url])))
 
 // Cut the sheets into layers as each picture arrives. Cut-outs keep their

@@ -38,7 +38,7 @@ def perfil(i,lat):   # altura de la franja construida
     b=PUEBLO[i];return y+np.where(b,KB[(np.asarray(lat)>0).astype(int),i]*(a>h+.02),-.06*np.clip(a-h,0,.9)-.09*np.clip(a-h-.9,0,2))
 KB=np.full((2,n),.15)   # alto del sardinel; baja a cero en las bocacalles
 SUB=cKDTree(Q[::4]);
-def suelo(x,z):
+def suelo_(x,z):
     x,z=np.asarray(x,'f8'),np.asarray(z,'f8');y=DT(x,z)+(ruido(x,z,31,1)-.5)*1.0*1+(ruido(x,z,9,2)-.5)*.35
     agua=AG(x,z);y=np.where(agua>.02,np.where(agua>.5,NIV-3,NIV-.6+(.5-agua)*3),np.where((y>NIV-8)&(ORILLA(x,z)>.5),np.maximum(y,NIV+.35),y))
     d,i,lat=cerca(x,z);k=d<95;yv=np.zeros_like(y)
@@ -48,6 +48,13 @@ def suelo(x,z):
         kk=np.where(k)[0];p=np.clip((20-d[kk])/14,0,1);yv[kk]+=p*PE[i[kk]]*np.clip(lat[kk],-MEDIO[i[kk]],MEDIO[i[kk]])
         yv[kk]+=p*np.where(PUEBLO[i[kk]],.3,0)
     D=np.clip(6+1.7*np.abs(y-yv),10,72);t=sm((d-borde(i))/D);return np.where(k,yv+(y-yv)*t,y)
+def suelo(x,z):
+    """el terreno, con la explanada que la region pida: corte y relleno en talud alrededor de un rectangulo"""
+    y=suelo_(x,z)
+    if 'explanada' not in R_:return y
+    (x0,z0),(vx,vz),u0,u1,v0,v1,h=R_['explanada'];x,z=np.asarray(x)-x0,np.asarray(z)-z0;v=x*vx+z*vz;u=-x*vz+z*vx
+    d=np.hypot(np.maximum(np.maximum(u0-u,u-u1),0),np.maximum(np.maximum(v0-v,v-v1),0));w=np.clip((60-d)/20,0,1)
+    return y+(np.clip(y,h-.22*d,h+.35*d)-y)*w
 # ---------------------------------------------------------------- mallas
 def normales(p,f):
     g=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]);f=np.where((g[:,1]<0)[:,None],f[:,::-1],f);g=np.where((g[:,1]<0)[:,None],-g,g)

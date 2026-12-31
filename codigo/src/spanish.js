@@ -275,7 +275,7 @@ export const phrases={
   // Stages and cars
   Southbound:'Hacia el sur',Northbound:'Hacia el norte','Whole avenue, north to south':'Avenida completa, de norte a sur',
   'Whole avenue, south to north':'Avenida completa, de sur a norte',
-  Zone:'Zona','To Choachí':'Choachí','The ridge':'El filo','Carrera Séptima':'La Séptima','Towards La Calera':'La Calera','Páramo de la Cuchilla':'La Cuchilla',North:'Norte',Downtown:'Centro','Whole avenue':'Avenida completa','Start from':'Salida',
+  Zone:'Zona','To Choachí':'Choachí','The ridge':'El filo','Carrera Séptima':'La Séptima','Towards La Calera':'La Calera','Páramo de la Cuchilla':'La Cuchilla','Altos de Yerbabuena':'Yerbabuena',North:'Norte',Downtown:'Centro','Whole avenue':'Avenida completa','Start from':'Salida',
   // Photo mode
   'Save photo (K)':'Guardar foto (K)','Drag to orbit':'Arrastra para girar','Drag to frame':'Arrastra para encuadrar',Reset:'Restablecer',Save:'Guardar',
   Profile:'Perfil',Overhead:'Desde arriba','Close-up':'Primer plano',Lens:'Lente',Aperture:'Apertura','All in focus':'Todo enfocado',

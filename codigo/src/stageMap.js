@@ -23,7 +23,7 @@ const sheets=[{url:'/circunvalar/far.bin',...area.far},{url:hillFiles.relief,...
 const bogota={sheets,roads:['CHO','VER','MON','HAT','GUA'],streets:true,avenue:true}
 // Each land has an origin of its own, and so a model of its own.
 const model=(land,roads,water)=>({sheets:[{url:lands[land].files.relief,...lands[land].relief}],roads,water})
-const models={norte:model('norte',['NOR'],2588.5),calera:model('calera',['LCG'],2768.5),septima:model('septima',['SEN','SES','SET'])}
+const models={norte:model('norte',['NOR'],2588.5),calera:model('calera',['LCG'],2768.5),septima:model('septima',['SEN','SES','SET']),yerbabuena:model('yerbabuena',['YER'])}
 const grounds=new Map()
 
 // Heights above sea level, from the first sheet that covers a point.

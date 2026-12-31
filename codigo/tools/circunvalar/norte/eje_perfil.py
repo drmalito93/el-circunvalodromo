@@ -4,7 +4,7 @@ from scipy.ndimage import gaussian_filter as G,gaussian_filter1d as g1,map_coord
 from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from region import R_,E0,N0
+from region import R_,E0,N0,NOMBRE
 bx0,by0,bx1,by1=json.load(open('caja.json'))
 e=json.load(open('eje0.json'));W={};N={}
 for f in glob.glob('d/*.json'):
@@ -19,8 +19,9 @@ def xz(ids):
     return np.c_[E0-np.array(E),np.array(Nn)-N0]
 def eje():
     q=np.array(e['xy']);q=np.c_[E0-q[:,0],q[:,1]-N0]
-    w=W[437330286]['nodes'];i=w.index(e['n'][-1]);d=1 if e['n'][-2]==w[i-1] else -1
-    q=np.vstack([q,xz(w[i+d:(i+60 if d>0 else None):d][:60])])
+    if NOMBRE!='yerbabuena':   # sigue mas alla del Alto de la Cuchilla
+        w=W[437330286]['nodes'];i=w.index(e['n'][-1]);d=1 if e['n'][-2]==w[i-1] else -1
+        q=np.vstack([q,xz(w[i+d:(i+60 if d>0 else None):d][:60])])
     k=np.r_[True,np.hypot(*np.diff(q,axis=0).T)>.5];q=q[k]
     def metro(q):
         d=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];n=int(d[-1]);s=np.arange(n+1)
@@ -47,11 +48,12 @@ def terreno():
     print('dem',d.min(),d.max(),'malos',mal.mean())
     wc=np.load('wc.npy');H,Wd=d.shape
     ag=binary_opening(wc==80,iterations=3);l,n=label(ag);t=np.bincount(l.ravel());t[0]=0;emb=l==t.argmax()
+    if not R_['agua']:emb=np.zeros_like(ag)
     print('agua',[(int(t[k]*64/1e4),'ha') for k in np.argsort(-t)[:6]])
     ch=np.load('chm2.npy').astype('f4')/4;h,w=ch.shape;c16=ch[:h//8*8,:w//8*8].reshape(h//8,8,w//8,8).mean((1,3))
     c=np.zeros_like(d);c[:min(H,c16.shape[0]),:min(Wd,c16.shape[1])]=c16[:H,:Wd]
     a16=emb[:H*2,:Wd*2];a16=np.pad(a16,((0,H*2-a16.shape[0]),(0,Wd*2-a16.shape[1]))).reshape(H,2,Wd,2).mean((1,3))>.5
-    nivel=np.median(d[a16 & (np.abs(d-np.median(d[a16]))<20)]);print('nivel',nivel,np.percentile(d[a16],[5,50,95]))
+    nivel=-1000. if not emb.any() else np.median(d[a16 & (np.abs(d-np.median(d[a16]))<20)]);print('nivel',nivel,np.percentile(d[a16],[5,50,95]) if emb.any() else '')
     s=G(d-.7*G(c,1.2),1.3)
     return Raster(s,16),Raster(a16.astype('f4'),16),emb,float(nivel)
 if __name__=='__main__':
@@ -64,8 +66,8 @@ if __name__=='__main__':
     y=g1(y,42,mode='nearest')
     for _ in range(200):  # pendiente maxima
         g=np.abs(np.diff(y,append=y[-1]))
-        if g.max()<.112:break
-        m=np.clip(g1((g>.108).astype('f8'),30)*6,0,1);y=y*(1-m)+g1(y,45,mode='nearest')*m
+        if g.max()<R_.get('pend',.112):break
+        m=np.clip(g1((g>R_.get('pend',.112)-.004).astype('f8'),30)*6,0,1);y=y*(1-m)+g1(y,45,mode='nearest')*m
     u=np.gradient(q,axis=0);h=np.unwrap(np.arctan2(u[:,0],-u[:,1]));c=g1(np.gradient(h),6)
     pe=np.clip(-c*2.2,-.055,.055)   # peralte: curva a la derecha, sube la izquierda
     print(len(q),'pend max',np.abs(np.diff(y)).max(),'dif terreno',np.percentile(np.abs(y-y0),[50,90,99]),'z',y[0],y[-1],y.max())
