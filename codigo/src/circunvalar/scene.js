@@ -4,7 +4,8 @@ import {color} from '../world/core.js'
 import {carriageway,sheets} from './sheets.js'
 import {lawn,mown,trackBed} from './bed.js'
 import {trackMaterials} from './materials.js'
-import {streetLamps} from './streetLamps.js'
+import {hang,lampsAlong,streetLamps} from './streetLamps.js'
+import {trafficLights} from './signals.js'
 import {parkTruck,truckWalls,underTruck} from './camabaja.js'
 import {drawHills,inTheWay} from './hills.js'
 import {hillWoods,land,planHerd} from './fields.js'
@@ -98,6 +99,11 @@ function drawTrack(w){
   const slots=w.trackLayers=layersInUse(w)
   const slot=(sheet,layer)=>slots[sheet]?slots[sheet].indexOf(layer):layer
   if(w.climate.street)streetLamps(w)
+  else{
+    const {arms}=lampsAlong(w.track,w.survey.route,w.survey.datum)
+    if(arms.length)hang(w,arms)
+  }
+  trafficLights(w)
   const materials=trackMaterials(w)
   w.trackMaterials=materials
   const roads=w.asphalt=new Map()

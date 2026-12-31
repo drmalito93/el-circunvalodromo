@@ -123,7 +123,7 @@ export function trackMaterials(w){
     return w.trackLayers?.[name]?w.trackLayers[name].indexOf(at):at
   }
   const needles=w.track.settled?-1:slot('c','hojarasca_via')
-  const green=slot('c','semaforo_v'),turf=turfs.map(n=>slot('a',n)).filter(at=>at>=0)
+  const turf=turfs.map(n=>slot('a',n)).filter(at=>at>=0)
   if(!turf.length)turf.push(-1)
   const sheet=name=>arrays[name]??=textureArray(w,name)
   function layered(name,tier,laid){
@@ -178,9 +178,6 @@ export function trackMaterials(w){
           ${cutout?`
             // Coverage shrinks with every mip level. Keep thin bars solid.
             diffuseColor.a*=1.+.6*smoothstep(12.,70.,length(vViewPosition));`:''}
-        `).replace('#include <opaque_fragment>',`
-          ${cutout?`if(slice==${green.toFixed(1)}&&texel.g>texel.r*1.3)outgoingLight+=texel.rgb*2.6;`:''}
-          #include <opaque_fragment>
         `)
       if(kinds)shadeFacades(shader,w,kinds)
       const grown=name==='a'&&turfs.filter(n=>n!=='tierra').map(n=>slot('a',n)).filter(at=>at>=0)
@@ -191,7 +188,7 @@ export function trackMaterials(w){
         shadeCuttings(shader,w,among(['tierra','roca','roca_clara']),among(['pasto','prado','bosque','monte','paramo','hojarasca']))
       }
     }
-    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+(w.track.grazed?'grazed-':'')+(worn>=0?'worn-':'')+name+tier+(w.survey.horizon?'wide':'')+(name==='a'?turf:green+'-'+needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
+    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+(w.track.grazed?'grazed-':'')+(worn>=0?'worn-':'')+name+tier+(w.survey.horizon?'wide':'')+(name==='a'?turf:needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
     mat.addEventListener('dispose',()=>{map.dispose();w.facadeRelief?.dispose()})
     return mat
   }
