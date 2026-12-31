@@ -274,3 +274,9 @@ Si cambia lo que se ve desde el metro 2467 de la calzada sur-norte, hay que reha
 celda que estaba libre y agrega las flechas, letreros y zigzags de paradero que se ven en las fotos y faltaban. La hoja de pintura quedó llena.
 La pintura se veía gris azulada porque solo la alumbraba el cielo: `materials.js` le sube el tono hasta el blanco de las fotos.
 La cebra de La Calera (S 11170) es de `cerros/boca.bin` y no usa esa hoja.
+
+## Andenes
+
+`andenes.py vias.json corte fotos`, una sola vez: cambia el adoquín limpio por losas de concreto viejo, con manchas, tierra, grietas y pasto en las juntas,
+hechas con superficies fotografiadas de Poly Haven (CC0). En la avenida las losas van a escuadra con la calzada. También aclara los sardineles y postes (`concreto`).
+Los patios (`patio`) se compararon con la ortofoto 2025 de IDECA: están donde hay techos y patios, así que solo cambió el material.
