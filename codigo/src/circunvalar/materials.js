@@ -116,6 +116,7 @@ export function trackMaterials(w){
     const sward=name==='a'?w.texture('/ground/leafy_grass_diff.webp'):null
     // In the hills the strips beside the road run on into the land around them.
     const strips=name==='a'&&w.survey.cover?turfs.filter(n=>n!=='tierra').map(n=>slot('a',n)).filter(at=>at>=0):[]
+    const mown=name==='a'&&!w.survey.cover?['pasto','prado'].map(n=>slot('a',n)).filter(at=>at>=0):[]
     mat.onBeforeCompile=shader=>{
       receiveLamps(shader,w)
       shadeCanopy(shader,w)
@@ -134,8 +135,14 @@ export function trackMaterials(w){
               vec3 spot=cameraPosition-vViewPosition*mat3(viewMatrix);
               float close=1.-smoothstep(9.,46.,length(vViewPosition));
               vec3 blades=texture2D(sward,spot.xz*.37).rgb;
-              texel.rgb*=mix(1.,.45+4.4*dot(blades,vec3(.25,.62,.13)),close*.8);
+              texel.rgb*=mix(1.,.45+4.4*dot(blades,vec3(.25,.62,.13)),close*${mown.length?`(slice==${mown.map(n=>n.toFixed(1)).join('||slice==')}?.45:.8)`:'.8'});
               texel.rgb*=1.32;
+              ${mown.length?`
+              // The city mows the verges of the avenue: brighter grass, drier in patches.
+              if(slice==${mown.map(n=>n.toFixed(1)).join('||slice==')}){
+                float worn=smoothstep(.7,1.5,texture2D(sward,spot.xz*.021).g/.11);
+                texel.rgb*=${w.climate.street?'mix(vec3(1.15,1.3,1.05),vec3(1.2,1.25,1.1),worn)':'mix(vec3(1.65,1.95,1.05),vec3(2.15,2.05,1.25),worn)'};
+              }`:''}
             }`:''}
           diffuseColor*=texel;
           ${cutout?`
@@ -150,7 +157,7 @@ export function trackMaterials(w){
       if(grown?.length)naturalGreens(shader,w,`(${grown.map(n=>'slice=='+n.toFixed(1)).join('||')}?.5:0.)`,'1.5')
       if(strips.length)shadeLand(shader,w,strips.map(n=>'slice=='+n.toFixed(1)).join('||'),'diffuseColor*=texel;')
     }
-    mat.customProgramCacheKey=()=>'bogota-track-'+name+tier+(name==='a'?turf:green)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips:'')
+    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+name+tier+(name==='a'?turf:green)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips:'')
     mat.addEventListener('dispose',()=>{map.dispose();w.facadeRelief?.dispose()})
     return mat
   }
@@ -168,7 +175,7 @@ export function trackMaterials(w){
     if(name==='bordes')Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
     if(name.startsWith('i_r'))Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
     // Road paint: under the sky alone it read as grey-blue, darker than in the photographs.
-    if(name==='pintura')mat.color.setRGB(1.75,1.62,1.45)
+    if(name==='pintura')mat.color.setRGB(...w.survey.cover?[1.75,1.62,1.45]:[2.35,2.18,1.95])
     if(name==='pintura')Object.assign(mat,{transparent:true,depthWrite:false,
       polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
     mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(drawn||name==='bordes')naturalGreens(shader,w);if(tier)veil(shader,w,tier)}
@@ -214,6 +221,7 @@ export function trackMaterials(w){
   }
   return {
     asphalt:()=>sheet('a'),
+    paved:()=>w.survey.cover?[]:['asfalto_uni','asfalto_dual','asfalto_doble','asfalto_lat'].map(n=>slot('a',n)).filter(at=>at>=0),
     loose:()=>['destapado','destapado_pasto','grava','roca_via'].map(n=>slot('a',n)).filter(at=>at>=0),
     of(name,tier){
       const haze=name!=='l'&&tier in hazes?tier:'',laid=tier==='mark',key=name+haze+(laid?'mark':'')

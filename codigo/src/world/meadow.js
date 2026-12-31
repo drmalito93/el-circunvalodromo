@@ -173,7 +173,7 @@ export function vergePlants(w) {
         const c=green.clone().lerp(dry,warm).lerp(shadow,.54*verge*bare)
         // The páramo is yellow right down to the road.
         if(w.survey?.cover?.(q.x,q.z)===2)c.lerp(paramo,.45+.4*patch)
-        c.multiplyScalar((.76+r()*.61)*(.91+.25*patch)*(mown?2.1:1))
+        c.multiplyScalar((.76+r()*.61)*(.91+.25*patch)*(mown?w.survey.cover?2.1:3:1))
         blades.add(q.x,h-height*.076-.009,q.z,0,r()*TAU,0,width,height,width,c,1)
       }
     }

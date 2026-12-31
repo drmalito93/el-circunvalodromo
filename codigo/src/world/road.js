@@ -246,6 +246,10 @@ const pavement = /* glsl */ `
       // The avenue's own surface, with its lines, cracks and patches. The
       // scans only add the grain that shows up close.
       vec3 laid=texture(layers,vec3(vPave.xy,slice)).rgb;
+      #ifdef PAVED
+        // Worn asphalt: in the photographs it is lighter and warmer than under this sky.
+        if(PAVED)laid*=vec3(1.3,1.225,1.17);
+      #endif
       float mottle=mix(1.,.5+.5*grain/.105,.85*(1.-smoothstep(6.,38.,length(vViewPosition))));
       substrate=laid*mottle*1.12;
       #ifdef LOOSE
@@ -504,6 +508,8 @@ function roadFinish(w, reflection) {
   if(w.gorge)mat.defines.TUNNEL=1;
   if(w.andes)mat.defines.ANDES=1;
   const loose=w.andes?w.trackMaterials.loose():[];
+  const paved=w.andes?w.trackMaterials.paved():[];
+  if(paved.length)mat.defines.PAVED=paved.map(n=>'slice=='+n.toFixed(1)).join('||');
   if(loose.length)mat.defines.LOOSE=loose.map(n=>'slice=='+n.toFixed(1)).join('||');
   mat.onBeforeCompile=shader=>{
     shadeCanopy(shader,w,.76);

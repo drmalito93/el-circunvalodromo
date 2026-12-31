@@ -5,8 +5,8 @@ import {carriageway,sheets} from './sheets.js'
 // Half a metre between samples beside the stage, two metres further away.
 const key=(i,j)=>i*32768+j
 // Mown grass, where only short blades grow.
-export const lawn=3
-const kinds=sheets.a.map(n=>carriageway(n)?2:['anden','patio','i_qanden'].includes(n)?1:n==='prado'?lawn:0)
+export const lawn=3,mown=4
+const kinds=sheets.a.map(n=>carriageway(n)?2:['anden','patio','i_qanden'].includes(n)?1:n==='prado'?lawn:n==='pasto'?mown:0)
 // Pavement slabs have kerbs of plain concrete, in the other sheet. The hills
 // show an aerial photograph of the ground.
 const kindOf=(mesh,layer)=>mesh.sheet==='a'?kinds[layer]:mesh.sheet==='b'?1:0
@@ -106,7 +106,7 @@ export function heightMap(meshes,size,detail,nearest,fallback,beyond=[]){
     const i=Math.min(n-1,Math.floor(a)),j=Math.min(n-1,Math.floor(b)),u=a-i,v=b-j,k=i+j*(n+1)
     return (h[k]*(1-u)+h[k+1]*u)*(1-v)+(h[k+n+1]*(1-u)+h[k+n+2]*u)*v
   }
-  // 0 for grass and earth, 1 for pavements and yards, 2 for asphalt, 3 for lawns.
+  // 0 for grass and earth, 1 for pavements and yards, 2 for asphalt, 3 for lawns, 4 for the verges.
   function kind(x,z){
     const t=at(x,z)
     if(!t)return 0

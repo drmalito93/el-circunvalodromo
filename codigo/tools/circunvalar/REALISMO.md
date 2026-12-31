@@ -280,3 +280,10 @@ La cebra de La Calera (S 11170) es de `cerros/boca.bin` y no usa esa hoja.
 `andenes.py vias.json corte fotos`, una sola vez: cambia el adoquín limpio por losas de concreto viejo, con manchas, tierra, grietas y pasto en las juntas,
 hechas con superficies fotografiadas de Poly Haven (CC0). En la avenida las losas van a escuadra con la calzada. También aclara los sardineles y postes (`concreto`).
 Los patios (`patio`) se compararon con la ortofoto 2025 de IDECA: están donde hay techos y patios, así que solo cambió el material.
+
+## Asfalto y pasto de las orillas
+
+Medido en el centro del carril de 44 fotos y 44 cuadros del juego: la foto da 119, 114, 111 y el juego daba 98, 96, 96.
+`road.js` (`PAVED`) aclara y entibia las cuatro capas de asfalto de la avenida; en 12 vistas quedó en 120, 115, 110 contra 121, 115, 112 de la foto.
+La pintura del piso sube igual para no perder contraste. El pasto de las orillas (`pasto` y `prado`) es más claro, con parches secos,
+y ya no crecen encima las matas oscuras sueltas: `bed.js` lo marca como podado. Los recorridos de los cerros no cambian.
