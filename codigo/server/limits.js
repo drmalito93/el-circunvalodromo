@@ -186,6 +186,7 @@ export const limits={
   "bmw-2002",
   "chevrolet-aveo",
   "chevrolet-buseta",
+  "chevrolet-nqr-sitp",
   "chevrolet-c70",
   "chevrolet-captiva-sport",
   "chevrolet-corsa",

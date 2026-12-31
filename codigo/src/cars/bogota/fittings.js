@@ -15,6 +15,7 @@ import {dartCabin,dartDials} from './dart.js'
 import {camabajaCabin,equip,twin} from './camabaja.js'
 import {volquetaCabin,volquetaEquip,volquetaTwin} from './volqueta.js'
 import {busetaCabin,busetaDials,busetaEquip,busetaTwin} from './buseta.js'
+import {sitpCabin,sitpDials,sitpEquip} from './sitp.js'
 import {clusterShape,gasimbaCabin,gasimbaDials,gasimbaEquip,gasimbaTwin} from './gasimba.js'
 import {carensCabin,carensDials} from './carens.js'
 import {marchCabin} from './march.js'
@@ -139,6 +140,14 @@ export const fittings={
     centre:[0,2.17,-2.07],glass:[-1.286,2.04,-2.001,1.32,4.6,.16],mirror:[-1.33,2.04,-2.06],knob:[-.14,1.60,-1.76],stick:[-.12,1.02,-1.90],throw:.36,
     lining:0x8a8984,furnish:gasimbaCabin,equip:gasimbaEquip,twin:gasimbaTwin,
     ride:1,places:{front:[0,.495,-3.790],rear:[-.80,1.44,4.452]}
+  },
+  sitp:{
+    wheel:{at:[-.5,1.685,-2.94],tilt:-.95,style:'nqr'},eye:[0,0,0],
+    screen:{low:[1.44,-3.505,1.0],high:[2.62,-3.10,.96]},
+    dials:{at:[-.5,1.650,-3.150],width:.45,height:.17,tilt:-.30,top:140,sweep:.70,revs:3500,face:sitpDials,dials:[[-.130,-.002,.066],[.130,-.002,.066]]},
+    centre:[0,2.33,-2.94],glass:[-1.327,2.075,-3.449,1.52,4.55,.25],mirror:[-1.34,2.05,-3.50],knob:[-.15,1.44,-2.52],stick:[-.15,.98,-2.35],throw:.36,
+    lining:0xc9ccce,furnish:sitpCabin,equip:sitpEquip,twin:busetaTwin,badges:[],
+    ride:.95,places:{front:[0,.60,-3.640],rear:[0,.99,4.575]}
   },
   volqueta:{
     wheel:{at:[-.475,1.605,-.78],tilt:-.95,style:'squarebody'},eye:[0,0,0],

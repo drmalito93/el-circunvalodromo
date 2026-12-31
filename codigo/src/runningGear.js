@@ -161,6 +161,14 @@ export const omnibus={
   rear:{mass:175,spring:92000,compression:4500,rebound:7600,bar:5200,centre:.36,friction:360},
   rollInertia:2700,pitchInertia:10400,tyreRate:470000,jounce:.10,droop:.11,beamInertia:120
 }
+// The blue bus on the NQR chassis: more than half again the weight of the
+// buseta, tuned to about the same frequency and damping, with a longer tail.
+export const midibus={
+  ...hauler,
+  front:{mass:130,spring:93000,compression:4400,rebound:7300,bar:16500,centre:.29},
+  rear:{mass:245,spring:133000,compression:6500,rebound:11000,bar:7600,centre:.38,friction:480},
+  rollInertia:4500,pitchInertia:20500,tyreRate:650000,jounce:.10,droop:.11,beamInertia:190
+}
 // The International 4300 with its body for soft drinks: twice the weight of the
 // tow truck on stiffer leaves, tuned to about the same frequency and damping.
 export const delivery={

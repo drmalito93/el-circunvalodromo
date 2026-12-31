@@ -270,6 +270,24 @@ test('the International DuraStar 4300 carries its own brand, five shutters a sid
   }finally{globalThis.fetch=fetched}
 })
 
+test('the SITP bus fits its cabin inside the wall, carries its number and shows the route at both ends',{skip:!cars.some(c=>c.id==='chevrolet-nqr-sitp')},async()=>{
+  const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Box3}=await import('three')
+  const {loadModel}=await import('../src/cars/bogota/model.js'),{fittings}=await import('../src/cars/bogota/fittings.js'),{body}=await import('../src/cars/bogota/sitp.js')
+  const bus=cars.find(c=>c.id==='chevrolet-nqr-sitp')
+  globalThis.fetch=async url=>new Response(readFileSync(new URL('../public'+url,import.meta.url)))
+  try{
+    const {groups}=await loadModel(bus.livery),named=n=>groups.carroceria.children.filter(o=>o.name===n)
+    for(const n of ['letrero numero','letrero placa','letrero punto ciego'])assert.equal(named(n).length,2,n)
+    assert.equal(groups.interior.getObjectByName('tablero de ruta').children.length,3)
+    assert.equal(fittings.sitp.wheel.style,'nqr')
+    // The paint and the model share one plan: a point of the wall comes back to its place.
+    for(const u of [.3,1.2,3,6,9.2,9.8])for(const y of [.6,1.2,2])assert.ok(Math.abs(body.around(...body.wall(u,y,1))-u)<.02,u+' '+y)
+    const inside=new Box3().setFromObject(groups.interior),whole=new Box3().setFromObject(groups.carroceria)
+    assert.ok(inside.max.x<1.16&&inside.min.x>-1.16&&inside.min.z>whole.min.z&&inside.max.z<whole.max.z&&inside.max.y<whole.max.y,JSON.stringify([inside,whole]))
+    // Low enough for the footbridge with least room of the map.
+    assert.ok(whole.max.y<3.75&&whole.max.z-whole.min.z<=2*bus.dynamics.halfLength,JSON.stringify(whole))
+  }finally{globalThis.fetch=fetched}
+})
 test('the busetas carry their ornaments, with dice and the sticker only in some',{skip:!cars.some(c=>c.id==='dodge-p300')},async()=>{
   const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch,{Group}=await import('three')
   const {loadModel}=await import('../src/cars/bogota/model.js'),{fittings}=await import('../src/cars/bogota/fittings.js'),{ornaments}=await import('../src/cars/bogota/adornos.js')

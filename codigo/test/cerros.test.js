@@ -13,7 +13,7 @@ hillStages.forEach((track,at)=>test(track.id,async t=>{
 
   await t.test(track.id+': the cars finish on autopilot without touching anything',()=>{
     // The survey driver cannot thread the longest cars through the hairpins.
-    const others=cars.filter(car=>car!==firstCar&&!/camabaja|dart|captiva|buseta|p300|c70|international/i.test(car.name))
+    const others=cars.filter(car=>car!==firstCar&&!/camabaja|dart|captiva|buseta|p300|c70|international|sitp/i.test(car.name))
     for(const car of [firstCar,others[at%others.length]]){
       const v=new Vehicle(track,car.dynamics,undefined,world.course)
       for(let i=0;i<120*1500&&!v.finished&&!v.retired&&!v.impactCount;i++)v.advance(driverInput(v,13))

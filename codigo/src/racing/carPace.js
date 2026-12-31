@@ -38,6 +38,7 @@ export const carPace={
   'chevrolet-buseta':[6.42,5.72,5.27,4.99,466.44],
   'dodge-p300':[6.76,6.02,5.27,4.99,468.65],
   'chevrolet-c70':[6.14,4.68,5.79,4.49,472.08],
+  'chevrolet-nqr-sitp':[5.62,4.89,5.12,4.63,530.68],
   'international-4300-gasimba':[5.33,4.53,4.94,4.28,533.1],
   'chevrolet-npr-camabaja':[5.94,5.11,5.47,4.9,554.62]
 }

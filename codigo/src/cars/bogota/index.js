@@ -1,7 +1,7 @@
 import {weigh} from '../../mass.js'
 import {plateCity} from '../plateCity.js'
 import {penixTurbo} from './turbos.js'
-import {hauler,delivery,omnibus,tipper,compact,crossover,minivan,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
+import {hauler,delivery,omnibus,midibus,tipper,compact,crossover,minivan,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
 // gearing follow the makers' figures for the versions sold here or their
@@ -669,4 +669,28 @@ const gasimba=model('gasimba',{
   },
   sound:{cylinders:6,exhaustHz:260,warmth:1.42,synth:'dt466',diesel:true,airBrakes:2,airServo:'servo'},hood:{eye:[0,2.02,-2.80],tilt:.12},chase:{height:4.1,distance:13.6},cabView:[.42,.12,.21]
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,npr,buseta,p300,volqueta,gasimba]
+// The blue bus of the SITP, Bogotá's public transport since 2012, with the body
+// of the ones on the Chevrolet NQR. Displacement, 153 hp at 2,600 rpm, 419 N m
+// at 1,600, the six gears with their reverse, the 5.125 axle, the wheelbase,
+// the tyres and the full air brakes are in the maker's sheet for the busetón.
+// The curve between those points, the weight of the body, its size and the
+// suspension are estimates. The fleet number, the route and the plate are invented.
+const sitp=model('sitp',{
+  id:'chevrolet-nqr-sitp',name:'Chevrolet Busetón SITP',trim:'Busetón',number:'Z92-2012',era:'2013',engine:'5,193 cc turbo',power:'153 hp',layout:'RWD',
+  registration:'WEX 920',headlights:pair(.861,1.075,-3.46),
+  rearLights:{stop:[1.035,1.255,4.49],tail:[1.035,1.255,4.49],reverse:[.525,.96,4.57]},
+  finishes:[['azul','Azul SITP','#1358bd',{publicService:true}]],
+  dynamics:{
+    suspension:midibus,track:1.91,wheelRadius:.384,tyreWidth:.215,halfWidth:1.15,halfLength:4.12,driven:'rear',
+    ratios:[5.979,3.434,1.862,1.297,1,.759],finalDrive:5.125,reverse:5.701,
+    idle:650,redline:3000,launchRise:800,
+    torque:[[0,190],[700,285],[1000,352],[1300,404],[1600,419],[2100,420],[2600,watts(153*745.7,2600)],[2850,318],[3050,120],[3400,0]],
+    flywheelInertia:1.05,wheelInertia:6,gearEfficiency:[.86,.87,.88,.89,.92,.90],clutchCapacity:640,
+    shift:{full:2650,part:2000,down:1180,light:980,spin:2100},
+    // An estimate too: some 4.3 bar of back pressure at the rated speed.
+    exhaustBrake:{torque:180,rated:2600,low:1500,high:2700},
+    drag:3.0,maxSteer:.70,steeringRatio:22,brake:7.4,brakeBias:.56,frontStiffness:215000,rearStiffness:345000,asphalt:.79,gravel:.58
+  },
+  sound:{cylinders:4,exhaustHz:280,warmth:1.38,synth:'isuzu4hk1',diesel:true,airBrakes:1.45},hood:{eye:[0,1.95,-3.62],tilt:.12},chase:{height:4.0,distance:13.2}
+})
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,npr,buseta,p300,volqueta,gasimba,sitp]

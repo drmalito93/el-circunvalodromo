@@ -314,6 +314,20 @@ const wheels={
     column(part,dark,.036)
     return {tie:[.029,0,.010,.0160]}
   },
+  // Chevrolet N series of the 2010s, that is Isuzu: a slim rim, four arms in two
+  // pairs and a wide pad with round shoulders, all in the same dark grey.
+  nqr(part,reach){
+    const skin=plastic('rim',0x232427,.58),cover=plastic('hub',0x35373b,.72),dark=plastic('dark',0x131415,.7)
+    rim(part,skin,reach,.0128)
+    for(const s of [-1,1]){
+      arm(part,cover,[[s*.060,.010,-.018],[s*.120,.018,-.011],[s*.181,.030,-.001]],[.052,.044,.040,.050],.020,{square:4,along:12})
+      arm(part,cover,[[s*.045,-.050,-.018],[s*.088,-.100,-.011],[s*.124,-.138,-.001]],[.048,.040,.036,.044],.020,{square:4,along:12})
+    }
+    cushion(part,cover,outline(mirrored([[0,.062],[.070,.058],[.104,.028],[.098,-.040],[.066,-.078],[0,-.084]]),.024,150),{front:.018,back:-.032,crown:.007,soft:.011,flare:.005})
+    seam(part,dark,outline(mirrored([[0,.050],[.062,.046],[.090,.022],[.085,-.034],[.058,-.066],[0,-.071]]),.020,120),.0158,.0006)
+    column(part,dark,.042)
+    return {tie:[.040,0,-.006,.0205]}
+  },
   // International 4300: a thick rim, two broad arms that fall a little towards
   // it, each with its switch, and a deep pad with the diamond under a crease.
   durastar(part,reach){

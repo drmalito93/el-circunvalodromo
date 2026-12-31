@@ -46,6 +46,8 @@ export const installations={
   // C-30 chassis with its body, a full tank and nobody on the seats.
   p300:street(3580,.42,.98,3.65,1.78,{z:.6,y:.62,capacity:95},-1.5,1.45,{block:248,gearbox:65,blockZ:-1.75,gearZ:-1.0}),
   buseta:street(3650,.42,.98,3.65,1.78,{z:.6,y:.62,capacity:95},-1.5,1.45,{block:265,gearbox:80,blockZ:-1.75,gearZ:-1.0}),
+  // NQR chassis with its body, a full tank and nobody on the seats.
+  sitp:street(5250,.41,1.05,4.475,2.12,{z:.5,y:.55,capacity:140},-2.33,1.53,{block:480,gearbox:115,blockZ:-2.55,gearZ:-1.6}),
   // Dump truck with its bed empty. The bed, the hoist and the heavy axle press
   // the twin tyres down, which it needs to climb.
   volqueta:street(5400,.38,1.05,3.53,1.6,{z:-.55,y:.75,capacity:150},-.45,1.45,{block:530,gearbox:120,blockZ:-1.75,gearZ:-.95}),

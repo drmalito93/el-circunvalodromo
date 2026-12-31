@@ -9,8 +9,8 @@ const run=(air,state,seconds)=>{
   return cues.map(([cue])=>cue)
 }
 
-test('only the busetas, the dump truck and the delivery truck have air brakes, and the trucks blow louder',()=>{
-  assert.deepEqual(bogota.filter(c=>c.sound.airBrakes).map(c=>c.id),['chevrolet-buseta','dodge-p300','chevrolet-c70','international-4300-gasimba'])
+test('only the busetas, the SITP bus, the dump truck and the delivery truck have air brakes, and the trucks blow louder',()=>{
+  assert.deepEqual(bogota.filter(c=>c.sound.airBrakes).map(c=>c.id),['chevrolet-buseta','dodge-p300','chevrolet-c70','international-4300-gasimba','chevrolet-nqr-sitp'])
   const level=loud=>{
     const hits=[],sound={ctx:{currentTime:0,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)})},engineBus:{},valveBus:'valves',loop:()=>({gain:{},rate:{}}),hit:(...a)=>hits.push(a)}
     const air=new AirBrakeSound(sound)

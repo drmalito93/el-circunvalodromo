@@ -239,6 +239,10 @@ CARS = {
         (r'techo\|techo|claraboya|costura', 'techo', (255, 255, 255)), ('techo_int', 'interior', (208, 200, 178)), (r'rueda\|(rin|cromo)', 'rin', (206, 208, 211)),
         (r'rueda\|hueco', 'rin', (16, 16, 17)), (r'rueda\|aro', 'rin', (232, 222, 200)), (r'rueda\|verdin', 'rin', (14, 74, 58)),
         ('lima', 'negro', (122, 166, 66)), ('verdin', 'negro', (12, 66, 52)), ('blanco', 'negro', (236, 234, 226)), ('celeste', 'negro', (120, 170, 205)), ('marino', 'negro', (17, 24, 62)), *OURS]) for name in ('buseta', 'busetaplana', 'busetap300', 'busetapajaro', 'busetaporcelana')},
+    # The blue SITP bus, from modelar/sitp.py. Its roof is a kind of its own, so that the game does not lay the picture of the walls on it.
+    'sitp': dict(length=None, turn=False, budget=0, paint=0, error=.0006, sheen=.0002, wipers='^escobilla', eyes=(-.3, 1.0, -2.05), rules=[
+        (r'techo\|techo|claraboya|costura', 'techo', (18, 82, 178)), ('techo_int', 'interior', (206, 207, 204)), (r'rueda\|rin', 'rin', (30, 78, 150)), (r'rueda\|cromo', 'rin', (150, 152, 156)),
+        (r'rueda\|hueco', 'rin', (12, 12, 13)), ('blanco', 'negro', (232, 232, 228)), *OURS]),
     # Drawn by tools/carros/modelar/gasimba.py. The game paints the shutters, which come as `techo`.
     'gasimba': dict(length=None, turn=False, budget=0, paint=0, error=.0006, sheen=.0002, tyres=(.44, .56), wipers='^escobilla', eyes=(0, .98, -1.55), rules=[
         ('persiana', 'techo', (255, 255, 255)), (r'rueda\|(tuerca|hueco|negro)', 'rin', (52, 52, 54)), (r'rueda\|rin', 'rin', (158, 161, 165)), ('caucho', 'negro', (20, 20, 21)),

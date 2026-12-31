@@ -57,7 +57,21 @@ export const engines={
     turbo:{hz:2350,level:.05},
     whine:{order:25,side:3,level:.26}
   },
-  // The same engine in a tuner's hands: a turbo, more fuel and an open stack.
+  // The 4HK1 of the later N series: common rail, so the knock is softer and
+  // more even than that of the 4HF1, with a turbo that is heard over it.
+  isuzu4hk1:{
+    diesel:true,fire:[0,180,360,540],bands:[620,870,1190,1610,2140,2800],
+    exhaust:[[1,0],[.90,.7],[1.05,.3],[.94,1.1]],
+    pulse:{rise:.0014,fall:.0078,scatter:.055,rough:.19},
+    pipe:[[38,.028,.8],[70,.021,1.05],[118,.014,.95],[196,.0088,.85],[345,.005,.6],[570,.0026,.35]],
+    knock:{level:[1,.92,1.05,.96],scatter:.17,jitter:.8,burst:.0017,lead:8},
+    block:[[260,.0054,.6],[500,.0041,.9],[820,.0028,1],[1350,.0017,.85],[2050,.0011,.6],[3150,.0007,.35]],
+    ticks:{count:16,level:.12},
+    fan:{blades:9,level:.23},
+    breath:[[104,.017,.75],[260,.0075,.75],[690,.0025,.55]],
+    turbo:{hz:2550,level:.075}
+  },
+  // The 4HF1 again, in a tuner's hands: a turbo, more fuel and an open stack.
   isuzu4hf1t:{
     diesel:true,fire:[0,180,360,540],bands:[640,900,1250,1720,2350,3100],
     exhaust:[[1,0],[.82,1.1],[1.1,.4],[.9,1.9]],
