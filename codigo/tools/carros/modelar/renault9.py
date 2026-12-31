@@ -65,6 +65,17 @@ def weld(v, f):
     return np.where((new != u)[w], new[w], v)
 
 
+def wing(x, z):
+    """The front wing without the flare of the file: the real one is plain, with
+    just a fine rolled edge round the wheel."""
+    x, z = np.asarray(x, float), np.asarray(z, float)
+    top = np.polyval(np.polyfit([-.40, -.35, -.30, -.25, -.20, -.15, .15, .20, .25, .30, .35, .40], [.750, .756, .763, .770, .777, .783, .808, .812, .815, .816, .817, .818], 3), x)
+    fore = np.interp(z, [.57, .60, .63, .66, .69], [-.012, -.009, -.007, -.004, 0])
+    aft = np.interp(z, [.42, .45, .48, .51, .54, .57, .60, .63, .66, .69], [-.049, -.041, -.033, -.026, -.020, -.016, -.012, -.008, -.004, 0])
+    k = np.clip((x + .40) / .80, 0, 1)
+    return top + fore * (1 - k) + aft * k
+
+
 source = {int(p['obj'].split('_')[1]): p for p in load(sys.argv[1])[0]}
 PLASTIC = [('manija', lambda lo, hi: lo[2] > .78 and hi[2] < .90 and hi[0] - lo[0] < .2 and hi[1] > .82),
            ('escobilla', lambda lo, hi: lo[0] > .33 and hi[0] < .46 and lo[2] > .91 and hi[1] - lo[1] > .2),
@@ -92,6 +103,12 @@ for i, name, mat in ((39, 'casco', 'pintura'), (40, None, 'negro'), (41, 'mofle'
             v[corner, 1] = np.clip(v[corner, 1], -.70, .70)
             v[corner, 0] = np.minimum(v[corner, 0], 3.10)
             v[:, 0] = lean(v[:, 0], v[:, 2])
+            near = (np.abs(v[:, 0]) < .40) & (v[:, 2] < .69) & (np.abs(v[:, 1]) > .70)
+            most = wing(v[near, 0], v[near, 2])
+            # and a little deeper where the edge drawn below covers it
+            ring_ = ((np.abs(v[near, 0]) / .324) ** 2.2 + (np.clip(v[near, 2] - .287, 0, 1) / .342) ** 2.2) ** (1 / 2.2)
+            most -= .009 * np.clip((1.32 - ring_) / .1, 0, 1)
+            v[near, 1] = np.clip(v[near, 1], -most, most)
             v = weld(v, f)
             shell = v[f]
         if i == 40:
@@ -354,9 +371,10 @@ c.letters('letrero', 'cromo', 'MAXIMO', (3.2300, -.600, .908), .024, (0, -1, .05
 
 # ---- side strip, black with a bright line, in the pieces of the doors
 level = lambda x: .5060 + (np.asarray(x) + .30) * .0383
-for a, b in ((.325, .478), (.492, 1.381), (1.396, 2.296), (2.312, 2.735)):
+for a, b in ((.292, .478), (.492, 1.381), (1.396, 2.296), (2.312, 2.735)):
     x = np.linspace(a, b, max(3, int((b - a) / .08)))
     e = side(x, level(x)) + [0, .001, 0]
+    e[:, 1] = np.where(x < .47, np.fmax(e[:, 1], wing(np.minimum(x, .40), level(x)) + .001), e[:, 1])
     e[:, 1] = np.convolve(np.pad(e[:, 1], 1, 'edge'), [.25, .5, .25], 'valid')
     c.sweep('moldura', 'negro', e, [(.010, -.026), (-.008, -.026), (-.0125, -.021), (-.0125, .021), (-.008, .026), (.010, .026)][::1], caps=True)
     c.sweep('moldura', 'cromo', e + [0, .0125, -.002], [(.002, -.0025), (-.0012, -.0025), (-.0012, .0025), (.002, .0025)], caps=True)
@@ -511,14 +529,16 @@ for x0, (a, b) in ARCH.items():
         own = cast(q, 1)
         w = np.fmax(y, np.where(own > .70, own, np.nan))
         n = 11 if x0 else 2
-        if not x0:
-            # a fold of the shell pokes out behind the front wheel: go over it
-            w = np.max([np.interp(np.arange(61) + k, np.arange(61), w) for k in range(-4, 5)], 0)
         for _ in range(2):
             w = np.convolve(np.pad(w, n, 'edge'), np.ones(2 * n + 1) / (2 * n + 1), 'valid')
         w += .003 if x0 else .002
         w = np.where((q[:, 0] > 2.71) & (q[:, 1] < .585), np.minimum(w, .735), w)
         return np.c_[q[:, 0], w + d, q[:, 1]]
+    if not x0:
+        plain = lambda k, d: np.c_[ring(k)[:, 0], wing(*ring(k).T) + d, ring(k)[:, 1]]
+        c.sheet('labio', 'pintura', [plain(1.34, -.003), plain(1.26, .0006), plain(1.15, .0008), plain(1.075, .0012), plain(1.045, .0030), plain(1.02, .0045), plain(1.0, .0035)], (0, 1, 0))
+        c.sheet('labio', 'pintura', [plain(1.0, .0035), plain(.995, -.004), plain(1.0, -.030)], None)
+        continue
     near = put(1.08, .0065)
     slim = lambda k, d: np.c_[ring(k)[:, 0], near[:, 1] - .0065 + d, ring(k)[:, 1]]
     c.sheet('labio', 'pintura', [put(1.34, -.005), put(1.26, .0015), put(1.15, .005), near, slim(1.02, .0065), slim(1.0, .003)], (0, 1, 0))
