@@ -438,7 +438,7 @@ export class SynthEngine{
     if(this.motor)set(this.motor.gain,0,.02)
   }
 
-  drive(set,rpm,gas,load,cam,shift,field,startFade,exhaust=0){
+  drive(set,rpm,gas,load,cam,shift,field,startFade,exhaust=0,electric=null){
     if(!this.voices)this.start()
     if(!this.voices)return
     const {spec,bands}=this,interior=cam===0,hood=cam===1
@@ -479,9 +479,10 @@ export class SynthEngine{
     if(this.motor){
       // The electric motor pulls hardest from rest, and brakes the bus as a
       // generator when the driver lifts.
-      const turns=Math.max(0,Math.min(1,(rpm-low)/500))
-      set(this.motor.rate,field.source*rpm/whineRpm,.018)
-      set(this.motor.gain,spec.motor.level*turns*Math.max(load*(1-.5*span),.6*(1-gas))*(1-.7*shift)*place.block*startFade,.05)
+      // It turns on its own while the diesel is off.
+      const turn=electric?electric.rpm:rpm,turns=Math.max(0,Math.min(1,electric?turn/260:(rpm-low)/500))
+      set(this.motor.rate,field.source*turn/whineRpm,.018)
+      set(this.motor.gain,spec.motor.level*turns*Math.max(load*(1-.5*span),.6*(1-gas))*(1-.7*shift)*place.block*(electric?.fade??startFade),.05)
     }
     for(const voice of this.voices){
       set(voice.rate,field.source*rpm/voice.rpm,.018)

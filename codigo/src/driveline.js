@@ -2,6 +2,7 @@ import {groundAt} from './surface.js'
 import {clamp,mix} from './stages.js'
 import {smooth} from './surface.js'
 import {coastTorque,holdGrip,motorTorque,stageHybrid,stepHybrid} from './hybrid.js'
+import {batteryCoast,batteryTorque,onBattery,stepParallel} from './parallelHybrid.js'
 
 const rpmPerRad=30/Math.PI
 
@@ -33,6 +34,7 @@ export function stageMotor(v,gas,dt){
   if(v.condition?.failure){v.rpm=v.gas=0;return}
   v.gas=mix(v.gas,gas,1-Math.exp(-11*dt))
   if(v.spec.hybrid)return stageHybrid(v,dt)
+  if(v.spec.electricStart){v.rpm=0;return}
   const target=v.spec.idle+v.gas*(v.spec.launchRise??2060)
   const delta=(target-v.rpm)*(1-Math.exp(-(target>v.rpm?6.2:3.1)*dt))
   v.rpm+=clamp(delta,-3900*dt,5600*dt)
@@ -85,8 +87,16 @@ export function prepareDrive(v,wheelMass,dt,drive=selectDrive(v,v.handbrake,dt))
     return
   }
   const roadRpm=speed*ratio*rpmPerRad
-  const rpm=v.rpm
   const engagement=1-smooth(0,.162,v.clutch)
+  if(onBattery(v)&&!v.condition?.failure){
+    // The motor is always in gear, and needs no clutch to set off.
+    const power=v.gas*(.03+.97*engagement)*(v.condition?.power??1),rpm=d.shaft
+    const torque=power*batteryTorque(c.electricStart,rpm)*smooth(c.redline+300,c.redline,rpm)-(1-power)*batteryCoast(rpm)
+    connect(d,c,torque,c.clutchCapacity*engagement,rpm,ratio,ratio/((all?4:2)*wheelMass),c.gearEfficiency?.[v.gear-1]??c.efficiency,1,all,wheelMass,dt)
+    d.plates=c.differential
+    return
+  }
+  const rpm=v.rpm
   const throttle=v.gas*(.03+.97*engagement)
   // Start with a slipping clutch. The throttle pedal sets launch revs,
   // then the clutch takes the full load once the road catches up.
@@ -192,6 +202,11 @@ export function readDrive(v,dt){
     v.shaftForce=d.sum*d.ratio/dt
     return
   }
-  v.rpm=clamp(d.omega*rpmPerRad,c.idle,c.redline+510)
+  if(onBattery(v)){
+    d.shaft=clamp(d.omega*rpmPerRad,-900,c.redline+510)
+    // The diesel burns nothing yet.
+    d.kilowatts=0
+  }else v.rpm=clamp(d.omega*rpmPerRad,c.idle,c.redline+510)
+  if(c.electricStart)stepParallel(v,dt)
   v.shaftForce=d.sum*d.ratio/dt
 }

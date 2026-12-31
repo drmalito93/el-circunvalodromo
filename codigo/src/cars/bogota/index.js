@@ -809,8 +809,9 @@ const sitp=model('sitp',{
 // I-Shift with a first gear of 14.94 and a last one of 1, the 4.63 axle, the
 // wheelbase, the tyres and the discs. An empty bus never needs the twelve gears:
 // here it uses every second one from the fifth, and the last.
-// The curve joins both machines, with less than their sum at the start. It, the
-// weight, the body and the suspension are estimates. The rest is made up.
+// The electric motor sets off alone and the diesel joins it at 20 km/h, as Volvo
+// tells of these buses. The curve is that of both together. It, the weight, the
+// body and the suspension are estimates. The rest is made up.
 const hibrido=model('hibrido',{
   id:'volvo-b215rh-hibrido',name:'Volvo Híbrido Séptima',trim:'B215RH',number:'H092',era:'2014',engine:'4,764 cc + 120 kW',power:'215 + 160 hp',layout:'RWD',
   registration:'WGK 092',headlights:pair(.90,1.0,-5.42),
@@ -819,7 +820,7 @@ const hibrido=model('hibrido',{
   dynamics:{
     suspension:airbus,track:2.15,wheelRadius:.505,tyreWidth:.295,halfWidth:1.29,halfLength:6.10,driven:'rear',
     ratios:[5.54,3.44,2.08,1.27,1],finalDrive:4.63,reverse:11.73,converter:1.05,
-    idle:600,redline:2500,launchRise:500,
+    idle:600,redline:2500,launchRise:500,electricStart:{torque:800,power:120,upTo:20},
     torque:[[0,800],[600,820],[900,1080],[1200,1220],[1700,1220],[2200,watts(281000,2200)],[2400,860],[2550,300],[2800,0]],
     flywheelInertia:1.7,wheelInertia:16,gearEfficiency:[.88,.89,.90,.91,.93],clutchCapacity:1700,
     shift:{full:2250,part:1550,down:950,light:820,spin:1700},

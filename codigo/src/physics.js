@@ -22,6 +22,7 @@ import {tyreForces} from './tyres.js'
 import {aidsOf,throttle,steady} from './arcade.js'
 import {stageMotor,exhaustValve} from './driveline.js'
 import {freshHybrid} from './hybrid.js'
+import {freshParallel} from './parallelHybrid.js'
 const tau=Math.PI*2
 export const stepSize=1/120
 export {steeringRatio}
@@ -66,7 +67,7 @@ export class Vehicle {
     this.film.surges=[]
     this.film.splash=0
     Object.assign(this,{s,field:null,excursion:null,offset:0,yaw:0,u:0,v:0,rate:0,steer:0,aim:0,rackRate:0,handAngle:0,handRate:0,ease:1,feedback:0,handLoad:0,gas:0,brake:0,
-      drive:{coupled:!!this.spec.centreDiff,...(this.spec.hybrid&&{hybrid:freshHybrid()})},shaftForce:0,limiting:false,shut:0,gear:1,rpm:this.condition.failure||this.spec.hybrid?0:this.spec.idle,roll:0,pitch:0,heave:0,spin:0,revWait:0,
+      drive:{coupled:!!this.spec.centreDiff,...(this.spec.hybrid&&{hybrid:freshHybrid()}),...(this.spec.electricStart&&freshParallel())},shaftForce:0,limiting:false,shut:0,gear:1,rpm:this.condition.failure||this.spec.hybrid||this.spec.electricStart?0:this.spec.idle,roll:0,pitch:0,heave:0,spin:0,revWait:0,
       shiftWait:0,oldGear:1,brakeReach:0,shiftQueue:0,clutch:0,ax:0,ay:0,impact:0,slip:0,gravel:0,shake:0,wheelSlip:0,
       bump:0,bumpSide:0,bumpCount:0,bumpLevel:0,knocks:Array(8),wheelDrop:[0,0,0,0],
       wheelSpin:[0,0,0,0],wheelSteer:[0,0,0,0],waterByWheel:[0,0,0,0],

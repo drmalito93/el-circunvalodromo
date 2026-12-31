@@ -77,6 +77,21 @@ test('the Detroit of the C70 whistles with the load, and falls silent with the e
   assert.equal(engine.whistle.gain.value,0)
 })
 
+test('the electric motor of the hybrid bus sings on its own while the diesel is off',()=>{
+  const param=()=>({value:0}),set=(p,x)=>{assert.ok(Number.isFinite(x)&&x>=0);p.value=x}
+  const sound={renderTime:0,pipe:1,inlet:2,engineBus:3,
+    ctx:{currentTime:0,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)})},
+    loop:()=>({gain:param(),rate:param()})}
+  const field={front:0,pipe:1,inlet:1,source:1},engine=new SynthEngine(sound,'d5f')
+  engine.drive(set,50,1,1,2,0,field,0,0,{rpm:1200,fade:1})
+  assert.ok(engine.voices.every(v=>v.gain.value===0),'no diesel')
+  assert.ok(engine.motor.gain.value>.05);assert.equal(engine.motor.rate.value,.5)
+  engine.drive(set,50,0,0,2,0,field,0,0,{rpm:0,fade:1})
+  assert.equal(engine.motor.gain.value,0,'silent at a stop')
+  engine.drive(set,1200,1,1,2,0,field,1,0,{rpm:1200,fade:1})
+  assert.ok(engine.voices.some(v=>v.gain.value>.1),'both')
+})
+
 test('the gearbox behind the DT 466 whines with its input shaft only while the fuel is cut',()=>{
   const param=()=>({value:0}),set=(p,x)=>{assert.ok(Number.isFinite(x)&&x>=0);p.value=x}
   const sound={renderTime:0,pipe:1,inlet:2,engineBus:3,

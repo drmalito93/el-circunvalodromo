@@ -1,3 +1,4 @@
+import {joinParallel} from './parallelHybrid.js'
 import {clamp,mix} from './stages.js'
 import {heatWheel} from './rubber.js'
 import {touring} from './runningGear.js'
@@ -116,6 +117,7 @@ export function tyreForces(v,hand,p,dt){
   // instead preserves the actual revs built up during the countdown.
   if(first&&a>2&&!v.condition?.failure){
     if(c.hybrid)v.drive.hybrid.motor=v.wheelRpm(a,v.gear)
+    else if(c.electricStart)joinParallel(v,v.wheelRpm(a,v.gear))
     else v.rpm=clamp(v.wheelRpm(a,v.gear),c.idle,c.redline)
   }
   const [lf,lr,rf,rr]=v.tyres

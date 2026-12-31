@@ -59,6 +59,8 @@ export function powertrain(sound,clips,start){
     const whir=startFade
     // The petrol engine of a hybrid stops and starts as it pleases.
     if(v.spec.hybrid)startFade*=ramp(v.rpm,250,v.spec.idle*.92)
+    // So does the diesel of the bus, which is out at every stop.
+    if(v.spec.electricStart)startFade*=ramp(v.rpm,220,v.spec.idle*.92)
     const race=!!(profile.twinCarbs||profile.sixteenValve)
     const sport=profile.weber?1:profile.sixteenValve?.64:race?.75:profile.rearEngine?.17:0
     const pickup=v.spec.pickup
@@ -93,7 +95,7 @@ export function powertrain(sound,clips,start){
     // An engine with its own synthesis replaces the recorded layers.
     const synth=profile.synth&&(own[profile.synth]??=new SynthEngine(sound,profile.synth))
     for(const id in own)if(own[id]!==synth)own[id].quiet(set)
-    synth?.drive(set,Math.max(50,v.rpm),v.gas,load,cam,shift,field,startFade,v.condition?.exhaust)
+    synth?.drive(set,Math.max(50,v.rpm),v.gas,load,cam,shift,field,startFade,v.condition?.exhaust,v.spec.electricStart&&{rpm:Math.abs(v.drive?.shaft??0),fade:whir})
     for(const voice of engine){
       set(voice.rate,field.source*crank/voice.rpm,.018)
       set(voice.gain,synth?0:weights[voice.name]*volume*(voice.air?inlet:pipe),voice.name==='followers'||voice.name==='valveTrain'?.012:.028)
