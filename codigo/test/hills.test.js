@@ -4,7 +4,7 @@ import {hillStages} from '../src/stages.js'
 import {zoneOf} from '../src/circunvalar/zones.js'
 import {cars,firstCar} from '../src/cars/index.js'
 import {Vehicle} from '../src/physics.js'
-import {crown} from '../src/surface.js'
+import {crown,groundAt} from '../src/surface.js'
 import {driverInput} from '../tools/pilot.js'
 import {build} from './stageWorld.js'
 
@@ -13,12 +13,13 @@ import {build} from './stageWorld.js'
 // so they are left out here, as in cerros.test.js.
 const others=cars.filter(car=>car!==firstCar&&!(car.dynamics.halfLength>2.7))
 hillStages.filter(t=>zoneOf(t)>=0).forEach((track,i)=>test(track.name,async t=>{
-  // The driver doesn't allow for the grade, so the narrow lane is taken slowly.
-  const world=build(track),pace=track.width<5?12:20
+  // The driver doesn't allow for the grade, so the narrow lane is taken slowly,
+  // and so is a loose descent of over 5%, where it would run wide of the bends.
+  const world=build(track),pace=v=>track.width<5?12:v.track.sample(v.s+15).slope<-.05&&groundAt(track,v.s+15).loose>.3?14:20
   await t.test('finishes on autopilot without touching anything',()=>{
     for(const car of [firstCar,others[i%others.length]]){
       const v=new Vehicle(track,car.dynamics,undefined,world.course)
-      for(let k=0;k<120*Math.max(1200,track.length/15)&&!v.finished&&!v.retired;k++)v.advance(driverInput(v,pace))
+      for(let k=0;k<120*Math.max(1200,track.length/15)&&!v.finished&&!v.retired;k++)v.advance(driverInput(v,pace(v)))
       assert.equal(v.finished,true,`${car.name} stopped at ${v.s}`)
       assert.equal(v.impactCount,0,car.name)
     }
