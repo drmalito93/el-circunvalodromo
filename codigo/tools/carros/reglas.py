@@ -213,6 +213,14 @@ CARS = {
         ('pintura', 'pintura', 0), ('vidrio', 'vidrio', 0), ('lente', 'lente', None), ('espejo', 'espejo', 0), ('faro', 'faro', (228, 232, 235)),
         ('stop', 'stop', RED), ('reversa', 'cromo', (214, 210, 206)), ('cuenco', 'cromo', (150, 140, 132)), ('llanta', 'llanta', D), (r'\|rin', 'rin', (150, 153, 157)), ('freno', 'rin', (92, 92, 94)),
         ('cromo', 'cromo', CHROME), ('grafito', 'negro', (40, 41, 44)), ('hueco', 'negro', (10, 10, 11)), ('', 'negro', (46, 47, 50))]),
+    # From prado.py, which names each piece by its kind.
+    'prado': dict(length=4.76, turn=False, budget=1, error=.0006, sheen=.00018, fine=True, eyes=(0, .16, .08), wipers='^escobilla', own=[
+        dict(part='retrovisor', of='^retrovisor', at=(0, 0, 0))], rules=[
+        ('retrovisor', 'negro', (28, 28, 30)), ('pintura', 'pintura', 0), ('lente trasero', 'vidrio', 0), ('vidrio', 'vidrio', 0), ('espejo', 'espejo', 0),
+        ('lente', 'lente', None), ('llanta', 'llanta', D), ('rueda oscuro', 'rin', (46, 46, 48)), ('freno', 'rin', (104, 104, 106)), ('rin', 'rin', (182, 185, 189)),
+        ('stop', 'stop', RED), ('direccional', 'direccional', AMBER), ('reversa', 'cromo', (206, 206, 206)), ('lampara cromo', 'cromo', (176, 178, 182)),
+        ('cromo', 'cromo', CHROME), ('escape', 'cromo', (120, 121, 124)), ('grafito', 'negro', (66, 68, 71)),
+        ('plastico', 'negro', (38, 39, 41)), ('escobilla', 'negro', (20, 20, 22)), ('', 'negro', (22, 22, 24))]),
     # From duster.py, which names each material by its kind. duster.js draws the cabin.
     'duster': dict(length=None, turn=False, budget=1, error=.0004, sheen=.0001, wipers='^escobilla', whole='^(persiana|rombo|faldon delantero)', own=[
         dict(part='retrovisor', of='^retrovisor', at=(0, 0, 0))], rules=[

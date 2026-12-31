@@ -18,6 +18,7 @@ import {busetaCabin,busetaDials,busetaEquip,busetaTwin} from './buseta.js'
 import {sitpCabin,sitpDials,sitpEquip} from './sitp.js'
 import {clusterShape,gasimbaCabin,gasimbaDials,gasimbaEquip,gasimbaTwin} from './gasimba.js'
 import {carensCabin,carensDials} from './carens.js'
+import {pradoCabin,pradoDials,pradoFront} from './prado.js'
 import {dusterCabin,dusterDials} from './duster.js'
 import {marchCabin} from './march.js'
 import {sprinterCabin,sprinterDials} from './sprinter.js'
@@ -336,6 +337,16 @@ export const fittings={
     centre:[0,1.425,-.40],glass:[-.852,1.166,-.518,1.08,1.62,.54],oval:true,mirror:[-.875,1.176,-.46],knob:[.012,.78,-.30],
     floor:[[.31,1.92],[.31,1.1],[.27,.3],[.25,-.75],[.42,-1.12],[.85,-1.16]],floorHalf:.78,
     lining:0x2c2d30,tint:.76,furnish:carensCabin,ride:.52,places:{front:[0,.545,-2.285],rear:[0,.885,2.18]}
+  },
+  prado:{
+    wheel:{at:[-.365,1.17,-.31],tilt:-.42,style:'prado'},eye:[0,0,0],
+    screen:{low:[1.300,-1.0,.715],high:[1.712,-.375,.60]},
+    dials:{at:[-.365,1.222,-.482],width:.312,height:.124,tilt:-.14,top:200,revs:6000,face:pradoDials,dials:[[-.088,-.004,.046],[.088,-.004,.046]],
+      rings:[[-.088,-.004,.0495],[.088,-.004,.0495]]},
+    centre:[0,1.628,-.34],glass:[-.931,1.352,-.597,1.65,2.10,.30],mirror:[-.99,1.345,-.62],knob:[.018,.965,-.158],crew:[.09,.03],
+    badges:[{text:'LAND CRUISER',width:.40,height:.027,at:[0,1.130,2.4275,-.04],colour:'#3a3c40'}],
+    lining:0xb0a793,shade:1.16,furnish:(groups,make)=>{pradoCabin(groups);pradoFront(groups,make)},signals:true,
+    ride:.62,places:{front:[0,.735,-2.335],rear:[0,.985,2.36]}
   },
   duster:{
     wheel:{at:[-.3755,1.0485,-.458],tilt:-.42,style:'duster'},eye:[0,0,0],

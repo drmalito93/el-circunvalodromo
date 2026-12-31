@@ -25,6 +25,7 @@ export const carPace={
   'renault-twingo':[7.71,6.69,6.21,5.59,403.57],
   'renault-4-lider':[7.92,6.64,6.23,5.39,404.44],
   'kia-picanto-taxi':[7.95,6.87,6.46,5.71,405.02],
+  'toyota-prado':[7.48,5.89,6.95,5.58,405.65],
   'chevrolet-spark':[8.1,6.9,6.2,5.5,405.88],
   'chevrolet-captiva-sport':[7.04,6.9,5.87,5.79,406.07],
   'renault-duster':[7.62,7,6.03,6.09,408.4],

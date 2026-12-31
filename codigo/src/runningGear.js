@@ -144,6 +144,15 @@ export const minivan={
   rollInertia:520,pitchInertia:2060,tyreRate:208000,jounce:.085,droop:.1,antiDive:.14,beamInertia:17,
   camberGain:.74,compliance:.053,tyreResponse:.285
 }
+// Prado: double wishbones in front and a rigid axle on coils behind. Soft and
+// tall, for bad roads.
+export const landCruiser={
+  ...touring,
+  front:{mass:62,spring:39500,compression:2150,rebound:3750,bar:21000,centre:.13},
+  rear:{mass:88,spring:43500,compression:2050,rebound:3600,bar:9500,centre:.33},
+  rollInertia:905,pitchInertia:3450,tyreRate:268000,jounce:.115,droop:.13,antiDive:.13,beamInertia:46,
+  camberGain:.7,compliance:.06,tyreResponse:.35
+}
 // Short, tall and heavy, on two rigid axles with leaf springs.
 export const offroader={
   ...touring,

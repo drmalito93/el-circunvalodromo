@@ -424,13 +424,17 @@ for g, s in loose.items():
             q, m = thin(p[~w], n[~w], max(400, target), 1 if kind == 'pintura' else 4)
             p, n = np.concatenate([p[w], q]), np.concatenate([n[w], m])
             uv = np.zeros((len(p), 3, 2))
-    corner = np.c_[p.reshape(-1, 3).round(5), n.reshape(-1, 3).round(2), uv.reshape(-1, 2).round(5)]
+    # Dark paint on nearly flat doors shows the steps of a normal kept in bytes.
+    fine = kind == 'pintura' and C.get('fine')
+    corner = np.c_[p.reshape(-1, 3).round(5), n.reshape(-1, 3).round(4 if fine else 2), uv.reshape(-1, 2).round(5)]
     used, i = np.unique(corner, axis=0, return_inverse=True)
     i = i.ravel()
     low, span = used[:, :3].min(0), float(np.ptp(used[:, :3], axis=0).max()) or 1
     e = {'part': g[0], 'material': str(g[1]), 'vertices': len(used), 'indices': len(i), 'low': [round(float(v), 6) for v in low], 'span': round(span, 6)}
     e['position'] = store(np.c_[np.round((used[:, :3] - low) / span * 65535), np.zeros(len(used))].astype('<u2'))
-    e['normal'] = store(np.c_[np.round(np.clip(used[:, 3:6], -1, 1) * 127), np.zeros(len(used))].astype('i1'))
+    e['normal'] = store(np.c_[np.round(np.clip(used[:, 3:6], -1, 1) * (32767 if fine else 127)), np.zeros(len(used))].astype('<i2' if fine else 'i1'))
+    if fine:
+        e['fine'] = True
     if texture is not None:
         corner = used[:, 6:].min(0)
         reach = float(np.ptp(used[:, 6:], axis=0).max()) or 1

@@ -10,9 +10,9 @@ export function furnish(groups,spec,m,dash){
   const o=group(groups.interior),{half,wheel,belt:line,seat:chair,bench,door,lever}=spec
   const [dx]=wheel,low=chair.y-.2
   dash(o)
-  footwell(o,m,{half:half-.01,top:line-.09,low:.2,front:spec.front,back:door[0]+.05})
+  footwell(o,m,{half:half-.01,top:line-.09,low:spec.sill??.2,front:spec.front,back:door[0]+.05})
   // Carpet up the sills, all along.
-  for(const s of [-1,1])surface(o,m.carpet,12,3,(u,v)=>[s*(half+.004),.18+(low-.1)*v,spec.front+(spec.rear-spec.front)*u])
+  for(const s of [-1,1])surface(o,m.carpet,12,3,(u,v)=>[s*(half+.004),(spec.sill??.18)+(low-(spec.sill??.1))*v,spec.front+(spec.rear-spec.front)*u])
   pedals(o,m,dx,line-.42,spec.front+.18)
   // Tunnel, with the lever in its boot, and the hand brake.
   pad(o,m.carpet,[.24,.2,1.75],{r:.06,crown:0},0,low+.02,.18)

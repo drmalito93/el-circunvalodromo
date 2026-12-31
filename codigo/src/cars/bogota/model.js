@@ -53,6 +53,7 @@ const files={
   sitp:{car:'/carros/sitp/car.bin'},
   volqueta:{car:'/carros/volqueta/car.bin'},
   carens:{car:'/carros/carens/car.bin'},
+  prado:{car:'/carros/prado/car.bin'},
   captiva:{car:'/carros/captiva/car.bin'},
   duster:{car:'/carros/duster/car.bin'},
   mazda323f:{car:'/carros/mazda323f/car.bin',t2:'/carros/mazda323f/t2.webp',t3:'/carros/mazda323f/t3.webp',t6:'/carros/mazda323f/t6.webp',
@@ -77,11 +78,11 @@ async function unpack(key){
   const header=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,size)))
   const base=4+size
   for(const p of header.parts){
-    const packed=new Uint16Array(buffer,base+p.position,p.vertices*4),facing=new Int8Array(buffer,base+p.normal,p.vertices*4)
+    const packed=new Uint16Array(buffer,base+p.position,p.vertices*4),facing=new (p.fine?Int16Array:Int8Array)(buffer,base+p.normal,p.vertices*4),unit=p.fine?32767:127
     const position=p.points=new Float32Array(p.vertices*3),normal=p.normals=new Float32Array(p.vertices*3)
     for(let i=0;i<p.vertices;i++)for(let k=0;k<3;k++){
       position[i*3+k]=p.low[k]+packed[i*4+k]/65535*p.span
-      normal[i*3+k]=facing[i*4+k]/127
+      normal[i*3+k]=facing[i*4+k]/unit
     }
     if(p.uv!==undefined){
       const flat=new Uint16Array(buffer,base+p.uv,p.vertices*2)
@@ -254,6 +255,14 @@ export async function loadModel(entry){
       o.material=o.material.clone()
       o.material.side=T.FrontSide
       all.push(o.material)
+      // A pale trim would show as a bright edge around the doors of a dark car,
+      // so below this height it can turn to shadow.
+      if(spec.shade){
+        const at=o.geometry.attributes.position,tone=new Uint8Array(at.count*3)
+        for(let i=0;i<at.count;i++)tone.fill(at.getY(i)<spec.shade?16:255,3*i,3*i+3)
+        o.geometry.setAttribute('color',new T.BufferAttribute(tone,3,true))
+        inside.vertexColors=true
+      }
       const lined=new T.Mesh(o.geometry,inside)
       lined.name='interior lining'
       lined.receiveShadow=true

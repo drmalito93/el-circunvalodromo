@@ -332,6 +332,7 @@ var limits = {
     "renault-twingo",
     "subaru-leone",
     "toyota-fj40",
+    "toyota-prado",
     "volkswagen-escarabajo"
   ]
 };
@@ -811,6 +812,7 @@ var trapLimits = {
     "renault-twingo": 1485,
     "subaru-leone": 1467,
     "toyota-fj40": 1352,
+    "toyota-prado": 1489,
     "volkswagen-escarabajo": 1257
   },
   "north": {
@@ -855,6 +857,7 @@ var trapLimits = {
     "renault-twingo": 1730,
     "subaru-leone": 1710,
     "toyota-fj40": 1576,
+    "toyota-prado": 1729,
     "volkswagen-escarabajo": 1493
   }
 };

@@ -117,6 +117,22 @@ export const engines={
     breath:[[84,.02,.8],[210,.009,.75],[580,.003,.55],[1500,.001,.3]],
     turbo:{hz:2050,level:.065}
   },
+  // Toyota 1KD-FTV: a common-rail four, 1-3-4-2, with four valves, balance
+  // shafts and a variable turbo. The pilot injection takes the edge off the
+  // knock, so it is a quick, dry tick rather than the hammer of an old pump,
+  // over a full four-beat growl. The whistle comes early and stays thin.
+  toyota1kd:{
+    diesel:true,fire:[0,180,360,540],bands:[720,1000,1400,1950,2650,3600],
+    exhaust:[[1,0],[.9,.7],[1.06,.3],[.94,1.1]],
+    pulse:{rise:.0014,fall:.0070,scatter:.05,rough:.16},
+    pipe:[[48,.024,.7],[90,.018,1],[150,.0125,1],[248,.008,.8],[430,.0048,.5],[710,.0024,.26]],
+    knock:{level:[1,.92,1.05,.95],scatter:.17,jitter:.7,burst:.0013,lead:14},
+    block:[[380,.0044,.45],[720,.0032,.7],[1250,.0021,.95],[1950,.0013,.9],[2900,.0009,.65],[4300,.0006,.35]],
+    ticks:{count:16,level:.12},
+    fan:{blades:10,level:.12},
+    breath:[[120,.015,.7],[290,.007,.7],[760,.0024,.45],[1700,.0009,.25]],
+    turbo:{hz:2700,level:.05}
+  },
   // Toyota 2F: a long-stroke petrol six, 1-5-3-6-2-4. Front and rear trios
   // fire alternately into one cast manifold, for a slow, even throb with a
   // soft three-beat under it. Solid tappets and a fixed fan sit on top.

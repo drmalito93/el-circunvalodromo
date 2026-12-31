@@ -1,7 +1,7 @@
 import {weigh} from '../../mass.js'
 import {plateCity} from '../plateCity.js'
 import {penixTurbo} from './turbos.js'
-import {hauler,delivery,omnibus,midibus,tipper,compact,crossover,minivan,van,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
+import {hauler,delivery,omnibus,midibus,tipper,compact,crossover,minivan,landCruiser,van,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
 import {duster as dusterLegs} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
@@ -563,6 +563,26 @@ const carens=model('carens',{
   },
   sound:{cylinders:4,exhaustHz:425,warmth:1.0},hood:{eye:[0,1.30,-1.02],tilt:.083},chase:{height:2.12,distance:7.2}
 })
+// Land Cruiser Prado J150 of five doors, as Toyota sold it in Colombia: 1KD-FTV
+// diesel of 2,982 cc with 170 hp at 3,400 rpm and 410 N m from 1,600 to 2,800,
+// full-time four-wheel drive, five-speed automatic and 265/65 R17 tyres. The
+// ratios are those of Toyota's A750F box. The final drive, the torque outside
+// its flat top, the suspension and the split of the weight are estimates.
+const prado=model('prado',{
+  id:'toyota-prado',name:'Toyota Prado',trim:'Prado 3.0 D',number:'15',era:'2012',engine:'2,982 cc',power:'170 hp',layout:'4×4',
+  registration:'RKQ 150',headlights:pair(.66,1.05,-2.0),
+  rearLights:{stop:[.78,1.36,2.27],tail:[.78,1.36,2.27],reverse:[.80,1.13,2.27]},
+  finishes:[['blanco','Blanco perlado','#ecebe6'],['negro','Negro','#101113',{metallic:true}],['plata','Plata','#a9acaf',{metallic:true}],['beige','Beige','#a3977f',{metallic:true}],['gris','Gris oscuro','#45484c',{metallic:true}],['rojo','Vino tinto','#5a1319',{metallic:true}]],
+  dynamics:{
+    suspension:landCruiser,track:1.604,wheelRadius:.3918,tyreWidth:.265,halfWidth:.9425,halfLength:2.38,driven:'4x4',
+    ratios:[3.52,2.042,1.4,1,.716],finalDrive:3.909,reverse:3.224,converter:2,
+    clutchCapacity:560,idle:750,redline:4400,launchRise:1500,shift:{full:3950,part:2500,down:1450,light:1150,spin:2700},
+    torque:[[0,150],[800,225],[1200,320],[1600,410],[2800,410],[3100,384],[3400,watts(170*745.7,3400)],[3900,262],[4400,160],[4800,80]],
+    flywheelInertia:.29,wheelInertia:2.1,gearEfficiency:[.83,.84,.85,.87,.85],
+    drag:.98,maxSteer:.58,steeringRatio:17.8,brake:8.7,brakeBias:.66,frontStiffness:97000,rearStiffness:98000,asphalt:.9,gravel:.71
+  },
+  sound:{cylinders:4,exhaustHz:330,warmth:1.2,synth:'toyota1kd',diesel:true},hood:{eye:[0,1.56,-.80],tilt:.09},chase:{height:2.3,distance:7.6}
+})
 // The Duster that Sofasa built in Envigado from 2012, in its 4x4 Dynamique trim:
 // 2.0 F4R, a six-speed box with a short first and a clutch that sends torque to
 // the rear wheels when the front ones slip. The body is adapted from the model
@@ -741,4 +761,4 @@ const sitp=model('sitp',{
   },
   sound:{cylinders:4,exhaustHz:280,warmth:1.38,synth:'isuzu4hk1',diesel:true,airBrakes:1.45},hood:{eye:[0,1.95,-3.62],tilt:.12},chase:{height:4.0,distance:13.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,npr,buseta,p300,volqueta,sprinter,gasimba,sitp]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,prado,npr,buseta,p300,volqueta,sprinter,gasimba,sitp]

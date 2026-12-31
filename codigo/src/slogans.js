@@ -26,6 +26,7 @@ export const slogans={
   'renault-18':'Lo tengo como una uvita',
   'subaru-leone':'La constelación',
   'toyota-fj40':'TOYOTA ES TOYOTA HERMANO',
+  'toyota-prado':'Usted no sabe quién soy yo',
   'chevrolet-aveo':'Chancletéelo',
   'renault-12-gordini':'¿Seguro que está stock?',
   'chevrolet-spark':'Lance la pokebola',

@@ -299,6 +299,27 @@ const wheels={
     word(part,['KIA'],.027,.0105,0,.0035,.0160,{ink:'#d7dadd',font:'900 92px Arial, sans-serif'})
     column(part,dark,.042)
   },
+  // Prado J150: a broad shield with the three ovals, two short arms with keys
+  // and a silver fork that runs down to the foot of the rim.
+  prado(part,reach){
+    const skin=plastic('rim',0x1d1d1e,.5),cover=plastic('hub',0x2a2a2b,.66),dark=plastic('dark',0x0f1011,.6),trim=plastic('trim',0xb4b1a9,.36,{metalness:.5}),bright=plastic('mark',0xd3d6d9,.2,{metalness:.9})
+    rim(part,skin,reach,.0160)
+    for(const s of [-1,1]){
+      arm(part,cover,[[s*.05,.016,-.018],[s*.1,.022,-.011],[s*.14,.022,-.005],[s*.176,.020,0]],[.070,.064,.060,.066,.092],.022,{square:4})
+      block(part,trim,.050,.052,.004,s*.1095,.020,.0000,.003,0,0,s*.03)
+      block(part,dark,.043,.046,.004,s*.1095,.020,.0016,.003,0,0,s*.03)
+      for(const y of [.0325,.0195,.0065])block(part,cover,.036,.0105,.003,s*.1095,y,.0036,.0015,0,0,s*.03)
+      arm(part,trim,[[s*.060,-.036,-.004],[s*.056,-.080,-.004],[s*.060,-.125,-.001],[s*.078,-.158,.004]],[.030,.030,.030,.040],.017,{square:3,along:26})
+    }
+    cushion(part,cover,outline(mirrored([[0,.060],[.060,.056],[.088,.044],[.086,.006],[.068,-.040],[.044,-.074],[0,-.080]]),.016,160),{front:.012,back:-.034,crown:.007,soft:.008,flare:.003})
+    seam(part,dark,outline(mirrored([[0,.052],[.055,.048],[.076,.038],[.074,.006],[.058,-.034],[.036,-.064],[0,-.069]]),.014,150),.0100,.0006)
+    // The emblem: a wide oval, an upright one and a flat one across the top.
+    for(const [a,b,y] of [[.0235,.0158,0],[.0062,.0140,.0010],[.0150,.0058,.0078]]){
+      const line=Array.from({length:48},(_,i)=>new T.Vector3(a*cos(i*PI/24),.006+y+b*sin(i*PI/24),.0172))
+      mesh(part,new T.TubeGeometry(new T.CatmullRomCurve3(line,true),64,.0013,6,true),bright)
+    }
+      column(part,dark,.042)
+    },
   // Duster of 2012: a broad almond over two arms, a short foot with a black
   // insert, and the diamond in relief on a bright ring.
   duster(part,reach){
