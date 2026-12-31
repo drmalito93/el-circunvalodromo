@@ -39,6 +39,35 @@ def islands(P):
     return connected_components(coo_matrix((np.ones(2 * len(t)), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), (n, n)), False)[1][t[:, 0]]
 
 
+def skin(P, heart):
+    """Which faces to keep of a piece that comes back to back with itself: for
+    each pair of coincident sheets, the one that looks away from the heart."""
+    t = np.unique(P.reshape(-1, 3).round(3), axis=0, return_inverse=True)[1].reshape(-1, 3)
+    pair = np.unique(np.sort(t, 1), axis=0, return_inverse=True)[1].ravel()
+    many = t.max() + 1
+    faces = np.repeat(np.arange(len(t)), 3)
+    a, b = t.ravel(), t[:, [1, 2, 0]].ravel()
+    # A neighbour runs along the shared edge the other way; so does the twin, which is not one.
+    way, back = a * many + b, b * many + a
+    order = np.argsort(way, kind='stable')
+    lo, hi = np.searchsorted(way[order], back), np.searchsorted(way[order], back, 'right')
+    links = []
+    for i in range(int((hi - lo).max())):
+        has = lo + i < hi
+        one, two = faces[has], faces[order[lo[has] + i]]
+        near = pair[one] != pair[two]
+        links.append(np.c_[one[near], two[near]])
+    links = np.concatenate(links)
+    sheet_ = connected_components(coo_matrix((np.ones(len(links)), links.T), (len(t), len(t))), False)[1]
+    n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
+    out_ = np.bincount(sheet_, ((P.mean(1) - heart) * n).sum(1))
+    # The best sheet of each pair of faces stays; ties go to the first.
+    best = np.lexsort((np.arange(len(t)), -out_[sheet_], pair))
+    keep = np.zeros(len(t), bool)
+    keep[best[np.r_[True, np.diff(pair[best]) > 0]]] = True
+    return keep
+
+
 # Where the maker's wheels stand, and how big they are.
 tread = raw['PNEU_1'][0].reshape(-1, 3)
 split = (tread[:, 2].min() + tread[:, 2].max()) / 2
@@ -89,24 +118,40 @@ def pieces(name, choose, proud=None):
         q = P[s].reshape(-1, 3)
         kind = choose(q.min(0), q.max(0), int(s.sum()))
         if kind:
+            s = np.flatnonzero(s)
+            s = s[skin(P[s], q.mean(0) if kind != 'lente' else [MIDDLE, 30, -60])]
+        if kind:
             off = proud(q.min(0), q.max(0)) if proud else 0
             add(kind, place(P[s] + [0, 0, off]), turn(N[s]))
 
 
 def lone(name, kind):
-    """Glass comes as two skins. The outer one is enough."""
+    """Glass comes as two panes, each with its own faces back to back. Laid over
+    one another they darken some triangles more than others, so one skin stays:
+    the outside of the outer pane, with normals shared by its faces."""
     P, N = raw[name]
     label = islands(P)
     kept = []
     # The skin farther from the middle of the cabin wins.
-    size = lambda i: np.linalg.norm(P[label == i].reshape(-1, 3).mean(0) - [MIDDLE, 45, -90])
+    heart = np.array([MIDDLE, 45, -90])
+    size = lambda i: np.linalg.norm(P[label == i].reshape(-1, 3).mean(0) - heart)
     for i in sorted(range(label.max() + 1), key=size, reverse=True):
-        q = P[label == i].reshape(-1, 3)
-        c = q.mean(0)
+        q = P[label == i]
+        c = q.reshape(-1, 3).mean(0)
         if any(np.linalg.norm(c - o) < 6 for o in kept):
             continue
         kept.append(c)
-        add(kind, place(P[label == i]), turn(N[label == i]))
+        n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
+        # A pane is nearly flat: its largest faces say which way is out.
+        way = np.linalg.svd(q.reshape(-1, 3) - c, full_matrices=False)[2][2]
+        way *= np.sign(way @ (c - heart))
+        out_ = n @ way > 0
+        q, n = q[out_], n[out_]
+        point = np.unique(q.reshape(-1, 3).round(3), axis=0, return_inverse=True)[1].ravel()
+        smooth = np.zeros((point.max() + 1, 3))
+        np.add.at(smooth, point, np.repeat(n, 3, 0))
+        print(name, len(out_), 'faces, kept', len(q))
+        add(kind, place(q), turn(smooth[point].reshape(-1, 3, 3)))
 
 
 # Paint. The inside of the bed gets a black liner; the skid plate is silver.
@@ -130,6 +175,12 @@ P = P + np.where((bed & inward)[:, None, None], .45 * facing[:, None], 0)
 print('twins', int(twin.sum()), 'dropped', int(gone.sum()), 'bed', int(bed.sum()))
 skid = (at[:, 1] < 17.3) & (at[:, 2] > -6.6) & (at[:, 0] > 27.3) & (at[:, 0] < 63.6) & (at[:, 1] > 13.2)
 label = islands(P)
+# On the bumper's ledges that test keeps the wrong skin or both, and thinning then tears them.
+bumper = np.unique(label[twin & (at[:, 2] > -8) & (at[:, 1] < 24)])
+for i in bumper:
+    s = np.flatnonzero((label == i) & (at[:, 2] > -45))
+    gone[s] = ~skin(P[s], np.array([MIDDLE, 26, -40]))
+    print('bumper', len(s))
 plate = np.zeros(len(P), bool)
 for i in np.unique(label[skid]):
     if (label == i).sum() < 3200:
@@ -139,17 +190,19 @@ for kind, s in (('forro', bed & ~plate), ('plata', plate), ('pintura', ~bed & ~p
 
 pieces('auto_11', lambda lo, hi, n: 'escobilla' if 46 < hi[1] < 50 and lo[1] > 43 and hi[2] < -40 and lo[2] > -76 and hi[0] - lo[0] > 15 and n < 3000 else 'caucho')
 at_wheel = lambda lo, hi: hi[1] < 24 and any(abs((lo[2] + hi[2]) / 2 - z) < 12 for z in axle) and hi[2] - lo[2] < 12
-pieces('auto_6', lambda lo, hi, n: None if at_wheel(lo, hi) else 'hueco' if n == 116 else 'letras' if n > 11000 else 'cromo')
+pieces('auto_6', lambda lo, hi, n: None if at_wheel(lo, hi) else 'hueco' if n == 116 else 'letras' if n > 11000 else None if n == 4564 else 'cromo')
 pieces('material', lambda lo, hi, n: None if n in (1132, 1980, 2) else 'caucho' if n in (229, 1850) else 'cuenco' if hi[1] > 30 and lo[2] > -30 else 'letras' if n == 1415 else 'cromo' if n == 446 else None)
-pieces('material_4', lambda lo, hi, n: 'laca')
+pieces('material_4', lambda lo, hi, n: None if n == 1246 else 'laca')
 pieces('auto_10', lambda lo, hi, n: 'grafito')
 pieces('auto_8', lambda lo, hi, n: 'lente' if n == 220 else 'repetidor')
-pieces('auto_12', lambda lo, hi, n: None if n == 446 else 'faro' if n in (26, 205) else 'cuenco' if n > 60 else None)
-pieces('auto_14', lambda lo, hi, n: 'faro' if n == 322 else None)
+pieces('auto_12', lambda lo, hi, n: None if n == 446 else 'faro' if n in (26, 205) else 'cuenco' if n > 60 else None, lambda lo, hi: .12 if hi[2] - lo[2] < 7 or lo[1] > 35 else 0)
+pieces('auto_14', lambda lo, hi, n: 'faro' if n == 322 else None, lambda lo, hi: .12 if hi[2] - lo[2] < 7 or lo[1] > 35 else 0)
 pieces('auto_21', lambda lo, hi, n: 'grafito')
 # The tailgate's handle and high lamp lie flush with the metal: lift them off it.
 pieces('auto_20', lambda lo, hi, n: 'letras', lambda lo, hi: -.7 if hi[2] < -190 and 30 < lo[0] and hi[0] < 60 else 0)
 pieces('auto_13', lambda lo, hi, n: 'laca')
+# The strip of daytime lights along the top of the headlamp.
+pieces('auto_18', lambda lo, hi, n: 'faro', lambda lo, hi: .16)
 pieces('auto_16', lambda lo, hi, n: 'direccional')
 pieces('auto_19', lambda lo, hi, n: 'lente')
 pieces('auto_28', lambda lo, hi, n: 'stop')
@@ -197,6 +250,73 @@ def tube(kind, a, b, r, steps=16):
     sheet(kind, steps, 1, lambda s, t: a + (b - a) * t + r * (u * np.cos(s * 2 * np.pi) + v * np.sin(s * 2 * np.pi)))
 
 
+# The nose, after photographs of the 2019 front. The maker's grille surround is
+# dented and stops short of the headlamps, and the black band under the bonnet
+# sinks behind both. These are drawn again between the edges they have to meet.
+def curve(x, table):
+    a = np.array(table, float)
+    return np.stack([np.interp(x, a[:, 0], a[:, i]) for i in range(1, a.shape[1])], -1)
+
+
+# Lower edge of the bonnet: x, y, z. Then how far below it the headlamp stops.
+bonnet = [(0, 1.094, -2.417), (.1, 1.094, -2.414), (.2, 1.093, -2.404), (.3, 1.090, -2.387), (.35, 1.089, -2.375), (.4, 1.085, -2.360), (.425, 1.075, -2.350), (.435, 1.066, -2.346)]
+short = [(.43, .014), (.45, .013), (.47, .012), (.5, .010), (.55, .007), (.6, .005), (.65, .002), (.7, 0)]
+lamp_top = [(.435, 1.050), (.45, 1.053), (.47, 1.056), (.5, 1.062), (.55, 1.071), (.6, 1.081), (.65, 1.092), (.7, 1.104), (.75, 1.122), (.79, 1.131)]
+for kind in ('lente', 'faro', 'cuenco', 'caucho', 'grafito', 'direccional'):
+    for i, (P, N) in enumerate(out.get(kind, [])):
+        c = P.mean(1)
+        lamp = (abs(c[:, 0]) > .42) & (abs(c[:, 0]) < .83) & (c[:, 1] > .86) & (c[:, 1] < 1.17) & (c[:, 2] < -1.74)
+        x = abs(P[..., 0])
+        # Its housing stuck out over the bonnet.
+        over = lamp & (kind == 'caucho') & (P[..., 1].max(1) > np.interp(abs(c[:, 0]), *zip(*lamp_top)) + .001)
+        lift = np.interp(x, *zip(*short)) * np.clip((P[..., 1] - .92) / .12, 0, 1)
+        P = P + np.stack([0 * x, lift * lamp[:, None], 0 * x], -1)
+        out[kind][i] = P[~over], N[~over]
+
+# Half the surround, from the middle of the top to the middle of the bottom:
+# outer x, y, z and inner x, y, z. The top leans less than the sun does, or shadows streak it.
+ring = np.array([
+    (0, 1.049, -2.465, 0, 1.009, -2.477), (.1, 1.049, -2.461, .09, 1.009, -2.473), (.2, 1.049, -2.451, .18, 1.009, -2.463),
+    (.3, 1.049, -2.434, .27, 1.009, -2.446), (.37, 1.049, -2.413, .325, 1.009, -2.434), (.418, 1.047, -2.390, .349, 1.007, -2.429),
+    (.431, 1.000, -2.379, .357, .990, -2.427), (.439, .960, -2.380, .370, .960, -2.426), (.446, .920, -2.381, .383, .920, -2.427),
+    (.454, .880, -2.383, .396, .880, -2.430), (.463, .848, -2.389, .406, .842, -2.435), (.446, .800, -2.408, .392, .800, -2.452),
+    (.428, .760, -2.428, .370, .762, -2.468), (.408, .726, -2.449, .347, .743, -2.482), (.34, .720, -2.462, .30, .741, -2.491),
+    (.2, .717, -2.472, .18, .740, -2.500), (0, .716, -2.476, 0, .740, -2.504)])
+along_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(ring[:, :3], axis=0), axis=1))]
+steps = np.linspace(0, along_[-1], 260)
+fine = np.stack([np.interp(steps, along_, ring[:, i]) for i in range(6)], 1)
+# Both halves, then the corners rounded a little.
+fine = np.r_[fine, (fine * [-1, 1, 1, -1, 1, 1])[-2:0:-1]]
+w = np.exp(-np.arange(-24, 25) ** 2 / (2 * 5 ** 2))
+fine = np.stack([np.convolve(np.r_[c[-24:], c, c[:24]], w / w.sum(), 'valid') for c in fine.T], 1)
+fine = np.r_[fine, fine[:1]]
+turnings = len(fine) - 1
+
+
+def surround(t, a, back=0):
+    o, i = fine[round(t * turnings), :3], fine[round(t * turnings), 3:]
+    # A soft crown, with the edges turned in.
+    crown = -.005 * (1 - (2 * a - 1) ** 2) + .006 * (2 * a - 1) ** 10
+    return i + (o - i) * a + [0, 0, crown + back]
+
+
+sheet('cromo', turnings, 18, lambda u, v: surround(u, v))
+sheet('cromo', turnings, 1, lambda u, v: surround(u, 1, .035 * v))
+sheet('laca', turnings, 1, lambda u, v: surround(u, 0, .035 * v))
+
+
+def band(u, v):
+    """Gloss black, from the bonnet down to the surround."""
+    x = (2 * u - 1) * .432
+    top = curve(abs(x), bonnet) + [.001, .003]
+    low = np.array([1.048, np.interp(abs(x), ring[:6, 0], ring[:6, 2]) + .008])
+    y, z = top + (low - top) * v
+    return x, y + .002 * np.sin(np.pi * v), z - .004 * np.sin(np.pi * v)
+
+
+sheet('laca', 80, 10, band)
+
+
 # One rim for the four corners, brought down to seventeen inches.
 # The maker cut its curves into sixty thousand faces: a quarter will do.
 def shade(P, crease=.8):
@@ -227,13 +347,19 @@ for name, kind, faces in (('material_2', 'rin_oscuro', 13000), ('material_3', 'r
         P, N = P[s], N[s]
     s = (P.mean(1)[:, 0] < MIDDLE) & (P.mean(1)[:, 2] > split)
     P, N = P[s], N[s]
+    s = skin(P, P.reshape(-1, 3).mean(0) - [-9, 0, 0])
+    P, N = P[s], N[s]
     if faces:
         points, index = np.unique(P.reshape(-1, 3).round(4), axis=0, return_inverse=True)
         f = index.reshape(-1, 3)
         f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
-        points, f = fast_simplification.simplify(points.astype('f4'), f.astype('i4'), target_count=faces, agg=3)
+        if len(f) > faces:
+            points, f = fast_simplification.simplify(points.astype('f4'), f.astype('i4'), target_count=faces, agg=3)
         P = points[f].astype(float)
         N = shade(P)
+    if kind == 'rin_claro':
+        # The machined face lies flush with the dark one: a millimetre and a half off it.
+        P = P - [.15, 0, 0]
     print(kind, len(P))
     corner.append((kind, P, N))
 q = np.concatenate([P.reshape(-1, 3) for _, P, _ in corner[:2]])
