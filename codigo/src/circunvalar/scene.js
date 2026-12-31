@@ -175,6 +175,7 @@ export function trackTrees(w,plant,r,noise){
   const [xs,zs,,hs,widths,kinds]=trees
   for(let i=0;i<xs.length;i++){
     const x=xs[i]*.1,z=zs[i]*.1,h=hs[i]*.05,type=kinds[i]
+    if(!h)continue // taken out where a wall now stands
     if(route.distance(x,z)>(type>31?42:260))continue
     if(hills&&inTheWay(hills,x,z,w.ground(x,z)+h))continue
     // No tree of an earlier survey stands among the crops.

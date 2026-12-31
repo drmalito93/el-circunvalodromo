@@ -47,11 +47,26 @@ VITE_STAGE=circunvalar node tools/circunvalar/vias.mjs vias.json septima   # des
 python3 $N/septima_orillas.py vias.json       # borde limpio entre andén y pasto
 python3 $N/septima_calle.py                   # fachadas corrientes, muros, setos y rejas de las fotos
 python3 $N/septima_pasos.py vias.json          # puentes peatonales y paso de la Calle 100, según fotos
+python3 $N/septima_muros.py vias.json          # muros de piedra, grafitis, terracota y bloque de las fotos
+python3 $N/../pasarelas.py vias.json septima    # los nueve puentes peatonales, con escaleras y rampas
 python3 $N/../dorso.py vias.json septima arregla   # el otro lado de lo que se vería transparente
 ```
 
 `septima_pasos.py` corre una sola vez, después de `septima_calle.py` y antes de `dorso.py`. Su tabla `PEATONALES` dice cuáles
 puentes son de concreto con barandas amarillas y cuáles de cercha; `CIEN` ubica las columnas pintadas de la Calle 100.
+Los puentes que deja los rehace después `pasarelas.py`.
+
+`septima_muros.py` pone los muros que el mapa no tenía. Las tablas van en metros de cada vía: `QUITA` lo que sobraba, `PAREDES`
+los muros, `BARRANCOS` los taludes sembrados al pie, `NEGROS` y `TRAZOS` el muro negro de la calzada sur (SET 1180 a 1438). Los dibujos son
+inventados, no copian los de las fotos. También pone en cero el alto de los árboles que quedaban atravesados: con alto cero el
+juego no los siembra (`trackTrees` en `scene.js`); bajarlos de altura no sirve, porque siempre se plantan sobre el suelo.
+
+`pasarelas.py vias.json septima|calera|cerros|avenida` rehace los 14 puentes peatonales del juego: nueve en la Séptima, uno en La
+Calera, uno en la vía a Patios y tres en la Circunvalar. Once tienen fotos recientes; los del norte (SEN 19630, 20672 y 21924) siguen la
+planta de OpenStreetMap y el modelo de sus vecinos. La tabla `PUENTES` dice vía, metro, estilo, gálibo, puntas del tablero y accesos de cada lado
+(`escalera`, `rampa`, `torre` de ascensor o `paso` a nivel hasta la ladera). `VIEJAS` es la planta del puente que había y `RAMPAS`, dónde
+sobran casas. Corre una sola vez sobre el mapa sin él y después va `dorso.py` de esa zona. Los choques nuevos van al final de la tabla y
+los viejos se encogen en su sitio, porque `cerros/cortes.bin` los nombra por número.
 Los árboles del censo de La Séptima crecen y abren la copa en `src/world/woodland.js` (`broad`), no en `arboles.bin`.
 
 `SEN` va hacia el norte; `SES` y `SET`, hacia el sur. Entre la Calle 187 y cerca de La Caro (SEN 10406 a 17499) es una sola vía
@@ -81,6 +96,7 @@ python3 tools/circunvalar/norte/taludes_tex.py     # tela verde, concreto lanzad
 VITE_STAGE=circunvalar node tools/circunvalar/vias.mjs vias.json calera
 python3 tools/circunvalar/norte/calera_calle.py vias.json     # taludes, gaviones, setos y puente peatonal; quita muros inventados
 python3 tools/circunvalar/norte/calera_pueblo.py vias.json    # entrada al pueblo: anden, centro comercial, locales, cantera y postes
+python3 tools/circunvalar/pasarelas.py vias.json calera
 python3 tools/circunvalar/dorso.py vias.json calera arregla
 ```
 
