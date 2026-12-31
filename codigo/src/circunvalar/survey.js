@@ -7,7 +7,7 @@ import {localWeather} from '../climate.js'
 import {passesTruck,unpackTruck} from './camabaja.js'
 import {unpackHills} from './hills.js'
 import {sourceOf} from './stage.js'
-import {cutOut,hillFiles,hillNeeds,join,readHills,without} from './hillSurvey.js'
+import {cutOut,hillNeeds,landFiles,join,readHills,without} from './hillSurvey.js'
 
 // The avenue itself comes from the Assetto Corsa track, cut into bands of
 // 1024 m from north to south. A 16 m model of the hills only answers height
@@ -66,7 +66,7 @@ export function avenueFiles(track){
   if(track.hills){
     const {need,bands:beside,closest,lights}=hillNeeds(track,route)
     const extra=[...beside,...beside.length?['walls','trees','hills']:[],...closest<5500?['far','shrines',...lights?['glow']:[]]:[]]
-    return {...need,...hillFiles,fences:files.fences,...Object.fromEntries(extra.map(k=>[k,files[k]]))}
+    return {...need,...landFiles(track),...track.land?{}:{fences:files.fences},...Object.fromEntries(extra.map(k=>[k,files[k]]))}
   }
   const near=bands.filter(b=>b*1024<to+1300&&(b+1)*1024>from-1300)
   // The lit windows are only fetched for a stage with the street lamps on.

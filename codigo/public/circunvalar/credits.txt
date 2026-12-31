@@ -147,3 +147,17 @@ Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCove
 https://worldcover2021.esa.int; and contains modified Copernicus Sentinel-2 data 2022-2025. Which plots grow
 potato and which onion is an estimate of ours.
 Logo of Almanejo (almanejo.webp): https://www.youtube.com/@Almanejo, used with permission, outside the licences of this game.
+
+Autopista Norte - Guatavita - Guasca - Alto de la Cuchilla (norte/*) and Patios - La Calera - Guasca - Alto de la Cuchilla (calera/*):
+Route, streets and houses: (c) OpenStreetMap contributors and Overture Maps, ODbL 1.0, https://www.openstreetmap.org/copyright
+Terrain: produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018,
+provided under COPERNICUS by the European Union and ESA; all rights reserved.
+Land cover: (c) ESA WorldCover project 2021, CC BY 4.0. Ground colour (*.webp): contains modified Copernicus Sentinel-2
+data 2021-2025. Trees: Meta and World Resources Institute, CHMv2, CC BY 4.0.
+Signs and poles: Mapillary contributors, CC BY-SA 4.0, https://www.mapillary.com
+
+Carrera Septima, Calle 92 - La Caro (septima/*):
+Carriageways, pavements, medians, bridges, building outlines with storeys and parks: IDECA and Unidad Administrativa Especial
+de Catastro Distrital, Bogota, CC BY 4.0. City trees: Jardin Botanico de Bogota, through IDECA, CC BY 4.0.
+Terrain model and aerial photographs of 2025: IDECA and Catastro Distrital, CC BY 4.0; the photographs only tell grass from paving.
+Everything else, and the terrain outside Bogota, as for norte/* above. Facades, walls and hedges are approximate.

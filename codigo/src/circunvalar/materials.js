@@ -2,7 +2,10 @@ import * as T from 'three'
 import {receiveLamps} from '../world/lamps.js'
 import {shadeCanopy} from '../world/canopy.js'
 import {sheets} from './sheets.js'
-import {layers,photographs} from './cerros.js'
+import {layers,photographs as ridge} from './cerros.js'
+import {photographs as north} from './norte.js'
+import {photographs as calera} from './calera.js'
+import {photographs as septima} from './septima.js'
 import {naturalGreens} from './greens.js'
 import {shadeLand} from './fields.js'
 import {facadeKinds,shadeFacades} from './facades.js'
@@ -25,11 +28,13 @@ const single={
   i_rmural:'/circunvalar/pista/i_rmural.webp',i_rtoreto:'/circunvalar/pista/i_rtoreto.webp',
   i_rvolqueta:'/circunvalar/pista/i_rvolqueta.webp'
 }
+const photographs={...ridge,...north,...calera,...septima}
 const sides={a:1024,b:512,c:512,h:512,l:512}
 
 // The hills' own layers begin on a page after the avenue's.
 for(const k in layers)pages[k][layers[k].from/{a:16,b:64,c:32}[k]]=layers[k].page
-Object.assign(single,{bordes:'/circunvalar/cerros/bordes.webp',rotulos:'/circunvalar/cerros/rotulos.webp'},
+Object.assign(single,{bordes:'/circunvalar/cerros/bordes.webp',rotulos:'/circunvalar/cerros/rotulos.webp',letreros_n:'/circunvalar/norte/letreros.webp',letreros_c:'/circunvalar/calera/letreros.webp',
+  letreros_s:'/circunvalar/septima/letreros.webp'},
   Object.fromEntries(Object.entries(photographs).map(([name,[url]])=>[name,url])))
 
 // Cut the sheets into layers as each picture arrives. Cut-outs keep their
@@ -161,6 +166,21 @@ export function trackMaterials(w){
     mat.addEventListener('dispose',()=>{map.dispose();w.facadeRelief?.dispose()})
     return mat
   }
+  // The reservoir: dark, still water that mirrors the sky, with a light chop.
+  function water(){
+    const mat=new T.MeshStandardMaterial({color:0x182a27,roughness:.16,metalness:0,envMapIntensity:1.6})
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.waterClock=w.lampUniforms.rainClock
+      shader.fragmentShader='uniform float waterClock;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+        vec3 spot=cameraPosition-vViewPosition*mat3(viewMatrix);
+        float away=length(vViewPosition),calm=1./(1.+away*.006);
+        vec2 chop=vec2(sin(spot.x*.9+spot.z*.37+waterClock*1.3)+sin(spot.x*.31-spot.z*.77-waterClock*.8),
+          sin(spot.z*1.1-spot.x*.43+waterClock*1.1)+sin(spot.z*.27+spot.x*.69+waterClock*.7));
+        normal=normalize((viewMatrix*vec4(chop.x*.022*calm,1.,chop.y*.022*calm,0.)).xyz);`)
+    }
+    mat.customProgramCacheKey=()=>'reservoir'
+    return mat
+  }
   function plain(name,tier){
     const map=w.texture(single[name]),flat=name.startsWith('fondo')||!!photographs[name]
     map.flipY=false
@@ -178,8 +198,11 @@ export function trackMaterials(w){
     if(name==='pintura')mat.color.setRGB(...w.survey.cover?[1.75,1.62,1.45]:[2.35,2.18,1.95])
     if(name==='pintura')Object.assign(mat,{transparent:true,depthWrite:false,
       polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
-    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(drawn||name==='bordes')naturalGreens(shader,w);if(tier)veil(shader,w,tier)}
-    mat.customProgramCacheKey=()=>'bogota-plain-'+(name==='senales')+(name==='bordes')+tier+(soft?'fringe':drawn?name.startsWith('o-')?'land':'remote':'')
+    // Seen from behind, a road sign is bare metal, not its picture the wrong way round.
+    const plate=name==='rotulos'||name.startsWith('letreros')
+    const bare=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n if(!gl_FrontFacing)diffuseColor.rgb=vec3(.21,.22,.22);')}
+    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(plate)bare(shader);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(drawn||name==='bordes')naturalGreens(shader,w);if(tier)veil(shader,w,tier)}
+    mat.customProgramCacheKey=()=>'bogota-plain-'+(name==='senales')+(plate?'plate':'')+(name==='bordes')+tier+(soft?'fringe':drawn?name.startsWith('o-')?'land':'remote':'')
     return mat
   }
   // Lit windows are added to the facade behind them. A distant tower averages its
@@ -225,7 +248,7 @@ export function trackMaterials(w){
     loose:()=>['destapado','destapado_pasto','grava','roca_via'].map(n=>slot('a',n)).filter(at=>at>=0),
     of(name,tier){
       const haze=name!=='l'&&tier in hazes?tier:'',laid=tier==='mark',key=name+haze+(laid?'mark':'')
-      if(!made.has(key))made.set(key,name==='l'?windows():sheets[name]?layered(name,haze,laid):plain(name,haze))
+      if(!made.has(key))made.set(key,name==='l'?windows():name==='agua'?water():sheets[name]?layered(name,haze,laid):plain(name,haze))
       return made.get(key)
     }
   }

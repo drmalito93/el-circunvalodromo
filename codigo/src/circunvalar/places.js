@@ -22,6 +22,12 @@ export const landmarks=[
   {name:'Guadalupe',x:-798,z:-3982,peak:true},
   {name:'Las Monas',x:-3255,z:-3610},{name:'Colombia 86',x:-6189,z:-6826},{name:'La Chorrera',x:-13187,z:-7528},
   {name:'Choachí',x:-15097,z:-11250},{name:'La Virgen',x:-5393,z:1380},{name:'Alto de Silverio',x:-4706,z:-426},
+  {land:'norte',name:'Alto de la Cuchilla',x:-3960,z:-11608,peak:true},{land:'norte',name:'Guatavita',x:-1518,z:-1070},{land:'norte',name:'Guasca',x:3521,z:-8150},
+  {land:'calera',name:'Alto de la Cuchilla',x:-11437,z:9377,peak:true},{land:'calera',name:'Guasca',x:-3741,z:12261},
+  {land:'calera',name:'La Calera',x:6424,z:-3816},{land:'calera',name:'Embalse de San Rafael',x:8973,z:-5510},{land:'calera',name:'Patios',x:11046,z:-10119},
+  {land:'septima',name:'Calle 92',x:1135,z:-10559},{land:'septima',name:'Usaquén',x:-98,z:-8024},{land:'septima',name:'Calle 170',x:-1141,z:-2368},
+  {land:'septima',name:'Torca',x:-535,z:2348},{land:'septima',name:'La Caro',x:-667,z:10000},
+  {land:'norte',name:'Sesquilé',x:-5228,z:11236},{land:'norte',name:'Embalse de Tominé',x:-1915,z:3563},
   ...['calle92','calle72','javeriana','candelaria'].map(id=>{
     const {name,at}=places.find(place=>place.id===id),[way,s]=Object.entries(at)[0]
     return {name,way,s}

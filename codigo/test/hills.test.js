@@ -18,7 +18,7 @@ hillStages.filter(t=>zoneOf(t)>=0).forEach((track,i)=>test(track.name,async t=>{
   await t.test('finishes on autopilot without touching anything',()=>{
     for(const car of [firstCar,others[i%others.length]]){
       const v=new Vehicle(track,car.dynamics,undefined,world.course)
-      for(let k=0;k<120*1200&&!v.finished&&!v.retired;k++)v.advance(driverInput(v,pace))
+      for(let k=0;k<120*Math.max(1200,track.length/15)&&!v.finished&&!v.retired;k++)v.advance(driverInput(v,pace))
       assert.equal(v.finished,true,`${car.name} stopped at ${v.s}`)
       assert.equal(v.impactCount,0,car.name)
     }

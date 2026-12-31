@@ -103,6 +103,13 @@ export class Daylight{
     }else if(this.track.id==='balea'){
       a.mist=.00032
       a.mistSun=.28
+    }else if(b.cloud){
+      // A bank of cloud with a floor, in metres above the sea.
+      const o=smooth(b.cloud.from,b.cloud.full,p.y+this.track.datum)
+      a.sun=b.sun+(b.cloud.sun-b.sun)*o
+      a.shaft=b.shaft*(1-.7*o)
+      fog.density=b.density+(b.cloud.density-b.density)*o*o
+      this.sun.intensity=a.sun
     }
     return a
   }

@@ -16,7 +16,7 @@ hillStages.forEach((track,at)=>test(track.id,async t=>{
     const others=cars.filter(car=>car!==firstCar&&!/camabaja|dart|captiva|buseta|p300|c70|international|sitp/i.test(car.name))
     for(const car of [firstCar,others[at%others.length]]){
       const v=new Vehicle(track,car.dynamics,undefined,world.course)
-      for(let i=0;i<120*1500&&!v.finished&&!v.retired&&!v.impactCount;i++)v.advance(driverInput(v,13))
+      for(let i=0;i<120*Math.max(1500,track.length/9)&&!v.finished&&!v.retired&&!v.impactCount;i++)v.advance(driverInput(v,13))
       assert.equal(v.impactCount,0,`${car.name} touched something at ${v.s}, ${v.offset}`)
       assert.equal(v.finished,true,car.name)
     }

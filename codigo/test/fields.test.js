@@ -32,7 +32,7 @@ function drawn(meshes){
 }
 
 // Run with VITE_STAGE=circunvalar.
-for(const id of ['virgen-viejo','choachi-4','viejo-colombia86'])test(id+': trees and cattle stand on the ground that is drawn',{skip:!hillStages.length},()=>{
+for(const id of ['virgen-viejo','choachi-4','viejo-colombia86','guatavita-guasca'])test(id+': trees and cattle stand on the ground that is drawn',{skip:!hillStages.length},()=>{
   const w=build(hillStages.find(t=>t.id===id)),{cover}=w.survey
   const top=drawn(w.survey.meshes.filter(m=>m.tier==='ground'||m.tier==='far'))
   for(const [name,list] of [['near',w.firs],['far',remoteStands(w).flat()],['cattle',w.herd]]){

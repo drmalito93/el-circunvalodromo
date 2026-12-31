@@ -96,7 +96,7 @@ export const phrases={
   'Evenly matched':'Parejos','Same car':'Mismo carro','Best lap':'Mejor vuelta','Five rivals with a car like yours.':'Cinco rivales con un carro igual al tuyo.','The five closest to your car:':'Los cinco más parejos con tu carro:',
   'To the grid':'A la parrilla','Restart race':'Reiniciar carrera','Return to the road':'Volver a la vía','Change race':'Cambiar la carrera','You finished':'Llegaste','on track':'en pista',
   'Your best lap of this circuit!':'¡Tu mejor vuelta en este circuito!','Race again':'Correr otra vez','Watch the replay':'Ver la repetición','Last lap':'Última vuelta','Loading the grid':'Cargando la parrilla',
-  'Morning mist':'Neblina en la mañana','Midday sun':'Sol de mediodía','Midday rain':'Lluvia al mediodía','Midday mist':'Neblina al mediodía','Sunset rain':'Lluvia al atardecer','Sunset mist':'Neblina al atardecer','Night mist':'Neblina de noche',
+  'Clouds on the páramo':'Nubes en el páramo','Morning mist':'Neblina en la mañana','Midday sun':'Sol de mediodía','Midday rain':'Lluvia al mediodía','Midday mist':'Neblina al mediodía','Sunset rain':'Lluvia al atardecer','Sunset mist':'Neblina al atardecer','Night mist':'Neblina de noche',
   // The speed cameras of Chapinero
   'Speed camera':'Radar','Speed camera ahead':'Radar adelante','Your best':'Tu mejor marca','Sign up in the rankings to publish it':'Pon tu apodo en el ranking para publicarla',
   Speed:'Velocidad','Both ways':'Los dos sentidos','Nobody has gone past the cameras yet. Be the first one.':'Nadie ha pasado por los radares todavía. Sé el primero.',
@@ -270,7 +270,7 @@ export const phrases={
   // Stages and cars
   Southbound:'Hacia el sur',Northbound:'Hacia el norte','Whole avenue, north to south':'Avenida completa, de norte a sur',
   'Whole avenue, south to north':'Avenida completa, de sur a norte',
-  Zone:'Zona','To Choachí':'Choachí','The ridge':'El filo',North:'Norte',Downtown:'Centro','Whole avenue':'Avenida completa','Start from':'Salida',
+  Zone:'Zona','To Choachí':'Choachí','The ridge':'El filo','Carrera Séptima':'La Séptima','Towards La Calera':'La Calera','Páramo de la Cuchilla':'La Cuchilla',North:'Norte',Downtown:'Centro','Whole avenue':'Avenida completa','Start from':'Salida',
   // Photo mode
   'Save photo (K)':'Guardar foto (K)','Drag to orbit':'Arrastra para girar','Drag to frame':'Arrastra para encuadrar',Reset:'Restablecer',Save:'Guardar',
   Profile:'Perfil',Overhead:'Desde arriba','Close-up':'Primer plano',Lens:'Lente',Aperture:'Apertura','All in focus':'Todo enfocado',

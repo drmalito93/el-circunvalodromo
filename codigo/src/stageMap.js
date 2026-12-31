@@ -8,7 +8,7 @@ import {assetBytes} from './assetBytes.js'
 import {clamp,mix,stages} from './stages.js'
 import {area} from './circunvalar/route.js'
 import {streets,unit} from './circunvalar/streets.js'
-import {hillFiles} from './circunvalar/hillSurvey.js'
+import {hillFiles,lands} from './circunvalar/hillSurvey.js'
 import {relief} from './circunvalar/cerros.js'
 import {road} from './circunvalar/roadPath.js'
 import {inflate} from './circunvalar/survey.js'
@@ -20,10 +20,14 @@ import {landmarks} from './circunvalar/places.js'
 // x grows to the west and z to the north. Heights are drawn a little taller.
 const tall=1.45,backdrop=0x0b141a
 const sheets=[{url:'/circunvalar/far.bin',...area.far},{url:hillFiles.relief,...relief}]
-let ground
+const bogota={sheets,roads:['CHO','VER','MON','HAT','GUA'],streets:true,avenue:true}
+// Each land has an origin of its own, and so a model of its own.
+const model=(land,roads,water)=>({sheets:[{url:lands[land].files.relief,...lands[land].relief}],roads,water})
+const models={norte:model('norte',['NOR'],2588.5),calera:model('calera',['LCG'],2768.5),septima:model('septima',['SEN','SES','SET'])}
+const grounds=new Map()
 
 // Heights above sea level, from the first sheet that covers a point.
-async function survey(){
+async function survey({sheets,water=0}){
   const [cover,...heights]=await Promise.all(['/circunvalar/land.bin',...sheets.map(sheet=>sheet.url)]
     .map(async url=>{
       const data=await assetBytes(url,'Map unavailable'),[a,b]=new Uint8Array(data,0,2)
@@ -43,7 +47,9 @@ async function survey(){
     return NaN
   }
   // Woods, and how light the aerial photograph is. Beyond it, open hills.
-  const look=(x,z)=>{
+  const look=(x,z,y)=>{
+    // The bed of the reservoir is flat, at a height of its own.
+    if(water)return [Math.abs(y-water)<.07?-1:.3,.36]
     const i=Math.floor((x-l.x)/l.step),j=Math.floor((z-l.z)/l.step)
     if(i<0||j<0||i>=l.nx||j>=l.nz)return [1,.27]
     const k=2*(i+j*l.nx)
@@ -54,17 +60,18 @@ async function survey(){
 }
 
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
-const paints=['#22303a','#3c4d57','#17352c','#3f6446','#7c7f55'].map(c=>new T.Color(c).convertLinearToSRGB())
+const paints=['#22303a','#3c4d57','#17352c','#3f6446','#7c7f55','#2f6f93'].map(c=>new T.Color(c).convertLinearToSRGB())
 function terrain({height,look,bounds},step){
   const [x0,x1,z0,z1]=bounds,nx=Math.floor((x1-x0)/step)+1,nz=Math.floor((z1-z0)/step)+1
   const position=new Float32Array(nx*nz*3),colour=new Float32Array(nx*nz*3),edge=new Float32Array(nx*nz),index=[]
   const c=new T.Color()
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
-    const x=x0+i*step,z=z0+j*step,y=height(x,z),k=i+j*nx,[woods,light]=look(x,z)
+    const x=x0+i*step,z=z0+j*step,y=height(x,z),k=i+j*nx,[woods,light]=look(x,z,y)
     position.set([x,Number.isFinite(y)?y*tall:NaN,z],3*k)
     const hill=Math.max(smooth(2660,2760,y),smooth(.35,.75,woods)*.8)
     c.copy(paints[0]).lerp(paints[1],smooth(.16,.46,light))
     c.lerp(paints[2].clone().lerp(paints[3],smooth(2700,3150,y)*.8+.4*light).lerp(paints[4],smooth(3150,3450,y)),hill)
+    if(woods<0)c.copy(paints[5])
     c.toArray(colour,3*k)
     edge[k]=!Number.isFinite(y)||!i||!j||i===nx-1||j===nz-1?0:1e9
   }
@@ -132,24 +139,22 @@ const flat=points=>points.flatMap(p=>[p.x,p.y,p.z])
 
 export class StageMap{
   constructor(renderer,{phone=false}={}){
-    Object.assign(this,{r:renderer,phone,ready:false,time:0,view:null,goal:null,turn:0,tilt:0,zoom:1,grown:1,labels:[]})
-    this.scene=new T.Scene()
+    Object.assign(this,{r:renderer,phone,ready:false,time:0,view:null,goal:null,turn:0,tilt:0,zoom:1,grown:1,labels:[],models:new Map(),fetching:new Set()})
     this.camera=new T.PerspectiveCamera(32,1,60,60000)
     this.still=globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches
   }
-  async load(){
-    ground??=survey().catch(error=>{ground=null;throw error})
-    this.ground=await ground
-    const {height}=this.ground
-    this.land=terrain(this.ground,this.phone?96:64)
-    this.scene.add(this.land)
-    for(const [name,colour,linewidth,opacity] of [['minor',0x8fa5b1,1,.16],['main',0xb9cad3,1.4,.34]]){
-      const g=new LineSegmentsGeometry().setPositions(streetLines(name,this.ground))
-      this.scene.add(new LineSegments2(g,lines({color:colour,linewidth,opacity,transparent:true,depthWrite:false})))
+  async load(land){
+    const model=models[land]??bogota
+    if(!grounds.has(model))grounds.set(model,survey(model).catch(error=>{grounds.delete(model);throw error}))
+    const ground=await grounds.get(model),{height}=ground,scene=new T.Scene(),surface=terrain(ground,this.phone?96:64)
+    scene.add(surface)
+    if(model.streets)for(const [name,colour,linewidth,opacity] of [['minor',0x8fa5b1,1,.16],['main',0xb9cad3,1.4,.34]]){
+      const g=new LineSegmentsGeometry().setPositions(streetLines(name,ground))
+      scene.add(new LineSegments2(g,lines({color:colour,linewidth,opacity,transparent:true,depthWrite:false})))
     }
     // Every road that can be driven, in white, under the chosen stage.
-    const avenue=stages.filter(t=>!t.source&&!t.hills).map(track=>trace(track,height,12))
-    const hills=['CHO','VER','MON','HAT','GUA'].map(name=>{
+    const avenue=model.avenue?stages.filter(t=>!t.source&&!t.hills).map(track=>trace(track,height,12)):[]
+    const hills=model.roads.map(name=>{
       const {x,y,z}=road(name),out=[]
       for(let i=0;i<x.length;i+=20)out.push(new T.Vector3(x[i],Math.max(y[i],height(x[i],z[i])||0)*tall+12,z[i]))
       return out
@@ -158,12 +163,25 @@ export class StageMap{
       const line=new Line2(new LineGeometry().setPositions(flat(points)),
         lines({color:0xe9f0ee,linewidth:1.6,opacity:.5,transparent:true,depthWrite:false}))
       line.renderOrder=1
-      this.scene.add(line)
+      scene.add(line)
     }
     // The stage shows through the hills, so its whole course can be read.
-    this.shade=lines({color:0x0a1014,linewidth:9,depthTest:false,transparent:true})
-    this.gold=lines({color:0xffc329,linewidth:5,depthTest:false,transparent:true})
+    this.shade??=lines({color:0x0a1014,linewidth:9,depthTest:false,transparent:true})
+    this.gold??=lines({color:0xffc329,linewidth:5,depthTest:false,transparent:true})
+    this.models.set(land,{scene,ground,land:surface})
+    if(!land)this.enter()
     this.ready=true
+  }
+  // The model around a stage. Another land is only fetched when it is shown.
+  enter(land){
+    const model=this.models.get(land)
+    if(!model)return false
+    if(this.scene!==model.scene){
+      this.route?.forEach(line=>{this.scene.remove(line);line.geometry.dispose()})
+      this.route=this.view=null
+      Object.assign(this,model,{country:land})
+    }
+    return true
   }
   // `box` is the free part of the screen. `pins` are places to choose from, on
   // the stage shown or on a `track` of their own. With `ends`, the stage keeps
@@ -174,6 +192,19 @@ export class StageMap{
   }
   show(track,{instant=false}={}){
     if(!this.ready||!this.layer?.isConnected)return
+    this.wanted=track
+    if(!this.enter(track.land)){
+      if(!this.fetching.has(track.land)){
+        this.fetching.add(track.land)
+        this.load(track.land).then(()=>{if(this.wanted?.land===track.land)this.show(this.wanted,{instant:true})})
+          .catch(()=>{}).finally(()=>this.fetching.delete(track.land))
+      }
+      this.layer.replaceChildren()
+      this.labels=[]
+      this.route?.forEach(line=>{this.scene.remove(line);line.geometry.dispose()})
+      this.route=this.track=null
+      return
+    }
     const same=this.track===track&&this.route
     this.track=track
     if(!same){
@@ -221,7 +252,7 @@ export class StageMap{
       add('to',ends.length===2?ends[1]:'Finish',points.at(-1),0)
     }
     const known=[...(pins??[]).map(pin=>pin.name),...(this.ends?ends:[])]
-    for(const place of landmarks)if(place.peak||!known.includes(place.name))
+    for(const place of landmarks)if(place.land===track.land&&(place.peak||!known.includes(place.name)))
       add(place.peak?'peak':'place',place.name,new T.Vector3(place.x,height(place.x,place.z)*tall+(place.peak?40:15),place.z),place.peak?2:3)
     this.labels.sort((a,b)=>a.rank-b.rank)
     this.cursor=document.createElement('span')
@@ -362,7 +393,8 @@ export class StageMap{
     return x+width>Math.min(w,this.box().right+24)
   }
   dispose(){
-    this.scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+    for(const {scene} of this.models.values())scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+    this.models.clear()
     this.shade?.dispose();this.gold?.dispose()
     this.ready=false
   }

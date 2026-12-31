@@ -9,27 +9,28 @@ import {shadeCanopy} from '../world/canopy.js'
 // four years of Sentinel-2: tools/circunvalar/cobertura.py. Columns run
 // towards -x and rows towards -z. From 16 on it is a crop: its kind in the
 // high half of the byte and the bearing of its rows, in 16ths of a half turn,
-// in the low one.
+// in the low one. A lawn is grass in town: mown, and without cattle.
 export const coverMap={x:1457.4,z:10800.4,step:4,nx:4960,nz:5934}
-export const land={pasture:0,wood:1,moor:2,bare:3,water:4,potato:16,onion:32,ploughed:48}
-const {x:x0,z:z0,step,nx,nz}=coverMap
+export const land={pasture:0,wood:1,moor:2,bare:3,water:4,lawn:5,potato:16,onion:32,ploughed:48}
+const {step}=coverMap
 // Metres between rows. The ground is drawn with the same ones.
 const rows={16:1.1,32:.85,48:1}
 
-export function readCover(buffer){
-  const data=new Uint8Array(buffer)
+export function readCover(buffer,area=coverMap){
+  const {x:x0,z:z0,nx,nz}=area,data=new Uint8Array(buffer)
   if(data.length!==nx*nz)throw Error('Missing land cover')
   const cover=(x,z)=>{
     const i=Math.floor((x0-x)/step),j=Math.floor((z0-z)/step)
     return i<0||j<0||i>=nx||j>=nz?land.wood:data[i+j*nx]
   }
   cover.data=data
+  cover.area=area
   return cover
 }
 
 // The part of the map around a stage, for the graphics card.
 function coverTexture(w){
-  const {cover,route}=w.survey,[west,east,south,north]=route.bounds,margin=2200
+  const {cover,route}=w.survey,[west,east,south,north]=route.bounds,{x:x0,z:z0,nx,nz}=cover.area,margin=2200
   const i0=clamp(Math.floor((x0-east-margin)/step),0,nx-1),i1=clamp(Math.ceil((x0-west+margin)/step),i0+1,nx)
   const j0=clamp(Math.floor((z0-north-margin)/step),0,nz-1),j1=clamp(Math.ceil((z0-south+margin)/step),j0+1,nz)
   const width=i1-i0,height=j1-j0,part=new Uint8Array(width*height)
@@ -84,7 +85,7 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
       if(code>15.){crop+=share;if(share>most){most=share;sown=code;}}
       else if(code==1.)wood+=share;
       else if(code==2.)moor+=share;
-      else if(code>2.)bare+=share;
+      else if(code>2.&&code!=5.)bare+=share;
     }
     ${photograph?`vec3 photo=texture2D(map,vMapUv).rgb,wide=textureLod(map,vMapUv,${where==='remote'?'2.':'3.5'}).rgb;`:'vec3 wide=vec3(.055);'}
     float tone=clamp(grey(wide)/.055,.55,1.7);
@@ -219,8 +220,8 @@ function lean(batch,rise,x,z){
 // Every square of the land cover near the road, with its
 // distance to it. Worked out once per stage.
 const farthest=262
-function squares({route}){
-  const [west,east,south,north]=route.bounds,cells=Math.ceil(farthest/step)
+function squares({route,cover}){
+  const {x:x0,z:z0}=cover.area,[west,east,south,north]=route.bounds,cells=Math.ceil(farthest/step)
   const i0=Math.floor((x0-east)/step)-cells,j0=Math.floor((z0-north)/step)-cells
   const width=Math.floor((x0-west)/step)+cells+1-i0,height=Math.floor((z0-south)/step)+cells+1-j0
   const near=new Float32Array(width*height).fill(farthest**2)
@@ -256,13 +257,13 @@ function sward(w,free){
   const blades=plantBatch(w,clump(),vergeMaterial(w),118,40)
   const fresh=color(0xc3dc7a),rank=color(0x97bd5c),straw=color(0xfff3b8,1.75),gold=color(0xf6dc8a,1.6)
   eachSquare(w,78,(x,z)=>{
-    const code=cover(x,z),moor=code===land.moor
-    if(code>1&&!moor)return
-    const count=moor?5:code?1:5
+    const code=cover(x,z),moor=code===land.moor,lawn=code===land.lawn
+    if(code>1&&!moor&&!lawn)return
+    const count=moor?5:lawn?3:code?1:5
     for(let i=0;i<count;i++){
       const px=x+4*r()-2,pz=z+4*r()-2,thick=noise(px*.11,pz*.11),old=noise(px*.031+9,pz*.031)
       if(r()>(moor?.62+.5*thick:.12+.95*thick)||!free(px,pz,3.2))continue
-      const h=moor?.42+.42*r()*thick+.2*thick:(.14+.34*thick*thick+.12*r())
+      const h=moor?.42+.42*r()*thick+.2*thick:(.14+.34*thick*thick+.12*r())*(lawn?.55:1)
       const width=moor?.55+.5*r():.5+.55*r()
       const tint=moor?straw.clone().lerp(gold,r()):fresh.clone().lerp(rank,thick).lerp(straw,.2*smooth(.55,.9,old))
       blades.add(px,w.ground(px,pz)-.06*h,pz,0,r()*TAU,0,width,h,width,tint.multiplyScalar(.72+.5*r()),1)

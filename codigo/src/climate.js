@@ -59,6 +59,14 @@ export const weatherProfiles={
     sun:4.05,sunColor:0xffe9c8,sky:0xbdd3f4,ground:0xa08f68,bounce:1.24,environment:.38,
     fog:0xb6c3d0,density:.0005,shaft:.22,leaf:1.1,lamps:.15
   },
+  // Clear in the valley of Guasca. Above 2,900 m the road enters the cloud
+  // that lies on the páramo de la Cuchilla.
+  cuchilla:{
+    name:'Clouds on the páramo',air:10,wetness:0,rain:0,wind:2.2,
+    sun:3.7,sunColor:0xffefd8,sky:0xbfd1ec,ground:0x958a68,bounce:1.22,environment:.37,
+    fog:0xb7c2ca,density:.0005,shaft:.18,leaf:1.06,lamps:.3,overcast:.25,
+    cloud:{from:2900,full:3240,density:.0042,sun:1.7}
+  },
   apuseni:{
     name:'Late sunshine',air:21,wetness:0,rain:0,wind:1.85,
     sun:4.26,sunColor:0xffdeaa,sky:0xc7d7f0,ground:0xb89c75,bounce:1.18,environment:.36,
@@ -89,7 +97,20 @@ const avenue={
   // The long descent to Bogotá has the sun going down over the city ahead.
   'lasmonas-bogota':'avenueDusk',
   'choachi-3':'avenueShower',
-  'viejo-silverio':'avenueDusk'
+  'viejo-silverio':'avenueDusk',
+  // North of the savannah. The sun goes down over the reservoir of Tominé.
+  'guasca-cuchilla':'cuchilla',
+  'cuchilla-guasca':'cuchilla',
+  'autopista-guatavita':'hillMorning',
+  'guasca-guatavita':'hillMorning',
+  'guatavita-autopista':'avenueDusk',
+  'calle92-calle170':'hillMorning',
+  'caro-calle92':'avenueDusk',
+  'patios-calera':'hillMorning',
+  'calera-guasca':'hillMorning',
+  'salitre-cuchilla':'cuchilla',
+  'cuchilla-salitre':'cuchilla',
+  'calera-patios':'avenueDusk'
 }
 // Free Roam lets the driver pick the sky. Every other event has its own.
 let chosen=null

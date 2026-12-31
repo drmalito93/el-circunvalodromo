@@ -12,6 +12,15 @@ import {reach,stringRoads} from './roadPath.js'
 // PNA  roads of the Parque Nacional: top 0, under Carrera 5 740, back at the top 1905, avenue 2184
 // CAL  Calle 92 0, toll at Patios 5871, El Verjón 6568
 // ROO  Instituto Roosevelt, from the avenue 0 to its car park 162
+// NOR  Autopista Norte at Sesquilé 0, Sesquilé 1997, Guatavita 17650, Guasca 30900,
+//      Alto de la Cuchilla 43380. In the land called norte, with its own origin.
+// LCG  Patios 476, La Calera 9622, road to Sopó 17758, El Salitre 23979, Guasca 35237,
+//      Alto de la Cuchilla 47699. In the land called calera, with its own origin.
+//      From Guasca on it is the same road as NOR.
+// SEN  Carrera Séptima northbound: Calle 92 0, Calle 100 940, Calle 127 3770, Calle 170 8957,
+//      one road both ways from 10406 to 17499, La Caro 21900. In the land called septima.
+// SES  southbound from La Caro 0 to where it becomes one road, at SEN 17382
+// SET  southbound from SEN 10502, by Calle 170 1540 and Calle 100 9450, to Calle 92 10515
 // S, N the avenue, in metres of norte-sur and sur-norte
 const lead=226
 export const hillDefinitions=[
@@ -39,6 +48,32 @@ export const hillDefinitions=[
     path:[['HAT',50,5430]]},
   {id:'guadalupe-bogota',name:'Guadalupe – Bogotá',sign:'Bogotá',signs:['Vía a Choachí','Bogotá'],region:'Guadalupe • Descenso a Bogotá',
     path:[['GUA',1600,0],['CHO',6167,40]]},
+  // North of the savannah: from where the road of Curva Ciega ends to the páramo.
+  ...[['guasca-cuchilla','Guasca','Alto de la Cuchilla','Vía Guasca – Sueva • Páramo',31100,43370],
+    ['cuchilla-guasca','Alto de la Cuchilla','Guasca','Vía Guasca – Sueva • Descenso',43370,31100],
+    ['guasca-guatavita','Guasca','Guatavita','Valle de Guasca • Guatavita',30820,18760],
+    ['guatavita-guasca','Guatavita','Guasca','Guatavita • Valle de Guasca',18760,30820],
+    ['guatavita-autopista','Guatavita','Autopista','Embalse de Tominé • Sesquilé',18700,1760],
+    ['autopista-guatavita','Autopista','Guatavita','Autopista Norte • Sesquilé • Embalse de Tominé',260,18700]]
+    .map(([id,from,to,region,a,b])=>({id,land:'norte',name:from+' – '+to,sign:to,signs:[from,to],region,path:[['NOR',a,b]]})),
+  // From the toll at Patios to the same páramo, on one road without a break. The
+  // whole of it takes a slow car over the half hour that a run may last, so the
+  // stages overlap instead.
+  ...[['patios-calera','Patios','La Calera','Vía La Calera • Descenso',560,9450],
+    ['calera-guasca','La Calera','Guasca','La Calera • El Salitre • Guasca',11300,34380],
+    ['salitre-cuchilla','El Salitre','Alto de la Cuchilla','El Salitre • Guasca • Páramo',24100,47689],
+    ['cuchilla-salitre','Alto de la Cuchilla','El Salitre','Páramo • Guasca • El Salitre',47689,24100],
+    ['guasca-calera','Guasca','La Calera','Guasca • El Salitre • La Calera',34380,11300],
+    ['calera-patios','La Calera','Patios','Vía La Calera • Ascenso',9450,560]]
+    .map(([id,from,to,region,a,b])=>({id,land:'calera',name:from+' – '+to,sign:to,signs:[from,to],region,path:[['LCG',a,b]]})),
+  // Carrera Séptima. Southbound uses its own carriageway wherever there is one.
+  ...[['calle92-caro','Calle 92','La Caro','Usaquén • Calle 170 • La Caro',[['SEN',140,21780]]],
+    ['caro-calle92','La Caro','Calle 92','Calle 170 • Usaquén • Calle 92',[['SES',240,4563],['SEN',17382,10502],['SET',0,10285]]],
+    ['calle92-calle170','Calle 92','Calle 170','Calle 100 • Usaquén • Calle 134',[['SEN',140,8840]]],
+    ['calle170-calle92','Calle 170','Calle 92','Calle 134 • Usaquén • Calle 100',[['SET',1650,10285]]],
+    ['calle170-caro','Calle 170','La Caro','Calle 183 • Torca • La Caro',[['SEN',9080,21780]]],
+    ['caro-calle170','La Caro','Calle 170','Torca • Calle 183 • Calle 170',[['SES',240,4563],['SEN',17382,10502],['SET',0,1430]]]]
+    .map(([id,from,to,region,path])=>({id,land:'septima',name:from+' – '+to,sign:to,signs:[from,to],region,path})),
   // The legs of Rally Frailejones, in running order. They stay out of the
   // zones of the time trial.
   {id:'rally-paramo',rally:true,name:'Ruta del Páramo',sign:'Camino Viejo',signs:['El Verjón','Camino Viejo'],

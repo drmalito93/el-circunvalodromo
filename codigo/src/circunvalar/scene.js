@@ -75,7 +75,7 @@ export function makeTrackGround(w,nearest){
   survey.paved=(x,z)=>[1,2].includes(bed.kind(x,z))
   survey.traffic=(x,z)=>bed.kind(x,z)===2
   survey.lawn=(x,z)=>{const k=bed.kind(x,z);return k===lawn||k===mown&&!survey.cover}
-  survey.green=(x,z)=>[0,lawn,mown].includes(bed.kind(x,z))&&!(survey.truck&&underTruck(survey.truck,x,z))
+  survey.green=(x,z)=>[0,lawn,mown].includes(bed.kind(x,z))&&survey.cover?.(x,z)!==land.water&&!(survey.truck&&underTruck(survey.truck,x,z))
   if(globalThis.document?.createElementNS||w.drawTrack)drawTrack(w)
 }
 

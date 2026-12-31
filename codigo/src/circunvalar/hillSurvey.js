@@ -1,4 +1,7 @@
 import {photographs,relief,tiles} from './cerros.js'
+import * as norte from './norte.js'
+import * as calera from './calera.js'
+import * as septima from './septima.js'
 import {area,routes} from './route.js'
 import {bands} from './pista.js'
 import {road} from './roadPath.js'
@@ -16,15 +19,21 @@ export const hillFiles={
   hillWalls:'/circunvalar/cerros/choques.bin',hillTrees:'/circunvalar/cerros/arboles.bin',rosettes:'/circunvalar/cerros/frailejones.bin',
   cover:'/circunvalar/cerros/cobertura.bin'
 }
+// Land away from Bogotá has an origin of its own, so that positions keep their
+// precision, and nothing of the avenue in it. A stage says where it is in `land`.
+const folder=name=>Object.fromEntries(Object.entries(hillFiles).map(([k,url])=>[k,url.replace('/cerros/','/'+name+'/')]))
+export const lands={norte:{...norte,files:folder('norte')},calera:{...calera,files:folder('calera')},septima:{...septima,files:folder('septima')}}
+export const landFiles=track=>lands[track.land]?.files??hillFiles
 const around=1000
 const gap=(v,from,to)=>Math.max(from-v,v-to,0)
 
 export function hillNeeds(track,route){
   const need={}
-  for(const [name,url] of Object.entries(tiles)){
+  for(const [name,url] of Object.entries(lands[track.land]?.tiles??tiles)){
     const [i,j]=name.split('_').map(Number)
     if(route.spots.some(([x,z])=>Math.hypot(gap(x,i*1024,i*1024+1024),gap(z,j*1024,j*1024+1024))<around))need['tile'+name]=url
   }
+  if(track.land)return {need,bands:[],closest:Infinity,lights:false}
   // How close the avenue comes, band by band.
   const axis=[road('S'),road('N')],near=new Set()
   let closest=Infinity
@@ -71,10 +80,10 @@ export function cutOut(mesh,removed){
 }
 // The aerial photographs lie flat on the ground, so their place on the page
 // follows from where they are. Hills far from the road share one picture.
-function photographed(mesh,route){
+function photographed(mesh,route,photographs){
   if(!photographs[mesh.sheet])return mesh
   const {position:p,uv}=mesh
-  if(mesh.sheet.startsWith('l-')){
+  if(mesh.sheet.startsWith('l-')&&photographs.lejos){
     const m=[0,1,2].map(k=>p[k])
     if(route.distance(m[0],m[2])>3600)mesh.sheet='lejos'
   }
@@ -87,19 +96,19 @@ function photographed(mesh,route){
 }
 
 export function readHills(data,track,route){
-  const {datum}=track,cuts=JSON.parse(new TextDecoder().decode(data.cuts)),east=gridded(data.relief,relief,datum)
+  const {datum}=track,own=lands[track.land],cuts=JSON.parse(new TextDecoder().decode(data.cuts)),east=gridded(data.relief,own?.relief??relief,datum)
   const west=data.hills&&gridded(data.hills,area.far,datum)
   const survey=(x,z)=>west&&!east.covers(x,z)?west(x,z):east(x,z)
-  Object.assign(survey,{datum,route,stageIndex:-1,hills:data.shrines&&unpackHills(data.shrines,datum),cover:readCover(data.cover),wild:true})
+  Object.assign(survey,{datum,route,stageIndex:-1,hills:data.shrines&&unpackHills(data.shrines,datum),cover:readCover(data.cover,own?.cover),wild:true})
   survey.stand=(x,z)=>survey.cover(x,z)===land.wood?1:0
   survey.meshes=Object.entries(data).flatMap(([name,buffer])=>{
-    if(name.startsWith('tile')||name==='distance')return unpackMeshes(buffer,datum).filter(m=>m.position.length).map(m=>photographed(m,route))
+    if(name.startsWith('tile')||name==='distance')return unpackMeshes(buffer,datum).filter(m=>m.position.length).map(m=>photographed(m,route,own?.photographs??photographs))
     if(name!=='far'&&name!=='glow'&&!/^-?\d+$/.test(name))return []
     const list=Object.fromEntries(cuts[name]??[])
     return unpackMeshes(buffer,datum).map((m,i)=>cutOut(m,list[i])).filter(m=>m.index.length)
   })
   survey.walls=join(data.walls&&without(table(data.walls,8),cuts.choques),table(data.hillWalls,8))
-  survey.walls=join(survey.walls,table(data.fences,8))
+  if(data.fences)survey.walls=join(survey.walls,table(data.fences,8))
   survey.trees=join(data.trees&&without(table(data.trees,6),cuts.arboles),table(data.hillTrees,6))
   survey.rosettes=table(data.rosettes,6)
   return survey
