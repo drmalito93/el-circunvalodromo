@@ -26,6 +26,21 @@ export const engines={
     fan:{blades:16,level:.05},
     breath:[[150,.012,.6],[430,.004,.5],[1250,.0012,.5]]
   },
+  // Mercedes OM646: the common-rail four of the vans, 1-3-4-2. A pilot shot
+  // softens each blow, so the knock is short and high over a dull hum, and the
+  // turbo sings above it. By ear, with no recording to measure against.
+  om646:{
+    diesel:true,fire:[0,180,360,540],bands:[740,1070,1550,2150,3000,4100],
+    exhaust:[[1,0],[.90,.7],[1.06,.3],[.94,1.1]],
+    pulse:{rise:.0012,fall:.0058,scatter:.05,rough:.17},
+    pipe:[[58,.02,.7],[108,.015,1],[176,.0105,.95],[288,.007,.75],[470,.0042,.5],[780,.0023,.25]],
+    knock:{level:[1,.92,1.05,.96],scatter:.17,jitter:.7,burst:.0013,lead:7},
+    block:[[430,.0040,.4],[760,.0030,.65],[1240,.0021,.85],[1850,.0014,.85],[2700,.0009,.65],[3900,.0006,.4]],
+    ticks:{count:8,level:.10},
+    fan:{blades:11,level:.06},
+    breath:[[170,.010,.6],[460,.0036,.5],[1300,.0012,.45]],
+    turbo:{hz:2900,level:.045}
+  },
   // Isuzu 4HF1: a big truck four, 1-3-4-2, direct injection and no turbo. Each
   // litre-sized cylinder lands as a separate blow at idle, with a hard, low
   // knock from the bowl in the piston and a wide fan on the crankshaft.

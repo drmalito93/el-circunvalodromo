@@ -260,6 +260,9 @@ CARS = {
     'volqueta': dict(length=None, turn=False, tyres=(.24, .56), budget=0, paint=0, error=.0006, sheen=.0002, wipers='^escobilla', eyes=(-.3, .72, -.35), rules=[
         ('techo_int', 'interior', (196, 188, 168)), ('madera', 'negro', (150, 103, 60)), ('dorado', 'cromo', (222, 176, 116)),
         (r'rueda\|hueco', 'rin', (14, 14, 15)), *OURS]),
+    # The passenger Sprinter, from modelar/sprinter.py: the body of the model by kuwalol93 with our details.
+    'sprinter': dict(length=None, turn=False, budget=0, paint=0, error=.0006, sheen=.0002, wipers='^escobilla', whole=WHOLE + r'|^(persiana|ventana)', eyes=(0, .78, -.9), rules=[
+        ('polarizado', 'polarizado', (10, 12, 14)), ('cuenco', 'cromo', (168, 171, 175)), (r'rueda\|(hueco|negro)', 'rin', (20, 20, 21)), ('grafito', 'negro', (52, 54, 57)), *OURS]),
     # Our own Carens, from modelar/carens.py, with the aluminium bars and basket of its owner.
     'carens': dict(length=None, turn=False, budget=0, paint=0, error=.0006, sheen=.00004, wipers='^escobilla', whole=WHOLE + r'|^(flanco|capo)', rules=[
         ('vidrio (trasero|porton)', 'polarizado', (10, 12, 14)), ('escape', 'negro', (44, 43, 42)), (r'rueda\|rin', 'rin', (58, 59, 62)), (r'rueda\|aluminio', 'rin', (196, 198, 201)), ('riel', 'cromo', (190, 192, 194)), ('aluminio', 'cromo', (206, 209, 213)), ('gris', 'negro', (92, 94, 97)), ('granate', 'lustre', (62, 6, 11)), ('reversa', 'lustre', (176, 172, 172)), ('manija', 'cromo', (196, 197, 199)),

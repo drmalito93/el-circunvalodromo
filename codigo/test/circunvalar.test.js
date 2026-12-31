@@ -178,7 +178,7 @@ test('each Bogotá car has its whole model, furnished and seen from both sides',
 
 test('the wheels drawn after real ones stay within the rim that the gloves hold',async()=>{
   const {steeringWheel}=await import('../src/cars/bogota/steeringWheel.js'),{Vector3}=await import('three')
-  for(const style of ['logan','spark','monza','fj40','fiat147','swift','corsa','dart','fiat750z','escarabajo','captiva','carens','duster','squarebody','durastar']){
+  for(const style of ['logan','spark','monza','fj40','fiat147','swift','corsa','dart','fiat750z','escarabajo','captiva','carens','duster','sprinter','squarebody','durastar']){
     const wheel=steeringWheel({style}),p=new Vector3(),names=new Set()
     let reach=0
     wheel.updateMatrixWorld(true)
@@ -706,7 +706,7 @@ test('the private Picanto is a GT-Line with the 1.25, apart from the taxi',{skip
 })
 test('the cars assembled in Colombia carry the badge',{skip:!own},()=>{
   const without=cars.filter(car=>!garageScreen(car,cars).includes('class="assembled"')).map(car=>car.id)
-  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-carens','kia-picanto-gt-line','kia-picanto-taxi','mazda-323f','mazda-mx5','mercedes-w123','nissan-march','nissan-sentra','nissan-sentra-coupe','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
+  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-carens','kia-picanto-gt-line','kia-picanto-taxi','mazda-323f','mazda-mx5','mercedes-sprinter','mercedes-w123','nissan-march','nissan-sentra','nissan-sentra-coupe','subaru-leone','toyota-fj40','volkswagen-escarabajo'])
   assert.ok(assembledInColombia({id:'mazda-323-hatchback',name:'Mazda 323 Hatchback'}))
 })
 test('the Especiales Almanejo have a badge, a button of their own and a place with their maker',{skip:!own},()=>{

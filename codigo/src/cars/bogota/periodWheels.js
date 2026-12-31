@@ -357,6 +357,24 @@ const wheels={
     for(const [r,m,z] of [[.0235,line,.0202],[.0205,dark,.0205],[.0125,line,.0208],[.0095,dark,.0211]])mesh(part,new T.CircleGeometry(r,4),m,0,.006,z).scale.set(.88,1,1)
     column(part,dark,.040)
   },
+  // Second Sprinter: a thick rim, two short arms to each side that leave a
+  // slot between them, and a broad cover with the star of the maker.
+  sprinter(part,reach){
+    const skin=plastic('rim',0x1d1e20,.55),cover=plastic('hub',0x2a2b2e,.68),dark=plastic('dark',0x0e0f10,.65),bright=plastic('star',0xc6c9cc,.24,{metalness:.85})
+    rim(part,skin,reach,.0162)
+    for(const s of [-1,1]){
+      arm(part,cover,[[s*.060,.012,-.018],[s*.105,.014,-.012],[s*.145,.012,-.006],[s*.177,.008,0]],[.058,.050,.048,.056,.080],.021,{square:4})
+      arm(part,cover,[[s*.040,-.050,-.018],[s*.068,-.084,-.012],[s*.094,-.116,-.005],[s*.112,-.137,0]],[.050,.045,.045,.052,.074],.021,{square:4})
+    }
+    cushion(part,cover,outline(mirrored([[0,.062],[.052,.059],[.092,.040],[.096,-.004],[.074,-.052],[.044,-.078],[0,-.082]]),.022,160),{front:.012,back:-.034,crown:.009,soft:.012,flare:.004})
+    seam(part,dark,outline(mirrored([[0,.047],[.044,.045],[.074,.031],[.077,-.002],[.059,-.041],[.036,-.060],[0,-.063]]),.018,140),.0146,.0006)
+    mesh(part,new T.TorusGeometry(.0195,.0016,8,48),bright,0,-.004,.0216)
+    for(let k=0;k<3;k++){
+      const a=PI/2+k*2*PI/3,s=new T.Shape([[.0190*cos(a),.0190*sin(a)],[.0030*cos(a+PI/3),.0030*sin(a+PI/3)],[0,0],[.0030*cos(a-PI/3),.0030*sin(a-PI/3)]].map(p=>new T.Vector2(...p)))
+      mesh(part,new T.ExtrudeGeometry(s,{depth:.0014,bevelEnabled:false}),bright,0,-.004,.0208)
+    }
+    column(part,dark,.040)
+  },
   // Dart, from the Aspen: a thin rim and one broad padded bar across it, in
   // the colour of the cabin, under a brow. In the Special Edition the brow is
   // of wood with a bright edge.

@@ -209,6 +209,7 @@ export const limits={
   "mazda-323f",
   "mazda-323-hatchback",
   "mazda-mx5",
+  "mercedes-sprinter",
   "mercedes-w123",
   "nissan-march",
   "nissan-sentra",

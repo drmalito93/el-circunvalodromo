@@ -102,6 +102,8 @@ Kia Carens: modelled for this game; the curves of its body were measured on "201
   Changes: fitted to the factory dimensions, smoothed and built again from scratch, with its own details, wheels, basket and cabin.
 Renault Duster: "2011 Dacia (Renault) Duster" by razor24, https://sketchfab.com/3d-models/2011-dacia-renault-duster-30bc2e09de66426bb67be72c95fa2476
   Changes: panels rounded; new grille, badges, front lip, seats, dash, steering wheel and dials.
+Mercedes-Benz Sprinter (drivable): "Mercedes Sprinter Passenger" by kuwalol93, https://sketchfab.com/3d-models/mercedes-sprinter-passenger-d3029b62317c4956bd0a28140ffef83d
+  Changes: fitted to the factory dimensions and smoothed; new wheels, grille, lamps, door gaps, hinges, wipers, badges, cabin and saloon.
 
 trafico.bin: the traffic of Free Roam and NO VECI. Light cars from Curva Ciega by Anabelle Handdoek,
 https://curvaciega.heyanabelle.com, https://github.com/anabelle/curva-ciega-piezas, CC BY 4.0, made from

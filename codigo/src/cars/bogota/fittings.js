@@ -20,6 +20,7 @@ import {clusterShape,gasimbaCabin,gasimbaDials,gasimbaEquip,gasimbaTwin} from '.
 import {carensCabin,carensDials} from './carens.js'
 import {dusterCabin,dusterDials} from './duster.js'
 import {marchCabin} from './march.js'
+import {sprinterCabin,sprinterDials} from './sprinter.js'
 import {captivaCabin,captivaDials} from './captiva.js'
 import {group,mesh,block,batch,tube,canvasMap} from '../dacia1300/cabParts.js'
 
@@ -149,6 +150,14 @@ export const fittings={
     centre:[0,2.33,-2.94],glass:[-1.327,2.075,-3.449,1.52,4.55,.25],mirror:[-1.34,2.05,-3.50],knob:[-.15,1.44,-2.52],stick:[-.15,.98,-2.35],throw:.36,
     lining:0xc9ccce,furnish:sitpCabin,equip:sitpEquip,twin:busetaTwin,badges:[],
     ride:.95,places:{front:[0,.60,-3.640],rear:[0,.99,4.575]}
+  },
+  sprinter:{
+    wheel:{at:[-.47,1.42,-1.21],tilt:-.60,style:'sprinter'},eye:[0,0,0],
+    screen:{low:[1.49,-1.985,.83],high:[2.165,-1.335,.765]},
+    dials:{at:[-.47,1.402,-1.468],width:.346,height:.142,corner:.022,tilt:-.24,top:180,sweep:.70,revs:5000,face:sprinterDials,dials:[[.067,-.004,.050],[-.067,-.004,.050]]},
+    centre:[0,1.965,-1.27],glass:[-1.057,1.572,-1.420,1.20,4.35,.20],mirror:[-1.08,1.572,-1.46],knob:[-.045,1.315,-1.155],stick:[-.03,1.165,-1.235],throw:.8,
+    lining:0xa9a9a5,furnish:sprinterCabin,
+    ride:.66,places:{front:[0,.455,-2.842],rear:[0,.895,3.052]}
   },
   volqueta:{
     wheel:{at:[-.475,1.605,-.78],tilt:-.95,style:'squarebody'},eye:[0,0,0],

@@ -39,6 +39,7 @@ const perches={
   npr:{driver:[-.12,.795,-2.43],rear:[1.95,4.1],deck:[1.15,4.1],rail:{...mount,z:.446}},
   buseta:{driver:[-.16,.605,-1.772],rear:[1.75,4.05],deck:[1.25,4.2],rail:{...mount,z:.60}},
   busetap300:{driver:[-.16,.605,-1.772],rear:[1.75,4.05],deck:[1.25,4.2],rail:{...mount,z:.60}},
+  sprinter:{driver:[-.137,.485,-.957],rear:[1.95,1.9],deck:[1.32,3.0],rail:{...mount,z:.40}},
   gasimba:{driver:[-.16,.805,-1.552],rear:[2.05,4.4],deck:[1.35,4.6],rail:{...mount,z:.40}},
   sitp:{driver:[-.16,.685,-2.592],rear:[1.95,4.5],deck:[1.45,4.65],rail:{...mount,z:-.22}},
   volqueta:{driver:[-.135,.625,-.44],rear:[1.95,.6],deck:[2.35,2.9],rail:{...mount,z:.30}},

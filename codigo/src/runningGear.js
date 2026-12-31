@@ -152,6 +152,15 @@ export const offroader={
   rollInertia:560,pitchInertia:1490,tyreRate:232000,jounce:.105,droop:.125,beamInertia:38,
   antiDive:.06,tyreResponse:.36,trail:.032,scrubRadius:.04,camberGain:.3,compliance:.066
 }
+// Sprinter: struts on a cross leaf in front, and a rigid axle on long leaves
+// behind. As stiff as a van must be, but a ton lighter than the buseta.
+export const van={
+  ...touring,
+  front:{mass:58,spring:45500,compression:2350,rebound:4100,bar:21000,centre:.10},
+  rear:{mass:78,spring:51000,compression:2250,rebound:3950,bar:3500,centre:.27,friction:150},
+  rollInertia:1180,pitchInertia:5200,tyreRate:305000,jounce:.09,droop:.10,antiDive:.1,beamInertia:52,
+  camberGain:.6,compliance:.06,tyreResponse:.36
+}
 // The tow truck with a car on its bed: rigid axles on long leaf packs, stiff
 // springs for the load and twin tyres behind.
 export const hauler={

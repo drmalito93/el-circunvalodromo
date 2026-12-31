@@ -45,6 +45,8 @@ The files in `public/circunvalar` and `src/circunvalar/route.js` derive from the
 
 `public/carros/gasimba` was modelled from scratch for this game with `tools/carros/modelar/gasimba.py`, after reference photographs supplied by Dr Malito. Gasimba is a fictitious brand. Its sign is original work in `src/cars/bogota/gasimba.js`, drawn with outlines of Titan One (Copyright 2011 Rodrigo Fuenzalida, www.rfuenzalida.com), under the SIL Open Font License.
 
+`public/carros/sprinter` is adapted from [Mercedes Sprinter Passenger by kuwalol93](https://sketchfab.com/3d-models/mercedes-sprinter-passenger-d3029b62317c4956bd0a28140ffef83d) (CC BY 4.0) with `tools/carros/modelar/sprinter.py`, which fits it to the factory dimensions, smooths its panels and draws the wheels, grille, lamps, door gaps, hinges, wipers and badges. Its cabin, saloon and livery are original work in `src/cars/bogota/sprinter.js`. Expreso Circunvalódromo is a fictitious company.
+
 `public/carros/sentra` and `public/carros/sentracoupe` were modelled from scratch for this game with `tools/carros/modelar/sentra.py`, from factory dimensions and photographs, one of them of the car that the coupé portrays, supplied by Dr Malito.
 
 `public/carros/volqueta` was modelled from scratch for this game with `tools/carros/modelar/volqueta.py`, after reference images supplied by Dr Malito. Its lettering is drawn from outlines of Great Vibes (Copyright 2010 The Great Vibes Pro Project Authors) and Anton (Copyright 2020 The Anton Project Authors), both under the SIL Open Font License.

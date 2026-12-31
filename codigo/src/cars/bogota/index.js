@@ -1,7 +1,7 @@
 import {weigh} from '../../mass.js'
 import {plateCity} from '../plateCity.js'
 import {penixTurbo} from './turbos.js'
-import {hauler,delivery,omnibus,midibus,tipper,compact,crossover,minivan,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
+import {hauler,delivery,omnibus,midibus,tipper,compact,crossover,minivan,van,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
 import {duster as dusterLegs} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
@@ -695,6 +695,28 @@ const gasimba=model('gasimba',{
   },
   sound:{cylinders:6,exhaustHz:260,warmth:1.42,synth:'dt466',diesel:true,airBrakes:2,airServo:'servo'},hood:{eye:[0,2.02,-2.80],tilt:.12},chase:{height:4.1,distance:13.6},cabView:[.42,.12,.21]
 })
+// Second Sprinter (906) with windows all round, as the vans that carry tourists,
+// schools and offices about Bogotá. The body is adapted from the model of
+// kuwalol93 (CC BY 4.0). The OM646 of 2.15 litres with 150 hp and 330 Nm, its
+// length, axles and tyres are in the maker's sheets. The
+// gears, the final drive, the torque between its points, the weight with seats, the suspension and the plate are estimates or
+// made up.
+const sprinter=model('sprinter',{
+  id:'mercedes-sprinter',name:'Mercedes-Benz Sprinter',trim:'Sprinter',number:'315',era:'2008',engine:'2,148 cc',power:'150 hp',layout:'RWD',
+  registration:'SMB 906',headlights:pair(.68,.98,-2.55),
+  rearLights:{stop:[.87,1.12,3.0],tail:[.87,1.12,3.0],reverse:[.87,.98,3.0]},
+  finishes:[['intermunicipal','Intermunicipal','#e9e9e4',{edition:'intermunicipal',publicService:true}],['blanca','Blanco Ártico','#e9e9e4'],['plata','Plata Brillante','#b4b7ba',{metallic:true}],['grafito','Gris Grafito','#3a3d41',{metallic:true}],['azul','Azul Vanda','#1f3a66'],['roja','Rojo','#8f1518']],
+  dynamics:{
+    suspension:van,track:1.71,wheelRadius:.352,tyreWidth:.235,halfWidth:.9965,halfLength:2.955,driven:'rear',
+    ratios:[5.076,2.61,1.518,1,.791,.675],finalDrive:3.923,reverse:4.722,
+    idle:750,redline:4400,launchRise:1050,
+    torque:[[0,110],[800,175],[1000,238],[1200,330],[2400,330],[3000,308],[3800,watts(110000,3800)],[4200,214],[4700,90]],
+    flywheelInertia:.30,wheelInertia:2.1,gearEfficiency:[.86,.88,.89,.91,.89,.88],clutchCapacity:430,
+    shift:{full:4000,part:2500,down:1300,light:1150,spin:2600},
+    drag:1.0,maxSteer:.62,steeringRatio:17.5,brake:8.7,brakeBias:.62,frontStiffness:112000,rearStiffness:116000,asphalt:.84,gravel:.64
+  },
+  sound:{cylinders:4,exhaustHz:330,warmth:1.18,synth:'om646',diesel:true},hood:{eye:[0,1.66,-2.10],tilt:.10},chase:{height:3.45,distance:10.3},cabView:[.40,.13,.30]
+})
 // The blue bus of the SITP, Bogotá's public transport since 2012, with the body
 // of the ones on the Chevrolet NQR. Displacement, 153 hp at 2,600 rpm, 419 N m
 // at 1,600, the six gears with their reverse, the 5.125 axle, the wheelbase,
@@ -719,4 +741,4 @@ const sitp=model('sitp',{
   },
   sound:{cylinders:4,exhaustHz:280,warmth:1.38,synth:'isuzu4hk1',diesel:true,airBrakes:1.45},hood:{eye:[0,1.95,-3.62],tilt:.12},chase:{height:4.0,distance:13.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,npr,buseta,p300,volqueta,gasimba,sitp]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,npr,buseta,p300,volqueta,sprinter,gasimba,sitp]

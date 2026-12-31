@@ -43,6 +43,8 @@ export const installations={
   npr:street(5080,.49,1.1,4.4745,1.72,{z:-.1,y:.62,capacity:100},-2.3,1.75,{block:390,gearbox:95,blockZ:-2.35,gearZ:-1.55}),
   // 5,300 kg of truck and body, and 2,400 kg of crates that are still to deliver.
   gasimba:street(7700,.42,1.18,5.51,2.05,{z:-.3,y:.72,capacity:190},-1.38,1.75,{block:640,gearbox:150,blockZ:-2.75,gearZ:-1.85}),
+  // Longitudinal diesel over the front axle, tank under the driver.
+  sprinter:street(2400,.55,.74,3.665,1.45,{z:-.55,y:.42,capacity:75},-.72,1.05,{block:208,gearbox:52,blockZ:-1.95,gearZ:-1.25}),
   // C-30 chassis with its body, a full tank and nobody on the seats.
   p300:street(3580,.42,.98,3.65,1.78,{z:.6,y:.62,capacity:95},-1.5,1.45,{block:248,gearbox:65,blockZ:-1.75,gearZ:-1.0}),
   buseta:street(3650,.42,.98,3.65,1.78,{z:.6,y:.62,capacity:95},-1.5,1.45,{block:265,gearbox:80,blockZ:-1.75,gearZ:-1.0}),
