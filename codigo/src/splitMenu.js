@@ -96,7 +96,7 @@ export class SplitHud{
         setText(p.gap,`Lap ${clamp(1+Math.floor(v.s/race.cup.circuit.length),1,laps)}/${laps}`)
         p.gap.className=''
       }
-      setText(p.speed,Math.round(v.speed));setText(p.gear,v.gear===-1?'R':v.gear)
+      setText(p.speed,Math.round(v.speed));setText(p.gear,v.gear===-1?'R':v.spec.hybrid?'D':v.gear)
       const rev=v.rpm/v.spec.redline
       p.rev.style.width=Math.min(100,rev*100)+'%';p.rev.style.backgroundColor=rev>.89?'#ff513c':'var(--gold)'
       setText(p.fault,warning(v.condition))

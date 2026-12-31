@@ -97,6 +97,9 @@ Fiat 750Z: "Fiat 600 E Ventanas Reparado" by FreshCanidae1571, https://sketchfab
 Nissan March: "Nissan Micra" by BHP3D, https://sketchfab.com/3d-models/nissan-micra-4920e8c5856848afb577d8a022fe5980
 Toyota Prado: "land-cruiser" by Andrew.Sardone, https://sketchfab.com/3d-models/land-cruiser-e229be3bc327491fa4d1ef1a3103b21f
   Changes: resized to the factory length, fewer triangles, other colours and plates, and a new cabin.
+Toyota Corolla Cross: "Toyota Corolla Cross" by niev, https://sketchfab.com/3d-models/toyota-corolla-cross-cc503d26ea694dce85e7d0f1491b0e30
+  (found through https://github.com/juliannunezbarrero/bogotown)
+  Changes: fewer triangles, bumper lips in body colour, new plates, steering wheel, dials and cabin.
 Volkswagen Escarabajo 1600i: "Fusca" by joaomoyses, https://sketchfab.com/3d-models/fusca-0bf5a09fd6124ec4beb39830839b2c63
   (found in https://github.com/anabelle/curva-ciega-piezas)
   Changes: panels separated and smoothed; new glass, lamps, bumpers, wheels, badges and cabin.

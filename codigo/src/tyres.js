@@ -114,7 +114,10 @@ export function tyreForces(v,hand,p,dt){
   }
   // Start a flying test or replay on a matched shaft. A standing start
   // instead preserves the actual revs built up during the countdown.
-  if(first&&a>2&&!v.condition?.failure)v.rpm=clamp(v.wheelRpm(a,v.gear),c.idle,c.redline)
+  if(first&&a>2&&!v.condition?.failure){
+    if(c.hybrid)v.drive.hybrid.motor=v.wheelRpm(a,v.gear)
+    else v.rpm=clamp(v.wheelRpm(a,v.gear),c.idle,c.redline)
+  }
   const [lf,lr,rf,rr]=v.tyres
   const left=rear?lr:lf,right=rear?rr:rf
   for(const t of v.tyres)t.applyShear=t.muN>0?1-Math.exp(-t.relax*2.15*dt/steps):0

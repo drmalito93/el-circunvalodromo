@@ -22,7 +22,7 @@ export function forkVehicle(v){
   copy.field=v.field?{...v.field}:null
   copy.excursion=copyExcursion(v.excursion)
   if(v.traffic)copy.traffic=v.traffic.fork()
-  copy.drive={...v.drive}
+  copy.drive={...v.drive,...(v.drive.hybrid&&{hybrid:{...v.drive.hybrid}})}
   copy.ride={...v.ride}
   copy.wiper=snapshot(v.wiper)
   copy.film=snapshot(v.film)

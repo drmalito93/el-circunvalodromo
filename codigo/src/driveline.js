@@ -1,6 +1,7 @@
 import {groundAt} from './surface.js'
 import {clamp,mix} from './stages.js'
 import {smooth} from './surface.js'
+import {coastTorque,holdGrip,motorTorque,stageHybrid,stepHybrid} from './hybrid.js'
 
 const rpmPerRad=30/Math.PI
 
@@ -31,6 +32,7 @@ export const chokeTorque=(rpm,{torque,rated})=>torque*Math.min(1.08,.22+.78*rpm/
 export function stageMotor(v,gas,dt){
   if(v.condition?.failure){v.rpm=v.gas=0;return}
   v.gas=mix(v.gas,gas,1-Math.exp(-11*dt))
+  if(v.spec.hybrid)return stageHybrid(v,dt)
   const target=v.spec.idle+v.gas*(v.spec.launchRise??2060)
   const delta=(target-v.rpm)*(1-Math.exp(-(target>v.rpm?6.2:3.1)*dt))
   v.rpm+=clamp(delta,-3900*dt,5600*dt)
@@ -72,6 +74,16 @@ export function prepareDrive(v,wheelMass,dt,drive=selectDrive(v,v.handbrake,dt))
   const ratio=c.finalDrive*(v.gear<0?-c.reverse:c.ratios[v.gear-1])/c.wheelRadius
   const speed=all?(left.speed+right.speed+v.tyres[1].speed+v.tyres[3].speed)*.25:
     (left.speed+right.speed)*.5
+  const d=v.drive
+  if(c.hybrid){
+    // No clutch: the motor is always in gear, and turns either way.
+    const h=d.hybrid,rpm=h.motor,out=v.condition?.failure?0:1
+    // The pedal gives more at the start, as they are set at the factory.
+    const throttle=out*v.gas**.75*(v.condition?.power??1)*holdGrip(rpm/(ratio*rpmPerRad)-v.u)*smooth(c.hybrid.top+300,c.hybrid.top-300,rpm)
+    connect(d,c,throttle*motorTorque(c.hybrid,rpm)-out*(1-throttle)*coastTorque(rpm),out*c.hybrid.torque*4,rpm,ratio,ratio/((all?4:2)*wheelMass),c.efficiency,1,all,wheelMass,dt)
+    d.plates=out?c.differential:null
+    return
+  }
   const roadRpm=speed*ratio*rpmPerRad
   const rpm=v.rpm
   const engagement=1-smooth(0,.162,v.clutch)
@@ -92,7 +104,6 @@ export function prepareDrive(v,wheelMass,dt,drive=selectDrive(v,v.handbrake,dt))
   const power=v.limiting?0:throttle*(v.condition?.power??1)
   const torque=power*engineTorque(rpm,c.torque)-(1-power)*drag-
     (v.shut?v.shut*(1-power)*chokeTorque(rpm,c.exhaustBrake)*smooth(c.idle,c.idle+350,rpm):0)
-  const flywheel=c.flywheelInertia??.105
   // Correcting one rad/s of difference requires this angular impulse.
   // Transmission losses act on the output when driving, input on overrun.
   const k=ratio/((all?4:2)*wheelMass)
@@ -100,7 +111,11 @@ export function prepareDrive(v,wheelMass,dt,drive=selectDrive(v,v.handbrake,dt))
   // A torque converter gives more torque than it takes, up to its stall ratio,
   // and the gain fades as the turbine catches up with the engine.
   const boost=c.converter&&v.gear>0?1+(c.converter-1)*clamp(1-roadRpm/(.88*Math.max(rpm,c.idle)),0,1):1
-  const d=v.drive
+  connect(d,c,torque,plate,rpm,ratio,k,eff,boost,all,wheelMass,dt)
+  d.plates=damage?.failure?null:c.differential
+}
+function connect(d,c,torque,plate,rpm,ratio,k,eff,boost,all,wheelMass,dt){
+  const flywheel=c.flywheelInertia??.105
   d.kilowatts=torque*rpm/(rpmPerRad*1000)
   d.omega=rpm/rpmPerRad
   d.invI=1/flywheel
@@ -111,7 +126,6 @@ export function prepareDrive(v,wheelMass,dt,drive=selectDrive(v,v.handbrake,dt))
   d.massForward=1/(d.invI+ratio*d.forward)
   d.massReverse=1/(d.invI+ratio*d.reverse)
   d.sum=0
-  d.plates=damage?.failure?null:c.differential
   d.centre=all?c.centreDiff:null
   d.rearPlates=all?c.rearDiff:null
   d.step=dt/(wheelMass*c.wheelRadius)
@@ -168,6 +182,14 @@ export function readDrive(v,dt){
   if(v.condition?.failure){
     v.shaftForce=d.sum=d.limit=d.kilowatts=0
     v.rpm=Math.max(0,v.rpm-dt*(1800+v.rpm*4))
+    return
+  }
+  if(c.hybrid){
+    d.hybrid.motor=clamp(d.omega*rpmPerRad,-1500,c.hybrid.top+510)
+    stepHybrid(v,d.kilowatts,dt)
+    // Fuel follows the engine, not the wheels.
+    d.kilowatts=d.hybrid.engine
+    v.shaftForce=d.sum*d.ratio/dt
     return
   }
   v.rpm=clamp(d.omega*rpmPerRad,c.idle,c.redline+510)

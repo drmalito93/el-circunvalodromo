@@ -354,6 +354,30 @@ const wheels={
     for(const [r,m,z] of [[.0235,metal,.0166],[.0178,dark,.0170],[.0160,metal,.0173],[.0095,dark,.0177]])mesh(part,new T.CylinderGeometry(r*.94,r,.0014,4),m,0,.002,z,PI/2,0,0).scale.set(.76,1,1)
     column(part,dark,.042)
   },
+  // Corolla Cross: a thick leather rim, a soft shield in a bright line that
+  // runs on down the two legs of the lower spoke, and round pads with keys.
+  corollacross(part,reach){
+    const skin=plastic('rim',0x1b1c1e,.52),cover=plastic('hub',0x27282b,.66),dark=plastic('dark',0x0f1012,.5),trim=plastic('trim',0xc2c5c8,.28,{metalness:.7}),chrome=plastic('chrome',0xd9dcdf,.14,{metalness:.95})
+    rim(part,skin,reach,.0162)
+    const face=[[0,.055],[.066,.052],[.088,.040],[.094,.010],[.078,-.036],[.040,-.088],[0,-.094]]
+    for(const s of [-1,1]){
+      arm(part,cover,[[s*.06,-.004,-.018],[s*.10,.000,-.012],[s*.14,.004,-.006],[s*.176,.008,0]],[.082,.076,.070,.074,.098],.022,{square:4})
+      cushion(part,dark,circle(.0215,s*.119,.007),{front:.0035,back:-.006,crown:.001,soft:.003})
+      cushion(part,cover,circle(.0085,s*.119,.007),{front:.0050,back:-.004,crown:.0006,soft:.0015})
+      for(const y of [.019,-.004])block(part,dark,.0135,.018,.004,s*.148,y+.002,.0015,.002,0,0,s*-.05)
+      block(part,dark,.056,.013,.004,s*.124,-.0245,.0005,.002,0,0,s*.05)
+      // Lower spoke: one leg on each side, bright on the outside.
+      arm(part,cover,[[s*.070,-.040,-.012],[s*.054,-.086,-.009],[s*.046,-.130,-.006],[s*.046,-.170,-.002]],[.034,.030,.030,.040],.020,{square:4,along:22})
+      mesh(part,new T.TubeGeometry(new T.CatmullRomCurve3([[0,.0562,.0018],[s*.030,.0555,.0018],[s*.068,.0535,.0018],[s*.092,.040,.0018],[s*.0975,.009,.0014],[s*.082,-.036,.0010],[s*.061,-.085,.0014],[s*.052,-.130,.0045],[s*.049,-.163,.0085]].map(p=>new T.Vector3(...p))),64,.0025,8),trim)
+    }
+    cushion(part,trim,outline(mirrored([[0,-.158],[.050,-.158],[.052,-.170],[0,-.176]]),.005,100),{front:.009,back:-.010,crown:.001,soft:.003})
+    cushion(part,cover,outline(mirrored(face),.016,170),{front:.0125,back:-.034,crown:.008,soft:.010,flare:.003})
+    seam(part,dark,outline(mirrored(face.map(([x,y])=>[x*.74,y*.74+.001])),.012,140),.0128,.0005)
+    // Three ovals in relief.
+    const oval=(a,b,y,r)=>mesh(part,new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:48},(_,i)=>new T.Vector3(a*cos(i*PI/24),y+b*sin(i*PI/24),.0148)),true),96,r,8,true),chrome)
+    oval(.0290,.0190,.006,.0021);oval(.0082,.0182,.006,.0017);oval(.0200,.0070,.0150,.0017)
+    column(part,dark,.042)
+  },
   // Chevrolet and GMC trucks of 1978 to 1987: a round section all the way, two
   // broad flat arms that widen towards a square horn cover, and the gold tie
   // on a black plate with a bright edge.

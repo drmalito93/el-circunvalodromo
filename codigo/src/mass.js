@@ -85,6 +85,8 @@ export const installations={
   prado:street(2150,.53,.73,2.8253,1.33,{z:.95,y:.55,capacity:87},.13,1.1,{block:270,gearbox:135,blockZ:-1.28,gearZ:-.35}),
   // 1,356 kg empty, as published in Colombia for the 4x4, and a full tank.
   duster:street(1394,.58,.63,2.675,1.19,{z:.72,y:.40,capacity:50},-.02,.93,transverse(134,68,-1.46)),
+  // 1,400 kg empty in the hybrid with 18-inch wheels. Its battery lies under the back seat.
+  corollacross:street(1400,.59,.59,2.6285,1.17,{z:.86,y:.33,capacity:36},.09,.86,transverse(115,96,-1.42)),
   twingo:street(850,.62,.52,2.347,.96,{z:.72,y:.3,capacity:40},.1,.73,transverse(88,31,-1.33)),
   // 916 kg empty, as published in Colombia, and a full tank of 41 litres.
   march:street(946,.62,.53,2.4476,1.04,{z:.75,y:.3,capacity:41},.09,.78,transverse(108,33,-1.36)),

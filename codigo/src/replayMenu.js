@@ -151,7 +151,7 @@ export class ReplaySession{
     this.shown.textContent=number(t)
     this.slider.setAttribute('aria-valuetext',number(t))
     this.progress.style.setProperty('--played',(t-this.tape.start)*100/(this.tape.tick-this.tape.start)+'%')
-    const reading=Math.round(v.speed)+' km/h  ·  '+(v.gear===-1?'R':v.gear)+'  ·  '+Math.round(v.s)+' m'
+    const reading=Math.round(v.speed)+' km/h  ·  '+(v.gear===-1?'R':v.hybrid?'D':v.gear)+'  ·  '+Math.round(v.s)+' m'
     if(this.speed.textContent!==reading)this.speed.textContent=reading
     const i=this.moments.findIndex(m=>t>=m.tick-.3*ticksPerSecond&&t<m.tick+1.4*ticksPerSecond)
     if(i!==this.current){

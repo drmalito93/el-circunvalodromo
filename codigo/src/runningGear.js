@@ -136,6 +136,15 @@ export const duster={
   rear:{mass:40,spring:23500,compression:1190,rebound:2200,bar:5600,centre:.13},
   rollInertia:510,pitchInertia:1890,tyreRate:212000,jounce:.105,droop:.12,tyreResponse:.31
 }
+// Corolla Cross: struts in front and a twist beam behind, as in the Corolla but
+// taller, and firmer than a minivan.
+export const tallHatch={
+  ...touring,
+  front:{mass:39,spring:27200,compression:1440,rebound:2640,bar:13400,centre:.09},
+  rear:{mass:36,spring:24200,compression:1230,rebound:2290,bar:6200,centre:.15},
+  rollInertia:510,pitchInertia:1910,tyreRate:216000,jounce:.088,droop:.1,antiDive:.14,beamInertia:17,
+  camberGain:.76,compliance:.052,tyreResponse:.275
+}
 // Carens: struts in front and a twist beam behind, sprung for seven seats.
 export const minivan={
   ...touring,

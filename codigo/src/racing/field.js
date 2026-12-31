@@ -31,7 +31,8 @@ export function placeCar(v,s,offset){
 // The hardest rivals bring a prepared car: more grip and engine than stock.
 const gains=['asphalt','gravel','brake','frontStiffness','rearStiffness','clutchCapacity']
 const tuned=(spec,extra)=>extra?{...spec,...Object.fromEntries(gains.filter(k=>spec[k]).map(k=>[k,spec[k]*(1+extra)])),
-  torque:spec.torque.map(([rpm,nm])=>[rpm,nm*(1+extra)])}:spec
+  torque:spec.torque.map(([rpm,nm])=>[rpm,nm*(1+extra)]),
+  ...(spec.hybrid&&{hybrid:{...spec.hybrid,torque:spec.hybrid.torque*(1+extra),power:spec.hybrid.power*(1+extra)}})}:spec
 export class RaceField{
   // `entries` are {car,livery}, from the front of the grid. The player lines up behind them.
   constructor(track,entries,{climate,course=null,seed=1,laps=track.laps,strength=1,spread=1,extra=0}={}){

@@ -21,6 +21,7 @@ import {carensCabin,carensDials} from './carens.js'
 import {hiluxCabin,hiluxDials} from './hilux.js'
 import {pradoCabin,pradoDials,pradoFront} from './prado.js'
 import {dusterCabin,dusterDials} from './duster.js'
+import {crossCabin,crossDials,powerSweep} from './corollacross.js'
 import {marchCabin} from './march.js'
 import {sprinterCabin,sprinterDials} from './sprinter.js'
 import {captivaCabin,captivaDials} from './captiva.js'
@@ -366,6 +367,16 @@ export const fittings={
     lining:0x37383b,furnish:dusterCabin,
     badges:[{text:'DUSTER',colour:'#a4a8ac',width:.150,height:.020,at:[-.40,.985,2.0885,-.13]},{text:'4x4',colour:'#a4a8ac',width:.060,height:.024,at:[.43,.985,2.0885,-.13]}],
     ride:.55,places:{front:[0,.594,-2.168],rear:[0,.867,2.110,-.10]}
+  },
+  corollacross:{
+    wheel:{at:[-.36,1.0,-.42],tilt:-.4,style:'corollacross'},eye:[0,0,0],
+    screen:{low:[1.105,-1.13,.74],high:[1.492,-.36,.60]},
+    // The needle on the left follows the power of the whole system, not the revs.
+    dials:{at:[-.36,1.040,-.668],width:.306,height:.134,tilt:-.14,top:200,face:crossDials,first:powerSweep,hand:0xffffff,glow:.62,
+      dials:[[-.0745,-.012,.036,1,0,.28],[0,-.0265,.0560,.5,-.5,.62]]},
+    centre:[0,1.415,-.37],glass:[-.955,1.150,-.522,1.58,1.72,.54],oval:true,mirror:[-.96,1.150,-.50],knob:[0,.80,-.305],
+    lining:0x26272a,furnish:crossCabin,bareLens:true,
+    ride:.55,places:{front:[0,.441,-2.262],rear:[0,.838,2.122,-.34]}
   },
   twingo:{
     wheel:{at:[-.35,.893,-.455],tilt:-.44},eye:[0,0,0],

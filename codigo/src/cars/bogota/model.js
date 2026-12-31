@@ -57,6 +57,7 @@ const files={
   prado:{car:'/carros/prado/car.bin'},
   captiva:{car:'/carros/captiva/car.bin'},
   duster:{car:'/carros/duster/car.bin'},
+  corollacross:{car:'/carros/corollacross/car.bin'},
   mazda323f:{car:'/carros/mazda323f/car.bin',t2:'/carros/mazda323f/t2.webp',t3:'/carros/mazda323f/t3.webp',t6:'/carros/mazda323f/t6.webp',
     t8:'/carros/mazda323f/t8.webp',t9:'/carros/mazda323f/t9.webp',t10:'/carros/mazda323f/t10.webp',t11:'/carros/mazda323f/t11.webp'}
 }
@@ -379,8 +380,8 @@ export function dials(spec,redline=6000){
   o.name='tablero'
   const map=typeof document==='undefined'||spec.bare?null:spec.face?spec.face(spec,redline):spec.style==='three'?three(spec):spec.dials?period(spec,redline):cluster(top,redline)
   const face=new T.Mesh(spec.shape?flat(spec.shape(),width,h):spec.corner?plate(width,h,spec.corner):new T.PlaneGeometry(width,h),new T.MeshStandardMaterial({name:'Car dials',map,roughness:.45,emissive:0xffffff,
-    emissiveMap:map,emissiveIntensity:.32}))
-  const red=new T.MeshBasicMaterial({name:'Car needle',color:0xf0502c,toneMapped:false}),cap=new T.MeshStandardMaterial({color:spec.hub??0x111113,roughness:.4})
+    emissiveMap:map,emissiveIntensity:spec.glow??.32}))
+  const red=new T.MeshBasicMaterial({name:'Car needle',color:spec.hand??0xf0502c,toneMapped:false}),cap=new T.MeshStandardMaterial({color:spec.hub??0x111113,roughness:.4})
   // Some cabins bring their own clocks, and only lack the needles.
   if(!spec.bare)o.add(face)
   const needles=spots.map(spot=>{
@@ -418,8 +419,8 @@ export function dials(spec,redline=6000){
     const [,,,from=half,to=-half]=spots[i]
     return (from+(to-from)*Math.min(1,Math.max(0,t)))*Math.PI
   }
-  return {object:o,set(rpm,speed){
-    if(needles[0])needles[0].rotation.z=sweep(0,rpm/(spec.revs||8000))
+  return {object:o,set(rpm,speed,view){
+    if(needles[0])needles[0].rotation.z=sweep(0,spec.first?spec.first(view):rpm/(spec.revs||8000))
     needles[1].rotation.z=sweep(1,Math.abs(speed)/top)
   }}
 }

@@ -123,7 +123,7 @@ export async function createCockpit(entry){
     cabin.rotation.x=clamp(pitch*.085,-.009,.009)*shake*steady
     cabin.rotation.z=-clamp(roll*.11,-.012,.012)*shake*steady
     volante.rotation.z=-steeringAngle
-    gauges.set(rpm,speed)
+    gauges.set(rpm,speed,view)
     instruments?.({time,rpm,throttle})
     if(choke){
       choke.rotation.x=view.choke?-.42:.42

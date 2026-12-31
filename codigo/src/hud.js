@@ -60,7 +60,7 @@ export function drawHUD(v,reference=null){
       choke.className=v.shut>.3?'working':v.choke?'armed':''
     }
   }
-  setText($('gear'),v.gear===-1?'R':v.gear)
+  setText($('gear'),v.gear===-1?'R':v.spec.hybrid?'D':v.gear)
   $('bar').style.transform='scaleX('+Math.max(0,v.s/v.track.length)+')'
   const rev=v.rpm/v.spec.redline
   const t=$('tach').firstElementChild

@@ -65,6 +65,7 @@ const perches={
   carens:{driver:[-.01,.05,.03],rear:[1.45,.9],deck:[1.42,2.1]},
   prado:{driver:[-.025,.235,.14],rear:[1.66,1.1],deck:[1.6,2.35]},
   duster:{driver:[-.035,.115,.0],rear:[1.55,.9],deck:[1.50,2.12]},
+  corollacross:{driver:[-.02,.043,.03],rear:[1.47,.9],deck:[1.45,2.05]},
   twingo:{driver:[-.01,-.1,.08],rear:[1.24,.75],deck:[1.25,1.7]},
   march:{driver:[.02,-.02,.07],rear:[1.33,.8],deck:[1.32,1.85]},
   picanto:{driver:[.015,-.03,.075],rear:[1.36,.75],deck:[1.33,1.75]},

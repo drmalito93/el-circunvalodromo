@@ -282,4 +282,11 @@ CARS = {
         ('cuenco', 'cromo', (104, 106, 110)), ('direccional', 'direccional', AMBER), ('llanta', 'llanta', D), ('rin_claro', 'rin', (188, 191, 195)), ('rin_cromo', 'rin', CHROME), ('rin_oscuro', 'rin', (100, 102, 106)),
         ('freno', 'rin', (74, 74, 76)), ('letras', 'cromo', (206, 208, 212)), ('cromo', 'cromo', CHROME), ('laca', 'lustre', (13, 13, 14)), ('grafito', 'negro', (40, 41, 44)),
         ('hueco|chasis', 'negro', (12, 12, 13)), ('forro', 'negro', (27, 27, 29)), ('', 'negro', (34, 35, 37))]),
+    # From corolla_cross.py, which names each material by its kind.
+    'corollacross': dict(length=4.460, turn=False, budget=1, error=.0005, sheen=.00015, wipers='escobilla', eyes=(0, .1, 0), rules=[
+        ('pintura|labio', 'pintura', 0), ('vidrio', 'vidrio', 0), ('lente', 'lente', None), ('espejo', 'espejo', 0), ('faro', 'faro', (232, 236, 240)),
+        ('stop', 'stop', RED), ('oscura', 'lustre', (70, 4, 9)), ('reflector', 'lustre', (150, 12, 18)), ('ambar', 'lustre', (214, 104, 14)), ('opaca', 'lustre', (150, 152, 154)), ('azul', 'lustre', (32, 74, 170)),
+        ('llanta', 'llanta', D), (r'\|rin', 'rin', (188, 191, 195)), ('hueco', 'rin', (26, 27, 29)), ('disco', 'rin', (104, 105, 107)),
+        ('cromo', 'cromo', CHROME), (r'\|aro', 'cromo', (150, 153, 158)), ('gris', 'negro', (58, 60, 63)), ('escape', 'negro', (70, 70, 72)),
+        ('parrilla', 'negro', (20, 20, 22)), ('radiador|marco', 'negro', (12, 12, 13)), ('escobilla', 'negro', (18, 18, 19)), ('chasis', 'negro', (22, 22, 24)), ('', 'negro', (44, 45, 48))]),
 }

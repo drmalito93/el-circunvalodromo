@@ -1,7 +1,7 @@
 import {weigh} from '../../mass.js'
 import {plateCity} from '../plateCity.js'
 import {penixTurbo} from './turbos.js'
-import {hauler,delivery,omnibus,midibus,tipper,compact,crossover,minivan,pickup4x4,landCruiser,van,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
+import {hauler,delivery,omnibus,midibus,tipper,compact,crossover,tallHatch,minivan,pickup4x4,landCruiser,van,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
 import {duster as dusterLegs} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
@@ -21,7 +21,7 @@ function model(key,o){
   const livery=liveries[0],mass=weigh(key)
   return {
     id:o.id,name:o.name,...(o.almanejo&&{almanejo:true}),trim:o.trim,number:o.number,era:o.era,engine:o.engine,power:o.power,layout:o.layout,
-    gears:o.dynamics.ratios.length+'-speed'+(o.dynamics.converter?' automatic':''),weight:Math.round(mass.mass)+' kg',liveries,livery,headlights:o.headlights,
+    gears:o.dynamics.hybrid?'e-CVT':o.dynamics.ratios.length+'-speed'+(o.dynamics.converter?' automatic':''),weight:Math.round(mass.mass)+' kg',liveries,livery,headlights:o.headlights,
     // One closed body in the source model, with no engine or opening bonnet.
     sealed:true,rearLights:o.rearLights,
     dynamics:{...mass,fullScreen:true,wheelInertia:.8,efficiency:.86,...o.dynamics},
@@ -629,6 +629,29 @@ const duster=model('duster',{
   },
   sound:{cylinders:4,exhaustHz:425,warmth:1.05},hood:{eye:[0,1.34,-.92],tilt:.083},chase:{height:2.12,distance:7.1}
 })
+// Corolla Cross Hybrid from Sorocaba, Brazil, in the SE-G trim that Colombia got
+// in 2021: 1.8 Atkinson engine, two electric machines and a planetary gear in
+// place of a gearbox. Published here: 126 hp in all, 97 of them from petrol,
+// 142 N m, 36 litres, 225/50 R18, and 11.9 s from 0 to 100 km/h measured in
+// Bogotá. `hybrid` is set to give that time and the top speed of the tests.
+// The pull at the wheels, the split of the weight, the suspension and how the
+// battery works are estimates. The plate is made up.
+const corollacross=model('corollacross',{
+  id:'toyota-corolla-cross',name:'Toyota Corolla Cross',trim:'Corolla Cross Híbrida',number:'36',era:'2021',engine:'1,798 cc',power:'126 hp',layout:'FWD',
+  registration:'JWS 408',headlights:pair(.66,.87,-1.95),
+  rearLights:{stop:[.72,1.0,1.99],tail:[.72,1.0,1.99],reverse:[.55,.98,2.06]},
+  finishes:[['vainilla','Blanco vainilla','#efe9d8'],['plata','Plata','#b9bcbf',{metallic:true}],['gris','Gris','#5a5d61',{metallic:true}],['negro','Negro','#141517',{metallic:true}],['azul','Azul','#1c3a63',{metallic:true}],['rojo','Rojo','#8c1219',{metallic:true}]],
+  dynamics:{
+    suspension:tallHatch,track:1.561,wheelRadius:.3475,tyreWidth:.225,halfWidth:.9125,halfLength:2.23,
+    ratios:[3.53],finalDrive:2.834,reverse:3.53,
+    clutchCapacity:175,idle:1050,redline:5600,launchRise:900,
+    hybrid:{torque:176,power:94,top:14300,engine:72,battery:30,rev:5200,ev:42},
+    torque:[[0,60],[1000,112],[2000,132],[3000,140],[3600,142],[4400,138],[5200,watts(97*745.7,5200)],[5600,112],[6000,60]],
+    flywheelInertia:.03,wheelInertia:1.2,efficiency:.92,
+    drag:.5,maxSteer:.6,steeringRatio:13.9,brake:9.3,frontStiffness:78000,rearStiffness:71000,asphalt:.95,gravel:.675
+  },
+  sound:{cylinders:4,exhaustHz:400,warmth:.96},hood:{eye:[0,1.32,-.98],tilt:.083},chase:{height:2.08,distance:7.1}
+})
 // The buseta that everybody in Bogotá rode in the eighties and nineties: a body
 // built over a Chevrolet truck chassis, with the driver on top of the front
 // axle. Colmotores put the 5.7 V8 of 175 hp in its Chevrolet trucks of the
@@ -780,4 +803,4 @@ const sitp=model('sitp',{
   },
   sound:{cylinders:4,exhaustHz:280,warmth:1.38,synth:'isuzu4hk1',diesel:true,airBrakes:1.45},hood:{eye:[0,1.95,-3.62],tilt:.12},chase:{height:4.0,distance:13.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,hilux,prado,npr,buseta,p300,volqueta,sprinter,gasimba,sitp]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,hilux,prado,corollacross,npr,buseta,p300,volqueta,sprinter,gasimba,sitp]

@@ -26,6 +26,7 @@ export const slogans={
   'renault-18':'Lo tengo como una uvita',
   'subaru-leone':'La constelación',
   'toyota-hilux':'La Invencible',
+  'toyota-corolla-cross':'El helado de Vainilla',
   'toyota-fj40':'TOYOTA ES TOYOTA HERMANO',
   'toyota-prado':'Usted no sabe quién soy yo',
   'chevrolet-aveo':'Chancletéelo',

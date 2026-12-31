@@ -96,7 +96,8 @@ export async function createExterior(entry){
   // the turn signals, so they stay clear.
   const lens=part=>part.material.name==='Car lente'
   if(spec.popups)for(const part of faros.children.filter(lens))part.material=part.material.clone()
-  const lenses=spec.popups?faros.children.filter(lens).map(part=>part.material):of('lente')
+  // Clear covers with the lamps modelled behind them stay clear too.
+  const lenses=spec.bareLens?[]:spec.popups?faros.children.filter(lens).map(part=>part.material):of('lente')
   const lamps=of('faro')
   // From the street a dark film hides the cabin. From the seats it only shades.
   const films=of('polarizado')

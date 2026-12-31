@@ -2,6 +2,7 @@ import {cues} from './soundBank.js'
 import {SynthEngine,synthRate,turboClip} from './engineSynth.js'
 import {BlowOff,Spool} from './turbo.js'
 import {BlowOffSound} from './blowOffSound.js'
+import {inverter} from './hybridSound.js'
 
 const ramp=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)))
 const intake=new Set(['followers','valveTrain','ram','mechanical','twins'])
@@ -51,10 +52,13 @@ export function powertrain(sound,clips,start){
     engine.push({...voice,rpm,name,air})
   }
   const weights={},own={}
-  let blower=null
+  let blower=null,electric=null
   const gears=sound.loop(clips.gears,sound.engineBus,start)
   function drive(set,v,crank,load,cam,shift,field,profile,startFade=1){
     const interior=cam===0,hood=cam===1
+    const whir=startFade
+    // The petrol engine of a hybrid stops and starts as it pleases.
+    if(v.spec.hybrid)startFade*=ramp(v.rpm,250,v.spec.idle*.92)
     const race=!!(profile.twinCarbs||profile.sixteenValve)
     const sport=profile.weber?1:profile.sixteenValve?.64:race?.75:profile.rearEngine?.17:0
     const pickup=v.spec.pickup
@@ -99,6 +103,8 @@ export function powertrain(sound,clips,start){
     // a blow-off valve empties the pipe when the pedal comes up.
     if(profile.turbo)blower??=turbine(sound,profile.turbo)
     blower?.(set,profile.turbo?v:null,inlet*startFade,field,shift,cam)
+    if(v.spec.hybrid)electric??=inverter(sound)
+    electric?.(set,v.spec.hybrid?v:null,(interior?.8:hood?1:.75)*whir,field.source)
     // Gear mesh follows shaft speed, even when the clutch is released.
     const shaft=outputSpeed(v)
     const reverse=v.gear<0

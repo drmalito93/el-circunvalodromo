@@ -29,7 +29,7 @@ export const phrases={
   'Lights on':'Encender luces','Lights off':'Apagar luces',
   'Close hatch':'Cerrar baúl','Open hatch':'Abrir baúl','Close tailgate':'Cerrar compuerta','Open tailgate':'Abrir compuerta',
   'Close engine cover':'Cerrar tapa del motor','Open engine cover':'Abrir tapa del motor',
-  '4-speed':'4 marchas','3-speed automatic':'Automática de 3','5-speed automatic':'Automática de 5','6-speed automatic':'Automática de 6','5-speed':'5 marchas',FWD:'Delantera',RWD:'Trasera','1970s':'Años 70',
+  '4-speed':'4 marchas','3-speed automatic':'Automática de 3','5-speed automatic':'Automática de 5','6-speed automatic':'Automática de 6','5-speed':'5 marchas','e-CVT':'e-CVT (híbrida)',FWD:'Delantera',RWD:'Trasera','1970s':'Años 70',
   'Could not load this livery':'No se pudo cargar esta pintura','Could not load this car':'No se pudo cargar este carro',
   'Carpathian ivory':'Marfil Cárpatos','Tour yellow':'Amarillo Tour','Carmin 1970':'Carmín 1970','Bleu Gordini':'Azul Gordini',
   'Locked car':'Carro bloqueado','Finish these time trial stages to unlock it.':'Para desbloquearlo, completa estos tramos de contrarreloj.',

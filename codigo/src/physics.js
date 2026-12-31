@@ -21,6 +21,7 @@ import {own} from './variant.js'
 import {tyreForces} from './tyres.js'
 import {aidsOf,throttle,steady} from './arcade.js'
 import {stageMotor,exhaustValve} from './driveline.js'
+import {freshHybrid} from './hybrid.js'
 const tau=Math.PI*2
 export const stepSize=1/120
 export {steeringRatio}
@@ -65,7 +66,7 @@ export class Vehicle {
     this.film.surges=[]
     this.film.splash=0
     Object.assign(this,{s,field:null,excursion:null,offset:0,yaw:0,u:0,v:0,rate:0,steer:0,aim:0,rackRate:0,handAngle:0,handRate:0,ease:1,feedback:0,handLoad:0,gas:0,brake:0,
-      drive:{coupled:!!this.spec.centreDiff},shaftForce:0,limiting:false,shut:0,gear:1,rpm:this.condition.failure?0:this.spec.idle,roll:0,pitch:0,heave:0,spin:0,revWait:0,
+      drive:{coupled:!!this.spec.centreDiff,...(this.spec.hybrid&&{hybrid:freshHybrid()})},shaftForce:0,limiting:false,shut:0,gear:1,rpm:this.condition.failure||this.spec.hybrid?0:this.spec.idle,roll:0,pitch:0,heave:0,spin:0,revWait:0,
       shiftWait:0,oldGear:1,brakeReach:0,shiftQueue:0,clutch:0,ax:0,ay:0,impact:0,slip:0,gravel:0,shake:0,wheelSlip:0,
       bump:0,bumpSide:0,bumpCount:0,bumpLevel:0,knocks:Array(8),wheelDrop:[0,0,0,0],
       wheelSpin:[0,0,0,0],wheelSteer:[0,0,0,0],waterByWheel:[0,0,0,0],
@@ -87,7 +88,7 @@ export class Vehicle {
   get retired(){return !!this.condition.failure&&(this.excursion?!!this.excursion.stranded:this.condition.still>.92)}
   get view(){
     return {field:this.field,audience:this.audience,wreckage:this.wreckage,debris:this.debris,barriers:this.barriers,excursion:this.excursion,litres:this.litres,condition:this.condition,steer:this.steer,spin:this.spin,brake:this.brake,gear:this.gear,rpm:this.rpm,
-      fourWheelDrive:!!this.drive.coupled,
+      fourWheelDrive:!!this.drive.coupled,hybrid:this.drive.hybrid,
       carrier:this.carrier,roll:this.roll+this.kickRoll,pitch:this.pitch+this.kickPitch,heave:this.heave,speed:this.speed,
       shiftWait:this.shiftWait,oldGear:this.oldGear,brakeReach:this.brakeReach,
       lateral:this.ay,forward:this.ax,turnRate:this.rate,shakeSpeed:this.shake,
@@ -112,6 +113,8 @@ export class Vehicle {
     return Math.abs(u)*c.finalDrive*(gear<0?c.reverse:c.ratios[gear-1])*60/(tau*c.wheelRadius)
   }
   advance(input,settings={},dt=stepSize){
+    // A car can be set down at speed in a gear that its box does not have.
+    this.gear=Math.min(this.gear,this.spec.ratios.length)
     if(this.finished||this.retired)return
     const c=this.spec, track=this.track, centre=track.sample(this.s)
     const a=Math.abs(this.u)
