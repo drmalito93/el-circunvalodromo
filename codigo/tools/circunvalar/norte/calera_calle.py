@@ -123,10 +123,10 @@ def principal(vias):
     for P in lineas:
         for p in P:
             fuera |= np.hypot(x - p[0], z - p[2]) < 1.5
-    G[fuera, 2] -= 20 * 16
+    G[fuera, 3] = -np.abs(G[fuera, 3])   # con alto negativo el juego no los siembra
     A = type('A', (), {'cerros': True})
     ronda.deja(A, 'arboles.bin', G, np.ones(len(G), bool))
-    cuenta['arboles corridos'] = int(fuera.sum())
+    cuenta['arboles quitados'] = int(fuera.sum())
 
     nuevas = collections.defaultdict(list)
     for m in [m for L in Z.mallas().values() for m in L]:

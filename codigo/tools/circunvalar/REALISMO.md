@@ -257,7 +257,7 @@ Después, con las 575 vistas de frente: `--quita` rebaja o encoge el árbol que 
 siembra de 13 a 27 m adentro del lote. La diferencia con las fotos bajó un 13 % en las 150 vistas que cambian. No toca nada a menos de 400 m de la boca de Choachí.
 `src/world/woodland.js` adelgazaba o quitaba los árboles junto a la calzada para que las ramas no dieran en el parabrisas. En la avenida
 ahora son como los podados de la calle: el tronco limpio sube hasta 3,7 m sobre la vía y la copa pasa por encima del carril de la orilla.
-El juego apoya cada árbol en el suelo y no lee la altura de la tabla: para quitar uno hay que achicarlo (h y w), no hundirlo.
+El juego apoya cada árbol en el suelo y no lee la altura de la tabla: para quitar uno se pone su alto en negativo (h), no se hunde. Así los demás guardan su forma.
 Si cambia lo que se ve desde el metro 2467 de la calzada sur-norte, hay que rehacer el título con `titulo.mjs`.
 
 ## Edificios reconocibles del centro

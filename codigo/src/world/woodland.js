@@ -320,6 +320,7 @@ export function treeLocations(w){
     const lean=(r()-.47)*(evergreen(kind)?.087:.19)
     let depth=width*(.79+.41*r())
     const shade=(.73+.54*r())*(kind===7?1.18:1)
+    if(q.gone)return
     // On the far side of a bend this point may be nearer to another
     // portion of the road. Check the entire alignment after the random
     // draws so a clipped sapling cannot move the rest of the forest.

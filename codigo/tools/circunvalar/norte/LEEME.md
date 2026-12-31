@@ -62,8 +62,8 @@ Los puentes que deja los rehace después `pasarelas.py`.
 
 `septima_muros.py` pone los muros que el mapa no tenía. Las tablas van en metros de cada vía: `QUITA` lo que sobraba, `PAREDES`
 los muros, `BARRANCOS` los taludes sembrados al pie, `NEGROS` y `TRAZOS` el muro negro de la calzada sur (SET 1180 a 1438). Los dibujos son
-inventados, no copian los de las fotos. También pone en cero el alto de los árboles que quedaban atravesados: con alto cero el
-juego no los siembra (`trackTrees` en `scene.js`); bajarlos de altura no sirve, porque siempre se plantan sobre el suelo.
+inventados, no copian los de las fotos. También pone en cero el alto de los árboles que quedaban atravesados: con alto cero o
+negativo el juego no los siembra (`trackTrees` en `scene.js`) y los demás guardan su forma; bajarlos de altura no sirve, porque siempre se plantan sobre el suelo.
 
 `pasarelas.py vias.json septima|calera|cerros|avenida` rehace los 14 puentes peatonales del juego: nueve en la Séptima, uno en La
 Calera, uno en la vía a Patios y tres en la Circunvalar. Once tienen fotos recientes; los del norte (SEN 19630, 20672 y 21924) siguen la

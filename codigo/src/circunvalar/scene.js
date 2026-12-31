@@ -174,8 +174,9 @@ export function trackTrees(w,plant,r,noise){
   const {trees,route,hills,cover}=w.survey
   const [xs,zs,,hs,widths,kinds]=trees
   for(let i=0;i<xs.length;i++){
-    const x=xs[i]*.1,z=zs[i]*.1,h=hs[i]*.05,type=kinds[i]
-    if(!h)continue // taken out where a wall now stands
+    // Zero or below: taken out where a floor, wall or footbridge now stands.
+    // It is still drawn by lot, so that no other tree changes shape.
+    const x=xs[i]*.1,z=zs[i]*.1,h=Math.abs(hs[i])*.05,type=kinds[i]
     if(route.distance(x,z)>(type>31?42:260))continue
     if(hills&&inTheWay(hills,x,z,w.ground(x,z)+h))continue
     // No tree of an earlier survey stands among the crops.
@@ -185,7 +186,7 @@ export function trackTrees(w,plant,r,noise){
     const kind=type>31?(pick<.5?14:7):pine?(column<2?0:column<3?1:2):row===3?11:[4,6,12,4][(column+row)%4]
     const tone=.6*noise(x*.031,z*.037)+.4*r()
     const tint=pine?0x4a5d45:type>31?(tone>.6?0x6f8038:0x5a7033):tone>.68?0x717e47:tone>.5?0x5b6d3d:tone>.33?0x495e37:0x53674a
-    plant({x,z,surveyed:type<32},kind,h,widths[i]*.05*(.9+.2*r()),color(tint,.72+.56*r()))
+    plant({x,z,surveyed:type<32,gone:hs[i]<=0},kind,h,widths[i]*.05*(.9+.2*r()),color(tint,.72+.56*r()))
   }
   if(!cover)return
   hillWoods(w,plant)

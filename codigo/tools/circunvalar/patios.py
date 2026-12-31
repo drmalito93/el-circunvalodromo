@@ -4,7 +4,7 @@ Uso, desde codigo/ y una sola vez sobre el mapa anterior:
   python3 tools/circunvalar/patios.py vias.json
 La tabla se lleno a ojo con una foto cada 60 m, asi que cada tramo puede correrse unos 15 m. Los metros son los de CAL en vias.json, desde la
 Calle 92. D es el costado derecho bajando a Bogota e I el izquierdo; las distancias salen del borde de la calzada. El piso sigue el terreno y para
-donde empieza una casa o una pendiente. Todo va al final de los archivos de cerros/, y los arboles que estorban se hunden sin cambiar de numero.
+donde empieza una casa o una pendiente. Todo va al final de los archivos de cerros/, y los arboles que estorban quedan con alto negativo, sin cambiar de numero.
 """
 import collections
 import json
@@ -406,7 +406,7 @@ def principal(vias):
     puente(Z, V)
     paradero(Z, V)
     pintura = franjas(V, cuenta)
-    # Los arboles que quedaron sobre un piso o contra un muro bajan del suelo; ninguno se borra.
+    # Los arboles que quedaron sobre un piso o contra un muro quedan con alto negativo; ninguno se borra.
     A = type('A', (), {'cerros': True})
     G = ronda.lee_tabla(A, 'arboles.bin', 6)
     x, z = G[:, 0] / 10, G[:, 1] / 10
@@ -414,8 +414,8 @@ def principal(vias):
     for P in lineas:
         for p in P:
             fuera |= np.hypot(x - p[0], z - p[2]) < 1.3
-    G[fuera, 2] -= 20 * 16
-    cuenta['arboles corridos'] = int(fuera.sum())
+    G[fuera, 3] = -np.abs(G[fuera, 3])   # con alto negativo el juego no los siembra
+    cuenta['arboles quitados'] = int(fuera.sum())
     ronda.deja(A, 'arboles.bin', G, np.ones(len(G), bool))
     T = ronda.lee_tabla(A, 'choques.bin', 8)
     q = np.array(Z.choques, float).reshape(-1, 8)

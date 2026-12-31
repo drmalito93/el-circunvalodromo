@@ -333,9 +333,9 @@ def principal(vias):
     for de, a, lado, d0, d1 in [(t[0], t[1], t[2], 0, 11) for t in PISOS] + [(t[0] - 1, t[1] + 1, t[2], t[3] - 1, t[3] + t[4] + 1) for t in [*LOCALES, CENTRO]] + [(*CANTERA[:3], 12, 17)]:
         w = q if lado == 'D' else -q
         fuera |= (s > de) & (s < a) & (w > d0) & (w < d1)
-    G[fuera, 2] -= 20 * 16
+    G[fuera, 3] = -np.abs(G[fuera, 3])   # con alto negativo el juego no los siembra
     ronda.deja(A, 'arboles.bin', G, np.ones(len(G), bool))
-    cuenta['arboles corridos'] = int(fuera.sum())
+    cuenta['arboles quitados'] = int(fuera.sum())
     print(dict(cuenta))
 
 
