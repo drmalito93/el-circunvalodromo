@@ -426,6 +426,33 @@ test('by La Caro the Autopista is one way, and the traffic from Yerbabuena leave
   }
 })
 
+test('the traffic of the Séptima keeps between the painted lines, also where there are three or four lanes',only,()=>{
+  for(const [id,other] of [['calle92-caro','caro-calle92'],['caro-calle92','calle92-caro']]){
+    const track=road(id),used=new Set()
+    assert(track.lanes.some(([,painted])=>painted===3)&&track.lanes.some(([,painted])=>painted===4))
+    let astride=0,seen=0,worst=Infinity
+    for(const [seed,at] of [[1,100],[2,2600],[3,5200],[4,8200],[5,13500],[6,18200]]){
+      const v=setOff(id,other,at,{seed,bikes:true,tow:true}),t=v.traffic
+      for(let k=0;k<120*40;k++){
+        v.s+=13*stepSize;v.excursion??={};t.advance(v,stepSize)
+        if(k%60||k<240)continue
+        const on=t.cars.filter(c=>c.active)
+        for(const c of on){
+          for(const o of on)if(c.id<o.id&&c.flow===o.flow&&Math.abs(c.offset-o.offset)<models[c.model].halfWidth+models[o.model].halfWidth)worst=Math.min(worst,apart(c,o))
+          if(c.bike||t.shared(c.flow,c.s))continue
+          const flow=t.flows[c.flow],p=flow.sample(c.s),lanes=flow.lanes.findLast(row=>row[0]<=c.s)[1]
+          used.add(c.lane);seen++
+          for(let k=1;k<lanes;k++)if(Math.abs(c.offset-p.right+(p.left+p.right)*k/lanes)<models[c.model].halfWidth-.1){astride++;break}
+        }
+      }
+    }
+    // Changing lanes takes a car over the line now and then.
+    assert(astride/seen<.05,`${astride/seen} of the traffic is astride a line on ${id}`)
+    assert(worst>0,`cars overlap by ${-worst} m on ${id}`)
+    assert.deepEqual([...used].sort(),[0,1,2])
+  }
+})
+
 test('traffic flows both ways on the five legs to Choachí',only,()=>{
   const five=legs(stages)
   assert.deepEqual(five.map(t=>t.id),[1,2,3,4,5].map(n=>'choachi-'+n))

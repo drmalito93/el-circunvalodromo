@@ -175,6 +175,33 @@ export function bends(points){
   return list.filter(([s,len])=>s>25&&s+len<points.length-15)
 }
 
+// The lanes painted on the Séptima, from its width, by the rule of pintura() in
+// tools/circunvalar/norte/septima_obra.py. Each row is [from, painted, used]: a lane
+// that comes and goes within `pocket` metres is for turning, and traffic leaves it be.
+const pocket=300
+export function lanePlan(rows,start){
+  const half=rows.map(p=>(p.left+p.right)/2),last=half.length-1,near=[],find=v=>{
+    let a=0,b=near.length
+    while(a<b){const m=a+b>>1;if(near[m]<v)a=m+1;else b=m}
+    return a
+  }
+  const at=i=>half[Math.max(0,Math.min(last,i))]
+  for(let k=-100;k<=100;k++)near.push(at(k))
+  near.sort((a,b)=>a-b)
+  const painted=half.map((_,i)=>{
+    if(i){near.splice(find(at(i-101)),1);near.splice(find(at(i+100)),0,at(i+100))}
+    return Math.max(2,Math.min(4,Math.round(near[100]*2/3.35)))
+  })
+  const used=painted.map(()=>2)
+  for(const n of [3,4])for(let i=0;i<=last;i++){
+    let end=i
+    while(end<=last&&painted[end]>=n)end++
+    if(end-i>=pocket)used.fill(n,i,end)
+    i=end
+  }
+  return painted.flatMap((n,i)=>i&&n===painted[i-1]&&used[i]===used[i-1]?[]:[[i-start,n,used[i]]])
+}
+
 // From where to where along a stage both directions share the asphalt, given
 // in metres of each of its roads. Elsewhere each direction has its own.
 function together(marks,shared,start,count){
@@ -221,13 +248,13 @@ function measured(def){
     const row=Math.max(0,Math.min(last,Math.round(s)+start)),[at,name,from,way]=marks.findLast(m=>m[0]<=row)
     return [name,from+(row-at)*way]
   }
-  return {datum,length,points,notes,sample,roadAt,surfaces:grounds,joints:joints.map(([i,n,key])=>[i-start,n,key]),
+  return {datum,length,points,notes,sample,roadAt,lanes:def.land==='septima'?lanePlan(rows,start):null,surfaces:grounds,joints:joints.map(([i,n,key])=>[i-start,n,key]),
     surface:loose.every(Boolean)?'gravel':loose.some(Boolean)?'mixed':'asphalt',
     width:Math.round(widths[widths.length>>1]*10)/10,elevation:Math.round(points[length].y),startAltitude:Math.round(datum),
     edge:(s,side)=>side<0?sample(s).left:sample(s).right,
     splits:def.splits??[Math.round(length/3),Math.round(length*2/3)],twoWay:def.shared?together(marks,def.shared,start,rows.length):[-start,last-start]}
 }
-const lazy=['datum','length','points','notes','sample','roadAt','surfaces','joints','surface','width','elevation','startAltitude','edge','splits','twoWay']
+const lazy=['datum','length','points','notes','sample','roadAt','lanes','surfaces','joints','surface','width','elevation','startAltitude','edge','splits','twoWay']
 // The roads are only unpacked for a stage that is looked at.
 export function hillStage(def,index){
   let made
