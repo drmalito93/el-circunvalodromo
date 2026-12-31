@@ -1,4 +1,4 @@
-import {icon,badge} from '../icons.js'
+import {icon,badge,finished} from '../icons.js'
 import {current} from '../i18n.js'
 import {time,difference} from '../timing.js'
 import {distance} from '../itinerary.js'
@@ -18,10 +18,10 @@ const weatherName={clear:'Clear',rain:'Rain',mist:'Mist'}
 const rivalName={even:'Evenly matched',same:'Same car'}
 const levelName={easy:'Easy',medium:'Medium',hard:'Hard',expert:'Expert'}
 export const ordinal=n=>current()==='es'?n+'.º':n+(['th','st','nd','rd'][n]??'th')
-export function cupScreen({pick,car,fleet,best}){
+export function cupScreen({pick,car,fleet,best,done=false}){
   const circuit=circuitOf(pick),others=matched(car,fleet).map(c=>c.name)
   return `<section class="pane roamPage cupPage mapped"><div class="mapWindow"></div><div class="mapLayer"></div>${header(cupName,'Six cars on the grid')}
-    ${picker('circuit','Circuit',`${circuit.name}`)}
+    ${picker('circuit','Circuit',`${done?finished+' ':''}${circuit.name}`)}
     ${picker('laps','Laps',pick.laps,true)}
     ${picker('hour','Time of day',hourName[pick.hour])}
     ${picker('weather','Weather',weatherName[pick.weather])}

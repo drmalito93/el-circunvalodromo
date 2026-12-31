@@ -47,6 +47,11 @@ const paths={
   check:'<path d="m4 12 6 6L20 6"/>',
 }
 export function icon(name){return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${paths[name]||''}</svg>`}
+// The chequered flag of whatever the player has already completed. The pole
+// and the edge take the colour of the text, so it reads on dark and on gold.
+export const finished=`<svg class="finished" role="img" aria-label="Completed" viewBox="0 0 24 24"><path fill="#fff" d="M4 3h18v13H4z"/>
+  <path fill="#10171c" d="M4 3h4.5v4.33H4zm9 0h4.5v4.33H13zM8.5 7.33H13v4.34H8.5zm9 0H22v4.34h-4.5zM4 11.67h4.5V16H4zm9 0h4.5V16H13z"/>
+  <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 22V3h19v13H3"/></svg>`
 // The marks of the social networks, drawn solid or with their own weight.
 const brands={
   X:'<path fill="currentColor" d="M14.2 10.3 21.7 1.8h-1.8l-6.5 7.4-5.2-7.4h-6l7.9 11.2-7.9 9h1.8l6.9-7.9 5.5 7.9h6zm-2.4 2.8-.8-1.1L4.6 3.2h2.7l5.2 7.3.8 1.1 6.6 9.3h-2.7z"/>',

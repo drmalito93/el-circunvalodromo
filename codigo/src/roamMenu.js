@@ -1,4 +1,4 @@
-import {icon,badge} from './icons.js'
+import {icon,badge,finished} from './icons.js'
 import {current} from './i18n.js'
 import {localWeather,weatherProfiles} from './climate.js'
 import {setText} from './hud.js'
@@ -30,12 +30,12 @@ function picker(what,label,value,own=false){
     <button aria-label="Previous ${label}" data-act="roamPick:${what},-1">${icon('left')}</button>
     <b${own?' lang="und"':''}>${value}</b><button aria-label="Next ${label}" data-act="roamPick:${what},1">${icon('right')}</button></div>`
 }
-export function roamScreen({pick,track,car,best,last=0}){
-  const choachi=roadOf(track)==='choachi'
+export function roamScreen({pick,track,car,best,last=0,done=false}){
+  const choachi=roadOf(track)==='choachi',flag=done?finished+' ':''
   const sky=pick.sky==='stage'?localWeather(track):weatherProfiles[pick.sky]
   const free=pick.mode==='free'
   return `<section class="pane roamPage mapped ${pick.mode}"><div class="mapWindow"></div><div class="mapLayer"></div>${choachi?header(modeName[pick.mode]).replace('</header>',curvaLogo+'</header>'):header(modeName[pick.mode],'Avenida Circunvalar with traffic')}
-    ${choachi?picker('way','Road',`<small>${legOf(track)}/${last}</small> ${track.name}`):picker('way',pick.mode==='hesi'&&last?'Road':'Route',track.region.split(' • ')[0]==='Whole avenue, north to south'?pick.mode==='hesi'&&last?'Circunvalar, southbound':'North to south':pick.mode==='hesi'&&last?'Circunvalar, northbound':'South to north')}
+    ${choachi?picker('way','Road',`${flag}<small>${legOf(track)}/${last}</small> ${track.name}`):picker('way',pick.mode==='hesi'&&last?'Road':'Route',flag+(track.region.split(' • ')[0]==='Whole avenue, north to south'?pick.mode==='hesi'&&last?'Circunvalar, southbound':'North to south':pick.mode==='hesi'&&last?'Circunvalar, northbound':'South to north'))}
     ${free?picker('from','Start from',placeOf(pick.way,pick.from).name,true):''}
     ${picker('sky','Weather',sky.name)}
     ${picker('level','Traffic',levelName[pick.level])}

@@ -42,6 +42,7 @@ import {TouchPads,steeringChoice} from './touch.js'
 import './touch.css'
 import {Board} from './board.js'
 import {boardScreen,physicsScreen,boardList,boardKinds,boardSpan,boardTabs,carRows,boardRows,localRows,boardMine,measure,finishBoard,refusalText,refusalMark} from './boardMenu.js'
+import {Completed} from './completed.js'
 import {Unlocks,Padlocks,RaceLock,Feats,penix} from './unlocks.js'
 import './unlocks.css'
 import {Surprise} from './surprise.js'
@@ -133,6 +134,7 @@ const music=new Music(audio,own?tracks:[],track=>{
 const board=new Board({get,store,cars,stages})
 const unlocks=new Unlocks({get,store,cars:own?cars:[],stages:unlockStages,board})
 const choachi=new Unlocks({get,store,cars:own?cars:[],stages:choachiStages,board,mark:'penix',ids:penix,zone:choachiZone})
+const completed=new Completed({get,store,cars,board})
 const scores=new Feats({get,store,cars:own?cars:[]})
 const circuitWin=new RaceLock({get,store,cars:own?cars:[]})
 const padlocks=new Padlocks(unlocks,choachi,circuitWin,scores)
@@ -409,7 +411,7 @@ function startMenu(isRally=false,preview=isRally?legOf(0):stageIndex){
   full=isRally;times=[]
   if(full)stageIndex=legOf(0)
   else if(own)zone=Math.max(0,menus.zoneOf(stages[preview]))
-  page('stages',menus.stagesScreen(full,records,car,zone),Math.max(0,menus.stageRows(full,zone).indexOf(stages[preview])))
+  page('stages',menus.stagesScreen(full,records,car,zone,own?completed.stages():undefined),Math.max(0,menus.stageRows(full,zone).indexOf(stages[preview])))
   openMap()
 }
 const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve))
@@ -589,6 +591,7 @@ function recover(){
 }
 function finish(){
   if(cup)return finishCup()
+  if(roam?.mode==='hesi')completed.crossed(vehicle.track,roam.at)
   if(roam)return roam.road==='choachi'?leaveLeg():turnRoam()
   const v=vehicle,t=v.track
   times.push(v.time)
@@ -985,7 +988,7 @@ function openRoam(wanted){
 }
 const roamTrack=()=>stages.find(t=>t.id===roamPick.way)
 function paintRoam(which=selected){
-  page('roam',roamScreen({pick:roamPick,track:roamTrack(),car,best:get(bestKey(roadOf(roamTrack()))),last:legs(stages).length}),which)
+  page('roam',roamScreen({pick:roamPick,track:roamTrack(),car,best:get(bestKey(roadOf(roamTrack()))),last:legs(stages).length,done:roamPick.mode==='hesi'&&completed.road(roamTrack())}),which)
   if(roamPick.mode==='free')openMap(roamTrack,()=>{
     const from=placeOf(roamPick.way,roamPick.from).id
     return placesOf(roamPick.way).map(({id,name,s})=>({name,s,on:id===from,act:'roamFrom:'+id}))
@@ -1157,7 +1160,7 @@ function openCup(){
 }
 const ownLap=circuit=>{const [best]=board.localLaps(circuit);return best&&{time:best.ms/1000,car:board.carOf(best.car).name}}
 function paintCup(which=selected){
-  page('cup',cupScreen({pick:cupPick,car,fleet:fleet(),best:ownLap(circuitOf(cupPick))}),which)
+  page('cup',cupScreen({pick:cupPick,car,fleet:fleet(),best:ownLap(circuitOf(cupPick)),done:completed.circuit(circuitOf(cupPick))}),which)
   openMap(()=>circuitOf(cupPick))
 }
 function turnCupPick(what,step){
@@ -1267,6 +1270,7 @@ function recoverCup(){
   feedback('Road recovery')
 }
 function finishCup(){
+  completed.raced(cup.circuit)
   const best=vehicle.traffic.log.finish(vehicle)
   cup.record=!!best&&board.keepLap(car,cup.circuit,best)
   cup.note=''

@@ -3,7 +3,7 @@ import {controlRows} from './stageGuide.js'
 import {inspection} from './service.js'
 import {serviceTime} from './damage.js'
 import {assetURL} from './assetBytes.js'
-import {icon,brandIcon,flag,colombia,badge,wordmark,ownMark} from './icons.js'
+import {icon,brandIcon,flag,colombia,badge,wordmark,ownMark,finished} from './icons.js'
 import {stages,rallyStages,zoneStages} from './stages.js'
 import {curvaNote,borrowed} from './curvaCiega.js'
 import {zones,zoneOf} from './circunvalar/zones.js'
@@ -208,7 +208,8 @@ export function previewStage(ui,t,idx,full,records,car,onMove){
 
 // The rows of the stage page: the legs of the rally, or one zone at a time.
 export const stageRows=(full,zone=0)=>full?rallyStages:own?zoneStages[zone]:stages
-export function stagesScreen(full,records,car,zone=0) {
+// `done` tells whether the player has finished a stage, in any car.
+export function stagesScreen(full,records,car,zone=0,done=()=>false) {
   const rows=stageRows(full,zone),total=distance(rows.reduce((m,t)=>m+t.length,0))
   const hint=full?`All ${rows.length} stages in order · ${total}`:own?zones[zone].about:'Choose a stage'
   const number=(t,i)=>String((own&&!full?stages.indexOf(t):i)+1).padStart(2,'0')
@@ -223,7 +224,7 @@ export function stagesScreen(full,records,car,zone=0) {
         ${eventPhoto(t,car)?`<img class="tileShot" data-of="${t.id}" draggable="false" alt="" src="${eventPhoto(t,car)}">`:''}
         <span class="serial"><small>SS</small>${number(t,i)}</span>
         <span class="stageLabel"><strong>${onTwoLines(t.name)}</strong><span>${t.region}</span></span>
-        <b>${km(t)}</b>
+        <b>${done(t)?finished:''}${km(t)}</b>
       </button>`).join('')}
     </nav>
     <div class="stageFacts"></div>

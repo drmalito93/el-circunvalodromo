@@ -12,7 +12,7 @@ export const needsHomeScreen=own&&page?.standalone===false&&!globalThis.document
 // saved with carries the driver's progress in the part after #, which never
 // leaves the phone. Lines for the ghosts are too long to go along.
 const prefix='dr.v1.',mark='#progreso=',moved=prefix+'moved'
-const travels=key=>/^(?:settings|pilot|sent|refused|unlocked|split|duelName|duelsSeen|times\..+)$/.test(key)
+const travels=key=>/^(?:settings|pilot|sent|refused|unlocked|finished|split|duelName|duelsSeen|times\..+)$/.test(key)
 export function packProgress(storage){
   const progress={}
   for(let i=0;i<storage.length;i++){

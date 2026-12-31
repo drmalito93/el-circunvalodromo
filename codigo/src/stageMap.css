@@ -118,3 +118,6 @@ body.mapped:is([data-screen=roam],[data-screen=cup]) #ui:before{content:'';posit
   .roamPage .mapWindow{left:10vw;right:22vw;top:13vh;bottom:62vh}
   .roamPage.hesi .mapWindow{top:16vh}
 }
+/* The chequered flag of what is already completed. */
+.finished{width:1.15em;height:1.15em;vertical-align:-.16em;flex:none}
+.specialStage>b .finished{margin-right:.45em}

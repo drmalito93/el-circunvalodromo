@@ -34,7 +34,7 @@ export const phrases={
   'Carpathian ivory':'Marfil Cárpatos','Tour yellow':'Amarillo Tour','Carmin 1970':'Carmín 1970','Bleu Gordini':'Azul Gordini',
   'Locked car':'Carro bloqueado','Finish these time trial stages to unlock it.':'Para desbloquearlo, completa estos tramos de contrarreloj.',
   'To unlock it, finish these time trial stages and publish your times on the leaderboard.':'Para desbloquearlo, completa estos tramos de contrarreloj y registra tus tiempos en el ranking.',
-  Pending:'Pendiente','You unlock':'Desbloqueas','You can already drive it in Multiplayer.':'En Multijugador ya lo puedes usar.','Congratulations!':'¡Felicitaciones!',Continue:'Continuar','You completed the rally':'Completaste el rally','Take a Captiva, you earned it.':'Toma una Captiva, te la ganaste.',
+  Pending:'Pendiente',Completed:'Completado','You unlock':'Desbloqueas','You can already drive it in Multiplayer.':'En Multijugador ya lo puedes usar.','Congratulations!':'¡Felicitaciones!',Continue:'Continuar','You completed the rally':'Completaste el rally','Take a Captiva, you earned it.':'Toma una Captiva, te la ganaste.',
   'You completed every Choachí stage':'Completaste todos los tramos de Choachí','Take Peñix’s car, you earned it.':'Toma el carro de Peñix, te lo ganaste.',
   'To unlock it, win a race in Circuitos de Carreras on Medium difficulty or higher.':'Para desbloquearlo, gana una carrera en Circuitos de Carreras en dificultad Medio o más.',
   'Any circuit, any car and any number of laps count.':'Sirve cualquier circuito, cualquier carro y cualquier número de vueltas.',
