@@ -7,6 +7,7 @@ import {localWeather} from '../climate.js'
 import {passesTruck,unpackTruck} from './camabaja.js'
 import {unpackHills} from './hills.js'
 import {sourceOf} from './stage.js'
+import {horizonFiles,readHorizon} from './horizonte.js'
 import {cutOut,hillNeeds,landFiles,join,readHills,without} from './hillSurvey.js'
 
 // The avenue itself comes from the Assetto Corsa track, cut into bands of
@@ -66,13 +67,13 @@ export function avenueFiles(track){
   if(track.hills){
     const {need,bands:beside,closest,lights}=hillNeeds(track,route)
     const extra=[...beside,...beside.length?['walls','trees','hills']:[],...closest<5500?['far','shrines',...lights?['glow']:[]]:[]]
-    return {...need,...landFiles(track),...track.land?{}:{fences:files.fences},...Object.fromEntries(extra.map(k=>[k,files[k]]))}
+    return {...need,...landFiles(track),...track.land?{}:{fences:files.fences},...horizonFiles(track,!!localWeather(track).street,track.land?0:closest),...Object.fromEntries(extra.map(k=>[k,files[k]]))}
   }
   const near=bands.filter(b=>b*1024<to+1300&&(b+1)*1024>from-1300)
   // The lit windows are only fetched for a stage with the street lamps on.
-  const lights=localWeather(track).street?['glow']:[]
-  return Object.fromEntries([...near,...lights,...passesTruck(route)?['truck']:[],
-    ...route.distance(mouth.x,mouth.z)<900?['mouth','mouthCuts']:[],'far','shrines','marks','walls','fences','trees','hills','land'].map(k=>[k,files[k]]))
+  const lights=localWeather(track).street?['glow']:[],horizon=horizonFiles(track,lights.length)
+  return {...horizon,...Object.fromEntries([...near,...lights,...passesTruck(route)?['truck']:[],
+    ...route.distance(mouth.x,mouth.z)<900?['mouth','mouthCuts']:[],'far','shrines','marks','walls','fences','trees','hills','land'].map(k=>[k,files[k]]))}
 }
 export const inflate=buffer=>new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
 
@@ -96,7 +97,10 @@ const table=(buffer,columns)=>{
 }
 
 export function readAvenue(data,track){
-  return track.hills?readHills(data,track,routeReach(track)):readBands(data,track)
+  const {horizonGround,horizonTowers,horizonLights,...rest}=data
+  const survey=track.hills?readHills(rest,track,routeReach(track)):readBands(rest,track)
+  survey.horizon=readHorizon(data,track)
+  return survey
 }
 function readBands({hills,land,far,marks,walls,fences,trees,truck,shrines,mouth,mouthCuts,...near},track){
   // The stage's own origin sits a few centimetres off the track's.

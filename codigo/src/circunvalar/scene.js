@@ -8,6 +8,7 @@ import {streetLamps} from './streetLamps.js'
 import {parkTruck,truckWalls,underTruck} from './camabaja.js'
 import {drawHills,inTheWay} from './hills.js'
 import {hillWoods,land,planHerd} from './fields.js'
+import {drawHorizon} from './horizonte.js'
 import {growFrailejones} from './frailejones.js'
 
 const road=new Set(sheets.a.flatMap((n,i)=>carriageway(n)?[i]:[]))
@@ -117,6 +118,7 @@ function drawTrack(w){
     if(mesh.tier!=='detail'&&mesh.tier!=='mark')o.layers.enable(reflectionLayer)
     w.put(o,reach[mesh.tier],mesh.tier!=='detail'&&mesh.tier!=='mark',mesh.tier==='near'?500:Infinity,mesh.tier==='near')
   }
+  drawHorizon(w)
   parkTruck(w)
   drawHills(w)
   growFrailejones(w)

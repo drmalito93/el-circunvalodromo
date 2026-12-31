@@ -1,3 +1,4 @@
+import {airGLSL,airUniform} from './horizonte.js'
 import * as T from 'three'
 import {receiveLamps} from '../world/lamps.js'
 import {shadeCanopy} from '../world/canopy.js'
@@ -93,6 +94,15 @@ const hazes={
         (1.-smoothstep(plain,plain+90.,(cameraPosition-vViewPosition*mat3(viewMatrix)).y))`
 }
 function veil(shader,w,tier){
+  // With the rest of the city behind it, the plain has no border to hide.
+  if(tier==='far'&&w.survey.horizon){
+    shader.uniforms.airReach=airUniform(w.climate)
+    shader.fragmentShader=airGLSL+shader.fragmentShader.replace('#include <fog_fragment>',`
+      #ifdef USE_FOG
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,airVeil(vFogDepth));
+      #endif`)
+    return
+  }
   shader.uniforms.edge=w.edge
   shader.uniforms.plain={value:2660-w.survey.datum}
   shader.fragmentShader='uniform float edge,plain;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
@@ -170,7 +180,7 @@ export function trackMaterials(w){
         shadeCuttings(shader,w,among(['tierra','roca','roca_clara']),among(['pasto','prado','bosque','monte','paramo','hojarasca']))
       }
     }
-    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+name+tier+(name==='a'?turf:green+'-'+needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
+    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+name+tier+(w.survey.horizon?'wide':'')+(name==='a'?turf:green+'-'+needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
     mat.addEventListener('dispose',()=>{map.dispose();w.facadeRelief?.dispose()})
     return mat
   }

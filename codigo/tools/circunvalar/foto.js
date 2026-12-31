@@ -49,5 +49,25 @@ window.desde=(s,lado,alto,s2,lado2,alto2=0)=>{
   const {calls,triangles}=view.r.info.render
   return {s,calls,triangles}
 }
+// Hacia el horizonte: metro, altura sobre la via, rumbo (0 norte, 90 oriente, 270 occidente) e inclinacion, en grados.
+window.horizonte=(s,alto=2,rumbo=270,baja=4,fov=0,lado=0)=>{
+  const v=new Vehicle(track,car.dynamics,view.climate,view.world.course,car.livery)
+  v.recover(s)
+  const camera=view.cam,look=camera.updateMatrixWorld,r=rumbo*Math.PI/180
+  camera.updateMatrixWorld=function(...a){
+    const p=track.sample(s)
+    this.position.set(p.x+Math.cos(p.heading)*lado,p.y+alto,p.z+Math.sin(p.heading)*lado);this.up.set(0,1,0)
+    this.lookAt(this.position.x-Math.sin(r),this.position.y-Math.tan(baja*Math.PI/180),this.position.z+Math.cos(r))
+    if(fov){this.fov=fov;this.updateProjectionMatrix()}
+    return look.apply(this,a)
+  }
+  view.frame=0;view.chaseHeading=null
+  view.r.info.autoReset=false
+  view.draw(v,2,.016,0);view.r.info.reset();view.draw(v,2,.016,0)
+  camera.updateMatrixWorld=look
+  const {calls,triangles}=view.r.info.render
+  view.r.info.autoReset=true
+  return {s,calls,triangles}
+}
 window.listo=shoot(+get('s',300),+get('vista',2),+get('alto',0),+get('atras',0),+get('gira',0))
 document.title='listo'

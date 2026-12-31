@@ -1,3 +1,4 @@
+import {clearAir,horizonRange} from './circunvalar/horizonte.js'
 import {CarCache} from './carCache.js'
 import {graphicsContext} from './boot.js'
 import {DrivingMirrors} from './rearview.js'
@@ -627,8 +628,11 @@ export class RallyRenderer {
       step('world')
       if(phone)await new Promise(resolve=>setTimeout(resolve))
       scene.environment=lightMap
-      this.cam.far=elevation?4600:1500
-      this.mirrorFar=elevation?4600:380
+      // Past the hills lies the rest of Bogotá, where a stage has it.
+      const horizon=elevation?.horizon
+      scene.fog.density=clearAir(climate,horizon)
+      this.cam.far=horizon?horizonRange:elevation?4600:1500
+      this.mirrorFar=horizon?horizonRange:elevation?4600:380
       scene.environmentIntensity=climate.environment
       this.cockpit.scene.environment=scene.environment
       this.cockpit.scene.environmentIntensity=.24

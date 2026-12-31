@@ -12,7 +12,7 @@ const stages=hillStages.filter(t=>t.land)
 test('a stage away from Bogotá only fetches its own land',{skip:!stages.length},()=>{
   for(const t of stages){
     const urls=Object.values(avenueFiles(t))
-    assert.ok(urls.length>10&&urls.every(url=>url.startsWith(`/circunvalar/${t.land}/`)),t.id)
+    assert.ok(urls.length>10&&urls.every(url=>url.startsWith(`/circunvalar/${t.land}/`)||url.startsWith(`/circunvalar/horizonte/${t.land}-`)),t.id)
   }
   for(const t of hillStages.filter(t=>!t.land))assert.ok(!Object.values(avenueFiles(t)).some(url=>/\/(norte|calera|septima)\//.test(url)),t.id)
 })
