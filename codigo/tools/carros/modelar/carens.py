@@ -13,6 +13,7 @@ import sys
 
 import numpy as np
 from scipy.interpolate import RectBivariateSpline
+from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.affinity import translate
 from shapely.ops import unary_union
@@ -209,7 +210,6 @@ def outward(u, z):
 
 
 sunk = lambda d, f=None: (lambda u, z: belt(u, z) - outward(u, z).reshape(*np.shape(u), 3) * (d if f is None else (d - f(u, z))[..., None]))
-c.panel('frente', 'hueco', sunk(.048), LAMP.buffer(.001), step=.02)
 # the turn signal, a clear strip along the lower edge with its bulb in the middle
 low_edge = LAMP.buffer(-.012).difference(translate(LAMP.buffer(-.012), 0, .026)).buffer(-.0015).buffer(.0015)
 low_edge = max(getattr(low_edge, 'geoms', [low_edge]), key=lambda g: g.area).intersection(Polygon(np.r_[N((.40, .60), (.40, .90)), X((-.40, .92), (-.40, .60))]))
@@ -220,18 +220,47 @@ amber = Polygon(np.array(N((.60, .752))[0]) + .012 * np.c_[np.cos(np.linspace(0,
 c.panel('frente', 'direccional', sunk(.026), amber, step=.02)
 brow = LAMP.buffer(-.006).difference(LAMP.buffer(-.012)).intersection(box(-2, .80, 1, 2))
 c.panel('frente', 'cromo', sunk(.014), brow, step=.02)
-# the projector in its bright bowl, and a smaller reflector ahead of it
+# the projector in its bright bowl, and a smaller reflector ahead of it. Each one
+# goes back from the lens until all of it stays CLEAR metres behind the outer skin
+CLEAR = .010
+gu, gz = (g.ravel() for g in np.meshgrid(np.arange(-1.30, .05, .004), np.arange(.62, 1.04, .004)))
+skin, skin_out = belt(gu, gz), outward(gu, gz)
+near = cKDTree(skin)
+def behind(p):
+    """How far each point is under the skin of the car."""
+    k = near.query(p)[1]
+    return ((skin[k] - p) * skin_out[k]).sum(1)
+
+
 bowl = [(.064, .016), (.060, .004), (.052, -.006), (.042, -.012)]
-for spot, sink, kinds in ((X((-.590, .868))[0], [.034, -.024, 0], (('cromo', bowl), ('cromo', [(.041, .008), (.044, .012), (.047, .008), (.048, -.012)]), ('negro', [(.041, .008), (.036, -.004)]), ('faro', [(0, .018), (.014, .016), (.026, .010), (.034, -.002), (.037, -.006)]))),
-                          (N((.565, .806))[0], [.044, -.012, 0], (('cromo', [(.044, .012), (.040, 0), (.028, -.012), (0, -.016)]), ('faro', [(0, .004), (.008, .001), (.010, -.014)])))):
-    at = fl(belt, *spot) + sink
-    face = unit(np.array([-.88, .47, 0]))
-    turn = np.stack([face, np.cross([0, 0, 1], face), [0, 0, 1]], 1)
+face = unit(np.array([-.88, .47, 0]))
+turn = np.stack([face, np.cross([0, 0, 1], face), [0, 0, 1]], 1)
+wells = []
+for spot, size, kinds in ((X((-.590, .868))[0], .80, (('cromo', bowl), ('cromo', [(.041, .008), (.044, .012), (.047, .008), (.048, -.012)]), ('negro', [(.041, .008), (.036, -.004)]), ('faro', [(0, .018), (.014, .016), (.026, .010), (.034, -.002), (.037, -.006)]))),
+                          (N((.565, .806))[0], .90, (('cromo', [(.044, .012), (.040, 0), (.028, -.012), (0, -.016)]), ('faro', [(0, .004), (.008, .001), (.010, -.014)])))):
+    parts = []
     for mat, q in kinds:
         k = Car()
-        k.lathe('x', 'x', q, (0, 0, 0), 32, 40, axis=0)
+        k.lathe('x', 'x', np.array(q) * size, (0, 0, 0), 32, 40, axis=0)
         v, n, f, uv = k.pieces['x', 'x'][0]
-        c.add('frente', mat, at + v @ turn.T, n @ turn.T, f if np.linalg.det(turn) > 0 else f[:, ::-1])
+        parts.append((mat, v @ turn.T, n @ turn.T, f if np.linalg.det(turn) > 0 else f[:, ::-1]))
+    solid = np.concatenate([p[1] for p in parts])
+    at, inward = fl(belt, *spot), -outward(*spot)[0]
+    sink = next(d for d in np.arange(0, .2, .001) if behind(at + inward * d + solid).min() >= CLEAR)
+    at = at + inward * sink
+    wells.append((spot, behind(at + solid).max()))
+    for mat, v, n, f in parts:
+        c.add('frente', mat, at + v, n, f)
+# the dark back of the lamp, deeper behind those two
+def well(u, z):
+    d = 0 * u
+    for spot, deep in wells:
+        d = np.maximum(d, (deep + .008 - .048) * (1 - step((np.hypot(u - spot[0], z - spot[1]) - .075) / .05)))
+    return -d
+
+
+c.panel('frente', 'hueco', sunk(.048, well), LAMP.buffer(.001), step=.012)
+print('lamp', wells)
 c.panel('farola', 'lente', belt, LAMP, step=.035, offset=-.001)
 
 # ---- honeycomb in the grille, and the ribs of the mouth
