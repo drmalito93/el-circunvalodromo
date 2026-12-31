@@ -121,7 +121,7 @@ class Via:
         return out
 
 
-def aplana(V, de, a, lado, plano, fin):
+def aplana(V, de, a, lado, plano, fin, tope=3):
     """Baja el terreno de una plazoleta a la altura del sardinel; hacia atras vuelve al talud."""
     signo, movidos = -1 if lado == 'D' else 1, 0
     for f in V.archivos:
@@ -147,7 +147,7 @@ def aplana(V, de, a, lado, plano, fin):
                 w = np.clip((fin - d) / (fin - plano), 0, 1) * np.clip(np.minimum(s - de, a - s) / 5 + 1, 0, 1)
                 w = np.where((d > .15) & np.isfinite(w), w * w * (3 - 2 * w), 0)
                 meta = np.interp(np.nan_to_num(s), V.s, V.y) + .1
-                w[~(np.abs(y - meta) < 3)] = 0
+                w[~(np.abs(y - meta) < tope)] = 0
             m['p'][:, 1] += w * (meta - y)
             m['n'] = np.where(w[:, None] > .5, np.array([0, 127, 0]), m['n']).astype(m['n'].dtype)
             movidos += int((w > 0).sum())

@@ -28,7 +28,7 @@ from piedras import Puesto
 UP = np.array([0, 1., 0])
 PAL = dict(blanco=0, azul=1, amarillo=2, rojo=3, oscuro=4, gris=5, crema=6, cafe=7, verde=8, celeste=9, naranja=11, cemento=12, madera=13, negro=14)
 patios.MOJON.update(PAL)
-VIEJOS = {'vidrio': (52, 66, 78), 'turquesa': (120, 176, 178), 'zinc_azul': (74, 128, 176), 'lona_azul': (52, 142, 178), 'rosado': (156, 74, 84), 'zinc_rojo': (168, 62, 58),
+VIEJOS = {'vidrio': (52, 66, 78), 'turquesa': (120, 176, 178), 'zinc_azul': (74, 128, 176), 'lona_azul': (52, 142, 178), 'rosado': (206, 128, 134), 'zinc_rojo': (168, 62, 58),
           'ladrillo_claro': (196, 122, 84), 'ocre': (206, 150, 52), 'menta': (86, 156, 132), 'cortina': (168, 168, 164), 'lona': (206, 200, 186), 'cafe_viejo': (84, 58, 42),
           'cal_sucia': (216, 212, 202), 'zinc': (138, 142, 142), 'guadua': (150, 98, 50), 'palma': (150, 122, 80)}   # columnas de la capa pintura_vieja
 MOSAICO = dict(teja=3., eternit=3., ladrillo=4., i_qpiedra=4., hojarasca=2.2, panete=4., i_cal=4., i_qmadera=3., piedra=4., tabla_roja=1.6)
@@ -181,8 +181,8 @@ def pinturas():
         a = gaussian_filter(g.standard_normal((L, L)), (sy, sx), mode='wrap')
         return a / a.std()
     c = np.repeat(np.repeat(np.array(list(VIEJOS.values()), float)[None], L // 16, 1), L, 0)
-    c *= (1 + .05 * r(40, 1.5) + .05 * r(18, 9) + .025 * r(1, 1))[..., None]
-    gasto = np.clip(r(14, 3) - 1.3, 0, 1)[..., None] * .5
+    c *= (1 + .05 * r(70, 1.5) + .05 * r(60, 9))[..., None]
+    gasto = np.clip(r(60, 3) - 1.3, 0, 1)[..., None] * .5
     c = c * (1 - gasto) + np.array([128, 116, 102]) * gasto
     y = np.arange(L)[:, None]
     for n, (cada, fuerza) in dict(cortina=(12, .32), guadua=(64, .2)).items():
@@ -200,10 +200,10 @@ def pinturas():
     ruta.write_text(re.sub(r'(export const layers=)\{.*\}\n', lambda m: m[1] + json.dumps(capas, separators=(',', ':')) + '\n', texto), 'utf8')
 
 
-def junta(V, Z, de, a):
+def junta(V, Z, de, a, signo=-1):
     """Tapa la rendija de tierra entre el sardinel y el piso nuevo."""
     S, D = np.arange(de, a + .1), np.array([-.15, .25, .65, 1.05])
-    P = np.array([V.encima(np.full(4, s), V.b(np.array([float(s)]), -1)[0], D, -1, .3) for s in S]) + UP * .025
+    P = np.array([V.encima(np.full(4, s), V.b(np.array([float(s)]), signo)[0], D, signo, .3) for s in S]) + UP * .025
     for i in range(len(S) - 1):
         for j in range(3):
             Z.cara([P[i, j], P[i + 1, j], P[i + 1, j + 1], P[i, j + 1]], [[S[i] / 5, D[j] / 5], [S[i + 1] / 5, D[j] / 5], [S[i + 1] / 5, D[j + 1] / 5], [S[i] / 5, D[j + 1] / 5]], UP, 'concreto', 'suelo')
