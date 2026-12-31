@@ -60,7 +60,7 @@ test('NO VECI and Free Roam both leave room for the map',{skip:!own},()=>{
     const html=roamScreen({pick:{mode,way:track.id,sky:'stage',level:'normal'},track,car:firstCar,last:legs(stages).length})
     assert.ok(html.includes('class="mapLayer"')&&html.includes('class="mapWindow"'),mode+' '+track.id)
     assert.ok(!html.includes('undefined'),mode+' '+track.id)
-    if(track.land)assert.match(html,/Séptima, northbound/)
+    if(track.land)assert.match(html,/Septimazo, northbound/)
   }
 })
 test('the pages with roads of Curva Ciega link to it',{skip:!own},()=>{

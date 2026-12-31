@@ -29,7 +29,7 @@ const onSeptima={
   free:'From Calle 92 to La Caro with traffic, no clock and no finish. At the end you carry on the other way. Choose the checkpoint on the map.',
   hesi:'Two lanes up to Calle 187, then one each way almost to La Caro: overtake when nobody comes. At either end you turn around and keep your points.'
 }
-const routeName={'norte-sur':'Circunvalar, southbound','sur-norte':'Circunvalar, northbound','calle92-caro':'Séptima, northbound','caro-calle92':'Séptima, southbound'}
+const routeName={'norte-sur':'Circunvalar, southbound','sur-norte':'Circunvalar, northbound','calle92-caro':'Septimazo, northbound','caro-calle92':'Septimazo, southbound'}
 const onLegs='One lane each way: overtake when nobody comes. You keep your points from one leg to the next. A crash clears them.'
 function picker(what,label,value,own=false){
   return `<div class="setting" data-option data-pick="${what}"><span>${label}</span>

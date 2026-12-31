@@ -8,7 +8,7 @@
 export const roads=['avenue','choachi','patios','septima']
 // Where the game keeps the best score of each road.
 export const bestKey=road=>road==='avenue'?'hesi':'hesi.'+road
-export const boardName={avenue:'NO VECI',choachi:'NO VECI Curva Ciega',patios:'NO VECI Patios',septima:'NO VECI Séptima'}
+export const boardName={avenue:'NO VECI',choachi:'NO VECI Curva Ciega',patios:'NO VECI Patios',septima:'NO VECI Septimazo'}
 const avenue=['norte-sur','sur-norte'],patios=['calle92-patios','patios-calle92'],septima=['calle92-caro','caro-calle92']
 export const wayBack=Object.fromEntries([avenue,patios,septima].flatMap(([a,b])=>[[a,b],[b,a]]))
 export const legOf=track=>Number(/^choachi-(\d+)$/.exec(track?.id)?.[1]??0)

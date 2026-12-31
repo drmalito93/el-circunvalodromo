@@ -25,7 +25,7 @@ export const zones=[
   {id:'centro',name:'Downtown',about:'Parque Nacional · Monserrate · La Candelaria',
     stages:['circunvalar','candelaria-javeriana','javeriana-candelaria','monserrate-parque','monserrate-candelaria','candelaria-monserrate']},
   {id:'completa',name:'Whole avenue',about:'Calle 92 · La Candelaria',stages:['norte-sur','sur-norte']},
-  {id:'septima',name:'Carrera Séptima',about:'Calle 92 · Usaquén · Calle 170 · La Caro',
+  {id:'septima',name:'Septimazo',about:'Carrera Séptima · Calle 92 · Usaquén · Calle 170 · La Caro',
     stages:['calle92-calle170','calle170-caro','calle92-caro','caro-calle92','caro-calle170','calle170-calle92']},
   {id:'choachi',name:'To Choachí',about:'Bogotá · Las Monas · Choachí',
     stages:['choachi-1','choachi-2','choachi-3','choachi-4','choachi-5','lasmonas-bogota']},

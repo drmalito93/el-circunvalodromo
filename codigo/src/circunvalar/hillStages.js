@@ -83,12 +83,12 @@ export const hillDefinitions=[
     ['salitre-autopista','El Salitre','Autopista','Vía Sopó – La Calera • Altos de Yerbabuena',17420,1800]]
     .map(([id,from,to,region,a,b])=>({id,land:'yerbabuena',name:from+' – '+to,sign:to,signs:[from,to],region,path:[['YER',a,b]]})),
   // Carrera Séptima. Southbound uses its own carriageway wherever there is one.
-  ...[['calle92-caro','Calle 92','La Caro','Usaquén • Calle 170 • La Caro',[['SEN',140,21780]]],
-    ['caro-calle92','La Caro','Calle 92','Calle 170 • Usaquén • Calle 92',[['SES',240,4563],['SEN',17382,10502],['SET',0,10285]]],
-    ['calle92-calle170','Calle 92','Calle 170','Calle 100 • Usaquén • Calle 134',[['SEN',140,8840]]],
-    ['calle170-calle92','Calle 170','Calle 92','Calle 134 • Usaquén • Calle 100',[['SET',1650,10285]]],
-    ['calle170-caro','Calle 170','La Caro','Calle 183 • Torca • La Caro',[['SEN',9080,21780]]],
-    ['caro-calle170','La Caro','Calle 170','Torca • Calle 183 • Calle 170',[['SES',240,4563],['SEN',17382,10502],['SET',0,1430]]]]
+  ...[['calle92-caro','Calle 92','La Caro','Septimazo • Usaquén • Calle 170',[['SEN',140,21780]]],
+    ['caro-calle92','La Caro','Calle 92','Septimazo • Calle 170 • Usaquén',[['SES',240,4563],['SEN',17382,10502],['SET',0,10285]]],
+    ['calle92-calle170','Calle 92','Calle 170','Septimazo • Usaquén • Calle 134',[['SEN',140,8840]]],
+    ['calle170-calle92','Calle 170','Calle 92','Septimazo • Calle 134 • Usaquén',[['SET',1650,10285]]],
+    ['calle170-caro','Calle 170','La Caro','Septimazo • Calle 183 • Torca',[['SEN',9080,21780]]],
+    ['caro-calle170','La Caro','Calle 170','Septimazo • Torca • Calle 183',[['SES',240,4563],['SEN',17382,10502],['SET',0,1430]]]]
     .map(([id,from,to,region,path])=>({id,land:'septima',shared:septimaShared,name:from+' – '+to,sign:to,signs:[from,to],region,path})),
   // The legs of Rally Frailejones, in running order. They stay out of the
   // zones of the time trial.

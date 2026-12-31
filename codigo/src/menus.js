@@ -35,7 +35,7 @@ export const localModes=[
   ['trial','Time trial','time','One stage against the clock.','sur-norte'],
   ['rally',rallyName,'rally','Stages of its own, on tarmac and dirt. The times add up.','rally-camino-viejo'],
   ['roam:hesi','NO VECI','sign','Pass close to the traffic, score points and do not crash.','candelaria-javeriana'],
-  ['roam:free','Free Roam','road','The Circunvalar or the Séptima with traffic, at your own pace.','calle92-javeriana'],
+  ['roam:free','Free Roam','road','The Circunvalar or the Septimazo with traffic, at your own pace.','calle92-javeriana'],
   ['cup','Circuitos de Carreras','board','Closed circuits against five rivals, from 1 to 10 laps.','circuitos']]
 export const modeIndex=act=>localModes.findIndex(mode=>mode[0]===act)
 export function modesScreen(){

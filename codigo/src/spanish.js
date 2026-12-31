@@ -3,7 +3,7 @@ export const phrases={
   // Menus
   'Main menu':'Menú principal','Time trial':'Contrarreloj','Play locally':'Jugar en local','Choose a game mode':'Elige un modo de juego','Game mode':'Modo de juego',
   'One stage against the clock.':'Una etapa contra el reloj.','Stages of its own, on tarmac and dirt. The times add up.':'Etapas propias, en asfalto y tierra. Los tiempos se suman.',
-  'Pass close to the traffic, score points and do not crash.':'Pasa cerca del tráfico, suma puntos y no te estrelles.','The Circunvalar or the Séptima with traffic, at your own pace.':'La Circunvalar o la Séptima con tráfico, a tu ritmo.',Garage:'Garaje',Settings:'Ajustes',
+  'Pass close to the traffic, score points and do not crash.':'Pasa cerca del tráfico, suma puntos y no te estrelles.','The Circunvalar or the Septimazo with traffic, at your own pace.':'La Circunvalar o el Septimazo con tráfico, a tu ritmo.',Garage:'Garaje',Settings:'Ajustes',
   Credits:'Créditos',Controls:'Controles',Back:'Volver',Navigate:'Navegar',Select:'Elegir',Start:'Salida',Preview:'Vista previa',
   Adjust:'Cambiar',Stage:'Etapa',Car:'Carro',Livery:'Pintura',Language:'Idioma',
   'Change livery':'Cambiar pintura','Previous livery':'Pintura anterior','Next livery':'Pintura siguiente',
@@ -79,7 +79,7 @@ export const phrases={
   'Everyone sees your nickname, X user, car, points and date. Nobody checks X users.':'Todos ven tu apodo, usuario de X, carro, puntos y fecha. Nadie verifica los usuarios de X.',
   'Climb to Patios with traffic':'La subida a Patios con tráfico',
   'One lane each way: overtake when nobody comes. At either end you turn around and keep your points. A crash clears them.':'Un carril por sentido: adelanta cuando no venga nadie. En cada extremo das la vuelta y conservas los puntos. Un choque los borra.',
-  'Carrera Séptima with traffic':'La Carrera Séptima con tráfico','Séptima, northbound':'Séptima hacia el norte','Séptima, southbound':'Séptima hacia el sur',
+  'Carrera Séptima with traffic':'La Carrera Séptima con tráfico','Septimazo, northbound':'Septimazo hacia el norte','Septimazo, southbound':'Septimazo hacia el sur',
   'From Calle 92 to La Caro with traffic, no clock and no finish. At the end you carry on the other way. Choose the checkpoint on the map.':'De la Calle 92 a La Caro con tráfico, sin reloj ni meta. Al llegar al final sigues en el otro sentido. Escoge en el mapa desde dónde sales.',
   'Two lanes up to Calle 187, then one each way almost to La Caro: overtake when nobody comes. At either end you turn around and keep your points.':'Dos carriles hasta la Calle 187 y luego uno por sentido casi hasta La Caro: adelanta si no viene nadie. En cada extremo das la vuelta con tus puntos.',
   'Avenida Circunvalar with traffic':'La Avenida Circunvalar con tráfico','Free Roam':'Vuelta libre',Route:'Sentido',Weather:'Clima',Traffic:'Tráfico',
@@ -275,7 +275,7 @@ export const phrases={
   // Stages and cars
   Southbound:'Hacia el sur',Northbound:'Hacia el norte','Whole avenue, north to south':'Avenida completa, de norte a sur',
   'Whole avenue, south to north':'Avenida completa, de sur a norte',
-  Zone:'Zona','To Choachí':'Choachí','The ridge':'El filo','Carrera Séptima':'La Séptima','Towards La Calera':'La Calera','Páramo de la Cuchilla':'La Cuchilla','Altos de Yerbabuena':'Yerbabuena',North:'Norte',Downtown:'Centro','Whole avenue':'Avenida completa','Start from':'Salida',
+  Zone:'Zona','To Choachí':'Choachí','The ridge':'El filo',Septimazo:'Septimazo','Towards La Calera':'La Calera','Páramo de la Cuchilla':'La Cuchilla','Altos de Yerbabuena':'Yerbabuena',North:'Norte',Downtown:'Centro','Whole avenue':'Avenida completa','Start from':'Salida',
   // Photo mode
   'Save photo (K)':'Guardar foto (K)','Drag to orbit':'Arrastra para girar','Drag to frame':'Arrastra para encuadrar',Reset:'Restablecer',Save:'Guardar',
   Profile:'Perfil',Overhead:'Desde arriba','Close-up':'Primer plano',Lens:'Lente',Aperture:'Apertura','All in focus':'Todo enfocado',
