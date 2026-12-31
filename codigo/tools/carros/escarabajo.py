@@ -16,8 +16,9 @@ import os
 import sys
 
 import numpy as np
-from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator, RegularGridInterpolator
-from scipy.ndimage import gaussian_filter
+import shapely
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator, RBFInterpolator, RegularGridInterpolator
+from scipy.ndimage import gaussian_filter, gaussian_filter1d
 from scipy.spatial import cKDTree
 from shapely.geometry import Polygon, box
 
@@ -118,23 +119,255 @@ low = lid[0][:, 2].min()
 was, now = [.262, low, .70, .97], [.262, .505, .745, .97]
 body, lid = slide(body, tail, was, now, 1), slide(lid, tail, was, now, 1)
 
-# The old lid has a hinge bulge and dents. Lay one smooth sheet inside its edge.
+# The old lid has a hinge bulge and dents. Lay one smooth sheet inside its edge,
+# which ends in a round foot, as on the later cars.
+def meet(points, way, solid):
+    """Where rays from the points first meet some triangles, and the normal there."""
+    e1, e2 = solid[:, 1] - solid[:, 0], solid[:, 2] - solid[:, 0]
+    out, facing = [], []
+    points = np.atleast_2d(np.asarray(points, float))
+    for o, w in zip(points, np.broadcast_to(np.asarray(way, float), points.shape)):
+        h = np.cross(w, e2)
+        d = (e1 * h).sum(1)
+        ok = abs(d) > 1e-12
+        d = np.where(ok, d, 1)
+        s = o - solid[:, 0]
+        a = np.where(ok, (s * h).sum(1) / d, -1)
+        k = np.cross(s, e1)
+        b = np.where(ok, (k @ w) / d, -1)
+        r = np.where(ok, (e2 * k).sum(1) / d, -1)
+        good = (a > -1e-6) & (b > -1e-6) & (a + b < 1 + 1e-6) & (r > 0)
+        if not good.any():
+            raise SystemExit(f'ray misses {o} {w}')
+        j = np.where(good)[0][r[good].argmin()]
+        n = unit(np.cross(e1[j], e2[j]))
+        out.append(o + r[j] * w)
+        facing.append(n if n @ w < 0 else -n)
+    return np.array(out), np.array(facing)
+
+
+# The strip between the glass and the lid has dents: lay it even.
+glass_ = lambda y: 1.112 - .16 * abs(y) - .32 * y ** 2
+v = body[0]
+s = (v[:, 0] > 2.5) & (v[:, 2] > .90) & (v[:, 2] < glass_(v[:, 1]) + .04) & (abs(v[:, 1]) < .47)
+even = lambda y, z: np.stack([(y / .5) ** (2 * i) * ((z - 1) / .1) ** j for i in range(4) for j in range(4)], -1)
+smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+x = even(v[s, 1], v[s, 2]) @ np.linalg.lstsq(even(v[s, 1], v[s, 2]), v[s, 0], rcond=None)[0] - v[s, 0]
+print('strip', abs(x).max().round(4))
+v[s, 0] += x * (1 - smooth(.33, .42, abs(v[s, 1]))) * (1 - smooth(.012, .036, v[s, 2] - glass_(v[s, 1]))) * smooth(.90, .93, v[s, 2])
+
+faces = lambda *shells: np.concatenate([v[f] for v, f in shells])
 rim = edge(lid)
 fit = lid[0][lid[0][:, 2] < .955]
 terms = lambda y, z: np.stack([(y / .5) ** (2 * i) * ((z - .75) / .25) ** j for i in range(5) for j in range(7 - i)], -1)
 weight = np.where(cKDTree(rim).query(fit)[0] < .012, 6, 1)
 way = np.linalg.lstsq(terms(fit[:, 1], fit[:, 2]) * weight[:, None], fit[:, 0] * weight, rcond=None)[0]
-off, border = terms(rim[:, 1], rim[:, 2]) @ way - rim[:, 0], cKDTree(rim[:, 1:])
+foot = spline([(.489, .865), (.474, .80), (.450, .735), (.418, .67), (.375, .605), (.318, .546), (.240, .495), (.130, .463), (0, .455)], .012)
+foot = np.r_[foot, foot[::-1][1:] * [-1, 1]]
+lip = np.array(Polygon(rim[:, 1:]).union(Polygon(foot)).buffer(.03).buffer(-.045).buffer(.015).segmentize(.012).exterior.coords)
+rim = meet(np.c_[np.full(len(lip), 5.), lip], (-1, 0, 0), faces(body, lid))[0]
+data = np.r_[fit, rim]
+weight = np.r_[weight, np.full(len(rim), 8)]
+way = np.linalg.lstsq(terms(data[:, 1], data[:, 2]) * weight[:, None], data[:, 0] * weight, rcond=None)[0]
+off = terms(rim[:, 1], rim[:, 2]) @ way - rim[:, 0] - .0008
+moved = -rim[:, 0]
+off = gaussian_filter1d(off[:-1], 8, mode='wrap')[np.r_[:len(rim) - 1, 0]]
+rim[:, 0] = terms(rim[:, 1], rim[:, 2]) @ way - off
+moved += rim[:, 0]
+border = cKDTree(rim[:, 1:])
+
+
+# The character line of the tail, like the one in the bonnet: from the corners of
+# the glass down along the edge of the lid, and across under the plate.
+LINE = np.array([(0, .572), (.10, .572), (.175, .576), (.232, .600), (.280, .648), (.325, .715), (.363, .785), (.394, .855), (.416, .92), (.431, .98), (.438, 1.04), (.440, 1.12), (.440, 1.30)])
+LINE = spline([tuple(k) for k in LINE], .006)
+LINE = Polygon(np.r_[LINE, LINE[::-1] * [-1, 1]]).buffer(0)
+
+
+def sunk(y, z):
+    """How deep the sheet lies inside the character line. It ends at the glass."""
+    k = shapely.points(np.stack([y, z], -1))
+    deep = np.where(shapely.contains(LINE, k), shapely.distance(LINE.exterior, k), 0)
+    return .0100 * (1 - (1 - np.clip(deep / .040, 0, 1)) ** 2) * (1 - smooth(glass_(y) - .01, glass_(y) + .035, z))
 
 
 def on_lid(y, z):
     d, i = border.query(np.stack([y, z], -1), k=60)
     w = np.exp(-(d / (.004 + .6 * d[..., :1])) ** 2) + 1e-12
-    return np.stack([terms(y, z) @ way - (off[i] * w).sum(-1) / w.sum(-1) * np.exp(-(d[..., 0] / .035) ** 2), y, z], -1)
+    return np.stack([terms(y, z) @ way - (off[i] * w).sum(-1) / w.sum(-1) * np.exp(-(d[..., 0] / .035) ** 2) - sunk(y, z), y, z], -1)
 
 
-c.panel('tapa motor', 'pintura', on_lid, rim[:-1, 1:], step=.016, out=(1, 0, .3), mirror=False)
+folds = [np.array(g.exterior.coords) for t in (-.004, 0, .004, .014, .028) for g in [LINE.buffer(-t)]]
+c.panel('tapa motor', 'pintura', on_lid, rim[:-1, 1:], step=.016, out=(1, 0, .3), mirror=False, folds=folds)
 lid = tuple(c.pieces['tapa motor', 'pintura'][0][k] for k in (0, 2))
+
+# ---- bonnet, drawn on a cylinder across the car: u to the side, s along the arc.
+X0, Z0, ARC = .62, .28, .85
+
+
+def roll(q):
+    return np.stack([q[..., 1], np.arctan2(q[..., 2] - Z0, X0 - q[..., 0]) * ARC, np.hypot(q[..., 2] - Z0, X0 - q[..., 0])], -1)
+
+
+def unroll(u, s, r):
+    return np.stack([X0 - r * np.cos(s / ARC), u, Z0 + r * np.sin(s / ARC)], -1)
+
+
+old = edge(bonnet)
+flat, line_ = roll(bonnet[0]), roll(old)
+S0, S1 = flat[:, 1].min(), flat[:, 1].max()
+shape_ = lambda u, s: np.stack([(u / .6) ** (2 * i) * ((2 * s - S0 - S1) / (S1 - S0)) ** j for i in range(5) for j in range(8 - i)], -1)
+weight = np.where(cKDTree(line_[:, :2]).query(flat[:, :2])[0] < .012, 6, 1)
+press = np.linalg.lstsq(shape_(flat[:, 0], flat[:, 1]) * weight[:, None], flat[:, 2] * weight, rcond=None)[0]
+OUTLINE = Polygon(line_[:, :2]).buffer(0)
+lip = np.array(OUTLINE.segmentize(.012).exterior.coords)
+# The smooth shell under it, which the skirts and the shut line follow.
+t = np.linspace(0, 1, 9)[:-1, None]
+dense = np.concatenate([a + (b - a) * t for a, b in zip(line_[:-1], line_[1:])])
+gap, i = cKDTree(dense[:, :2]).query(lip)
+slack = shape_(lip[:, 0], lip[:, 1]) @ press - dense[i, 2]
+kept = gap < .003
+slack = np.interp(np.arange(len(lip)), np.where(kept)[0], slack[kept], period=len(lip) - 1)
+hem, slack = cKDTree(lip), gaussian_filter1d(slack[:-1], 2.5, mode='wrap')[np.r_[:len(lip) - 1, 0]] - .0008
+
+def on_bonnet(u, s):
+    q = np.stack([u, s], -1)
+    d, i = hem.query(q, k=60)
+    w = np.exp(-(d / (.004 + .6 * d[..., :1])) ** 2) + 1e-12
+    r = shape_(u, s) @ press - (slack[i] * w).sum(-1) / w.sum(-1) * np.exp(-(d[..., 0] / .05) ** 2)
+    return unroll(u, s, r)
+
+
+# The pressings of the old bonnet ended high, with a second shoulder below them
+# that read as a double line. Their foot goes down to the handle, and the band
+# from there to the edge is one even curve. The rest of the bonnet stays.
+trace = np.array([(.025, .60), (.025, .20), (.027, .155), (.036, .130), (.060, .115), (.10, .110), (.14, .114), (.18, .126), (.21, .141), (.235, .164), (.26, .205), (.29, .255), (.32, .310), (.345, .370), (.37, .440), (.40, .60)])
+trace = shapely.union_all([Polygon(trace * [k, 1] + [0, S0]) for k in (1, -1)])
+DROP = .053
+u, s = flat[:, 0], flat[:, 1]
+at = shapely.points(flat[:, :2])
+rise = flat[:, 2] - shape_(u, s) @ press
+out_, in_ = shapely.distance(trace, at), shapely.distance(OUTLINE.exterior, at)
+k = np.maximum(in_ - .02, 0)
+s = s - DROP * (1 - .38 * smooth(.10, .24, abs(u))) * (1 - smooth(S0 + .15, S0 + .42, s)) * k / np.maximum(k + out_, 1e-6)
+free = (out_ > .004) & (in_ > .02) & (flat[:, 1] < S0 + .34) & ((flat[:, 1] < S0 + .15) | (abs(u) > .1))
+given = ~free & (flat[:, 1] < S0 + .5)
+e = np.unique(np.sort(np.r_[bonnet[1][:, [0, 1]], bonnet[1][:, [1, 2]], bonnet[1][:, [2, 0]]], 1), axis=0)
+e = np.r_[e, e[:, ::-1]]
+beside = lambda q: np.stack([np.bincount(e[:, 0], q[e[:, 1], j], len(q)) for j in range(q.shape[1])], -1) / np.bincount(e[:, 0], minlength=len(q))[:, None]
+q = np.c_[u, s]
+for _ in range(12):
+    q[free] = beside(q)[free]
+u, s = q.T
+rise[free] = RBFInterpolator(q[given], rise[given], neighbors=120, smoothing=1e-5)(q[free])
+q = rise[:, None]
+for _ in range(25):
+    q[free] = beside(q)[free]
+bonnet = unroll(u, s, shape_(u, s) @ press + rise), bonnet[1]
+
+# The sheet metal round the foot of each lid: it leaves the edge along the lid
+# itself, turns down behind the bumper and runs in under the wings.
+def skirt(q, n, reach, bend, tuck):
+    t = unit(np.gradient(q, axis=0))
+    o = unit(np.cross(t, n))
+    if (o * (q - q.mean(0))).sum() < 0:
+        o = -o
+    d = np.linspace(0, 1, 15)
+    rows, p, turn = [], q - n * .0006, 0 * q[:, 0]
+    for a, b in zip(np.r_[0, d[:-1]], d):
+        k = (b - a) * reach
+        turn = turn + k * np.where(b < .45, bend, tuck)
+        p = p + k[:, None] * (np.cos(turn)[:, None] * o - np.sin(turn)[:, None] * n)
+        rows.append(p)
+    return np.stack(rows)
+
+
+def around(fn, border, height, out):
+    """The lower half of an edge, left to right, with the normals of its sheet."""
+    q = fn(border[:, 0], border[:, 1])
+    k = np.where(q[:-1, 2] < height)[0]
+    k = k[np.argsort(np.unwrap(np.arctan2(q[k, 1], height + .2 - q[k, 2])))]
+    # Evenly spaced, so that the skirt has no thin folds.
+    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q[k], axis=0), axis=1))]
+    keep = np.r_[True, np.diff(d) > 1e-6]
+    t = np.linspace(0, d[-1], int(d[-1] / .012))
+    u, w = (gaussian_filter1d(np.interp(t, d[keep], border[k, j][keep]), 1.5, mode='nearest') for j in (0, 1))
+    e = 1e-3
+    n = unit(np.cross(fn(u + e, w) - fn(u - e, w), fn(u, w + e) - fn(u, w - e)))
+    n *= np.sign(n @ np.asarray(out, float))[:, None]
+    n = unit(gaussian_filter1d(n, 2, axis=0, mode='nearest'))
+    return fn(u, w), n
+
+
+q, n = around(on_bonnet, lip, .86, (-1, 0, .8))
+k = smooth(.86, .76, q[:, 2])
+front = skirt(q, n, .025 + .185 * k, 3.5 + 5.5 * smooth(.68, .52, q[:, 2]), 3.)
+c.sheet('frente', 'pintura', front, (-1, 0, 0), False)
+q, n = around(on_lid, rim[:, 1:], .85, (1, 0, .5))
+k = smooth(.74, .62, q[:, 2])
+back = skirt(q, n, .02 + k * (.17 + .25 * smooth(.08, .24, abs(q[:, 1]))), 2. + 5. * smooth(.56, .48, q[:, 2]), 2.)
+back[..., 2] = np.where(back[..., 2] < .40, .40 - (.40 - back[..., 2]) * .12, back[..., 2])
+c.sheet('cola', 'pintura', back, (1, 0, 0), False)
+
+# The valance under the tail, from wing to wing.
+y, a = np.meshgrid(np.linspace(-.43, .43, 41), np.linspace(0, 1, 9))
+z = .505 - .145 * a - .035 * smooth(.6, 1, a)
+c.sheet('faldon', 'pintura', np.stack([3.150 - .62 * y ** 2 - .9 * abs(y) ** 3 - .10 * (1 - a) ** 2 - .06 * smooth(.55, 1, a) ** 2, y, z], -1), (1, 0, 0), False)
+
+# What the lids and these skirts cover goes from the body, and near their edge
+# the body dips under them.
+v = body[0]
+k = shapely.points(v[:, 1:])
+lid_ = Polygon(rim[:, 1:])
+s = (v[:, 0] > 2.55) & ~shapely.contains(lid_, k)
+d, i = border.query(v[s, 1:])
+v[s, 0] += moved[i] * (1 - smooth(0, .05, d))
+s = (v[:, 0] > 2.55) & shapely.contains(lid_, k)
+v[s] -= np.array([.8, 0, .6]) * (.016 * smooth(0, .012, shapely.distance(lid_.exterior, k[s])))[:, None]
+q = body[0][body[1]].mean(1)
+k = roll(q)
+under = shapely.contains_xy(OUTLINE.buffer(-.012), k[:, 0], k[:, 1]) & (q[:, 0] < .7) & (k[:, 2] > .5)
+under |= shapely.contains_xy(Polygon(rim[:, 1:]).buffer(-.012), q[:, 1], q[:, 2]) & (q[:, 0] > 2.6)
+under |= (q[:, 0] < -.30) & (abs(q[:, 1]) < .47) & (q[:, 2] < .70)
+under |= (q[:, 0] > 3.0) & (abs(q[:, 1]) < .47) & (q[:, 2] < .50)
+for w in (front, back):
+    d, i = cKDTree(w.reshape(-1, 3)).query(q)
+    i, j = np.divmod(i, w.shape[1])
+    under |= (d < .022) & ((w is front) | (q[:, 2] < .72)) & (i < 11) & (j > 1) & (j < w.shape[1] - 2)
+body = body[0], body[1][~under]
+d, i = cKDTree(back[:12].reshape(-1, 3)).query(body[0])
+s = (d < .07) & (abs(body[0][:, 1]) < .45) & ~shapely.contains(lid_.buffer(.01), shapely.points(body[0][:, 1:]))
+body[0][s, 0] -= .03 * smooth(0, .03, border.query(body[0][s, 1:])[0]) * (1 - smooth(.04, .07, d[s]))
+
+# Under the glass the body loses its 24 wide slots, and takes the character line.
+def loops(shell):
+    v, f = shell
+    e = np.r_[f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]
+    _, first, n = np.unique(np.sort(e, 1), axis=0, return_index=True, return_counts=True)
+    nxt = dict(e[first[n == 1]])
+    while nxt:
+        at = next(iter(nxt))
+        loop = [at]
+        while at in nxt:
+            at = nxt.pop(at)
+            loop.append(at)
+        yield np.array(loop[:-1])
+
+
+v, f = body
+slots = [k for k in loops(body) if v[k, 0].min() > 2.5 and np.ptp(v[k, 1]) < .02 and v[k, 2].min() > .95 and np.ptp(v[k, 2]) > .05]
+SLOTS = np.array([(v[k, 1].mean(), v[k, 2].min(), v[k, 2].max()) for k in slots])
+for k in slots:
+    f = np.r_[f, np.c_[np.roll(k, -1), k, 0 * k + len(v)]]
+    v = np.r_[v, v[k].mean(0)[None]]
+for _ in range(1):
+    q = v[f].mean(1)
+    near = (q[:, 0] > 2.5) & (q[:, 2] > .86) & (q[:, 2] < 1.17) & (abs(q[:, 1]) < .50)
+    w, g = split(v, f[near])
+    v, f = weld(w, np.r_[f[~near], g])
+s = (v[:, 0] > 2.5) & (v[:, 2] > .80) & (v[:, 2] < 1.25)
+v[s] -= unit(np.array([.74, 0, .67])) * sunk(v[s, 1], v[s, 2])[:, None]
+body = v, f
 
 # Front and rear aprons end level behind the bumpers.
 v = body[0]
@@ -143,7 +376,8 @@ v[s, 2] = .345 - (.345 - v[s, 2]) * .15
 s = (v[:, 0] > 2.75) & (v[:, 2] < .40)
 v[s, 2] = .40 - (.40 - v[s, 2]) * .1
 
-sheet = {'carroceria': body, 'capo': bonnet, 'tapa motor': lid}
+aprons = [tuple(c.pieces[k, 'pintura'][0][j] for j in (0, 2)) for k in ('frente', 'cola', 'faldon')]
+sheet = {'carroceria': body, 'capo': bonnet, 'tapa motor': lid, 'frente': aprons}
 for name, obj in dict(polySurface61='aleta', polySurface62='aleta', polySurface76='aleta', polySurface77='aleta', polySurface100='puerta', polySurface104='puerta',
                       polySurface63='bisagra', polySurface64='bisagra', polySurface65='bisagra', polySurface66='bisagra').items():
     v, f = skin(name)
@@ -151,10 +385,12 @@ for name, obj in dict(polySurface61='aleta', polySurface62='aleta', polySurface7
     sheet[obj].append((v, f)) if isinstance(sheet[obj], list) else None
 LAMP = np.array([.533, .612])
 # Open the front wings behind the headlamps.
-sheet['aleta'] = [(v, f[~((v[f][..., 0] < .1) & (np.hypot(abs(v[f][..., 1]) - LAMP[0], v[f][..., 2] - LAMP[1]) < .100)).all(1)]) for v, f in sheet['aleta']]
+for k, (v, f) in enumerate(sheet['aleta']):
+    d = np.where(v[:, 0] < .1, np.hypot(abs(v[:, 1]) - LAMP[0], v[:, 2] - LAMP[1]), 9)[f]
+    sheet['aleta'][k] = v, f[~((d < .110).all(1) | (d < .098).any(1))]
 for obj, shells in sheet.items():
-    for v, f in [] if obj == 'tapa motor' else shells if isinstance(shells, list) else [shells]:
-        c.solid(obj, 'pintura', v, f, 38, False)
+    for v, f in [] if obj in ('tapa motor', 'frente') else shells if isinstance(shells, list) else [shells]:
+        c.solid(obj, 'pintura', v, f, 70 if obj == 'capo' else 38, False)
 for name in ('polySurface30', 'polySurface18', 'polySurface50', 'polySurface54', 'polySurface101', 'polySurface105'):
     c.solid('caucho', 'negro', *skin(name), 40, False)
 for name in ('polySurface68', 'polySurface69'):
@@ -164,8 +400,7 @@ for name in ('polySurface28', 'polySurface19', 'polySurface49', 'polySurface53',
 
 
 # ---- shut lines, as a fine dark cord
-for shell in (bonnet, lid, skin('polySurface100'), skin('polySurface104')):
-    q = edge(shell)
+for q in (on_bonnet(lip[:, 0], lip[:, 1]), rim, edge(skin('polySurface100')), edge(skin('polySurface104'))):
     q = q[np.r_[True, np.linalg.norm(np.diff(q, axis=0), axis=1) > .004]]
     c.rod('junta', 'hueco', q, .0019, 5, False)
 
@@ -173,44 +408,28 @@ SOLID = [np.concatenate([v[f] for v, f in ([s] if isinstance(s, tuple) else s)])
 SOLID = np.concatenate(SOLID)
 
 
-def hit(points, way):
-    """Where rays from the points first meet the sheet metal, and its normal."""
-    e1, e2 = SOLID[:, 1] - SOLID[:, 0], SOLID[:, 2] - SOLID[:, 0]
-    way = np.array(way, float)
-    h = np.cross(way, e2)
-    d = (e1 * h).sum(1)
-    ok = abs(d) > 1e-12
-    d = np.where(ok, d, 1)
-    out, facing = [], []
-    for o in np.atleast_2d(np.asarray(points, float)):
-        s = o - SOLID[:, 0]
-        a = np.where(ok, (s * h).sum(1) / d, -1)
-        k = np.cross(s, e1)
-        b = np.where(ok, (k @ way) / d, -1)
-        r = np.where(ok, (e2 * k).sum(1) / d, -1)
-        good = (a > -1e-6) & (b > -1e-6) & (a + b < 1 + 1e-6) & (r > 0)
-        if not good.any():
-            raise SystemExit(f'ray misses {o} {way}')
-        j = np.where(good)[0][r[good].argmin()]
-        n = unit(np.cross(e1[j], e2[j]))
-        out.append(o + r[j] * way)
-        facing.append(n if n @ way < 0 else -n)
-    return np.array(out), np.array(facing)
-
-
+hit = lambda points, way: meet(points, way, SOLID)
 on_tail = lambda q: hit([[5, y, z] for y, z in q], (-1, 0, 0))
 on_nose = lambda q: hit([[-3, y, z] for y, z in q], (1, 0, 0))
 on_left = lambda q: hit([[x, 2, z] for x, z in q], (0, -1, 0))
 on_right = lambda q: hit([[x, -2, z] for x, z in q], (0, 1, 0))
 
-# ---- louvres of the engine lid: four groups of six
-for y0, y1 in ((-.300, -.165), (-.150, -.012), (.012, .150), (.165, .300)):
-    for i in range(6):
-        y = np.linspace(y0, y1, 7)
-        z = .934 - .0155 * i - .10 * y ** 2 - .10 * abs(y)
-        q, n = on_tail(np.c_[y, z])
-        c.sweep('rejilla', 'hueco', q + n * .0008, [(-.0036, -.001), (.0036, -.001), (.0036, .001), (-.0036, .001)], up=(1, 0, .6), mirror=False)
-        c.sweep('rejilla', 'pintura', q + n * .0015 + [0, 0, .0050], [(-.0030, -.003), (.0030, -.003), (.0022, .0025), (-.0022, .0025)], up=(1, 0, .6), mirror=False)
+# ---- louvres of the engine lid: two groups with the centre free, six and seven
+for y0, y1, rows in ((.092, .240, 6), (.264, .385, 7)):
+    for i in range(rows):
+        for k in (1, -1):
+            y = np.linspace(y0, y1 - .0035 * i * (rows > 6), 7) * k
+            z = .932 - .0155 * i - .10 * y ** 2 - .10 * abs(y) - .14 * np.maximum(abs(y) - .25, 0)
+            q, n = on_tail(np.c_[y, z])
+            c.sweep('rejilla', 'hueco', q + n * .0008, [(-.0036, -.001), (.0036, -.001), (.0036, .001), (-.0036, .001)], up=(1, 0, .6), mirror=False)
+            c.sweep('rejilla', 'pintura', q + n * .0015 + [0, 0, .0050], [(-.0030, -.003), (.0030, -.003), (.0022, .0025), (-.0022, .0025)], up=(1, 0, .6), mirror=False)
+
+# The air slots below the rear glass: fifty, as counted on a photograph.
+SLOTS = SLOTS[SLOTS[:, 0].argsort()]
+for y in .0165 * (np.arange(50) - 24.5):
+    lo, hi = (np.interp(y, SLOTS[:, 0], SLOTS[:, j]) for j in (1, 2))
+    q, n = on_tail(np.c_[np.full(6, y), np.linspace(lo, hi, 6)])
+    c.sweep('ranura', 'hueco', q + n * .0006, [(-.0040, -.001), (.0040, -.001), (.0036, .0008), (-.0036, .0008)], up=(1, 0, 1), mirror=False)
 
 # ---- pod of the plate lamp, with the ribs of its grip
 q, n = on_tail([[0, .800]])
@@ -230,9 +449,9 @@ for i in range(-9, 10):
     k = (1 - (y / .138) ** 2) ** .5
     c.box('luz placa', 'negro', q[0] + n * (.012 + .024 * k) + [0, y, 0] + up * .025, (.030, .003, .006), .001, turn, 1, False)
 # Latch with its lock, under the lid.
-q, n = on_tail([[0, .487]])
-c.box('manija tapa', 'negro', q[0] + n[0] * .012, (.024, .036, .030), .007, mirror=False)
-c.lathe('manija tapa', 'cromo', [(.0065, 0), (.0065, .027), (0, .027)], q[0] + [0, 0, .001], 16, 30, False, 0)
+q, n = on_tail([[0, .512]])
+c.lathe('manija tapa', 'negro', [(.0165, -.004), (.0165, .006), (.0135, .010), (.0085, .0105)], q[0], 24, 35, False, 0)
+c.lathe('manija tapa', 'cromo', [(.0085, .0095), (.0085, .012), (0, .012)], q[0], 20, 30, False, 0)
 q, n = on_tail([[-.255, .690]])
 out = n[0]
 up = unit(np.array([0, 0, 1]) - out * out[2])
@@ -249,13 +468,20 @@ q, _ = on_nose([[LAMP[0], LAMP[1] + .092]])
 face = min(q[0, 0] - .010, -.415)
 a = np.linspace(0, 2 * np.pi, 57)
 reach = np.array([.0 if s < 0 else s for s in np.sin(a)])
-rows = [np.c_[face + d + 0 * a, LAMP[0] + r * np.cos(a), LAMP[1] + r * np.sin(a)] for r, d in ((.1065, .150), (.1065, .040), (.1045, .010), (.1005, .001), (.0955, -.002), (.0920, .001), (.0905, .010))]
+turned = lambda r: LAMP + r * np.c_[np.cos(a), np.sin(a)]
+# A collar just inside the wing closes the cut round the ring.
+seat = {r: gaussian_filter1d(np.minimum(on_nose(turned(r)[:-1])[0][:, 0], face + .17), 1.2, mode='wrap')[np.r_[:len(a) - 1, 0]] for r in (.132, .124, .116)}
+rows = [np.c_[seat[r] + .005, turned(r)] for r in seat]
+rows.append(np.c_[np.minimum(seat[.116] + .004, face + .150), turned(.1065)])
+rows += [np.c_[face + d + 0 * a, turned(r)] for r, d in ((.1045, .010), (.1005, .001), (.0955, -.002), (.0920, .001), (.0905, .010))]
 c.sheet('faro aro', 'pintura', rows, None, True)
 for j, (w, n, b, t) in enumerate(c.pieces['faro aro', 'pintura']):
     r = w - [0, np.sign(w[:, 1].mean()) * LAMP[0], LAMP[1]]
     if (r * n)[:2 * len(a), 1:].sum() < 0:
         c.pieces['faro aro', 'pintura'][j] = w, -n, b[:, ::-1], t
 at = (face, *LAMP)
+# Its housing, seen from the wheel arch.
+c.lathe('carcasa', 'negro', [(.1040, .020), (.1040, .085), (.070, .110), (0, .112)], (face, *LAMP), 24, 40, True, 0)
 c.lathe('faro borde', 'cromo', [(.0910, .008), (.0900, .001), (.0870, .002), (.0860, .009)], at, 48, 40, True, 0)
 c.lathe('faro cuenco', 'cromo', [(.0865, .012), (.074, .032), (.050, .050), (.022, .058), (0, .058)], at, 40, 40, True, 0)
 c.lathe('faro bombillo', 'faro', [(0, .022), (.012, .024), (.016, .032), (.016, .052)], at, 20, 60, True, 0)
@@ -320,20 +546,14 @@ c.box('direccional luz', 'direccional', path[k] + o * .009 + turn[:, 1] * .010, 
 c.box('direccional lado', 'cromo', path[k] + o * .008 - turn[:, 1] * .049, (.012, .018, .036), .004, turn, 1)
 
 # ---- tail lamps, the big round ones: amber, red and clear
-q, n = on_tail([[.548, z] for z in (.52, .62, .72)])
+q, n = on_tail([[.615, z] for z in (.52, .62, .72)])
 at = q[1]
 up = unit(np.array([-.36, 0, .93]))
-out = unit(np.array([.955, .20, 0]) - up * (np.array([.955, .20, 0]) @ up))
+# The lamp looks straight back and its flank runs along the car, like the wheels.
+out, along = np.cross([0, 1, 0], up), np.array([1., 0, 0])
 side = np.cross(up, out)
 WIDTH, TALL = .080, .105
 centre = at + out * .030
-ring = lambda r, d: centre + (WIDTH * r * np.cos(a))[:, None] * side + (TALL * r * np.sin(a))[:, None] * up + d * out
-rows = [ring(1.05, -.150), ring(1.05, .012), ring(1.03, .020), ring(.985, .022)]
-c.sheet('calavera base', 'pintura', rows, None, True)
-for j, (w, n_, b, t) in enumerate(c.pieces['calavera base', 'pintura']):
-    m = centre * [1, np.sign(w[:, 1].mean()), 1]
-    if ((w - m) * n_)[:2 * len(a)].sum() < 0:
-        c.pieces['calavera base', 'pintura'][j] = w, -n_, b[:, ::-1], t
 
 
 def dome(u, v):
@@ -343,8 +563,42 @@ def dome(u, v):
     return centre + np.asarray(u)[..., None] * side + np.asarray(v)[..., None] * up + depth[..., None] * out
 
 
+aleron = np.concatenate([v[f] for v, f in sheet['aleta'] if v[:, 0].mean() > 1 and v[:, 1].mean() > 0] + [np.array([[p - .2 * along for p in (centre - 9 * side - 9 * up, centre + 9 * side - 9 * up, centre + 18 * up)]])])
+# The rim round the lens has the colour of each band, down to the wing.
+AMBER, CLEAR = .0365, -.0530
+for mat, lo, hi, turned in (('direccional', AMBER, None, 0), ('stop', CLEAR, AMBER, 0), ('stop', CLEAR, AMBER, 1), ('reversa', None, CLEAR, 0)):
+    rows = []
+    # It closes on the lens all the way round, also along the slanted top.
+    for r, d in ((1.05, None), (1.05, -.010), (1.035, -.002), (1., .0005), (.95, -.001)):
+        lo_, hi_ = (None if v is None else np.arcsin(v / TALL / r) for v in (lo, hi))
+        if hi is None:
+            lo_, hi_ = lo_, np.pi - lo_
+        elif lo is None:
+            lo_, hi_ = np.pi - hi_, 2 * np.pi + hi_
+        t = np.linspace(lo_, hi_, 32 if lo is None or hi is None else 14)
+        t = np.pi - t if turned else t
+        q = centre + (WIDTH * r * np.cos(t))[:, None] * side + (TALL * r * np.sin(t))[:, None] * up
+        edge_ = min(r, .985) / r
+        lens = (dome(WIDTH * r * np.cos(t) * edge_, TALL * r * np.sin(t) * edge_) - centre) @ out
+        if d is None:
+            # Down to the wing and no further, or it would show inside the arch.
+            q = q + (lens - .010)[:, None] * out
+            d = np.array([-np.clip((o - meet([o + .1 * along], -along, aleron)[0][0]) @ along + .0008, 0, .160) for o in q])[:, None]
+            rows.append(q + d * along)
+            continue
+        rows.append(q + (lens + d)[:, None] * out)
+    c.sheet('calavera', mat, np.stack(rows), None, True)
+    for j in (-1, -2):
+        w, n_, f, tex = c.pieces['calavera', mat][j]
+        m = centre * [1, np.sign(w[:, 1].mean()), 1]
+        o = out * [1, np.sign(w[:, 1].mean()), 1]
+        away = (w - m) - ((w - m) @ o)[:, None] * o
+        if (away * n_).sum() < 0:
+            c.pieces['calavera', mat][j] = w, -n_, f[:, ::-1], tex
+
+
 oval = Polygon(np.c_[WIDTH * .985 * np.cos(a), TALL * .985 * np.sin(a)][:-1])
-for mat, lo, hi in (('direccional', .037, .2), ('stop', -.052, .0355), ('reversa', -.2, -.0535)):
+for mat, lo, hi in (('direccional', AMBER + .0004, .2), ('stop', CLEAR + .0004, AMBER - .0004), ('reversa', -.2, CLEAR - .0004)):
     c.panel('calavera', mat, dome, oval.intersection(box(-1, lo, 1, hi)), step=.012, out=out)
 c.panel('calavera fondo', 'negro', dome, oval, step=.02, out=out, offset=-.003)
 

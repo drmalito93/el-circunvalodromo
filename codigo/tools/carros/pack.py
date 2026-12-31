@@ -415,7 +415,9 @@ for g, s in loose.items():
     if 'error' in C and whole[s].all():
         pass
     elif 'error' in C and g in free:
-        p, n = thin(p, n, 0, 0, C.get('sheen', C['error']) if kind == 'pintura' else C['error'])
+        w = whole[s]
+        q, m = thin(p[~w], n[~w], 0, 0, C.get('sheen', C['error']) if kind == 'pintura' else C['error'])
+        p, n = np.concatenate([p[w], q]), np.concatenate([n[w], m])
         uv = np.zeros((len(p), 3, 2))
     elif C['budget'] and g in free:
         target = budget * want[g] / sum(want.values()) if g in want else C['paint']
