@@ -5,8 +5,11 @@ import {Vehicle} from '../../src/physics.js'
 import {firstCar as car} from '../../src/cars/index.js'
 import {stages} from '../../src/stages.js'
 import {chooseWeather} from '../../src/climate.js'
+import {skyOf} from '../../src/racing/skies.js'
 const q=new URLSearchParams(location.search),track=stages.find(t=>t.id===q.get('via'))
-chooseWeather(q.get('clima'))
+// ?clima=midday.mist usa un cielo de los circuitos
+const clima=q.get('clima')
+chooseWeather(clima?.includes('.')?skyOf(...clima.split('.')):clima)
 const view=new RallyRenderer(document.getElementById('view'))
 view.resize(q.get('calidad')??'high')
 await view.setCar(car);await view.race(track)

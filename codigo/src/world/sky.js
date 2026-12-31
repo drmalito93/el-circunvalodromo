@@ -19,7 +19,7 @@ export function makeSky(w) {
       breeze:w.lampUniforms.rainClock,
       skyLight:{value:w.scene.environment},
       skySun:{value:new T.Vector3(...sunVector(w.track)).normalize()},
-      opening:{value:0},night:{value:w.climate.night?1:0},dusk:{value:w.climate.sunAt&&!w.climate.noon?1:0},overcast:{value:w.climate.overcast||0},
+      opening:{value:0},night:{value:w.climate.night?1:0},dusk:{value:w.climate.sunAt&&!w.climate.noon?1:0},overcast:{value:w.climate.overcast||0},azure:{value:(w.climate.azure||0)*(1-(w.climate.overcast||0))},
       haze:{value:w.scene.fog.color},
       altitude:{value:w.alpine?.039:.078},
       climate:{value:w.alpine?.65:w.forest?.84:.08},
@@ -40,7 +40,7 @@ export function makeSky(w) {
       uniform vec3 haze;
       uniform vec3 skySun;
       uniform float opening;
-      uniform float altitude,climate,axis,daylight,capture,breeze,night,dusk,overcast;
+      uniform float altitude,climate,axis,daylight,capture,breeze,night,dusk,overcast,azure;
       float speck(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
       void main(){
         vec3 ray=normalize(eyeRay);
@@ -58,6 +58,24 @@ export function makeSky(w) {
         vec3 layer=(exp2(textureGrad(landscape,st,du,dv).rgb*8.)-1.)*.125;
         vec3 washed=layer*vec3(.92,.983,1.08);
         float cover=dot(washed,vec3(.24,.69,.07));
+        // Bogota lies at 2600 m. The air between the clouds is a deeper blue
+        // than over the meadow in the photograph. Measured on street photos.
+        float gap=0.;
+        if(azure>0.){
+          // The photograph keeps colour in coarse blocks. Eight samples around
+          // the ray stop the edge of the blue from following them.
+          vec3 near=washed*1.5;
+          for(int i=0;i<8;i++){
+            float turn=float(i)*2.3562+.3,reach=i<4?.0011:.0024;
+            near+=(exp2(textureGrad(landscape,st+vec2(cos(turn)*.25,sin(turn))*reach*4.,du,dv).rgb*8.)-1.)*.125*vec3(.92,.983,1.08);
+          }
+          gap=azure*smoothstep(1.06,1.5,near.b/max(near.r,.01));
+        }
+        vec3 thin=mix(vec3(.23,.46,.8),vec3(.065,.235,.58),1.-exp(-max(0.,ray.y)*3.2));
+        washed=mix(washed,thin*clamp(cover/.55,.75,1.5),gap);
+        // Keep some relief in the bright cloud around the sun, not the disc.
+        float bright=max(0.,cover-.85);
+        washed*=mix(1.,(min(cover,.85)+.3*bright)/max(cover,.01),azure*(1.-gap)*(1.-smoothstep(4.,12.,cover)));
         washed=mix(washed,vec3(.5,.54,.57)*(.72+.42*cover),overcast);
         if(dusk>.5){
           // The sun sets behind the city. Cloud from the photograph, lit from below.

@@ -24,7 +24,7 @@ export const weatherProfiles={
   circunvalar:{
     name:'Clear morning',air:14,wetness:0,rain:0,wind:1.6,
     sun:3.75,sunColor:0xffecd2,sky:0xc3d6f2,ground:0x9a9478,bounce:1.24,environment:.37,
-    fog:0xb4c0cc,density:.00024,shaft:.2,leaf:1.1,lamps:.17
+    fog:0xb4c0cc,density:.00024,shaft:.2,leaf:1.1,lamps:.17,azure:1
   },
   // The avenue is a drained city road on modern tyres. `slick` scales the grip
   // lost to a wet surface, and `standing` the depth of water lying on it.

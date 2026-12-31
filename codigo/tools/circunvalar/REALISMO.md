@@ -299,3 +299,9 @@ con un filo ondulado y las matas de encima se encogen, sin mover ni renumerar na
 `setos.py vias.json corte`, una sola vez, y después `cercas.mjs`. Repinta la capa `seto` con el verde de las fotos, menos vivo y con brotes y ramas secas.
 Entre S 7980 y 8036 pone delante la malla de las fotos. De ahí a S 8285 las fotos muestran baranda y un prado abierto con las casas al fondo:
 quita el seto y su remate, sigue la baranda desde S 8070, después de la bocacalle, y encoge los árboles, sin renumerar nada.
+
+## Cielo de la mañana
+
+`azure` en `climate.js` y `sky.js`: donde la foto del cielo es azul se pone el azul medido en 96 fotos de la avenida, (107, 164, 222) en pantalla,
+y las nubes junto al sol guardan su relieve. Vale para la mañana y el mediodía despejados; con neblina se apaga y el atardecer, la noche y la lluvia no lo usan.
+`cotejo.html?clima=midday.mist` pinta los cielos de los circuitos.
