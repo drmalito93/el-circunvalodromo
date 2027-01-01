@@ -158,8 +158,8 @@ export function vergePlants(w) {
         const probability=.07+1.79*(patch-.08)+.61*(bare-.49)-verge*.16
         if(r()>clamp(probability,.11,1))continue
         // On a mown lawn single clumps read as dark stars. Few stay, as light as the turf.
-        const mown=w.survey?.lawn?.(q.x,q.z)||track.grazed&&d<half+2.6+3*bare
-        if(mown&&patch<.62)continue
+        const mown=w.survey?.lawn?.(q.x,q.z)||track.land==='septima'||track.grazed&&d<half+2.6+3*bare
+        if(mown&&patch<(track.land==='septima'?.8:.62))continue
         const h=w.ground(q.x,q.z)
         const rise=w.ground(q.x+.52,q.z)-h,run=w.ground(q.x,q.z+.52)-h
         const slope=Math.hypot(rise,run)

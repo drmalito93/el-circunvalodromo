@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {envelope} from '../circunvalar/arboles.js'
 
 // Widths at root, lower boughs, crown and tip, in percent of the atlas
 // cell. Measured from the widest of the four views of each specimen in
@@ -24,7 +25,8 @@ export function treeCard(layered){
 
 const envelopes=crownWidths.map(q=>new T.Vector4(...q).multiplyScalar(.01))
 export function orientCard(shader,atlas,layered){
-  if(layered)shader.uniforms.crownWidths={value:envelopes}
+  if(layered)shader.uniforms.crownWidths={value:atlas.models?
+    envelopes.map((e,i)=>atlas.models[i]?.atlas===2?envelope(atlas.models[i]):e):envelopes}
   const trim=layered?`
     int kind=int(cell.y)*2+(int(cell.x)/4);
     int row=3-gl_VertexID/2;

@@ -366,3 +366,14 @@ python3 tools/circunvalar/estaciones.py dibujos    # solo las texturas
 - Real: sitio, planta y marca (ortofoto 2025, OpenStreetMap y fotos de 2024 a 2026). Aproximado: altura, número y puesto de los surtidores, tiendas de los
   pueblos y precios. La de El Salitre no tiene fotos y lleva un nombre inventado. La de la Calle 186 estaba en obra en las fotos.
 - No van la Esso de la Calle 106 ni la Terpel de la 127: en 2026 son lotes cerrados.
+
+## Árboles, orillas y pasto
+
+Todo esto se dibuja al cargar: no agrega archivos al mapa.
+
+- `src/circunvalar/arboles.js`: eucalipto (dos), acacia (dos), urapán y roble, con tronco, ramas y copas abiertas. Una sola lámina de hojas de 2048 × 1024
+  (1024 × 512 en celular). Ocupan los puestos 4, 6, 8, 10, 11 y 12 de la colección de árboles. `looks()` decide qué se ve en cada sitio: los altos y
+  apartados son eucaliptos por grupos, y parte de los pinos son cipreses. El sitio, el choque y la sombra de cada árbol siguen saliendo de su clase de siempre.
+- `fields.js`: la textura de cobertura lleva en su segundo canal la distancia al asfalto. Con ella se pinta la franja que se corta junto a la vía, el
+  borde seco y la tierra con hojas debajo de los árboles, igual en las tiras de la vía y en la ortofoto, para que no se vea la unión.
+- `keepsLook(w)`: el descenso de Las Monas a Bogotá conserva lo que tenía. Comprobar que siga idéntico, píxel por píxel, después de tocar esto.

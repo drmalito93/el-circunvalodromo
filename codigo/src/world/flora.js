@@ -291,7 +291,9 @@ function undergrowth(w){
   const ferns=plantBatch(w,cluster('fern'),fernMat,64,39);
   const shade=rootShadows(w);
   const half=track.width*.5;
-  for(let s=-22;s<track.length+23;s+=w.steppe?1.32:w.gorge?.593:forest?1.01:.95){
+  // No weeds in the lawns of the Séptima.
+  const end=track.land==='septima'?-22:track.length+23;
+  for(let s=-22;s<end;s+=w.steppe?1.32:w.gorge?.593:forest?1.01:.95){
     const p=track.sample(s);
     for(const k of [-1,1]){
       const colony=noise(s*.1,k*3);

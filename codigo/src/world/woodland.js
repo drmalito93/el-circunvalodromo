@@ -16,6 +16,8 @@ import {standAt} from './pasture.js'
 import {trackTrees} from '../circunvalar/scene.js'
 import {naturalGreens,roundShrub} from '../circunvalar/greens.js'
 import {alpinePine,treeline} from './krummholz.js'
+import {keepsLook} from '../circunvalar/fields.js'
+import {andeanTrees,leafSheet,looks} from '../circunvalar/arboles.js'
 
 const V=T.Vector3
 const storageCell=48
@@ -223,7 +225,7 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
             *smoothstep(-.037,.005,support.y)*base
             *smoothstep(.085,.35,footprint)*smoothstep(3.,5.,support.z);
           trunkCover*=clamp((width+.14)/footprint,.518,.91);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.042,.033,.019),
+          diffuseColor.rgb=mix(diffuseColor.rgb,${w.native?'vec3(.105,.092,.072)':'vec3(.042,.033,.019)'},
             (1.-smoothstep(.12,.67,foliage))*smoothstep(.015,.14,trunkCover));
           foliage=max(foliage,trunkCover);
         `:''}
@@ -406,7 +408,18 @@ export function treeLocations(w){
     if(kind!==7&&kind<14&&q.perch===undefined&&h>2.65&&near.d<100){
       w.course?.post({x,y,z},clamp(.013*h,.062,.36),h*.81,'tree')
     }
-    beds.get(key).push({x,y,z,kind,h,width,depth,lean,a,pigment,trunk})
+    // What is drawn there. `kind` still decides the room it takes and its shade.
+    const look=w.native?looks(kind,h,(Math.sin(x*12.9898+z*78.233)*43758.5453%1+1)%1,noise(x*.019,z*.023),broad&&near.d<half+24||near.d<half+9):kind
+    if(w.native&&h>6&&!w.plots){
+      // Away from the lanes nothing prunes them into columns.
+      const aspect=(specimen?.aspect??1)*.9,room=near.d-half-3.5
+      const full=Math.min(h*(look===kind?.62:.5),2*room)/aspect
+      width=Math.max(width,full*(look===kind?1:.9));depth=Math.max(depth,full*(look===kind?.9:1))
+    }
+    // In the photographs the crowns are far darker than the grass around them.
+    // Along the wooded roads of the hills they already shade one another.
+    if(w.native)pigment.multiplyScalar(w.survey.cover&&!broad&&!track.grazed?h>3?1.42:1.15:h>3?broad?.86:.76:.88)
+    beds.get(key).push({x,y,z,kind,look,h,width,depth,lean,a,pigment,trunk})
   }
   // Scatter in world space with a minimum separation. This avoids the rows
   // produced by repeating a fixed cross section around each road sample.
@@ -630,16 +643,19 @@ export function treeCapacity(beds){
   return Math.max(1,count)
 }
 export function forestBeds(w){
+  // The descent to Bogota at sunset keeps the woods it always had.
+  w.native=!!w.andes&&!!w.survey&&w.trees?.length>=14&&!keepsLook(w)
   if(w.alpine&&w.trees?.[9])w.pine=alpinePine(w.trees[9])
   const beds=treeLocations(w)
   const mountain=w.pine?[1,3,7,9,10,13]:[7]
-  const models=Array.from({length:Math.max(w.trees?.length||0,8)},(_,i)=>{
+  let models=Array.from({length:Math.max(w.trees?.length||0,8)},(_,i)=>{
     if(w.alpine&&!mountain.includes(i))return null
     return w.trees?.[i]??treeShape(i)
   })
   if(w.trees?.length===14)models.push(treeShape(7))
   if(w.pine)models.push(w.pine)
   if(w.andes)for(const i of [7,14])if(models[i])models[i]=roundShrub(models[i])
+  if(w.native)models=andeanTrees(models)
   w.woodland={beds,models,cell:storageCell}
   return w.woodland
 }
@@ -671,11 +687,11 @@ function plantStands(w,beds,models,mats){
     const box=new T.Box3(),corner=new V()
     let margin=0
     trees.forEach((t,i)=>{
-      const scale=t.width*models[t.kind].aspect,lean=-Math.sin(t.lean)*t.h
+      const scale=t.width*models[t.look].aspect,lean=-Math.sin(t.lean)*t.h
       matrix.set(scale,0,lean*Math.cos(t.a),t.x, 0,t.h,0,t.y, 0,0,-lean*Math.sin(t.a),t.z, 0,0,0,1)
       o.setMatrixAt(i,matrix)
       o.setColorAt(i,t.pigment)
-      cell.setXY(i,t.kind%2*4+Math.round(4*t.a/TAU)%4,Math.floor(t.kind/2))
+      cell.setXY(i,t.look%2*4+Math.round(4*t.a/TAU)%4,Math.floor(t.look/2))
       margin=Math.max(margin,scale+Math.abs(lean)+.42*t.h)
       box.expandByPoint(corner.set(t.x,t.y,t.z)).expandByPoint(corner.set(t.x,t.y+t.h,t.z))
     })
@@ -696,6 +712,7 @@ export function makeWoodland(w){
   const needles=[]
   if(w.trees)needles.push(w.texture('/ground/canopy.webp'))
   if(w.trees?.length>6)needles.push(w.texture('/ground/stand.webp'))
+  if(w.native)needles.push(leafSheet())
   for(const map of needles)map.anisotropy=1
   const twigs=branchAtlas()
   const tile=w.alpine?160:phone?128:256
@@ -703,6 +720,7 @@ export function makeWoodland(w){
     minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,
     colorSpace:T.SRGBColorSpace,depthBuffer:true
   })
+  if(w.native)atlas.models=models
   const env={overlapCount:{value:0},clearDepth:{value:0},eye:{value:new V()},threshold:{value:40},windTime:{value:0},forestRange:{value:1270},
     skyFill:{value:new T.Color(1,1,1).multiplyScalar(w.climate.leaf)},
     canopySun:{value:new V(...sunVector(w.track)).normalize()},
@@ -832,7 +850,7 @@ export function makeWoodland(w){
       for(let t=bands[distance];t;t=t.next){
         const zone=threshold*detailReach(t.h)+batchTravel
         if(distance<=zone*density){
-          const {trunk,crown}=detailed[t.kind]
+          const {trunk,crown}=detailed[t.look]
           if(trunk.count<trunk.instanceMatrix.count){
             transform.position.set(t.x,t.y,t.z)
             transform.rotation.set(0,t.a,t.lean,'YXZ')
@@ -843,12 +861,12 @@ export function makeWoodland(w){
           }
         }
         if(stands)continue
-        const shape=models[t.kind]
+        const shape=models[t.look]
         const scale=t.width*shape.aspect
         const lean=-Math.sin(t.lean)*t.h
         transform.matrix.set(scale,0,lean*Math.cos(t.a),t.x, 0,t.h,0,t.y, 0,0,-lean*Math.sin(t.a),t.z, 0,0,0,1)
         const view=Math.round(4*t.a/TAU)%4
-        cell.setXY(far.count,t.kind%2*4+view,Math.floor(t.kind/2))
+        cell.setXY(far.count,t.look%2*4+view,Math.floor(t.look/2))
         show(far,t.pigment)
       }
     }

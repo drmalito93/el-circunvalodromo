@@ -11,7 +11,7 @@ import {photographs as yerbabuena} from './yerbabuena.js'
 import {photographs as tocancipa} from './tocancipa.js'
 import {eachPage} from './pages.js'
 import {naturalGreens} from './greens.js'
-import {shadeLand,shadeCuttings} from './fields.js'
+import {shadeLand,shadeCuttings,keepsLook} from './fields.js'
 import {facadeKinds,shadeFacades} from './facades.js'
 
 // The track's own textures. Those that repeat share two texture arrays, and
@@ -129,6 +129,7 @@ export function trackMaterials(w){
     const at=sheets[name].indexOf(layer)
     return w.trackLayers?.[name]?w.trackLayers[name].indexOf(at):at
   }
+  const landGreens=keepsLook(w)?[]:['.3','.9']
   const needles=w.track.settled?-1:slot('c','hojarasca_via')
   const turf=turfs.map(n=>slot('a',n)).filter(at=>at>=0)
   if(!turf.length)turf.push(-1)
@@ -181,6 +182,9 @@ export function trackMaterials(w){
           ${cutout&&needles>=0?`
             // Pine needles swept to the kerb: a dusty brown, not a rust red.
             if(slice==${needles.toFixed(1)})texel.rgb=mix(texel.rgb,vec3(dot(texel.rgb,vec3(.3,.59,.11))),.45)*vec3(.88,.86,.84);`:''}
+          ${laid&&w.track.land==='septima'?`
+            // White road paint stays white. Only the yellow keeps its colour.
+            texel.rgb*=mix(vec3(1.),vec3(1.5,1.5,1.72),1.-smoothstep(.45,.7,(texel.r-texel.b)/max(.01,texel.r)));`:''}
           diffuseColor*=texel;
           ${cutout?`
             // Coverage shrinks with every mip level. Keep thin bars solid.
@@ -188,14 +192,24 @@ export function trackMaterials(w){
         `)
       if(kinds)shadeFacades(shader,w,kinds)
       const grown=name==='a'&&turfs.filter(n=>n!=='tierra').map(n=>slot('a',n)).filter(at=>at>=0)
-      if(grown?.length)naturalGreens(shader,w,`(${grown.map(n=>'slice=='+n.toFixed(1)).join('||')}?.5:0.)`,'1.5')
+      // In the hills these strips run on into the land: one green for both, or the seam shows.
+      const [share,lift]=strips.length&&!keepsLook(w)?landGreens:['.5','1.5']
+      if(grown?.length)naturalGreens(shader,w,`(${grown.map(n=>'slice=='+n.toFixed(1)).join('||')}?${share}:0.)`,lift)
       if(strips.length)shadeLand(shader,w,strips.map(n=>'slice=='+n.toFixed(1)).join('||'),'diffuseColor*=texel;')
+      // The normals of these strips are averaged with kerbs and walls, and darkened them along a
+      // straight line against the land. They take the slope of their own triangle.
+      if(strips.length&&!keepsLook(w))shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+        #include <normal_fragment_begin>
+        if(${strips.map(n=>'slice=='+n.toFixed(1)).join('||')}){
+          vec3 level=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+          normal=level*sign(dot(level,normal)+.0001);
+        }`)
       if(strips.length&&!w.track.settled){
         const among=names=>'('+(names.map(n=>slot('a',n)).filter(at=>at>=0).map(n=>'slice=='+n.toFixed(1)).join('||')||'false')+')'
         shadeCuttings(shader,w,among(['tierra','roca','roca_clara']),among(['pasto','prado','bosque','monte','paramo','hojarasca']))
       }
     }
-    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+(w.track.grazed?'grazed-':w.track.settled?'settled-':'')+(worn>=0?'worn-':'')+name+tier+(w.survey.horizon?'wide':'')+(name==='a'?turf:needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
+    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+(w.track.grazed?'grazed-':w.track.settled?(w.track.land==='septima'?'septima-':'settled-'):'')+(worn>=0?'worn-':'')+(laid?'mark-':'')+name+tier+(w.survey.horizon?'wide':'')+(name==='a'?turf:needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
     mat.addEventListener('dispose',()=>{map.dispose();w.facadeRelief?.dispose()})
     return mat
   }
@@ -234,8 +248,8 @@ export function trackMaterials(w){
     // Seen from behind, a road sign is bare metal, not its picture the wrong way round.
     const plate=name==='rotulos'||name.startsWith('letreros')
     const bare=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n if(!gl_FrontFacing)diffuseColor.rgb=vec3(.21,.22,.22);')}
-    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(plate)bare(shader);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(soft&&!w.track.settled)shadeCuttings(shader,w,'(vMapUv.y>=5./6.)','false');if(drawn||name==='bordes')naturalGreens(shader,w);if(tier)veil(shader,w,tier)}
-    mat.customProgramCacheKey=()=>'bogota-plain-'+(w.track.grazed?'grazed-':w.track.settled?'settled-':'')+(name==='senales')+(plate?'plate':'')+(name==='bordes')+tier+(soft?'fringe'+(w.track.settled?'':'cut'):drawn?name.startsWith('o-')?'land':'remote':'')
+    mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(plate)bare(shader);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(soft&&!w.track.settled)shadeCuttings(shader,w,'(vMapUv.y>=5./6.)','false');if(drawn||name==='bordes')naturalGreens(shader,w,...landGreens);if(tier)veil(shader,w,tier)}
+    mat.customProgramCacheKey=()=>'bogota-plain-'+(w.track.grazed?'grazed-':w.track.settled?(w.track.land==='septima'?'septima-':'settled-'):'')+(name==='senales')+(plate?'plate':'')+(name==='bordes')+tier+(soft?'fringe'+(w.track.settled?'':'cut'):drawn?name.startsWith('o-')?'land':'remote':'')
     return mat
   }
   // Lit windows are added to the facade behind them. A distant tower averages its
@@ -279,7 +293,7 @@ export function trackMaterials(w){
     asphalt:()=>sheet('a'),
     paved:()=>w.survey.cover?[]:['asfalto_uni','asfalto_dual','asfalto_doble','asfalto_lat'].map(n=>slot('a',n)).filter(at=>at>=0),
     // One descent keeps the look it is liked for.
-    hillPaved:()=>!w.survey.cover||w.track.settled?[]:['asfalto_choachi','asfalto_liso','asfalto_gris','losa_calera'].map(n=>slot('a',n)).filter(at=>at>=0),
+    hillPaved:()=>!w.survey.cover||keepsLook(w)?[]:['asfalto_choachi','asfalto_liso','asfalto_gris','losa_calera'].map(n=>slot('a',n)).filter(at=>at>=0),
     loose:()=>['destapado','destapado_pasto','grava','roca_via'].map(n=>slot('a',n)).filter(at=>at>=0),
     of(name,tier){
       const haze=name!=='l'&&tier in hazes?tier:'',laid=tier==='mark',key=name+haze+(laid?'mark':'')

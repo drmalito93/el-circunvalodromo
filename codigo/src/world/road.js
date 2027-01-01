@@ -252,7 +252,7 @@ const pavement = /* glsl */ `
       #endif
       #ifdef HILL_PAVED
         // Up in the hills it has a browner cast: 84 photographs of three roads.
-        if(HILL_PAVED)laid*=vec3(1.05,.985,.88);
+        if(HILL_PAVED)laid*=HILL_TONE;
       #endif
       float mottle=mix(1.,.5+.5*grain/.105,.85*(1.-smoothstep(6.,38.,length(vViewPosition))));
       substrate=laid*mottle*1.12;
@@ -518,7 +518,9 @@ function roadFinish(w, reflection) {
   const paved=w.andes?w.trackMaterials.paved():[];
   if(paved.length)mat.defines.PAVED=paved.map(n=>'slice=='+n.toFixed(1)).join('||');
   const brown=w.andes?w.trackMaterials.hillPaved():[];
-  if(brown.length)mat.defines.HILL_PAVED=brown.map(n=>'slice=='+n.toFixed(1)).join('||');
+  if(brown.length)Object.assign(mat.defines,{HILL_PAVED:brown.map(n=>'slice=='+n.toFixed(1)).join('||'),
+    // The Séptima is paler, worn by the buses.
+    HILL_TONE:w.track.land==='septima'?'vec3(1.33,1.18,1.09)':w.track.grazed?'vec3(.95,.885,.83)':'vec3(1.05,.985,.88)'});
   if(loose.length)mat.defines.LOOSE=loose.map(n=>'slice=='+n.toFixed(1)).join('||');
   mat.onBeforeCompile=shader=>{
     shadeCanopy(shader,w,.76);

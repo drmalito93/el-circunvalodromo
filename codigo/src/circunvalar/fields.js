@@ -34,9 +34,19 @@ function coverTexture(w){
   const {cover,route}=w.survey,[west,east,south,north]=route.bounds,{x:x0,z:z0,nx,nz}=cover.area,margin=2200
   const i0=clamp(Math.floor((x0-east-margin)/step),0,nx-1),i1=clamp(Math.ceil((x0-west+margin)/step),i0+1,nx)
   const j0=clamp(Math.floor((z0-north-margin)/step),0,nz-1),j1=clamp(Math.ceil((z0-south+margin)/step),j0+1,nz)
-  const width=i1-i0,height=j1-j0,part=new Uint8Array(width*height)
-  for(let j=0;j<height;j++)part.set(cover.data.subarray(i0+(j+j0)*nx,i1+(j+j0)*nx),j*width)
-  const map=new T.DataTexture(part,width,height,T.RedFormat)
+  const width=i1-i0,height=j1-j0,part=new Uint8Array(width*height*2).fill(255)
+  for(let j=0;j<height;j++)for(let i=0;i<width;i++)part[2*(i+j*width)]=cover.data[i+i0+(j+j0)*nx]
+  // Second channel: how far the edge of the asphalt is, in eighths of a metre.
+  const {track}=w,half=track.width/2,around=Math.ceil((half+30)/step)
+  for(let s=-400;s<track.length+400;s+=2){
+    const q=track.sample(s),i=Math.floor((x0-q.x)/step)-i0,j=Math.floor((z0-q.z)/step)-j0
+    for(let b=j-around;b<=j+around;b++)for(let a=i-around;a<=i+around;a++){
+      if(a<0||b<0||a>=width||b>=height)continue
+      const d=Math.hypot(x0-(a+i0+.5)*step-q.x,z0-(b+j0+.5)*step-q.z),k=2*(a+b*width)+1
+      part[k]=Math.min(part[k],Math.max(0,Math.round((d-half+1)*8)))
+    }
+  }
+  const map=new T.DataTexture(part,width,height,T.RGFormat)
   map.unpackAlignment=1
   map.needsUpdate=true
   map.name='Land cover'
@@ -51,6 +61,9 @@ function speckle(){
   return map
 }
 
+/** The descent from Las Monas to Bogota at sunset stays as it was: it is liked as it is. */
+export const keepsLook=w=>!!w.track.settled&&w.track.land!=='septima'
+
 // The photographs from the air have a pixel per metre, or one every four. Up
 // close they only tint grass, tussocks, leaf litter and furrows, which are
 // drawn here. Far away the photograph takes over. `where` is one of the
@@ -61,6 +74,7 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
   // The roads compared with photographs since: their pasture is a yellowish
   // green, of long and short patches. The sky already lends it enough blue.
   const fresh=!w.track.settled&&!w.track.grazed
+  const city=w.track.land==='septima'
   const own=w.landTextures??={...coverTexture(w),grain:speckle()}
   Object.assign(shader.uniforms,{
     landCover:{value:own.map},landCorner:{value:own.corner},landGrain:{value:own.grain},
@@ -81,11 +95,13 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     vec2 at=(landCorner-spot)/${step.toFixed(1)}-.5+(vec2(speck(spot*.31),speck(spot.yx*.31+40.))-.5)*1.3;
     ivec2 cell=ivec2(floor(at)),last=textureSize(landCover,0)-1;
     vec2 mixing=smoothstep(.15,.85,fract(at));
-    float wood=0.,moor=0.,bare=0.,crop=0.,sown=0.,most=0.;
+    float wood=0.,moor=0.,bare=0.,crop=0.,sown=0.,most=0.,margin=0.;
+    vec2 bed=(landCorner-spot)/${step.toFixed(1)}-.5;ivec2 under=ivec2(floor(bed));bed=fract(bed);
     for(int k=0;k<4;k++){
       ivec2 o=ivec2(k&1,k>>1);
       float share=(o.x==1?mixing.x:1.-mixing.x)*(o.y==1?mixing.y:1.-mixing.y);
       float code=floor(texelFetch(landCover,clamp(cell+o,ivec2(0),last),0).r*255.+.5);
+      margin+=(o.x==1?bed.x:1.-bed.x)*(o.y==1?bed.y:1.-bed.y)*texelFetch(landCover,clamp(under+o,ivec2(0),last),0).g*31.875;
       if(code>15.){crop+=share;if(share>most){most=share;sown=code;}}
       else if(code==1.)wood+=share;
       else if(code==2.)moor+=share;
@@ -103,6 +119,23 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     ${w.track.grazed?'meadow*=mix(vec3(1.2,1.,.42),vec3(1.3,1.,1.5),smoothstep(.35,.75,speck(spot*.03+3.)));':''}
     ${fresh?'meadow*=mix(vec3(.82,.77,.24),vec3(.62,.69,.2),smoothstep(.3,.7,.65*speck(spot*.033+3.)+.35*speck(spot*.19)));':''}
     meadow*=grass*(.82+.36*patches)*(1.-.3*middle*smoothstep(.62,.86,tuft));
+    ${keepsLook(w)?'':`
+    // The road crews mow the first metres of the verge: bright short grass in
+    // blotches, that dries to straw and dust where the wheels and the heat reach it.
+    margin-=1.;
+    float cut=1.-smoothstep(4.5,8.5,margin+5.*(speck(spot*.13+21.)-.5));
+    vec3 mowed=mix(${city?'vec3(.07,.096,.023),vec3(.103,.122,.032)':'vec3(.088,.097,.022),vec3(.128,.122,.034)'},smoothstep(.3,.75,.6*speck(spot*.11+60.)+.4*tuft));
+    mowed=mix(mowed,vec3(.142,.112,.046),smoothstep(.55,.75,1.05-margin*.3+.7*(tuft-.5)+.55*(patches-.5))*${city?'.35':'.85'});
+    mowed=mix(mowed,vec3(.137,.116,.042),${city?'.3':'.7'}*smoothstep(.62,.84,.6*patches+.4*speck(spot*.27+11.)));
+    mowed*=${city?'1.55':'1.12'};
+    ${city?'moor*=1.-cut;wood*=1.-.85*cut;':''}
+    meadow=mix(meadow,mowed*(.35+.65*grass)*(.85+.3*fine),cut);
+    bare*=1.-.75*cut;tone=mix(tone,1.,cut);
+    ${w.canopy?`
+    // Little grass grows right under the trees: dark earth with last year's leaves.
+    float roof=texture2D(canopyCover,(spot-canopyFrame.xy)*canopyFrame.zw).r;
+    vec3 floorTone=mix(vec3(.062,.046,.027),vec3(.13,.096,.052),smoothstep(.25,.8,.55*fine+.45*tuft))*(.5+.5*grass);
+    meadow=mix(meadow,floorTone,.8*smoothstep(.5,.78,roof+.35*(patches-.5)+.2*(tuft-.5)));`:''}`}
     // Tussock grass of the páramo, yellow above and dark in between.
     float clumps=mix(.55,smoothstep(.25,.72,.6*tuft+.4*fine),middle);
     vec3 tussock=mix(vec3(.066,.066,.024),mix(vec3(.205,.168,.062),vec3(.16,.15,.055),patches),clumps)*dry*(.8+.4*broad);
@@ -127,9 +160,9 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     ground+=bare*${w.track.settled?'mix(wide,vec3(.13,.115,.09),.45)':fresh?'mix(meadow*1.15,vec3(.15,.112,.052),.25+.5*smoothstep(.45,.7,patches))':'mix(wide,vec3(.165,.125,.075),.62)'}*(.7+.6*mix(1.,straw,near*.7));
     // The photograph varies from slope to slope. Its hue is less reliable.
     ground*=mix(tone,1.,.35*crop+.3*moor);
-    ${photograph?`ground=mix(ground,ground*wide/max(.012,grey(wide)),${fresh?'.08':'.22'});`:''}
+    ${photograph?`ground=mix(ground,ground*wide/max(.012,grey(wide)),${fresh?'.08':'.22'}${keepsLook(w)?'':'*(1.-cut)'});`:''}
     ${photograph?`float grit=.8+.26*patches+.3*speck(spot*.21);
-    diffuseColor.rgb*=mix(photo*1.75*grit,ground*${groundGain.toFixed(2)},1.-smoothstep(420.,1500.,away)*${fresh?'.92':'.8'});`:`diffuseColor.rgb=mix(diffuseColor.rgb,ground*${groundGain.toFixed(2)},${fresh?'.93':'.8'});
+    diffuseColor.rgb*=mix(photo*1.75*grit,ground*${groundGain.toFixed(2)},1.-smoothstep(420.,1500.,away)*${fresh?'.92':'.8'});`:`diffuseColor.rgb=mix(diffuseColor.rgb,ground*${groundGain.toFixed(2)},${keepsLook(w)?'.8':'1.'});
     }`}
   `)
 }
@@ -291,13 +324,15 @@ function sward(w,free){
   const blades=plantBatch(w,clump(),vergeMaterial(w),118,40)
   const fresh=color(0xc3dc7a),rank=color(0x97bd5c),straw=color(0xfff3b8,1.75),gold=color(0xf6dc8a,1.6)
   eachSquare(w,78,(x,z)=>{
-    const code=cover(x,z),moor=code===land.moor,lawn=code===land.lawn||w.track.grazed&&code===land.pasture
+    const code=cover(x,z),moor=code===land.moor,city=w.track.land==='septima',lawn=code===land.lawn||(city||w.track.grazed)&&code===land.pasture
     if(code>1&&!moor&&!lawn)return
     const count=moor?5:lawn?3:code?1:5
     for(let i=0;i<count;i++){
       const px=x+4*r()-2,pz=z+4*r()-2,thick=noise(px*.11,pz*.11),old=noise(px*.031+9,pz*.031)
       // Cattle leave the ranker clumps, and nothing of the rest stands up.
       if(w.track.grazed&&!moor&&thick<.7)continue
+      // The city mows its medians and verges.
+      if(city&&thick<.86)continue
       if(r()>(moor?.62+.5*thick:.12+.95*thick)||!free(px,pz,3.2))continue
       const h=moor?.42+.42*r()*thick+.2*thick:(.14+.34*thick*thick+.12*r())*(lawn?.55:1)*(w.track.grazed&&!moor?.8:1)
       const width=moor?.55+.5*r():(.5+.55*r())*(w.track.grazed?.4:1)

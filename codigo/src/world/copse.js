@@ -4,6 +4,7 @@ import {standAt} from './pasture.js'
 import {reflectionLayer} from './probe.js'
 import {treeCard} from './treeCards.js'
 import {inTheWay} from '../circunvalar/hills.js'
+import {looks} from '../circunvalar/arboles.js'
 
 // The mixed woodland on the far hills is fixed in the world. The player
 // never reaches these trees. Place their root on the same triangles that
@@ -60,8 +61,9 @@ export function distantTreeLine(w,models,material){
     // Billboard orientation is shared with the last LOD of the close trees.
     for(let i=0;i<trees.length;i++){
       const t=trees[i]
-      const reach=t.width*models[t.kind].aspect
-      cell.setXY(i,t.kind%2*4+Math.floor(t.a*4),Math.floor(t.kind/2))
+      const kind=w.native?looks(t.kind,t.h,t.a*7.3%1,noise(t.x*.019,t.z*.023)):t.kind
+      const reach=t.width*models[kind].aspect
+      cell.setXY(i,kind%2*4+Math.floor(t.a*4),Math.floor(kind/2))
       matrix.set(reach,0,.039*t.h,t.x, 0,t.h,0,t.y, 0,0,0,t.z, 0,0,0,1)
       batch.setMatrixAt(i,matrix)
       batch.setColorAt(i,t.pigment)
