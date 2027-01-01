@@ -100,6 +100,13 @@ sus cajas genéricas y pone las nuevas. Los dibujos (`septima_hitos_tex.py`) van
 `septima/` que dejó `septima_obra.py` (los del commit b8aa325); `dibujos` cambia solo las texturas. Es aproximado: alturas de piso,
 ventanas prendidas, costados sin foto y el reparto de colores de La Mariposa, que sigue la altura de la ladera.
 
+`../torres.py` hace otros edificios reconocibles que se ven desde la Séptima (de la Calle 98 a la 113 y de la 134 al norte) y desde la
+Circunvalar (centro, Bavaria, Rosales, la Calle 100). Corre una sola vez, después de todos los demás y antes de `dorso.py` (Séptima y
+Circunvalar) y de `titulo.mjs`. Quita las cajas genéricas y pone las nuevas; en la Circunvalar los triángulos quitados quedan aplastados en su
+sitio, porque `cerros/cortes.bin` los cita por número. Los dibujos (`../torres_tex.py`) van en `pista/h2.webp` (hoja `h`, desde la capa 128) y
+`pista/luces3.webp` (hoja `l`, desde la 192); las plantas de Catastro, en `../datos/torres.json`. Para repetirlo, partir de los archivos
+de `septima/` y `pista/` de antes. Color, balcones y remates salen de fotos; las luces prendidas y los costados sin foto son aproximados.
+
 `septima_orillas.py`, `septima_calle.py` y `dorso.py` son la primera ronda de realismo de la Séptima, comparada con 1.365 vistas de Mapillary en
 41 puntos y a lo largo de toda la vía. Van una sola vez y en ese orden: si `septima_hitos.py` se repite, hay que repetirlos después. Las fachadas
 corrientes ya no se escogen por altura: `datos/septima_calle.json` dice cuál lleva cada edificio (262 clasificados a ojo, 659 por el color medido y

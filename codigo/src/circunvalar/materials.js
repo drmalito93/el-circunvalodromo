@@ -20,8 +20,8 @@ const pages={
   c:['/circunvalar/pista/c0.webp'],
   // The landmarks, one by one: downtown (tools/circunvalar/hitos.py) and on
   // the Séptima (tools/circunvalar/norte/septima_hitos.py).
-  h:['/circunvalar/pista/h0.webp','/circunvalar/pista/h1.webp'],
-  l:['/circunvalar/pista/luces.webp','/circunvalar/pista/luces1.webp','/circunvalar/pista/luces2.webp']
+  h:['/circunvalar/pista/h0.webp','/circunvalar/pista/h1.webp','/circunvalar/pista/h2.webp'],
+  l:['/circunvalar/pista/luces.webp','/circunvalar/pista/luces1.webp','/circunvalar/pista/luces2.webp','/circunvalar/pista/luces3.webp']
 }
 const single={
   pintura:'/circunvalar/pista/pintura.webp',senales:'/circunvalar/pista/senales.webp',
