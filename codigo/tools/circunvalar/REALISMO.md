@@ -395,3 +395,11 @@ Todo esto se dibuja al cargar: no agrega archivos al mapa.
   (`woodland.js`, `greens.js`, `materials.js`).
 - `src/circunvalar/tunnels.js` apaga la luz dentro de los dos pasos subterráneos (S 380 a 428, N 11346 a 11408). Las luces del carro no se apagan.
 - `laminas.py`: lámina gris entre machones (S 5310 a 5515) y respaldo de concreto de las barreras amarillas vistas desde la calzada de abajo.
+
+## Pintura, remiendos y paraderos de La Séptima
+
+- `norte/septima_pintura.py vias.json`: las marcas del piso entre la Calle 92 y la 170, leídas metro a metro de la ortofoto 2025 de IDECA. Quita las líneas
+  blancas pegadas al andén, que en la calle no existen, y pone CARRIL BUS, la línea blanca y la naranja de ese carril, los zigzags de paradero, flechas, 30, 50,
+  DESPACIO y las zonas escolares. Son trazos de la malla `marca`, sin imágenes. Una sola vez, después de `equis.py`.
+- `norte/septima_paraderos.py vias.json`: 47 paraderos del SITP junto a los zigzags que no tenían. El aviso es un dibujo nuestro. Una sola vez, después del anterior.
+- Remiendos del asfalto (`PATCHED` en `road.js`): rectángulos más oscuros o más claros, de uno o dos carriles, solo en La Séptima. Sus sitios son sorteados.

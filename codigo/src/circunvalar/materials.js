@@ -185,7 +185,9 @@ export function trackMaterials(w){
             if(slice==${needles.toFixed(1)})texel.rgb=mix(texel.rgb,vec3(dot(texel.rgb,vec3(.3,.59,.11))),.45)*vec3(.88,.86,.84);`:''}
           ${laid&&w.track.land==='septima'?`
             // White road paint stays white. Only the yellow keeps its colour.
-            texel.rgb*=mix(vec3(1.),vec3(1.5,1.5,1.72),1.-smoothstep(.45,.7,(texel.r-texel.b)/max(.01,texel.r)));`:''}
+            texel.rgb*=mix(vec3(1.),vec3(1.5,1.5,1.72),1.-smoothstep(.45,.7,(texel.r-texel.b)/max(.01,texel.r)));
+            // The orange line of the bus lane has faded to salmon.
+            if(texel.r>.6&&texel.g<.35*texel.r)texel.rgb=vec3(.85,.3,.15);`:''}
           diffuseColor*=texel;
           ${cutout?`
             // Coverage shrinks with every mip level. Keep thin bars solid.
@@ -295,6 +297,7 @@ export function trackMaterials(w){
     paved:()=>w.survey.cover?[]:['asfalto_uni','asfalto_dual','asfalto_doble','asfalto_lat'].map(n=>slot('a',n)).filter(at=>at>=0),
     // One descent keeps the look it is liked for.
     hillPaved:()=>!w.survey.cover||keepsLook(w)?[]:['asfalto_choachi','asfalto_liso','asfalto_gris','losa_calera'].map(n=>slot('a',n)).filter(at=>at>=0),
+    patched:()=>slot('a','asfalto_gris'),
     loose:()=>['destapado','destapado_pasto','grava','roca_via'].map(n=>slot('a',n)).filter(at=>at>=0),
     of(name,tier){
       const haze=name!=='l'&&tier in hazes?tier:'',laid=tier==='mark',key=name+haze+(laid?'mark':'')

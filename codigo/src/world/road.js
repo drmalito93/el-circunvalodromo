@@ -254,6 +254,21 @@ const pavement = /* glsl */ `
         // Up in the hills it has a browner cast: 84 photographs of three roads.
         if(HILL_PAVED){
           laid*=HILL_TONE;
+          #ifdef PATCHED
+            // Years of repairs: straight-edged patches, a lane or two wide, most of them darker.
+            if(slice==PATCHED&&abs(vPave.x-2.)<1.3){
+              vec2 at=vec2((vPave.x-2.)*7.,vPave.y*9.),soft=max(fwidth(at)*.7,.02);
+              for(int k=0;k<2;k++){
+                float span=k==0?31.:11.,cell=floor(at.y/span);
+                vec4 lot=fract(sin(vec4(1.,2.,3.,4.)*(cell*7.31+float(k)*3.7+1.9))*vec4(437.585,229.137,713.941,351.773));
+                float from=(cell+.45*lot.x)*span,size=span*(.16+.38*lot.y);
+                float left=k==0?floor(lot.z*3.)*3.3-4.95:lot.z*7.5-4.95,wide=k==0?(lot.w>.7?6.6:3.3):.8+1.8*lot.w;
+                vec2 in0=smoothstep(-soft,soft,at-vec2(left,from)),in1=smoothstep(-soft,soft,vec2(left+wide,from+size)-at);
+                float tone=fract(lot.x*17.3+lot.w*5.1);
+                laid*=mix(1.,tone<.2?1.12:tone<.8?.64+.4*(tone-.2):1.,in0.x*in0.y*in1.x*in1.y);
+              }
+            }
+          #endif
           #ifdef AGED_LINE
             // The yellow line of these roads has aged to ochre.
             laid*=mix(vec3(1.),vec3(.84,.72,1.35),smoothstep(.3,.6,1.-laid.b/max(laid.r,.001)));
@@ -528,6 +543,8 @@ function roadFinish(w, reflection) {
     // The Séptima is paler, worn by the buses.
     HILL_TONE:w.track.land==='septima'?'vec3(1.33,1.18,1.09)':w.track.grazed?'vec3(.95,.885,.83)':'vec3(1.05,.985,.88)'});
   if(brown.length&&w.track.grazed)mat.defines.AGED_LINE=1;
+  const patched=w.track.land==='septima'?w.trackMaterials.patched():-1;
+  if(patched>=0)mat.defines.PATCHED=patched.toFixed(1);
   if(loose.length)mat.defines.LOOSE=loose.map(n=>'slice=='+n.toFixed(1)).join('||');
   mat.onBeforeCompile=shader=>{
     shadeCanopy(shader,w,.76);
