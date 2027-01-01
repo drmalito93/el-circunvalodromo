@@ -320,6 +320,23 @@ p, n = F(belt, np.array([[TAIL - .0001, 1.078]]), (1, 0, 0))
 n = n[0] * np.sign(n[0][0])
 badge(p[0], (0, -1, 0), np.cross((0, 1, 0), n) * np.sign(np.cross((0, 1, 0), n)[2]), .118, n)
 
+# the yellow "Baby on board" diamond, stuck on the right of the tail glass
+def baby(y, z, half):
+    u = T((y, z))[0]
+    q, n = F(belt, np.array([u]), (1, 0, 0))
+    q, n = q[0] * [1, -1, 1], n[0] * np.sign(n[0][0]) * [1, -1, 1]
+    right = unit([0, -1, 0] + n * n[1])  # level as seen from behind
+    up = np.cross(right, n)
+    face = lambda d: (lambda a, b: q + np.asarray(a)[..., None] * right + np.asarray(b)[..., None] * up + n * d)
+    diamond = lambda k: Polygon([(k, 0), (0, k), (-k, 0), (0, -k)]).buffer(-.012).buffer(.012)
+    edge = diamond(half * .93).difference(diamond(half * .86))
+    c.panel('aviso', 'aviso_amarillo', face(.010), diamond(half), [dict(at=edge, mat='aviso_negro', depth=0, wall='aviso_negro')], step=.02, out=n, mirror=False)
+    for text, b, high in (('BABY', .030, .0235), ('ON', 0, .0180), ('BOARD', -.030, .0235)):
+        c.letters('aviso', 'aviso_negro', text, face(.0108)(0., b * half / .1), high * half / .1, right, up, deep=.0006, stretch=.82, bold=.03)
+
+
+baby(.36, 1.325, .105)
+
 # the name of the car, low on the left of the gate
 LETTERS = dict(C=[[(.9, .82), (.62, 1), (.28, 1), (0, .74), (0, .26), (.28, 0), (.62, 0), (.9, .18)]], A=[[(0, 0), (.45, 1), (.9, 0)], [(.18, .32), (.72, .32)]], R=[[(0, 0), (0, 1), (.6, 1), (.82, .84), (.82, .62), (.6, .46), (0, .46)], [(.42, .46), (.86, 0)]],
                E=[[(.8, 1), (0, 1), (0, 0), (.8, 0)], [(0, .52), (.7, .52)]], N=[[(0, 0), (0, 1), (.85, 0), (.85, 1)]], S=[[(.82, .84), (.6, 1), (.24, 1), (0, .84), (0, .66), (.2, .53), (.62, .47), (.82, .34), (.82, .16), (.6, 0), (.22, 0), (0, .16)]])
@@ -597,7 +614,7 @@ def wheel(x0, y0):
 wheel(0, .762)
 wheel(BASE, .764)
 
-COLOURS = dict(pintura=dict(rgb=(112, 108, 106), rough=.3), vidrio=dict(rgb=(20, 24, 26), rough=.05, alpha=.5), lente=dict(rgb=(235, 240, 242), rough=.05, alpha=.2),
+COLOURS = dict(aviso_amarillo=dict(rgb=(244, 176, 8), rough=.45), aviso_negro=dict(rgb=(16, 16, 17), rough=.5), pintura=dict(rgb=(112, 108, 106), rough=.3), vidrio=dict(rgb=(20, 24, 26), rough=.05, alpha=.5), lente=dict(rgb=(235, 240, 242), rough=.05, alpha=.2),
                negro=dict(rgb=(26, 27, 29), rough=.5), negro_claro=dict(rgb=(66, 67, 70), rough=.5), caucho=dict(rgb=(14, 14, 15), rough=.6), hueco=dict(rgb=(8, 8, 9), rough=.9), cromo=dict(rgb=(208, 210, 213), rough=.15, metal=1),
                aluminio=dict(rgb=(206, 209, 213), rough=.35, metal=.7), gris=dict(rgb=(92, 94, 97), rough=.5), cromo_mate=dict(rgb=(176, 178, 181), rough=.3, metal=.8), manija=dict(rgb=(196, 196, 194), rough=.25, metal=.7), riel=dict(rgb=(190, 192, 194), rough=.35, metal=.7), grafito=dict(rgb=(24, 25, 27), rough=.4),
                faro=dict(rgb=(222, 226, 229), rough=.2, metal=.6), stop=dict(rgb=(176, 14, 20), rough=.2), granate=dict(rgb=(70, 8, 14), rough=.12), direccional=dict(rgb=(222, 106, 14), rough=.2), reversa=dict(rgb=(206, 200, 200), rough=.2),
