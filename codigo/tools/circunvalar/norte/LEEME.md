@@ -116,8 +116,12 @@ VITE_STAGE=circunvalar node tools/circunvalar/vias.mjs vias.json calera
 python3 tools/circunvalar/norte/calera_calle.py vias.json     # taludes, gaviones, setos y puente peatonal; quita muros inventados
 python3 tools/circunvalar/norte/calera_pueblo.py vias.json    # entrada al pueblo: anden, centro comercial, locales, cantera y postes
 python3 tools/circunvalar/pasarelas.py vias.json calera
+python3 tools/circunvalar/norte/calera_lugares.py vias.json   # Carulla, D1, El Tambor, Calera Hills y Calera Gardens; necesita letreros.py
 python3 tools/circunvalar/dorso.py vias.json calera arregla
 ```
+
+`calera_lugares.py` cambia los edificios genéricos de esos cinco lugares por los de las fotos y sube los lotes de Carulla y D1, que el terreno de
+satélite dejaba por debajo de la calzada. Las plantas son de OpenStreetMap; los avisos de otros negocios van sin nombre.
 
 `grazed` en `hillStages.js` marca estas etapas: pasto corto de potrero, menos maleza en la orilla y verde más seco. `hedged` en `fields.js` dice en
 qué metros hay matorral contra la vía. Si se repite `filo.py`, hay que repetir `taludes_tex.py`, porque rehace las dos hojas. Parta siempre de las

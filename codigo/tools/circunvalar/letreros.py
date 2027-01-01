@@ -19,7 +19,7 @@ NOMBRES = [('TRAMONTI', (58, 36, 24), (232, 206, 150), SERIF), ('LA PALOMA', (44
            ('KAOMA', (46, 104, 70), (232, 240, 226), NEGRA), ('CASA BRAVA', (120, 26, 24), (244, 234, 214), SERIF), ('CASA EMILIANO', (232, 224, 204), (96, 24, 26), SERIF),
            ('ARBORETTO', (28, 62, 122), (240, 242, 244), FINA), ('EL TAMBOR', (92, 56, 30), (244, 214, 130), NEGRA), ('LA CUMBRE', (34, 70, 42), (240, 236, 214), SERIF),
            ('LA CALERA', (30, 82, 96), (244, 244, 238), NEGRA), ('BELISARIO', (30, 28, 28), (222, 178, 92), SERIF), ('PIENO', (188, 52, 34), (250, 240, 222), NEGRA),
-           ('RECOVERY CABIN', (38, 48, 56), (178, 224, 226), FINA), ('CARULLA', (40, 112, 58), (250, 250, 246), FINA), ('D1', (206, 30, 38), (252, 250, 250), NEGRA),
+           ('RECOVERY CABIN', (38, 48, 56), (178, 224, 226), FINA), ('CARULLA', (132, 192, 44), (22, 66, 38), FINA), ('D1', (206, 30, 38), (252, 250, 250), NEGRA),
            ('CALERA GARDENS', (62, 44, 34), (224, 230, 208), FINA), ('CALERA HILLS', (128, 66, 44), (246, 238, 222), FINA), ('DISLICORES', (24, 34, 74), (240, 240, 240), NEGRA),
            ('C.C. LA CALERA', (222, 220, 212), (40, 70, 60), NEGRA), ('ALTO DE PATIOS', (44, 48, 54), (238, 238, 234), FINA)]
 CUAL = {n: i for i, (n, *_) in enumerate(NOMBRES)}

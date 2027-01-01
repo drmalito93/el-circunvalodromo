@@ -30,6 +30,7 @@ from piedras import Puesto
 CASAS = [(3578, 3790, -22, -4.6), (3856, 3902, -52, -4.6), (4128, 4226, -22, -4.6), (3594, 3624, 4.6, 24), (3664, 3768, 4.6, 27), (3856, 3902, 4.6, 26), (3954, 4112, 4.6, 24), (4112, 4226, 4.6, 24)]
 MUROS = [(3786, 3990, -9.5, -4.6), (3954, 4112, -9.5, -4.6)]   # los muros y rejas viejos de este costado, por textura
 PUENTE = []
+ANCHO = 60   # hasta que distancia del eje se buscan casas
 CERCADO = False   # con True tambien salen las cercas de postes de CASAS
 PELADO = [(3626, 3668, 4.6, 42), (3990, 4060, 4.6, 12)]   # potrero sin arboles
 PLANOS = [(3578, 3790, 'D', 9., 15.), (4180, 4226, 'D', 9., 14.), (3868, 3884, 'D', 10., 15.), (3960, 3980, 'D', 9., 14.), (3594, 3622, 'I', 10., 16.), (3666, 3764, 'I', 12., 20.), (3956, 4112, 'I', 12., 20.), (3862, 3900, 'I', 9., 18., 9), (4112, 4150, 'I', 6., 15., 9), (4150, 4180, 'I', 12., 22., 12), (4180, 4194, 'I', 3.6, 12., 12), (4194, 4224, 'I', 13., 22., 12)]
@@ -736,7 +737,7 @@ def quita(V, cuenta):
             p = m['p'][m['f']]
             c = p.mean(1)
             s, q = lugar(V, c[:, 0], c[:, 2])
-            k = np.flatnonzero((s > CASAS[0][0] - 40) & (s < max(c[1] for c in CASAS) + 45) & (np.abs(q) < 60) & (np.abs(q) > 4))
+            k = np.flatnonzero((s > CASAS[0][0] - 40) & (s < max(c[1] for c in CASAS) + 45) & (np.abs(q) < ANCHO) & (np.abs(q) > 4))
             P.append(p[k])
             D += [(j, a) for a in k]
             N += [R[m['k']][x] if m['k'] in R else m['k'] for x in m['l'][m['f'][k, 0]]]
