@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {reflectionLayer} from '../world/probe.js'
-import {color} from '../world/core.js'
+import {color,random} from '../world/core.js'
 import {carriageway,sheets} from './sheets.js'
 import {lawn,mown,trackBed} from './bed.js'
 import {trackMaterials} from './materials.js'
@@ -8,8 +8,9 @@ import {hang,lampsAlong,streetLamps} from './streetLamps.js'
 import {trafficLights} from './signals.js'
 import {parkTruck,truckWalls,underTruck} from './camabaja.js'
 import {drawHills,inTheWay} from './hills.js'
-import {hillWoods,land,planHerd} from './fields.js'
+import {hillWoods,keepsLook,land,planHerd} from './fields.js'
 import {drawHorizon} from './horizonte.js'
+import {keepOnly,stringWires,takeWires} from './wires.js'
 import {growFrailejones} from './frailejones.js'
 
 const road=new Set(sheets.a.flatMap((n,i)=>carriageway(n)?[i]:[]))
@@ -109,7 +110,8 @@ function drawTrack(w){
   const materials=trackMaterials(w)
   w.trackMaterials=materials
   const roads=w.asphalt=new Map()
-  for(const mesh of w.survey.meshes){
+  const wires=[]
+  for(let mesh of w.survey.meshes){
     const ground=mesh.tier==='ground'
     let triangles
     if(ground&&mesh.sheet==='a'){
@@ -118,6 +120,12 @@ function drawTrack(w){
       const rest=asphalt(w,mesh,roads.get(key),slot)
       if(!rest.length)continue
       triangles=new (mesh.index.constructor)(rest)
+    }
+    const taken=keepsLook(w)?null:takeWires(mesh)
+    if(taken){
+      wires.push(taken.out)
+      if(!taken.rest.length)continue
+      mesh=keepOnly(mesh,taken.rest)
     }
     if(slots[mesh.sheet])mesh.layer=mesh.layer.map(v=>slot(mesh.sheet,v))
     const o=new T.Mesh(geometry(mesh,triangles),materials.of(mesh.sheet,mesh.tier))
@@ -130,6 +138,7 @@ function drawTrack(w){
     if(!mesh.sheet.startsWith('fondo'))o.userData.visor=shorter[mesh.tier]
     w.put(o,reach[mesh.tier],mesh.tier!=='detail'&&mesh.tier!=='mark',mesh.tier==='near'?500:Infinity,mesh.tier==='near')
   }
+  stringWires(w,wires)
   drawHorizon(w)
   parkTruck(w)
   drawHills(w)
@@ -180,23 +189,26 @@ export function trackWalls(w){
 
 // Trees at the places the track has them. Acacia, urapán, eucalyptus and
 // roble stand among smaller groups of pine and cypress.
-export function trackTrees(w,plant,r,noise){
+// From 64 on, rows added later: the same classes plus 64, drawn by lots of their
+// own so that no other tree changes. 127 is a row of cypress grown as a fence.
+export function trackTrees(w,plant,lots,noise){
   const {trees,route,hills,cover}=w.survey
   const [xs,zs,,hs,widths,kinds]=trees
   for(let i=0;i<xs.length;i++){
     // Zero or below: taken out where a floor, wall or footbridge now stands.
     // It is still drawn by lot, so that no other tree changes shape.
-    const x=xs[i]*.1,z=zs[i]*.1,h=Math.abs(hs[i])*.05,type=kinds[i]
-    if(route.distance(x,z)>(type>31?42:260))continue
+    const x=xs[i]*.1,z=zs[i]*.1,h=Math.abs(hs[i])*.05,late=kinds[i]>=64,screen=kinds[i]===127,type=late?kinds[i]-64:kinds[i]
+    if(route.distance(x,z)>(type>31&&!screen?42:260))continue
     if(hills&&inTheWay(hills,x,z,w.ground(x,z)+h))continue
     // No tree of an earlier survey stands among the crops.
     if(cover&&cover(x,z)>=land.potato)continue
+    const r=late?random(xs[i]*7919^zs[i]):lots
     const row=type>31?-1:(type%16)>>2,column=type%4,pick=r()
     const pine=row===2
-    const kind=type>31?(pick<.5?14:7):pine?(column<2?0:column<3?1:2):row===3?11:[4,6,12,4][(column+row)%4]
+    const kind=screen?0:type>31?(pick<.5?14:7):pine?(column<2?0:column<3?1:2):row===3?11:[4,6,12,4][(column+row)%4]
     const tone=.6*noise(x*.031,z*.037)+.4*r()
-    const tint=pine?0x4a5d45:type>31?(tone>.6?0x6f8038:0x5a7033):tone>.68?0x717e47:tone>.5?0x5b6d3d:tone>.33?0x495e37:0x53674a
-    plant({x,z,surveyed:type<32,gone:hs[i]<=0},kind,h,widths[i]*.05*(.9+.2*r()),color(tint,.72+.56*r()))
+    const tint=screen?0x5b7150:pine?0x4a5d45:type>31?(tone>.6?0x6f8038:0x5a7033):tone>.68?0x717e47:tone>.5?0x5b6d3d:tone>.33?0x495e37:0x53674a
+    plant({x,z,surveyed:type<32||screen,screen,r:late?r:null,gone:hs[i]<=0},kind,h,widths[i]*.05*(.9+.2*r()),color(tint,.72+.56*r()))
   }
   if(!cover)return
   hillWoods(w,plant)

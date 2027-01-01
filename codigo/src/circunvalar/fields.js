@@ -126,6 +126,7 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     float cut=1.-smoothstep(4.5,8.5,margin+5.*(speck(spot*.13+21.)-.5));
     vec3 mowed=mix(${city?'vec3(.07,.096,.023),vec3(.103,.122,.032)':'vec3(.088,.097,.022),vec3(.128,.122,.034)'},smoothstep(.3,.75,.6*speck(spot*.11+60.)+.4*tuft));
     mowed=mix(mowed,vec3(.142,.112,.046),smoothstep(.55,.75,1.05-margin*.3+.7*(tuft-.5)+.55*(patches-.5))*${city?'.35':'.85'});
+    ${w.track.grazed?'mowed=mix(mowed,vec3(.168,.128,.058),.62*smoothstep(.3,.6,.5*patches+.3*tuft+.35-margin*.05));':''}
     mowed=mix(mowed,vec3(.137,.116,.042),${city?'.3':'.7'}*smoothstep(.62,.84,.6*patches+.4*speck(spot*.27+11.)));
     mowed*=${city?'1.55':'1.12'};
     ${city?'moor*=1.-cut;wood*=1.-.85*cut;':''}

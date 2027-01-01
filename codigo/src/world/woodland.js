@@ -17,7 +17,7 @@ import {trackTrees} from '../circunvalar/scene.js'
 import {naturalGreens,roundShrub} from '../circunvalar/greens.js'
 import {alpinePine,treeline} from './krummholz.js'
 import {keepsLook} from '../circunvalar/fields.js'
-import {andeanTrees,leafSheet,looks} from '../circunvalar/arboles.js'
+import {CYPRESS,andeanTrees,leafSheet,looks} from '../circunvalar/arboles.js'
 
 const V=T.Vector3
 const storageCell=48
@@ -318,10 +318,10 @@ export function treeLocations(w){
       if(Math.abs(side)<sign.width*.5+Math.min(1.7,width*.53))return
     }
     const y=(q.perch??w.ground(x,z))-(gorge?Math.min(.54,.048+.025*h):.014)
-    const a=TAU*r()
-    const lean=(r()-.47)*(evergreen(kind)?.087:.19)
-    let depth=width*(.79+.41*r())
-    const shade=(.73+.54*r())*(kind===7?1.18:1)
+    const dice=q.r??r,a=TAU*dice()
+    const lean=(dice()-.47)*(evergreen(kind)?.087:.19)
+    let depth=width*(.79+.41*dice())
+    const shade=(.73+.54*dice())*(kind===7?1.18:1)
     if(q.gone)return
     // On the far side of a bend this point may be nearer to another
     // portion of the road. Check the entire alignment after the random
@@ -409,7 +409,7 @@ export function treeLocations(w){
       w.course?.post({x,y,z},clamp(.013*h,.062,.36),h*.81,'tree')
     }
     // What is drawn there. `kind` still decides the room it takes and its shade.
-    const look=w.native?looks(kind,h,(Math.sin(x*12.9898+z*78.233)*43758.5453%1+1)%1,noise(x*.019,z*.023),broad&&near.d<half+24||near.d<half+9):kind
+    const look=q.screen?CYPRESS:w.native?looks(kind,h,(Math.sin(x*12.9898+z*78.233)*43758.5453%1+1)%1,noise(x*.019,z*.023),broad&&near.d<half+24||near.d<half+9):kind
     if(w.native&&h>6&&!w.plots){
       // Away from the lanes nothing prunes them into columns.
       const aspect=(specimen?.aspect??1)*.9,room=near.d-half-3.5

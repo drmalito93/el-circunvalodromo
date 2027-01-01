@@ -252,7 +252,13 @@ const pavement = /* glsl */ `
       #endif
       #ifdef HILL_PAVED
         // Up in the hills it has a browner cast: 84 photographs of three roads.
-        if(HILL_PAVED)laid*=HILL_TONE;
+        if(HILL_PAVED){
+          laid*=HILL_TONE;
+          #ifdef AGED_LINE
+            // The yellow line of these roads has aged to ochre.
+            laid*=mix(vec3(1.),vec3(.84,.72,1.35),smoothstep(.3,.6,1.-laid.b/max(laid.r,.001)));
+          #endif
+        }
       #endif
       float mottle=mix(1.,.5+.5*grain/.105,.85*(1.-smoothstep(6.,38.,length(vViewPosition))));
       substrate=laid*mottle*1.12;
@@ -521,6 +527,7 @@ function roadFinish(w, reflection) {
   if(brown.length)Object.assign(mat.defines,{HILL_PAVED:brown.map(n=>'slice=='+n.toFixed(1)).join('||'),
     // The Séptima is paler, worn by the buses.
     HILL_TONE:w.track.land==='septima'?'vec3(1.33,1.18,1.09)':w.track.grazed?'vec3(.95,.885,.83)':'vec3(1.05,.985,.88)'});
+  if(brown.length&&w.track.grazed)mat.defines.AGED_LINE=1;
   if(loose.length)mat.defines.LOOSE=loose.map(n=>'slice=='+n.toFixed(1)).join('||');
   mat.onBeforeCompile=shader=>{
     shadeCanopy(shader,w,.76);

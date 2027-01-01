@@ -377,3 +377,13 @@ Todo esto se dibuja al cargar: no agrega archivos al mapa.
 - `fields.js`: la textura de cobertura lleva en su segundo canal la distancia al asfalto. Con ella se pinta la franja que se corta junto a la vía, el
   borde seco y la tierra con hojas debajo de los árboles, igual en las tiras de la vía y en la ortofoto, para que no se vea la unión.
 - `keepsLook(w)`: el descenso de Las Monas a Bogotá conserva lo que tenía. Comprobar que siga idéntico, píxel por píxel, después de tocar esto.
+
+## Cercas vivas, bosque y cables
+
+- `norte/guasca_orillas.py` pone las filas de ciprés, los setos recortados y las tapias con teja de la vía a Guasca (29600 a 33000), según las fotos.
+- `bosque.py` cierra con árboles la ladera detrás de la baranda de la Circunvalar (S 7785 a 7905): en las fotos no se ve la ciudad desde ahí.
+- En `arboles.bin`, las clases desde 64 son las mismas más 64, con suerte propia: agregar filas así no cambia la forma de ningún otro árbol. La 127 es
+  un ciprés de cerca, cerrado hasta el piso.
+- `src/circunvalar/wires.js` saca de los mapas los cables y alambres de menos de 5 cm y los dibuja como cintas que miran a la cámara, de un píxel como
+  mínimo. Antes se partían en puntos a los 30 m. Además pesan menos: una fila por tramo en vez de hasta doce vértices.
+- La línea amarilla de las vías de la sabana es más ocre (`AGED_LINE` en road.js), como en las fotos.
