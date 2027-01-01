@@ -30,7 +30,7 @@ body.phone #footer button.hint{padding:.55em .8em;background:#0d141bb0;border-ra
 body.phone :is(.settingsPage,.guide){max-height:80vh;margin-bottom:9vh;overflow-y:auto;-webkit-overflow-scrolling:touch;pointer-events:auto}
 body.phone #footer [data-act=controls]{display:none}
 /* Safari zooms the page into smaller fields. */
-body.phone .pilotForm input{font-size:16px}
+body.phone :is(.pilotForm input,.duelName input,.shareLink){font-size:16px}
 body.phone .settingsPage .setting{min-height:max(38px,9vh)}
 @media(max-aspect-ratio:1/1){
   .turnPhone{display:block}

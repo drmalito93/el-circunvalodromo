@@ -38,6 +38,7 @@ import {setLanguage,current,say} from './i18n.js'
 import {showHUD,drawHUD,feedback} from './hud.js'
 import {own} from './variant.js'
 import {phone,stopped,loadingStep} from './phone.js'
+import {guardPageZoom} from './pageZoom.js'
 import {TouchPads,steeringChoice} from './touch.js'
 import './touch.css'
 import {Board} from './board.js'
@@ -205,6 +206,7 @@ let bench,carry,movie
 let repainting=false,paintTarget=null,fromGrid=false,previewIndex=0,zone=0
 if(own)document.body.classList.add('bogota')
 document.body.classList.toggle('phone',phone)
+const enlarged=guardPageZoom()
 const pads=phone?new TouchPads($('touch'),controls):null
 // On an iPhone the button explains how to play without the browser's bars.
 $('full').hidden=phone&&!document.fullscreenEnabled&&!needsHomeScreen
@@ -2276,7 +2278,7 @@ for(const end of ['pointerup','pointercancel'])window.addEventListener(end,e=>ge
 window.addEventListener('click',e=>gestures.click(e),true)
 window.addEventListener('contextmenu',e=>{if(mapShown()&&mapFree(e.target))e.preventDefault()})
 // Safari has a pinch of its own, which would enlarge the page.
-for(const pinch of ['gesturestart','gesturechange'])window.addEventListener(pinch,e=>{if(mapShown())e.preventDefault()},{passive:false})
+for(const pinch of ['gesturestart','gesturechange'])window.addEventListener(pinch,e=>{if(mapShown()&&!enlarged())e.preventDefault()},{passive:false})
 window.addEventListener('wheel',e=>{
   if(mapShown()&&e.ctrlKey)e.preventDefault()
   gestures.wheel(e)
