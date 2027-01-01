@@ -114,7 +114,13 @@ const avenue={
   'autopista-yerbabuena':'hillMorning',
   'autopista-salitre':'hillMorning',
   'yerbabuena-autopista':'avenueDusk',
-  'salitre-autopista':'avenueDusk'
+  'salitre-autopista':'avenueDusk',
+  'caro-tocancipa':'hillMorning',
+  'caro-briceno':'hillMorning',
+  'tocancipa-caro':'avenueDusk',
+  'briceno-caro':'avenueDusk',
+  'briceno-tocancipa':'avenueDusk',
+  'tocancipa-briceno':'hillMorning'
 }
 // Free Roam lets the driver pick the sky. Every other event has its own.
 let chosen=null

@@ -3,6 +3,7 @@ import {roads as north} from './norte.js'
 import {roads as calera} from './calera.js'
 import {roads as septima} from './septima.js'
 import {roads as yerbabuena} from './yerbabuena.js'
+import {roads as tocancipa} from './tocancipa.js'
 import {routes} from './route.js'
 import {profiles} from './profiles.js'
 import {levels} from './pista.js'
@@ -15,7 +16,7 @@ import {mends,turns} from './turns.js'
 //
 // S and N are the two carriageways of the avenue, southbound and northbound,
 // in metres of norte-sur and sur-norte.
-const roads={...ridge,...north,...calera,...septima,...yerbabuena}
+const roads={...ridge,...north,...calera,...septima,...yerbabuena,...tocancipa}
 const avenue={S:'norte-sur',N:'sur-norte'}
 const before=226
 const decode=text=>Uint8Array.from(atob(text),c=>c.charCodeAt(0))

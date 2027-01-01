@@ -1,8 +1,8 @@
-"""Las 25 estaciones de combustible junto a las vias del juego: marquesina, surtidores, totem de precios, tiendas, piso, jardineras y luces de noche.
+"""Las 28 estaciones de combustible junto a las vias del juego: marquesina, surtidores, totem de precios, tiendas, piso, jardineras y luces de noche.
 
 Uso (despues de todos los demas scripts, una sola vez sobre lo que ellos escriben):  python3 tools/circunvalar/estaciones.py
 Solo los dibujos, sin tocar el mapa:                                                 python3 tools/circunvalar/estaciones.py dibujos
-Cambia z*.bin, choques.bin y arboles.bin de pista/, cerros/, septima/, calera/, norte/ y yerbabuena/. Escribe pista/estaciones.webp y las capas 96 a 99 de
+Cambia z*.bin, choques.bin y arboles.bin de pista/, cerros/, septima/, calera/, norte/, yerbabuena/ y tocancipa/. Escribe pista/estaciones.webp y las capas 96 a 99 de
 luces1.webp, y sus nombres en pista.js.
 
 datos/estaciones.json trae cada una, en metros de su zona (x crece al oeste y z al norte): esquinas de cada marquesina, lote, totem [x, z, alto], tiendas

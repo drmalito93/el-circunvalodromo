@@ -28,6 +28,7 @@ MARCAS = {
     'primax': dict(nombre='PRIMAX', franja=[(.12, (226, 226, 222)), (.72, (246, 112, 24)), (.16, (208, 78, 14))], letra=BLANCO, fuente='BlackItalic', totem=(246, 112, 24), base=(250, 160, 26)),
     'shell': dict(nombre='Shell', franja=[(.36, (236, 236, 230)), (.5, (252, 196, 12)), (.14, (214, 30, 32))], letra=(214, 30, 32), fuente='Black', totem=(236, 236, 232), base=(252, 196, 12)),
     'brio': dict(nombre='brío', franja=[(.14, (232, 234, 228)), (.72, (18, 142, 72)), (.14, (252, 206, 26))], letra=BLANCO, fuente='BlackItalic', totem=(18, 142, 72), base=(252, 206, 26)),
+    'puma': dict(nombre='PUMA', franja=[(.12, (232, 232, 228)), (.64, (0, 112, 66)), (.24, (206, 28, 42))], letra=BLANCO, fuente='BlackItalic', totem=(0, 112, 66), base=(206, 28, 42)),
     'rotonda': dict(nombre='LA ROTONDA', franja=[(.2, (232, 232, 228)), (.62, (28, 74, 152)), (.18, (232, 232, 228))], letra=BLANCO, fuente='Black', totem=(28, 74, 152), base=(28, 74, 152)),
 }
 
@@ -132,6 +133,9 @@ def emblema(L, marca, x, y, r, luz=None):
     elif marca == 'brio':
         L.disco(x, y, r, (18, 142, 72), luz)
         L.poli([(x - r * .8, y - r * .1), (x - r * .1, y - r * .2), (x + r * .35, y - r * .75), (x + r * .3, y), (x + r * .8, y + r * .1), (x + r * .1, y + r * .5), (x - r * .4, y + r * .3)], (252, 206, 26), luz)
+    elif marca == 'puma':
+        L.disco(x, y, r, BLANCO, luz)
+        L.poli([(x - r * .7, y + r * .45), (x - r * .1, y - r * .6), (x + r * .7, y - r * .35), (x + r * .25, y + r * .05), (x + r * .3, y + r * .5), (x - r * .1, y + r * .15)], (206, 28, 42), luz)
     else:
         L.disco(x, y, r, BLANCO, luz)
         L.disco(x, y, r * .72, (28, 74, 152), luz)
@@ -157,7 +161,7 @@ def logo(marca):
     L = Lienzo(480, 96, BLANCO)
     fondo_franja(L, m)
     alto = {'terpel': (54, 90), 'texaco': (30, 82), 'shell': (36, 80), 'petrobras': (16, 62)}.get(marca, (22, 74))
-    if marca in ('biomax', 'primax', 'rotonda', 'brio'):
+    if marca in ('biomax', 'primax', 'rotonda', 'brio', 'puma'):
         emblema(L, marca, 60, sum(alto) / 2, (alto[1] - alto[0]) * .58, .95)
         L.texto(104, alto[0] + 4, 440, alto[1] - 4, m['nombre'], m['letra'], 1., m['fuente'], 'i')
     elif marca == 'biomax2':
@@ -399,14 +403,38 @@ def dibujos():
     return D
 
 
+def hueco(ocupado, w, h, n):
+    for q in range(4):
+        o = ocupado[q // 2 * C:q // 2 * C + C, q % 2 * C:q % 2 * C + C]
+        S = np.pad(o.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+        y, x = np.nonzero(S[h:, w:] - S[:-h, w:] - S[h:, :-w] + S[:-h, :-w] == 0)
+        if len(y):
+            return q, x[0], y[0]
+    raise SystemExit('no cabe ' + n)
+
+
 def atlas():
     """Imagen, imagen encendida y donde quedo cada dibujo: {nombre: (u0, v0, u1, v1)}."""
     D = dibujos()
     A, E, sitio = np.zeros((N, N, 4)), np.zeros((N, N, 3)), {}
     cuartos = [[0, 0, 0] for _ in range(4)]    # x, y, alto de la fila
-    for n in sorted(D, key=lambda n: (-D[n][0].shape[0], n)):
+    ocupado = np.zeros((N, N), bool)
+
+    def pega(n, a, e, X0, Y0, w, h):
+        borde = lambda t: np.pad(t, ((M, M), (M, M), (0, 0)), 'edge')
+        A[Y0:Y0 + h + 2 * M, X0:X0 + w + 2 * M], E[Y0:Y0 + h + 2 * M, X0:X0 + w + 2 * M] = borde(a), borde(e)
+        sitio[n] = ((X0 + M + .5) / N, (Y0 + M + .5) / N, (X0 + M + w - .5) / N, (Y0 + M + h - .5) / N)
+        ocupado[Y0:Y0 + h + 2 * M, X0:X0 + w + 2 * M] = True
+
+    # Las marcas nuevas van al final: asi no se corren los dibujos de las estaciones que ya estan en los mapas
+    for n in sorted(D, key=lambda n: (n.endswith('_puma'), -D[n][0].shape[0], n)):
         a, e = D[n]
         h, w = a.shape[:2]
+        if n.endswith('_puma'):    # en el primer hueco que quede
+            q, x, y = hueco(ocupado, w + 2 * M, h + 2 * M, n)
+            X0, Y0 = q % 2 * C + x, q // 2 * C + y
+            pega(n, a, e, X0, Y0, w, h)
+            continue
         for q, c in enumerate(cuartos):
             x, y, fila = c
             if x + w + 2 * M > C:
@@ -417,9 +445,7 @@ def atlas():
             raise SystemExit('no cabe ' + n)
         cuartos[q] = [x + w + 2 * M, y, max(fila, h + 2 * M)]
         X0, Y0 = q % 2 * C + x, q // 2 * C + y
-        borde = lambda t: np.pad(t, ((M, M), (M, M), (0, 0)), 'edge')
-        A[Y0:Y0 + h + 2 * M, X0:X0 + w + 2 * M], E[Y0:Y0 + h + 2 * M, X0:X0 + w + 2 * M] = borde(a), borde(e)
-        sitio[n] = ((X0 + M + .5) / N, (Y0 + M + .5) / N, (X0 + M + w - .5) / N, (Y0 + M + h - .5) / N)
+        pega(n, a, e, X0, Y0, w, h)
     im = Image.fromarray(A.round().astype('u1'), 'RGBA')
     luz = Image.fromarray(E.round().astype('u1'), 'RGB').resize((C, C), Image.BOX)
     return im, luz, sitio

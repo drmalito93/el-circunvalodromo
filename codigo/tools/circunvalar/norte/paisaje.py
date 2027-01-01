@@ -92,12 +92,16 @@ def paleta():
 PAL=paleta()
 def tono(rgb):return (int(np.abs(PAL.astype(int)-rgb).sum(1).argmin())*16+8)/256
 # ---------------------------------------------------------------- casas
+FUERA=None   # de una region: casas que no van, por el centro de su planta
+FABRICA=None   # de una region con zona industrial: dice si un techo grande es bodega y no invernadero
 def casas():
     b=pd.read_parquet('edif.parquet');b=b[EJE.query(np.load('centros.npy'))[0]<620];g=shapely.from_wkb(b.geometry.values);co=shapely.transform(g,lambda a:np.c_[T.transform(a[:,0],a[:,1])])
     co=shapely.transform(co,lambda a:np.c_[E0-a[:,0],a[:,1]-N0]);c=shapely.get_coordinates(shapely.centroid(co));d,i=EJE.query(c);area=shapely.area(co)
-    if NOMBRE=='yerbabuena':co[np.hypot(*(c-castillo.contorno(YO)).T)<34]=shapely.Point(0,0).buffer(.1)   # el castillo se hace aparte
+    if NOMBRE in('yerbabuena','tocancipa'):co[np.hypot(*(c-castillo.contorno(YO)).T)<34]=shapely.Point(0,0).buffer(.1)   # el castillo se hace aparte
     area=shapely.area(co)
-    ok=(d<560)&(area>14);cl=b['class'].fillna('').values;pis=b.num_floors.values
+    ok=(d<560)&(area>14)
+    if FUERA:ok&=~FUERA(c)
+    ok=ok;cl=b['class'].fillna('').values;pis=b.num_floors.values
     pare=['blanca','blanca','blanca','ladr','ocre','blanca','gris','piedra','verde','rojo','azul','rosa','madera'];cnt=0
     for j in np.where(ok)[0]:
         r=shapely.get_coordinates(shapely.minimum_rotated_rectangle(co[j]));
@@ -113,7 +117,7 @@ def casas():
             q=c[j]-Q[i[j]];q=q/max(np.hypot(*q),.1);r=r+q*falta;c[j]+=q*falta
             if (EJE.query(r)[0]<borde(EJE.query(r)[1])+.3).any():continue
         rng=np.random.default_rng(int(abs(c[j,0]*7)+abs(c[j,1]*13)));grande=area[j]>420;pueblo=PUEBLO[i[j]] and d[j]<420
-        inv=area[j]>1500 and not pueblo
+        inv=area[j]>1500 and not pueblo and not(FABRICA and FABRICA(*c[j]))
         pi=int(pis[j]) if pis[j]==pis[j] else (2 if (pueblo and rng.random()<.42) else 1)
         if cl[j]=='roof':pi=1
         pi=min(pi,4);H=(2.9 if pi==1 else 3.1)+2.7*(pi-1)+(1.6 if grande else 0)
@@ -121,6 +125,7 @@ def casas():
         if caida>2.6 and pi<2:pi=2;H+=2.8
         if caida>7:continue
         bodega=grande and pi==1 and not inv
+        if bodega and FABRICA:H+=min(area[j]/700,4.5)
         cx,cz=c[j];OCUPA.append((cx,cz,np.hypot(a,b_)/2))
         lejos_=d[j]>230;o='medio'
         if inv:   # invernadero: plastico claro
@@ -142,7 +147,7 @@ def casas():
             else:pared(k,C('b','panete'),y0,yb,[[0,1],[L[k]/4,1],[L[k]/4,0],[0,0]])
             hacia=(((Q[i[j]]-(A_[k]+B_[k])/2))*nx[k]).sum()/max(d[j],1);mira=hacia>.6
             if bodega:
-                q=q_=[('panete',4.),('lad_osc',3.),('ciu_concr',5.),('lad_ocr',3.),('eternit',3.)][int(abs(cx))%5];pared(k,C('b',q[0]),yb,yb+H,[[0,H/q[1]],[L[k]/q[1],H/q[1]],[L[k]/q[1],0],[0,0]])
+                q=q_=[('panete',4.),('lad_osc',3.),('ciu_concr',5.),('lad_ocr',3.),('eternit',3.)][int(abs(cx))%5 if not FABRICA else (0,4,3,0,4)[int(abs(cx))%5]];pared(k,C('b',q[0]),yb,yb+H,[[0,H/q[1]],[L[k]/q[1],H/q[1]],[L[k]/q[1],0],[0,0]])
                 if mira and L[k]>9 and d[j]<260:
                     t=(B_[k]-A_[k])/L[k];m=max(1,int(L[k]//16));u_=[[tono(c),.5] for c in([60,70,80],[110,40,35],[40,80,60])][int(abs(cz))%3]
                     for g_ in range(m):
@@ -162,7 +167,7 @@ def casas():
             for k in range(4):
                 pass
         else:
-            pend=.42 if not grande else .22;hc=pend*b_/2;yt=yb+H
+            pend=.42 if not grande else .22 if not FABRICA else min(.22,5/b_);hc=pend*b_/2;yt=yb+H
             tc=(C('b','pal_ext'),None) if inv else (C('b','teja'),2.) if (rng.random()<(.75 if pueblo else .5) and not grande) else (C('b','eternit'),2.)
             p0,p1,p2,p3_=r[0]-ex*al-ey*al,r[1]+ex*al-ey*al,r[2]+ex*al+ey*al,r[3]-ex*al+ey*al
             m0,m1=(p0+p3_)/2,(p1+p2)/2;ya=yt-pend*al;yc=yt+hc;ls=np.hypot(b_/2+al,hc+pend*al);la=a+2*al

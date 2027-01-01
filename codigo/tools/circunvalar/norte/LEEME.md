@@ -112,6 +112,33 @@ de `septima/` y `pista/` de antes. Color, balcones y remates salen de fotos; las
 corrientes ya no se escogen por altura: `datos/septima_calle.json` dice cuál lleva cada edificio (262 clasificados a ojo, 659 por el color medido y
 el resto con las proporciones de sus vecinos) y qué hay de verdad donde había un muro o un seto inventado.
 
+## Autopista Norte de La Caro a Tocancipá
+
+Región `tocancipa`, con dos calzadas de un solo sentido: `TCN` (20.811 m, al norte) y `TCS` (20.968 m, al sur). Nació de un pedido de
+Juan: la vía de Tocancipá a Sesquilé la tiene Anabelle en su juego, pero no está en su repositorio. Desde una carpeta de trabajo con OSM
+(`d/*.json`), alturas, copas, Sentinel-2 y Mapillary:
+
+```
+python3 .../norte/autopista_ruta.py                        # las dos calzadas en OpenStreetMap
+REGION=tocancipa python3 .../norte/autopista_eje.py        # eje, ancho, altura; abre las calzadas donde se pisarían
+REGION=tocancipa python3 .../norte/autopista.py            # 100 s
+# desde codigo/, una vez cada uno y en este orden:
+VITE_STAGE=circunvalar node tools/circunvalar/vias.mjs vias.json tocancipa
+python3 tools/circunvalar/pasarelas.py vias.json tocancipa # diez puentes peatonales
+python3 tools/circunvalar/estaciones.py tocancipa          # Puma, Terpel y Primax
+python3 tools/circunvalar/dorso.py vias.json arregla tocancipa
+VITE_STAGE=circunvalar node tools/circunvalar/luminarias.mjs
+```
+
+`estaciones.py` vuelve a comprimir `pista/luces1.webp`: partir siempre de la versión de `main`. Si se corre `filo.py`, repetir
+`rotulos_autopista.py` (señales de 80, 70 y vía lateral).
+
+- De datos: trazado, carriles, pasos elevados y puentes peatonales (OSM), casas y bodegas (Overture), postes, luminarias, señales y vallas
+  (Mapillary), copas y terreno (satélite).
+- De fotos: color de las rayas, bermas, estilo de los puentes, tres cortes de roca (`TALUDES`) y cuatro arboledas (`SIEMBRAS`).
+- Supuesto: textos de vallas y avisos verdes, árboles del separador, formas del Taj Mahal del Parque Jaime Duque, alturas de las piezas,
+  tiendas de las estaciones. No hay retornos ni carriles de desaceleración.
+
 ## Realismo de La Calera y La Cuchilla
 
 Primera ronda, comparada con fotos de Mapillary en 69 puntos de `LCG` (Patios a La Calera y la llegada a Guasca) y 15 de `NOR`. Entre los metros

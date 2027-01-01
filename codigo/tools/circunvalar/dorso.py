@@ -1,6 +1,6 @@
 """Busca superficies que se ven transparentes desde la via, y las arregla.
 
-Uso: python3 tools/circunvalar/dorso.py vias.json [arregla] [cerros|septima|calera|norte] [repaso] [desde=poses.json]     (vias.json: ver vias.mjs)
+Uso: python3 tools/circunvalar/dorso.py vias.json [arregla] [cerros|septima|calera|norte|yerbabuena|tocancipa] [repaso] [desde=poses.json]     (vias.json: ver vias.mjs)
 Para una zona del norte, vias.json solo trae las vias de esa zona (vias.mjs salida.json septima).
 El juego solo pinta una cara de cada triangulo (hojas a y b). Desde las vias se lanzan rayos en todas las
 direcciones, a la altura del chofer y de la camara de atras, y se anota que triangulos se ven por detras.
@@ -186,5 +186,5 @@ def principal(ruta, arregla, cerros, repaso=False, fotos=None):
 
 
 if __name__ == '__main__':
-    principal(sys.argv[1], 'arregla' in sys.argv[2:], next((z for z in ('cerros', 'septima', 'calera', 'norte') if z in sys.argv[2:]), False), 'repaso' in sys.argv[2:],
+    principal(sys.argv[1], 'arregla' in sys.argv[2:], next((z for z in ('cerros', 'septima', 'calera', 'norte', 'yerbabuena', 'tocancipa') if z in sys.argv[2:]), False), 'repaso' in sys.argv[2:],
               next((a[6:] for a in sys.argv[2:] if a.startswith('desde=')), None))

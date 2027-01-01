@@ -7,7 +7,7 @@ const skip=!own
 const land=skip?null:await import('../src/circunvalar/luminarias.js')
 const close=(list,x,z,far)=>list.some(p=>Math.hypot(p.x-x,p.z-z)<far)
 
-for(const name of ['bogota','calera','septima','yerbabuena','norte'])
+for(const name of ['bogota','calera','septima','yerbabuena','tocancipa','norte'])
   test('lanterns and green lights are where the map has them: '+name,{skip},async()=>{
     const {survey}=await import('../tools/circunvalar/luminarias.mjs'),{poles,signals}=survey(name)
     for(const [x,z] of land.lamps[name].added)assert(close(poles,x/100,z/100,.1),`no pole at ${x/100}, ${z/100}`)

@@ -11,7 +11,7 @@ const root=fileURLToPath(new URL('../../',import.meta.url))
 const {unpackMeshes}=await import('../../src/circunvalar/meshes.js')
 const {sheets}=await import('../../src/circunvalar/sheets.js')
 const {lamps:avenue}=await import('../../src/circunvalar/pista.js')
-export const folders={bogota:['pista','cerros'],calera:['calera'],septima:['septima'],yerbabuena:['yerbabuena'],norte:['norte']}
+export const folders={bogota:['pista','cerros'],calera:['calera'],septima:['septima'],yerbabuena:['yerbabuena'],tocancipa:['tocancipa'],norte:['norte']}
 
 function *meshes(folder){
   const dir=root+'public/circunvalar/'+folder+'/'
@@ -96,6 +96,8 @@ else if(direct){
       if(land==='septima'&&p.name==='concreto'&&p.wide<.24&&p.tall<9.5)lamp(2.1,p.top+.2)
       // La entrada al pueblo de La Calera: postes cuadrados con su lámpara.
       else if(land==='calera'&&p.wide<.315)lamp(1.9,p.top-1.4)
+      // La Autopista de La Caro a Tocancipá: postes de diez metros con brazo.
+      else if(land==='tocancipa'&&p.wide<.26&&p.tall>10)lamp(2.2,p.top+.2)
       else free.push(p)
     }
     const taken=near(fixed)

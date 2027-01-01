@@ -16,7 +16,7 @@ import numpy as np
 from pyproj import Transformer
 
 # Los mismos origenes de norte/region.py
-ORIGEN = dict(bogota=(4882287.25, 2069369.98), norte=(4906500, 2104500), calera=(4899000, 2083500), septima=(4885500, 2085000), yerbabuena=(4891000, 2093500))
+ORIGEN = dict(bogota=(4882287.25, 2069369.98), norte=(4906500, 2104500), calera=(4899000, 2083500), septima=(4885500, 2085000), yerbabuena=(4891000, 2093500), tocancipa=(4896500, 2101500))
 L = .002
 ida, vuelta = Transformer.from_crs(9377, 4326, always_xy=True), Transformer.from_crs(4326, 9377, always_xy=True)
 ejes, celdas = json.load(open(sys.argv[1])), []

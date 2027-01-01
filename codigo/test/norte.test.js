@@ -14,7 +14,7 @@ test('a stage away from Bogotá only fetches its own land',{skip:!stages.length}
     const urls=Object.values(avenueFiles(t))
     assert.ok(urls.length>10&&urls.every(url=>url.startsWith(`/circunvalar/${t.land}/`)||url.startsWith(`/circunvalar/horizonte/${t.land}-`)),t.id)
   }
-  for(const t of hillStages.filter(t=>!t.land))assert.ok(!Object.values(avenueFiles(t)).some(url=>/\/(norte|calera|septima|yerbabuena)\//.test(url)),t.id)
+  for(const t of hillStages.filter(t=>!t.land))assert.ok(!Object.values(avenueFiles(t)).some(url=>/\/(norte|calera|septima|yerbabuena|tocancipa)\//.test(url)),t.id)
 })
 test('both ways share one road, from the motorway to the pass',{skip:!stages.length},()=>{
   const at=id=>stages.find(t=>t.id===id),up=at('guasca-cuchilla'),down=at('cuchilla-guasca')
@@ -86,4 +86,36 @@ test('the Castillo Marroquín stands beside the Autopista, clear of the road',{s
   }
   assert.ok(near>50&&near<100,`${near} m from the road`)
   assert.ok(top>15)
+})
+test('the Autopista between La Caro and Tocancipá is two carriageways with a median between them',{skip:!stages.length},()=>{
+  const at=id=>stages.find(t=>t.id===id),north=at('caro-tocancipa'),south=at('tocancipa-caro')
+  assert.ok(Math.abs(north.length-20320)<30&&Math.abs(south.length-20460)<30)
+  for(const t of [north,south])for(let i=1;i<t.points.length;i++){
+    const p=t.points[i],q=t.points[i-1]
+    assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<1.1&&Math.abs(p.y-q.y)<.07,t.id+' step at '+i)
+  }
+  // Away from the ends, where one carriageway runs on past the other.
+  for(let s=400;s<north.length-400;s+=20){
+    const p=north.sample(s);let gap=Infinity,facing=0
+    for(let i=0;i<south.points.length;i+=3){
+      const q=south.points[i],d=Math.hypot(p.x-q.x,p.z-q.z)
+      if(d<gap){gap=d;facing=Math.cos(p.heading-q.heading)}
+    }
+    assert.ok(gap>11,`${gap} m between the axes at ${s}`)
+    assert.ok(facing<0,'they run opposite ways at '+s)
+  }
+})
+test('nothing stands on the carriageways of the Autopista',{skip:!stages.length},()=>{
+  for(const id of ['caro-tocancipa','tocancipa-caro']){
+    const w=build(stages.find(t=>t.id===id)),cells=new Map(),t=w.track
+    t.points.forEach(p=>{const k=Math.floor(p.x/8)+':'+Math.floor(p.z/8);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(p)})
+    for(const m of w.survey.meshes){
+      if(!/^[bc]$|^rotulos|^letreros|^estaciones/.test(m.sheet)||/glow|mark/.test(m.tier))continue
+      for(let i=0;i<m.position.length;i+=3){
+        const [x,y,z]=m.position.subarray(i,i+3)
+        for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const p of cells.get(Math.floor(x/8)+a+':'+(Math.floor(z/8)+b))??[])
+          if(Math.hypot(x-p.x,z-p.z)<4&&y-p.y>.35&&y-p.y<4.3)assert.fail(`${id}: ${m.sheet} ${m.tier} at ${x},${y},${z}`)
+      }
+    }
+  }
 })

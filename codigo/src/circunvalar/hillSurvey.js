@@ -3,6 +3,7 @@ import * as norte from './norte.js'
 import * as calera from './calera.js'
 import * as septima from './septima.js'
 import * as yerbabuena from './yerbabuena.js'
+import * as tocancipa from './tocancipa.js'
 import {area,routes} from './route.js'
 import {bands} from './pista.js'
 import {road} from './roadPath.js'
@@ -24,7 +25,7 @@ export const hillFiles={
 // precision, and nothing of the avenue in it. A stage says where it is in `land`.
 const folder=name=>Object.fromEntries(Object.entries(hillFiles).map(([k,url])=>[k,url.replace('/cerros/','/'+name+'/')]))
 export const lands={norte:{...norte,files:folder('norte')},calera:{...calera,files:folder('calera')},septima:{...septima,files:folder('septima')},
-  yerbabuena:{...yerbabuena,files:folder('yerbabuena')}}
+  yerbabuena:{...yerbabuena,files:folder('yerbabuena')},tocancipa:{...tocancipa,files:folder('tocancipa')}}
 export const landFiles=track=>lands[track.land]?.files??hillFiles
 const around=1000
 const gap=(v,from,to)=>Math.max(from-v,v-to,0)

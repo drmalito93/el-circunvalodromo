@@ -8,6 +8,7 @@ import {photographs as north} from './norte.js'
 import {photographs as calera} from './calera.js'
 import {photographs as septima} from './septima.js'
 import {photographs as yerbabuena} from './yerbabuena.js'
+import {photographs as tocancipa} from './tocancipa.js'
 import {eachPage} from './pages.js'
 import {naturalGreens} from './greens.js'
 import {shadeLand,shadeCuttings} from './fields.js'
@@ -34,13 +35,14 @@ const single={
   // Petrol stations (tools/circunvalar/estaciones.py).
   estaciones:'/circunvalar/pista/estaciones.webp'
 }
-const photographs={...ridge,...north,...calera,...septima,...yerbabuena}
+const photographs={...ridge,...north,...calera,...septima,...yerbabuena,...tocancipa}
 const sides={a:1024,b:512,c:512,h:512,l:512}
 
 // The hills' own layers begin on a page after the avenue's.
 for(const k in layers)pages[k][layers[k].from/{a:16,b:64,c:32}[k]]=layers[k].page
 Object.assign(single,{bordes:'/circunvalar/cerros/bordes.webp',rotulos:'/circunvalar/cerros/rotulos.webp',letreros_n:'/circunvalar/norte/letreros.webp',letreros_c:'/circunvalar/calera/letreros.webp',
-  letreros_s:'/circunvalar/septima/letreros.webp',letreros_y:'/circunvalar/yerbabuena/letreros.webp',
+  letreros_s:'/circunvalar/septima/letreros.webp',letreros_y:'/circunvalar/yerbabuena/letreros.webp',letreros_t:'/circunvalar/tocancipa/letreros.webp',
+  // Castillo Marroquín stands beside the Autopista in both lands.
   castillo_muro:'/circunvalar/yerbabuena/castillo_muro.webp',castillo_det:'/circunvalar/yerbabuena/castillo_det.webp'},
   Object.fromEntries(Object.entries(photographs).map(([name,[url]])=>[name,url])))
 

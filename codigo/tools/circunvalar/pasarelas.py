@@ -3,6 +3,7 @@
 Uso, desde codigo/, una sola vez y despues de los demas pasos de cada zona:
   python3 tools/circunvalar/pasarelas.py vias.json septima     (vias de La Septima)
   python3 tools/circunvalar/pasarelas.py vias.json calera      (via LCG)
+  python3 tools/circunvalar/pasarelas.py vias.json tocancipa   (via TCN)
   python3 tools/circunvalar/pasarelas.py vias.json cerros      (via CAL)
   python3 tools/circunvalar/pasarelas.py vias.json avenida     (vias S y N)
 y luego dorso.py en esa zona. Las plantas salen de OpenStreetMap (ODbL); el tipo de puente, hacia donde bajan las escaleras y las rampas y los
@@ -48,6 +49,19 @@ PUENTES = dict(
     calera=[('LCG', 3862, 'viga', 5.7, [(3862, -8.4), (3862, 8.4)], [('rampa', [(3826, -8.6), (3826, -11.3), (3859, -11.3)], 2), ('escalera', 1)],
              [('rampa', [(3898, 8.6), (3898, 11.3), (3865, 11.3)], 2), ('escalera', -1)])],
     cerros=[('CAL', 4464, 'modular', 5.6, [(4464, -9.6), (4464, 9.6)], [('escalera', -1)], [('escalera', -1)])],
+    # Autopista Norte: el tablero cruza las dos calzadas. Plantas de OpenStreetMap, corridas uno o dos metros donde pisaban la berma
+    tocancipa=[
+        ('TCN', 641, 'concreto', 5.7, [(634, -50.5), (634, 9.6)], [('rampa', [(655, -51.6), (655, -54.3), (635, -54.3)], 2)], [('rampa', [(614, 10.7), (614, 13.4), (634, 13.4)], 2)]),
+        ('TCN', 3388, 'concreto', 5.7, [(3382, -47.2), (3382, 10.2)], [('rampa', [(3471, -48.5)], 1)], [('escalera', 1)]),
+        ('TCN', 4966, 'concreto', 5.7, [(4959, -49.5), (4961, 9.6)], [('rampa', [(4881, -50)], 1)], [('rampa', [(4933, 10.7), (4933, 13.4), (4961, 13.4)], 2)]),
+        ('TCN', 5498, 'concreto', 5.7, [(5491, -48.9), (5493, 9.6)], [('rampa', [(5412, -49.4)], 1)], [('rampa', [(5548, 10.8)], 1)]),
+        ('TCN', 7834, 'concreto', 5.7, [(7829, -42), (7829, 9.6)], [('rampa', [(7806, -43.1), (7806, -45.8), (7829, -45.8)], 2)], [('rampa', [(7850, 10.7), (7850, 13.4), (7829, 13.4)], 2)]),
+        ('TCN', 9819, 'concreto', 5.7, [(9813, -47.2), (9814, 11.6)], [('rampa', [(9836, -48.3), (9836, -45.6), (9813, -45.6)], 2)], [('rampa', [(9792, 12.7), (9792, 15.4), (9814, 15.4)], 2)]),
+        ('TCN', 12978, 'concreto', 5.7, [(12973, -49.4), (12973, 11)], [('rampa', [(12948, -50.5), (12948, -47.8), (12973, -47.8)], 2)], [('rampa', [(12943, 12.1), (12943, 14.8), (12973, 14.8)], 2)]),
+        ('TCN', 18230, 'concreto', 5.7, [(18226, -27), (18225, 10.6)], [('rampa', [(18244, -28.1), (18244, -25.4), (18226, -25.4)], 3)], [('rampa', [(18243, 11.7), (18243, 14.4), (18225, 14.4)], 3)]),
+        ('TCN', 18891, 'concreto', 5.7, [(18878, -44.3), (18885, 9.6)], [('rampa', [(18896, -45.4), (18896, -48.1), (18878, -48.1)], 3)], [('rampa', [(18909, 10.7), (18909, 13.4), (18886, 13.4)], 3)]),
+        ('TCN', 19480, 'concreto', 5.7, [(19475, -29.6), (19475, 10.5)], [('rampa', [(19453, -30.7), (19453, -28), (19475, -28)], 3)], [('rampa', [(19453, 11.6), (19453, 14.3), (19475, 14.3)], 3)]),
+    ],
     avenida=[
         ('S', 5729, 'arco', 5.6, [(5726, 8.2), (5733, -20)], [('rampa', [(5688, 9.4), (5688, 13.6), (5721, 13.6)], 2)], [('rampa', [(5688, -20)], 1)]),
         ('S', 3158, 'negro', 5.9, [(3158, 11), (3158, -21)], [('torre', 0), ('escalera', -1)], [('torre', 1), ('escalera', -1), ('paso', (3156, -40))]),
@@ -445,6 +459,8 @@ def puente(T, V, metro, estilo, alto, tablero, *accesos):
 def quita(archivos, zona, ejes, suelo, R, cuenta):
     """Aplasta el puente viejo: piezas de concreto y de color sobre su planta, con sus escaleras."""
     planta = []
+    if zona not in VIEJAS:   # aqui nunca hubo otros
+        return shapely.Polygon()
     calzada = np.vstack([ejes[v].en(np.mean([s for s, _ in q])) for v, q in VIEJAS[zona]])   # alto de la via en cada puente
     for via, puntos in VIEJAS[zona]:
         V = ejes[via]

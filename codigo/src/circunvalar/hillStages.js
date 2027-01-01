@@ -82,6 +82,14 @@ export const hillDefinitions=[
     ['yerbabuena-autopista','Alto de Yerbabuena','Autopista','Altos de Yerbabuena • Descenso',6960,1800],
     ['salitre-autopista','El Salitre','Autopista','Vía Sopó – La Calera • Altos de Yerbabuena',17420,1800]]
     .map(([id,from,to,region,a,b])=>({id,land:'yerbabuena',name:from+' – '+to,sign:to,signs:[from,to],region,shared:{YER:[1660,18200]},path:[['YER',a,b]]})),
+  // The Autopista Norte past La Caro, one carriageway for each way.
+  ...[['caro-tocancipa','La Caro','Tocancipá','Autopista Norte • Chía • Briceño',[['TCN',240,20560]]],
+    ['caro-briceno','La Caro','Briceño','Autopista Norte • Chía • Sopó',[['TCN',240,12600]]],
+    ['briceno-tocancipa','Briceño','Tocancipá','Autopista Norte • Parque Jaime Duque',[['TCN',12650,20560]]],
+    ['tocancipa-caro','Tocancipá','La Caro','Autopista Norte • Briceño • Chía',[['TCS',240,20700]]],
+    ['tocancipa-briceno','Tocancipá','Briceño','Autopista Norte • Parque Jaime Duque',[['TCS',240,8180]]],
+    ['briceno-caro','Briceño','La Caro','Autopista Norte • Sopó • Chía',[['TCS',8230,20700]]]]
+    .map(([id,from,to,region,path])=>({id,land:'tocancipa',name:from+' – '+to,sign:to,signs:[from,to],region,path})),
   // Carrera Séptima. Southbound uses its own carriageway wherever there is one.
   ...[['calle92-caro','Calle 92','La Caro','Septimazo • Usaquén • Calle 170',[['SEN',140,21780]]],
     ['caro-calle92','La Caro','Calle 92','Septimazo • Calle 170 • Usaquén',[['SES',240,4563],['SEN',17382,10502],['SET',0,10285]]],
@@ -112,7 +120,7 @@ export const hillDefinitions=[
 // Patios, El Verjón and Choachí were compared: thickets, cuttings and asphalt.
 // The Séptima has its own round: tools/circunvalar/norte/LEEME.md. `grazed` keeps the
 // grass of the valleys further north short, as cattle and the road crews do.
-].map(def=>({andes:true,hills:true,recordsId:def.id+'-r1',rails:[],views:[],settled:def.land==='septima',grazed:['calera','norte','yerbabuena'].includes(def.land),...def}))
+].map(def=>({andes:true,hills:true,recordsId:def.id+'-r1',rails:[],views:[],settled:def.land==='septima',grazed:['calera','norte','yerbabuena','tocancipa'].includes(def.land),...def}))
 
 const fields=['x','y','z','slope','bank','heading','curvature','left','right']
 function around(path,side){
