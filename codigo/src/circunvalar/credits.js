@@ -136,6 +136,7 @@ const texts={
       ['Música','Veintitrés temas originales, compuestos con Claude para este juego e inspirados en los juegos de carros y la música de baile de los 90 y los 2000. Instrumentos: FluidR3 GM, de Frank Wen (licencia MIT).',
         `También suenan canciones del álbum ${l.juepuchas} (2009), de la banda De Juepuchas, ${l.shared}. Se convirtieron a MP3 y “Madre e Hijo” se recortó: empieza en el 1:21, y esa versión lleva la misma licencia. La banda no patrocina este juego.`],
       ['Sonido','Los 73 efectos se crearon con OpenAI Sound y se editaron para 1300Rally. Los motores son interpretaciones de los carros de la época.'],
+      ['Conteo de visitas','El juego cuenta visitas, minutos de uso, país y qué modos, etapas y carros se usan, sin nombres, direcciones IP ni cookies de seguimiento.'],
       ['Tecnología','Three.js · WebGL 2 · Web Audio',`Los clips usan WebCodecs y ${l.media} (MPL 2.0).`,
         'Barlow y Barlow Condensed, de los autores de Barlow Project. Archivo Black, de los autores de Archivo Black Project.']]
   },
@@ -193,6 +194,7 @@ const texts={
       ['Music','Twenty-three original songs, composed with Claude for this game and inspired by the racing games and dance music of the nineties and 2000s. Instruments: FluidR3 GM by Frank Wen (MIT licence).',
         `You also hear songs from the album ${l.juepuchas} (2009) by the band De Juepuchas, ${l.shared}. They were converted to MP3, and “Madre e Hijo” was cut to start at 1:21; that version has the same licence. The band does not endorse this game.`],
       ['Sound','All 73 effects were created with OpenAI Sound and edited for 1300Rally. The engines are interpretations of the period cars.'],
+      ['Visit counts','The game counts visits, minutes played, country, and which modes, stages and cars are used, without names, IP addresses or tracking cookies.'],
       ['Technology','Three.js · WebGL 2 · Web Audio',`Replay clips use WebCodecs and ${l.media} (MPL 2.0).`,
         'Barlow and Barlow Condensed by the Barlow Project Authors. Archivo Black by the Archivo Black Project Authors.']]
   }

@@ -1,5 +1,6 @@
 import {defineConfig} from 'vite'
 import {notices} from './scripts/notices.mjs'
+import {names} from './scripts/names.mjs'
 import {solo,unused,retitle} from './scripts/variant.mjs'
 import {readdir,readFile,rm,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
@@ -12,6 +13,8 @@ export default defineConfig({
     apply:'build',
     async generateBundle(){
       this.emitFile({type:'asset',fileName:'LICENSES.txt',source:await notices()})
+      // The names that estadisticas/ shows for each stage and car.
+      if(solo)this.emitFile({type:'asset',fileName:'estadisticas/nombres.json',source:JSON.stringify(await names())})
     }
   },{
     name:'rally-variant',

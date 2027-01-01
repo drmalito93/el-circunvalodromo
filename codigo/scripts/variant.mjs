@@ -4,7 +4,7 @@ export const solo=process.env.VITE_STAGE==='circunvalar'
 const shared=/^topography\/(?:wood|crowns|stand|yard|stone|credits)\b/
 const renault4=solo&&process.env.VITE_RENAULT4!=='no'
 const r4Photos=/^circunvalar\/stages\/(?:calle92-javeriana|javeriana-calle92|norte-sur)\b/
-export const unused=name=>!solo&&name.startsWith('carros/')||!renault4&&(name.startsWith('renault4/')||r4Photos.test(name))||!solo&&name.startsWith('circunvalar/stages/')||solo&&(name.startsWith('itinerary/')||name==='cover.webp'||name==='roads.webp'||
+export const unused=name=>!solo&&(name.startsWith('carros/')||name.startsWith('estadisticas/'))||!renault4&&(name.startsWith('renault4/')||r4Photos.test(name))||!solo&&name.startsWith('circunvalar/stages/')||solo&&(name.startsWith('itinerary/')||name==='cover.webp'||name==='roads.webp'||
   name.startsWith('topography/')&&!shared.test(name))
 const summary=`El Circunvalódromo by Dr Malito. Rally contrarreloj por la Avenida Circunvalar de Bogotá, de la calle 92 a La Candelaria, en siete tramos. Con Dacia 1300, Renault 12 Gordini${renault4?', Renault 4':''}, Logan, Spark, Aveo, Monza, Fiat 147, Fiat 750Z, Land Cruiser FJ40, Renault 18, Subaru Leone, Mazda MX-5, Chevrolet Sprint, Mazda 323, Mercedes W123, BMW 2002, Kia Picanto Taxi, Kia Picanto GT-Line, Swift Twincam y Corsa Active. Proyecto no oficial basado en 1300Rally.`
 export const retitle=html=>!solo?html:html

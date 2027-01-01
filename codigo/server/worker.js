@@ -11,6 +11,7 @@ import {tables as duelTables,routes as duelRoutes,forgetDuels} from './duels.js'
 import {tables as scoreTables,scoreBoard,scorePlace,submitScore,forgetScores} from './scores.js'
 import {tables as trapTables,trapBoard,trapPlace,submitReading,forgetReadings} from './traps.js'
 import {tables as lapTables,lapBoard,lapPlace,submitLap,forgetLaps} from './laps.js'
+import {tables as statTables,pulse,open,live,history} from './stats.js'
 export {cleanName}
 
 const tables=[
@@ -30,7 +31,8 @@ const tables=[
   ...duelTables,
   ...scoreTables,
   ...trapTables,
-  ...lapTables
+  ...lapTables,
+  ...statTables
 ]
 const shown=300,newPerHour=300,runsPerWindow=120,span=600000,maxBody=1200000,refusalsKept=60,longestKept=300000
 
@@ -185,6 +187,11 @@ async function answer(request,env,url,now){
     return json({id,name,x})
   }
   if(route==='POST /api/forget')return json(await forget(db,await body(request)))
+  if(route==='POST /api/pulse')return json(await pulse(db,await body(request),now,request.cf?.country))
+  if(route==='GET /api/stats'||route==='GET /api/online'){
+    await open(request)
+    return json(route==='GET /api/online'?await live(db,now):await history(db,url,now))
+  }
   if(duelRoutes[route])return json(await duelRoutes[route](db,await body(request),now))
   throw new Refusal(404,'route')
 }

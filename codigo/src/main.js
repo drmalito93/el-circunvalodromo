@@ -86,6 +86,7 @@ import './stageDeck.css'
 import './stageMap.css'
 import {MapGestures,choose} from './mapGestures.js'
 import './curvaCiega.css'
+import {startMeter} from './meter.js'
 import {isWednesday,miataScreen} from './miata.js'
 import './miata.css'
 
@@ -209,6 +210,7 @@ const pads=phone?new TouchPads($('touch'),controls):null
 $('full').hidden=phone&&!document.fullscreenEnabled&&!needsHomeScreen
 // The view behind the car costs less than the cabin and shows more road.
 const firstView=phone?2:0
+let meter=null
 let initializing, titleReady=false, takePhoto=false, photo=null
 let tape=null,replay=null,results=''
 let finishPhoto=null,reference=null
@@ -503,6 +505,7 @@ function startCountdown(){
   startGuide.start(controls,settings,cup?'cup':false,!!vehicle.spec.exhaustBrake)
   showChoke()
   pads?.root.classList.toggle('manualGears',settings.transmission==='manual')
+  meter?.drive(cup?'cup':duel||live?'duel':full?'rally':'trial',cup?cup.circuit.id:vehicle.track.id,car)
   page('count')
   view.spray.clear();view.world.paths?.clear()
   view.frame=0;view.chaseHeading=null
@@ -1053,6 +1056,7 @@ function startRoam(){
   chooseWeather(roamPick.sky,roamTrack())
   stageIndex=stages.indexOf(roamTrack())
   times=[];carry=null
+  meter?.drive(roam.mode,road,car)
   load()
 }
 function setOffRoam(){
@@ -1446,6 +1450,7 @@ function startDuo(){
   duo.cueEnd=0
   drawDuo(0)
   duo.hud.draw()
+  for(const {car} of duo.lanes??[])meter?.drive('split',cup?cup.circuit.id:duo.race.track.id,car)
   lastFrame=performance.now()
   if(document.hidden)pauseDuo()
 }
@@ -2504,6 +2509,7 @@ if(phone)askSteering()
 // Going home clears a challenge from the address, so read it first.
 const asked=new URLSearchParams(location.search)
 home();requestAnimationFrame(frame)
+meter=own?startMeter({get,store,phone,away,driving:()=>['race','count','duo','film'].includes(screen)}):null
 // While developing, ?premio shows the Captiva without driving the rally, and
 // ?premio=choachi the Sentra.
 if(import.meta.env.DEV&&asked.has('premio'))prepare(()=>{}).then(()=>
