@@ -188,7 +188,7 @@ export function trackMaterials(w){
         shadeCuttings(shader,w,among(['tierra','roca','roca_clara']),among(['pasto','prado','bosque','monte','paramo','hojarasca']))
       }
     }
-    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+(w.track.grazed?'grazed-':'')+(worn>=0?'worn-':'')+name+tier+(w.survey.horizon?'wide':'')+(name==='a'?turf:needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
+    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+(w.track.grazed?'grazed-':w.track.settled?'settled-':'')+(worn>=0?'worn-':'')+name+tier+(w.survey.horizon?'wide':'')+(name==='a'?turf:needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
     mat.addEventListener('dispose',()=>{map.dispose();w.facadeRelief?.dispose()})
     return mat
   }
@@ -228,7 +228,7 @@ export function trackMaterials(w){
     const plate=name==='rotulos'||name.startsWith('letreros')
     const bare=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n if(!gl_FrontFacing)diffuseColor.rgb=vec3(.21,.22,.22);')}
     mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(plate)bare(shader);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(soft&&!w.track.settled)shadeCuttings(shader,w,'(vMapUv.y>=5./6.)','false');if(drawn||name==='bordes')naturalGreens(shader,w);if(tier)veil(shader,w,tier)}
-    mat.customProgramCacheKey=()=>'bogota-plain-'+(w.track.grazed?'grazed-':'')+(name==='senales')+(plate?'plate':'')+(name==='bordes')+tier+(soft?'fringe'+(w.track.settled?'':'cut'):drawn?name.startsWith('o-')?'land':'remote':'')
+    mat.customProgramCacheKey=()=>'bogota-plain-'+(w.track.grazed?'grazed-':w.track.settled?'settled-':'')+(name==='senales')+(plate?'plate':'')+(name==='bordes')+tier+(soft?'fringe'+(w.track.settled?'':'cut'):drawn?name.startsWith('o-')?'land':'remote':'')
     return mat
   }
   // Lit windows are added to the facade behind them. A distant tower averages its

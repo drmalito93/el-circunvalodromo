@@ -58,6 +58,9 @@ function speckle(){
 // beside the road takes on the same ground, so that no seam shows.
 export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
   const photograph=where==='near'||where==='remote'
+  // The roads compared with photographs since: their pasture is a yellowish
+  // green, of long and short patches. The sky already lends it enough blue.
+  const fresh=!w.track.settled&&!w.track.grazed
   const own=w.landTextures??={...coverTexture(w),grain:speckle()}
   Object.assign(shader.uniforms,{
     landCover:{value:own.map},landCorner:{value:own.corner},landGrain:{value:own.grain},
@@ -89,7 +92,7 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
       else if(code>2.&&code!=5.)bare+=share;
     }
     ${photograph?`vec3 photo=texture2D(map,vMapUv).rgb,wide=textureLod(map,vMapUv,${where==='remote'?'2.':'3.5'}).rgb;`:'vec3 wide=vec3(.055);'}
-    float tone=clamp(grey(wide)/.055,.55,1.7);
+    float tone=clamp(grey(wide)/.055,.55,${fresh?'1.12':'1.7'});
     float leaf=grey(texture2D(blades,spot*.41).rgb)*5.2,leafFar=grey(texture2D(blades,spot*.057+.3).rgb)*5.2;
     float straw=grey(texture2D(hay,spot*.36).rgb)*2.9,strawFar=grey(texture2D(hay,spot*.049).rgb)*2.9;
     float near=1.-smoothstep(18.,95.,away),middle=1.-smoothstep(140.,620.,away);
@@ -98,11 +101,12 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     // Grazed meadow: short, with ranker clumps where the cattle leave it.
     vec3 meadow=mix(vec3(.052,.083,.017),vec3(.098,.112,.03),clamp(1.5*broad+.5*patches-.55,0.,1.));
     ${w.track.grazed?'meadow*=mix(vec3(1.2,1.,.42),vec3(1.3,1.,1.5),smoothstep(.35,.75,speck(spot*.03+3.)));':''}
+    ${fresh?'meadow*=mix(vec3(.82,.77,.24),vec3(.62,.69,.2),smoothstep(.3,.7,.65*speck(spot*.033+3.)+.35*speck(spot*.19)));':''}
     meadow*=grass*(.82+.36*patches)*(1.-.3*middle*smoothstep(.62,.86,tuft));
     // Tussock grass of the páramo, yellow above and dark in between.
     float clumps=mix(.55,smoothstep(.25,.72,.6*tuft+.4*fine),middle);
     vec3 tussock=mix(vec3(.066,.066,.024),mix(vec3(.205,.168,.062),vec3(.16,.15,.055),patches),clumps)*dry*(.8+.4*broad);
-    vec3 litter=mix(vec3(.034,.05,.016),vec3(.066,.076,.027),patches)*grass*(.7+.6*tuft);
+    vec3 litter=mix(vec3(.034,.05,.016),vec3(.066,.076,.027),patches)*grass*(.7+.6*tuft)${fresh?'*vec3(.85,.8,.45)':''};
     vec3 field=meadow;
     if(sown>0.&&${photograph}){
       float kind=floor(sown/16.),angle=(sown-16.*kind)*${(Math.PI/16).toFixed(7)};
@@ -120,12 +124,12 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     }
     vec3 ground=meadow*max(0.,1.-wood-moor-bare-crop)+tussock*moor+litter*wood+field*crop;
     // Yards and paths keep the colour of the photograph, with grit on it.
-    ground+=bare*${w.track.settled?'mix(wide,vec3(.13,.115,.09),.45)':'mix(wide,vec3(.165,.125,.075),.62)'}*(.7+.6*mix(1.,straw,near*.7));
+    ground+=bare*${w.track.settled?'mix(wide,vec3(.13,.115,.09),.45)':fresh?'mix(meadow*1.15,vec3(.15,.112,.052),.25+.5*smoothstep(.45,.7,patches))':'mix(wide,vec3(.165,.125,.075),.62)'}*(.7+.6*mix(1.,straw,near*.7));
     // The photograph varies from slope to slope. Its hue is less reliable.
     ground*=mix(tone,1.,.35*crop+.3*moor);
-    ${photograph?'ground=mix(ground,ground*wide/max(.012,grey(wide)),.22);':''}
+    ${photograph?`ground=mix(ground,ground*wide/max(.012,grey(wide)),${fresh?'.08':'.22'});`:''}
     ${photograph?`float grit=.8+.26*patches+.3*speck(spot*.21);
-    diffuseColor.rgb*=mix(photo*1.75*grit,ground*${groundGain.toFixed(2)},1.-smoothstep(420.,1500.,away)*.8);`:`diffuseColor.rgb=mix(diffuseColor.rgb,ground*${groundGain.toFixed(2)},.8);
+    diffuseColor.rgb*=mix(photo*1.75*grit,ground*${groundGain.toFixed(2)},1.-smoothstep(420.,1500.,away)*${fresh?'.92':'.8'});`:`diffuseColor.rgb=mix(diffuseColor.rgb,ground*${groundGain.toFixed(2)},${fresh?'.93':'.8'});
     }`}
   `)
 }
