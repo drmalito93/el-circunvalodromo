@@ -3,6 +3,7 @@ import {shadeWindow} from './shadow.js'
 import * as T from 'three'
 import {treeProfile} from './branches.js'
 import {sunVector} from '../climate.js'
+import {shadeTunnels} from '../circunvalar/tunnels.js'
 import {evergreen} from './conifers.js'
 
 const measured=[
@@ -133,6 +134,7 @@ export function shadeCanopy(shader,w,gain=1){
     reflectedLight.indirectSpecular*=1.-loss.r*.44;
     reflectedLight.directDiffuse*=1.-.86*loss.g*longShade;
     reflectedLight.directSpecular*=1.-.92*loss.g*longShade;
+    ${shadeTunnels(w)}
   `)
   shadeCliffs(shader,w)
 }

@@ -12,7 +12,7 @@ import {canvas,clamp,geometry,mix,random,TAU} from '../world/core.js'
 import {pocket} from '../phone.js'
 
 // Slots of the tree library, see looks() below.
-export const EUCALYPTUS=8,GUM=10,CYPRESS=9,OPEN=13
+export const EUCALYPTUS=8,GUM=10,CYPRESS=9,OPEN=13,SHRUB=7,THICKET=14
 const N=512
 
 // --- Leaves -----------------------------------------------------------------
@@ -125,11 +125,26 @@ const shapes={
     }
     out.push([.03*(r()-.5),.9,.03*(r()-.5),.1,.08])
     return out
+  },
+  // A thicket: leaves from the ground up, in lumps of uneven height, and a few
+  // shoots that stand out of it.
+  thicket(r,spread,lumps=8){
+    const out=[],heart=r()*TAU
+    for(let b=0;b<lumps;b++){
+      const a=b*2.4+r()*1.2,far=spread*(.25+.75*Math.sqrt((b+.5)/lumps))*(.75+.3*Math.cos(a-heart))
+      const top=(.5+.45*r())*(1-.45*(far/spread)**2)
+      for(let y=.1;y<top;y+=.19)out.push([Math.cos(a)*far*(1-.3*y),y,Math.sin(a)*far*(1-.3*y),spread*(.3+.1*r()),.16])
+    }
+    for(let i=0;i<4;i++){
+      const a=r()*TAU,far=spread*.6*r()
+      out.push([Math.cos(a)*far,.84+.08*r(),Math.sin(a)*far,.1+.05*r(),.1])
+    }
+    return out
   }
 }
 
 /** `aspect` is the width the placement of the trees reserves for this slot, `fill` how much of it the crown takes. */
-function tree({seed,aspect,cell,tufts,bare,thick,cards=20,size=1.5,hang=0,lean=.03,pale=1,inner=.6}){
+function tree({seed,aspect,cell,tufts,bare,thick,cards=20,size=1.5,hang=0,lean=.03,pale=1,inner=.6,twiggy=false}){
   const r=random(seed)
   const wood={pos:[],uv:[],col:[],idx:[]},crown={pos:[],uv:[],col:[],idx:[]}
   const list=tufts(r),dx=(r()-.5)*lean*2,dz=(r()-.5)*lean*2
@@ -150,15 +165,18 @@ function tree({seed,aspect,cell,tufts,bare,thick,cards=20,size=1.5,hang=0,lean=.
   const levels=[-.05,.03,.2,.4,.6,.8,.95].map(t=>[t,thick*(t<0?1.7:t<.1?1.15:1)*(1.02-.9*Math.max(0,t))])
   for(let i=1;i<levels.length;i++){
     const [t,w]=levels[i],[u,v]=levels[i-1]
-    limb(axis(u),axis(t),v,w,7,pale*(t>bare+.15?.55:.95),pale*(t>bare?.5:.95))
+    limb(axis(u),axis(t),v,w,twiggy?4:7,pale*(t>bare+.15?.55:.95),pale*(t>bare?.5:.95))
   }
   const radius=Math.max(...list.map(([x,,z])=>Math.hypot(x,z)))
   for(const [x,y,z,rad,tall] of list){
     const at=axis(y).add(new V(x,0,z)),reach=Math.hypot(x,z)
     const fork=axis(Math.max(bare*(.9+.4*r()),y-reach*(.75+.4*r())-.03)),elbow=fork.clone().lerp(at,.5)
     elbow.y-=reach*.09
-    limb(fork,elbow,thick*.42,thick*.26,4,pale*.62,pale*.56)
-    limb(elbow,at,thick*.26,thick*.08,3,pale*.56,pale*.5)
+    if(twiggy)limb(fork,at,thick*.42,thick*.1,3,pale*.6,pale*.5)
+    else{
+      limb(fork,elbow,thick*.42,thick*.26,4,pale*.62,pale*.56)
+      limb(elbow,at,thick*.26,thick*.08,3,pale*.56,pale*.5)
+    }
     // The whole tuft is lighter or darker: nearer the top, and out of the shade of the rest.
     const open=clamp(.34+.5*(y-bare)/(1-bare)+.3*reach/Math.max(.01,radius),0,1)
     const own=(.64+.5*open)*(.86+.28*r())
@@ -218,7 +236,11 @@ export function andeanTrees(models){
     [EUCALYPTUS]:fitted(tree({seed:811,aspect:.66,cell:0,bare:.38,thick:.0095,cards:13,size:1.8,hang:1,lean:.04,pale:1.9,inner:.42,
       tufts:r=>shapes.gum(r,1)})),
     [GUM]:fitted(tree({seed:1021,aspect:.56,cell:0,bare:.34,thick:.0085,cards:13,size:1.7,hang:1,lean:.025,pale:1.8,inner:.42,
-      tufts:r=>shapes.gum(r,.8)}))
+      tufts:r=>shapes.gum(r,.8)})),
+    [SHRUB]:fitted(tree({seed:719,aspect:models[SHRUB].aspect,cell:3,bare:.04,thick:.01,cards:12,size:1.15,inner:.5,twiggy:true,
+      tufts:r=>shapes.thicket(r,models[SHRUB].aspect*.4)})),
+    [THICKET]:fitted(tree({seed:1423,aspect:models[THICKET].aspect,cell:2,bare:.04,thick:.01,cards:12,size:1.15,inner:.5,twiggy:true,
+      tufts:r=>shapes.thicket(r,models[THICKET].aspect*.4,9)}))
   }
   return models.map((m,i)=>library[i]||m)
 }

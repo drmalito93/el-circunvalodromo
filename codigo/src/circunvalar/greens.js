@@ -8,16 +8,19 @@ const muted=`
   float leafLight=dot(outgoingLight,vec3(.2126,.7152,.0722));
   float leafGreen=smoothstep(.02,.3,(outgoingLight.g-outgoingLight.b)/max(.0001,outgoingLight.g))
     *smoothstep(1.22,.98,outgoingLight.r/max(.0001,outgoingLight.g));
-  vec3 leafTone=leafLight*mix(vec3(.93,1.045,.6),vec3(.96,1.03,.66),smoothstep(.02,.16,leafLight));
+  vec3 leafTone=leafLight*mix(LEAF_TONE,smoothstep(.02,.16,leafLight));
   leafTone*=1.+LEAF_LIFT*exp(-leafLight*42.);
   outgoingLight=mix(outgoingLight*(1.+LEAF_LIFT*exp(-leafLight*42.)*leafGreen),leafTone,leafGreen*LEAF_SHARE);
 `
 /** Call it last in onBeforeCompile, so that nothing after it tints the leaves. Grass keeps more
  * of its green than the crowns, with a smaller share, and needs more light in the shade. */
-export function naturalGreens(shader,w,share='.7',lift='.4'){
+export function naturalGreens(shader,w,share,lift){
   if(!w.andes||!w.survey)return
+  // Along the avenue, 25 more places: leaves a third brighter than they were here, and each tree more of its own hue.
+  const city=!w.survey.cover&&!share
+  share??=city?'.72':'.7';lift??=city?'.5':'.4'
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
-    muted.replace('LEAF_SHARE',share).replaceAll('LEAF_LIFT',lift)+'#include <opaque_fragment>')
+    muted.replace('LEAF_TONE',city?'vec3(.96,1.03,.66),vec3(.99,1.02,.69)':'vec3(.93,1.045,.6),vec3(.96,1.03,.66)').replace('LEAF_SHARE',share).replaceAll('LEAF_LIFT',lift)+'#include <opaque_fragment>')
 }
 
 // The shrubs were as wide at the top as at the bottom, and stood along the

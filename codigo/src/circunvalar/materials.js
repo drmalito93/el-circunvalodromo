@@ -165,7 +165,8 @@ export function trackMaterials(w){
               vec3 blades=texture2D(sward,spot.xz*.37).rgb;
               texel.rgb*=mix(1.,.45+4.4*dot(blades,vec3(.25,.62,.13)),close*${mown.length?`(slice==${mown.map(n=>n.toFixed(1)).join('||slice==')}?.45:.8)`:'.8'});
               texel.rgb*=1.32;
-              ${mown.length?`
+              ${mown.length?`if(slice==${slot('a','bosque').toFixed(1)})texel.rgb*=1.35;   // undergrowth of the avenue
+`:''}              ${mown.length?`
               // The city mows the verges of the avenue: brighter grass, drier in patches.
               if(slice==${mown.map(n=>n.toFixed(1)).join('||slice==')}){
                 float worn=smoothstep(.7,1.5,texture2D(sward,spot.xz*.021).g/.11);

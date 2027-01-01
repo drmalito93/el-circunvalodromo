@@ -387,3 +387,11 @@ Todo esto se dibuja al cargar: no agrega archivos al mapa.
 - `src/circunvalar/wires.js` saca de los mapas los cables y alambres de menos de 5 cm y los dibuja como cintas que miran a la cámara, de un píxel como
   mínimo. Antes se partían en puntos a los 30 m. Además pesan menos: una fila por tramo en vez de hasta doce vértices.
 - La línea amarilla de las vías de la sabana es más ocre (`AGED_LINE` en road.js), como en las fotos.
+
+## Arbustos, luz del bosque y túneles
+
+- Los arbustos eran bolas lisas. `arboles.js` los reemplaza (puestos 7 y 14) por matorrales con hojas desde el suelo y borde disparejo. Cuestan los mismos triángulos.
+- En 38 fotos de la Circunvalar el follaje es cerca de un tercio más claro que el del juego: subió la luz de copas, matas y suelo del bosque solo en la avenida
+  (`woodland.js`, `greens.js`, `materials.js`).
+- `src/circunvalar/tunnels.js` apaga la luz dentro de los dos pasos subterráneos (S 380 a 428, N 11346 a 11408). Las luces del carro no se apagan.
+- `laminas.py`: lámina gris entre machones (S 5310 a 5515) y respaldo de concreto de las barreras amarillas vistas desde la calzada de abajo.

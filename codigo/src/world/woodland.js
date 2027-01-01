@@ -418,7 +418,7 @@ export function treeLocations(w){
     }
     // In the photographs the crowns are far darker than the grass around them.
     // Along the wooded roads of the hills they already shade one another.
-    if(w.native)pigment.multiplyScalar(w.survey.cover&&!broad&&!track.grazed?h>3?1.42:1.15:h>3?broad?.86:.76:.88)
+    if(w.native)pigment.multiplyScalar(w.survey.cover&&!broad&&!track.grazed?h>3?1.42:1.15:h>3?broad?.86:track.grazed?.76:1.08:track.grazed||broad?.88:1.12)
     beds.get(key).push({x,y,z,kind,look,h,width,depth,lean,a,pigment,trunk})
   }
   // Scatter in world space with a minimum separation. This avoids the rows
