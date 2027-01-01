@@ -182,6 +182,63 @@ test('a handbrake can be a lever on its own USB device and pulls in proportion',
   assert.equal(stop(true),stop(1));assert.equal(stop(false),stop(0))
   assert.ok(stop(1)<stop(.25)&&stop(.25)<stop(0))
 })
+// A G920 that answers as the HID++ force feedback does, and remembers.
+function talker({productId=0xc262,mute=false,gone=false,index=9}={}){
+  const heard=new Set(),d={vendorId:0x46d,productId,opened:false,slots:[],orders:[],open:async()=>{d.opened=true},
+    collections:[{usagePage:1,outputReports:[]},{usagePage:0xff43,outputReports:[{reportId:0x11},{reportId:0x12}]}],
+    addEventListener:(name,f)=>heard.add(f),removeEventListener:(name,f)=>heard.delete(f),heard,
+    async sendReport(reportId,data){
+      assert.equal(data.length,reportId===0x12?63:19)
+      const [to,feature,action,...v]=data,reply=new Uint8Array(data.length),say=(...x)=>reply.set([to,...x])
+      assert.equal(to,0xff)
+      d.orders.push([feature,action>>4,...v.slice(0,8)])
+      if(mute)return
+      if(feature===0)say(0,action,v[0]===0x81&&v[1]===0x23&&!gone?index:0)
+      else if(action>>4===2){
+        const slot=v[0]||d.slots.push(0)
+        d.slots[slot-1]=v
+        say(feature,action,slot)
+      }else if(action>>4===8)say(0xff,feature,action,5)
+      else say(feature,action)
+      setTimeout(()=>heard.forEach(f=>f({reportId,data:new DataView(reply.buffer)})))
+    }}
+  return d
+}
+const g920='Logitech G HUB G920 Driving Force Racing Wheel USB (Vendor: 046d Product: c262)'
+test('a G920 and a G923 for Xbox take a constant force over HID++',async()=>{
+  for(const productId of [0xc262,0xc26e]){
+    const d=talker({productId}),wheel=new ForceWheel({requestDevice:async()=>[d],getDevices:async()=>[d]})
+    wheel.degrees=900
+    assert.equal(await wheel.ask(),'ready')
+    assert.equal(wheel.turns,true)
+    assert.equal(d.slots.length,2)
+    assert.deepEqual(d.slots[0].slice(0,18),[0,0x86,...Array(16).fill(0)],'its own spring is off')
+    assert.ok(d.orders.some(o=>o[1]===6&&o[2]===3&&o[3]===132),'900 degrees')
+    const settle=()=>new Promise(done=>setTimeout(done,15)),now=()=>d.slots[1].slice(6,8)
+    wheel.push(.5);wheel.push(.7);wheel.push(-1);await settle()
+    assert.deepEqual(d.slots[1].slice(0,8),[2,0x80,0,0,0,0,0x80,1]);assert.equal(d.slots.length,2)
+    wheel.push(1);await settle();assert.deepEqual(now(),[0x7f,0xff])
+    wheel.turnRange(540);await settle();assert.deepEqual(d.orders.at(-1).slice(0,4),[9,6,2,28])
+    wheel.revs(1);wheel.stop();await settle();assert.deepEqual(now(),[0,0])
+    wheel.push(.5);await settle();wheel.release();assert.deepEqual(now(),[0,0])
+    wheel.forget();assert.equal(d.heard.size,0)
+  }
+  for(const o of [{mute:true},{gone:true},{left:true}]){
+    const d=talker(o),wheel=new ForceWheel({requestDevice:async()=>[d]})
+    if(o.left)d.sendReport=async()=>{throw Error('left')}
+    assert.equal(await wheel.ask(),'failed');assert.equal(wheel.ready,false);assert.equal(d.heard.size,0)
+  }
+})
+test('the pedals and paddles of a G920 are known',()=>{
+  assert.equal(knownProfile(g920,false),null)
+  const profile=knownProfile(g920,true),p=pad(g920,[0,0,0,0,0,0,0,0,0,9/7],18),reader=new WheelReader()
+  assert.deepEqual([reader.read([p],profile).gas,reader.read([p],profile).brake],[0,0])
+  p.axes=[-.5,-1,1,0,0,-1,0,0,0,9/7]
+  const now=reader.read([p],profile)
+  assert.deepEqual([now.turn,now.gas,now.brake],[-.5,1,0],'the clutch is not a brake')
+  reader.presses([p],profile);p.buttons[4].pressed=true
+  assert.deepEqual(reader.presses([p],profile),['KeyE'])
+})
 test('a strong motor with some delay does not swing the wheel from side to side',()=>{
   for(const car of cars.filter(c=>c.dynamics.mass>1700||c===cars[0])){
     const v=new Vehicle(road,car.dynamics),hands=new HandForce(),queue=[0,0]

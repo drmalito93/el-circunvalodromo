@@ -25,8 +25,14 @@ const codeOf=Object.fromEntries([...buttonJobs,['recover','Backspace']])
 const chromium=()=>/(?:Windows|Macintosh).*Chrome\//.test(globalThis.navigator?.userAgent||'')
 export function knownProfile(id,ordered=chromium()){
   const ids=usbIds(id)
-  if(!ordered||ids?.vendor!==logitech||ids.product!==0xc24f)return null
+  if(!ordered||ids?.vendor!==logitech)return null
   const button=n=>({pad:id,button:n})
+  // The G920 and the G923 for Xbox, out of Xbox mode, have the accelerator on
+  // Y, the brake on Z and the clutch on Rz.
+  if([0xc262,0xc26e].includes(ids.product))
+    return {turn:{pad:id,axis:0,sign:1},gas:{pad:id,axis:1,rest:1,full:-1},brake:{pad:id,axis:2,rest:1,full:-1},
+      buttons:{up:button(4),down:button(5),accept:button(0),hand:button(1),back:button(6),view:button(3),recover:button(8)}}
+  if(ids.product!==0xc24f)return null
   return {turn:{pad:id,axis:0,sign:1},gas:{pad:id,axis:2,rest:1,full:-1},brake:{pad:id,axis:5,rest:1,full:-1},
     buttons:{up:button(4),down:button(5),accept:button(0),hand:button(1),back:button(9),view:button(3),recover:button(8)}}
 }

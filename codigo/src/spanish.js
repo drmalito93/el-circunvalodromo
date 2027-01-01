@@ -195,16 +195,16 @@ export const phrases={
   'Connect your wheel':'Conecta el timón','Plug it in and press any of its buttons.':'Conéctalo y oprime cualquiera de sus botones.',
   'Ready to drive':'Listo para manejar','Turn the wheel and press the pedals. The bars should follow you.':'Mueve el timón y los pedales. Las barras deben seguirte.',
   Repeat:'Repetir',Done:'Listo',Test:'Probar','Choose wheel':'Elegir timón',
-  'For Logitech (Driving Force GT, G25, G27, G29 and the G923 for PlayStation), Moza, PXN, Simucube, VRS, Cammus and Asetek. Connect the power adapter and choose the wheel in the window that your browser opens.':
-    'Para Logitech (Driving Force GT, G25, G27, G29 y el G923 de PlayStation), Moza, PXN, Simucube, VRS, Cammus y Asetek. Conecta el adaptador de corriente y elige el timón en la ventana que abre el navegador.',
+  'For Logitech (Driving Force GT, G25, G27, G29, G920 and G923), Moza, PXN, Simucube, VRS, Cammus and Asetek. Connect the power adapter and choose the wheel in the window that your browser opens.':
+    'Para Logitech (Driving Force GT, G25, G27, G29, G920 y G923), Moza, PXN, Simucube, VRS, Cammus y Asetek. Conecta el adaptador de corriente y elige el timón en la ventana que abre el navegador.',
   'This needs Chrome, Edge or Opera on a computer. The wheel and pedals do work in this browser.':
     'Necesita Chrome, Edge u Opera en un computador. En este navegador sí funcionan el timón y los pedales.',
   'Which wheel is it?':'¿Cuál timón es?','It started in a basic mode with little rotation. The game can switch it to its own.':'Arrancó en un modo básico, con poco giro. El juego lo puede pasar a su modo propio.',
   'Let go of the wheel':'Suelta el timón','It will turn a little to each side by itself, to learn its direction. Keep your hands and cables clear.':
     'Va a girar solo un poco a cada lado para reconocer la dirección. Aleja las manos y los cables.',
   'Force Feedback is on':'Force Feedback activado','Change its strength in Settings, Steering wheel & pedals.':'Cambia la fuerza en Ajustes, Timón y pedales.',
-  'No wheel was chosen. If yours is not on the list, check its power adapter. On a G29, set the switch to PS3. On a PXN, hold the mode button for three seconds to change to D-input.':
-    'No elegiste un timón. Si el tuyo no sale en la lista, revisa el adaptador de corriente. En el G29, pon el interruptor en PS3. En un PXN, sostén el botón de modo tres segundos para pasar a D-input.',
+  'No wheel was chosen. If yours is not on the list, check its power adapter. On a G29, set the switch to PS3. A G920 or a G923 for Xbox needs Logitech G HUB installed to leave its Xbox mode. On a PXN, hold the mode button for three seconds to change to D-input.':
+    'No elegiste un timón. Si el tuyo no sale en la lista, revisa el adaptador de corriente. En el G29, pon el interruptor en PS3. El G920 y el G923 de Xbox necesitan tener instalado Logitech G HUB para salir del modo Xbox. En un PXN, sostén el botón de modo tres segundos para pasar a D-input.',
   'This wheel does not offer Force Feedback in its current mode. Set it to its normal PC mode. On a PXN, that is D-input.':
     'En su modo actual, este timón no ofrece Force Feedback. Ponlo en su modo normal de PC. En un PXN es D-input.',
   'Set Wheel rotation in Settings to the same degrees as on your wheel. Start with a low strength and raise it little by little.':

@@ -2,12 +2,13 @@ import {clamp} from './stages.js'
 import {smooth} from './surface.js'
 import {logitech} from './wheel.js'
 import {pidLayout,PidMotor,standard,filters as others} from './pidWheel.js'
+import {hidppWheels,speaksHidpp,HidppMotor} from './hidppWheel.js'
 
 // Force feedback over WebHID. Most direct drive wheels follow the USB
 // standard, which is in pidWheel.js. Logitech wheels have the classic command set. They take
 // seven-byte reports with no driver in between, which works from
-// Chrome, Edge and Opera on a computer. The G920 and the
-// G923 for Xbox speak another one.
+// Chrome, Edge and Opera on a computer. The G920 and the G923 for Xbox
+// speak another one, in hidppWheel.js.
 const forced={0xc29a:'Driving Force GT',0xc24f:'G29',0xc29b:'G27',0xc299:'G25',0xc266:'G923'}
 // Until told otherwise, any of them can start up as a plain Driving Force.
 const plain=0xc294,playstation=0xc260,g923=0xc267
@@ -15,7 +16,7 @@ export const nativeModes={
   dfgt:['Driving Force GT',0x03,0x01,0],g29:['G29',0x05,0x01,0x01],g27:['G27',0x04,0x01,0]
 }
 export const canForce=()=>!!globalThis.navigator?.hid&&globalThis.isSecureContext!==false
-const filters=[...Object.keys(forced).map(Number),plain,playstation,g923].map(productId=>({vendorId:logitech,productId})).concat(others)
+const filters=[...Object.keys({...forced,...hidppWheels}).map(Number),plain,playstation,g923].map(productId=>({vendorId:logitech,productId})).concat(others)
 
 export const level=force=>clamp(Math.round(128-127*force),1,255)
 export const lights=share=>(1<<clamp(Math.floor((share-.72)/.055)+1,0,5))-1
@@ -40,8 +41,8 @@ export class ForceWheel{
   get ready(){return !!this.device?.opened}
   // Logitech wheels take the rotation from the game, the others from their own
   // program or a switch.
-  get turns(){return !this.motor}
-  forget(){this.device=null;this.motor=null;this.trusted=false;this.busy=false;this.waiting=null;this.last=null;this.leds=null;this.onChange?.()}
+  get turns(){return !this.motor||!!this.motor.geared}
+  forget(){this.motor?.end?.();this.device=null;this.motor=null;this.trusted=false;this.busy=false;this.waiting=null;this.last=null;this.leds=null;this.onChange?.()}
   // A wheel allowed on an earlier visit needs no question.
   async resume(){
     if(!this.hid||this.device)return this.ready
@@ -67,6 +68,9 @@ export class ForceWheel{
     const takes=d=>d.vendorId===logitech&&!!classicReport(d)
     const device=list.find(d=>forced[d.productId]&&takes(d))
     if(!device){
+      const talker=list.find(speaksHidpp)
+      if(talker)return this.openTalker(talker)
+      if(list.some(d=>d.vendorId===logitech&&hidppWheels[d.productId]))return 'failed'
       const other=list.find(d=>standard(d)&&pidLayout(d))
       if(other)return this.openStandard(other)
       if(list.some(standard))return 'noForce'
@@ -87,11 +91,23 @@ export class ForceWheel{
     this.onChange?.()
     return 'ready'
   }
+  async openTalker(device){
+    if(this.device===device&&device.opened)return 'ready'
+    try{if(!device.opened)await device.open()}catch{return 'busy'}
+    const motor=new HidppMotor(device)
+    let ready=false
+    try{ready=await motor.begin(this.degrees)}catch{/* It left or is in use. */}
+    if(!ready){motor.end();return 'failed'}
+    return this.take(device,motor)
+  }
   async openStandard(device){
     if(this.device===device&&device.opened)return 'ready'
     try{if(!device.opened)await device.open()}catch{return 'busy'}
     const motor=new PidMotor(device,pidLayout(device))
     try{if(!await motor.begin())return 'failed'}catch{return 'failed'}
+    return this.take(device,motor)
+  }
+  take(device,motor){
     this.device=device
     this.motor=motor
     this.busy=false;this.waiting=null;this.last=null;this.leds=null
@@ -118,6 +134,7 @@ export class ForceWheel{
   }
   turnRange(degrees){
     this.degrees=degrees
+    if(this.motor)return this.motor.range?.(degrees).catch(()=>{})
     return this.command(0xf8,0x81,degrees&255,degrees>>8)
   }
   // `force` runs from -1 to 1 and a positive one turns the wheel right. Only
@@ -163,7 +180,7 @@ export class ForceWheel{
     this.waiting=null
     if(!this.ready)return
     this.last=null
-    if(this.motor){this.motor.force(0)?.catch(()=>{});return}
+    if(this.motor){(this.motor.let?this.motor.let():this.motor.force(0))?.catch(()=>{});return}
     this.command(0x13)
     this.command(0xf8,0x12,0)
   }
@@ -182,7 +199,7 @@ export class ForceWheel{
     }
     let right=0,left=0
     // A direct drive base needs far less than the gears of a small wheel.
-    for(const force of this.motor?[.1,.2,.35,.5]:[.3,.5]){
+    for(const force of !this.turns?[.1,.2,.35,.5]:[.3,.5]){
       right=await nudge(force)
       left=await nudge(-force)
       if(Math.abs(right-left)>.012)break

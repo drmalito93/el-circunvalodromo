@@ -10,7 +10,7 @@ const asks={
   hand:['Handbrake','Pull the lever all the way and let go, or press a button. It can be a separate USB device.']
 }
 const notes={
-  none:'No wheel was chosen. If yours is not on the list, check its power adapter. On a G29, set the switch to PS3. On a PXN, hold the mode button for three seconds to change to D-input.',
+  none:'No wheel was chosen. If yours is not on the list, check its power adapter. On a G29, set the switch to PS3. A G920 or a G923 for Xbox needs Logitech G HUB installed to leave its Xbox mode. On a PXN, hold the mode button for three seconds to change to D-input.',
   playstation:'The G29 is in PlayStation 4 mode. Set its switch to PS3, plug it in again and choose it once more.',
   busy:'Another program is using the wheel. Close it and try again.',
   failed:'The browser could not open the wheel. Unplug it, plug it in and try again.',
@@ -97,7 +97,7 @@ export class WheelPanel{
     }else if(state==='force'){
       title='Force Feedback'
       if(canForce()){
-        text='For Logitech (Driving Force GT, G25, G27, G29 and the G923 for PlayStation), Moza, PXN, Simucube, VRS, Cammus and Asetek. Connect the power adapter and choose the wheel in the window that your browser opens.'
+        text='For Logitech (Driving Force GT, G25, G27, G29, G920 and G923), Moza, PXN, Simucube, VRS, Cammus and Asetek. Connect the power adapter and choose the wheel in the window that your browser opens.'
         keys=button('close','Cancel')+button('ask','Choose wheel',1)
       }else{
         text='This needs Chrome, Edge or Opera on a computer. The wheel and pedals do work in this browser.'
