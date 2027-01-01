@@ -37,12 +37,33 @@ export const steadyRate=rates=>{
 // The three scenes of a picture have different depths, and none is of use to
 // the headset. Without its depth buffer the smoothing of edges costs a
 // mobile card almost nothing.
-async function withoutDepth(action){
+// `plain` draws through the older kind of picture instead, which every headset
+// knows: the way out when the faster one stays black.
+async function withoutDepth(plain,action){
   const lens=globalThis.XRWebGLBinding?.prototype,make=lens?.createProjectionLayer
   if(!make)return action()
-  lens.createProjectionLayer=function(init){return make.call(this,{...init,depthFormat:0})}
+  if(plain)delete lens.createProjectionLayer
+  else lens.createProjectionLayer=function(init){return make.call(this,{...init,depthFormat:0})}
   try{return await action()}finally{lens.createProjectionLayer=make}
 }
+// Three.js settles the edges after every scene, and a headset's browser then
+// lets go of the unsettled picture that the next scene draws on. Until the last
+// scene, neither step may reach the card.
+const settling=['blitFramebuffer','invalidateFramebuffer'],skip=()=>{}
+export function unsettled(gl,mine,action){
+  for(const name of settling){
+    const own=gl[name]
+    gl[name]=(...a)=>mine()?skip():own.apply(gl,a)
+  }
+  try{return action()}finally{for(const name of settling)delete gl[name]}
+}
+// A browser may stop the page's own clock while the headset shows the session,
+// so whatever waits for a picture also counts on a timer.
+export const nextPicture=()=>new Promise(resolve=>{
+  const late=setTimeout(resolve,120)
+  requestAnimationFrame(()=>{clearTimeout(late);resolve()})
+})
+const patience=12000
 
 // The browser gives each eye's lens for one near and far distance. The cabin
 // and the road need their own, so replace only those two numbers.
@@ -82,10 +103,12 @@ export class Headset{
     this.pane={width:1,height:1}
     this.slow=[0,0]
     this.rung=0;this.rate=72;this.fps=0
+    // For a report: the pictures drawn and what was wrong with them.
+    this.pictures=0;this.look='';this.trouble=false
   }
   get mirrors(){return !standalone||!this.rung}
   get cut(){return standalone?ladder[this.rung][1]:1}
-  async start(session,{onFrame,onEnd,onAway}){
+  async start(session,{onFrame,onEnd,onAway,plain=false}){
     const {view,controls}=this,{xr}=view.r
     this.session=session
     this.ended=onEnd
@@ -100,10 +123,18 @@ export class Headset{
     xr.setAnimationLoop((now,frame)=>this.frame(now,frame,onFrame))
     try{
       if(standalone){
+        // A step that never answers would leave the headset black for good.
+        let late
+        const given=new Promise((_,no)=>{
+          late=setTimeout(()=>no(Error('The headset did not answer')),patience)
+          session.addEventListener('end',()=>no(Error('The headset closed the session')))
+        })
+        try{await Promise.race([withoutDepth(plain,()=>xr.setSession(session)),given])}finally{clearTimeout(late)}
+        // Some headsets only answer this once they show pictures. Don't wait.
         const rate=steadyRate(session.supportedFrameRates)
-        if(rate)await session.updateTargetFrameRate(rate).then(()=>{this.rate=rate},()=>{})
-        await withoutDepth(()=>xr.setSession(session))
+        if(rate)session.updateTargetFrameRate?.(rate)?.then(()=>{this.rate=rate},()=>{})
       }else await xr.setSession(session)
+      this.stage=session.renderState?.layers?.length?'L':'B'
     }catch(error){
       session.end().catch(()=>{})
       throw error
@@ -124,7 +155,6 @@ export class Headset{
       straighten(new T.Matrix4().fromArray(pose.transform.matrix),this.home)
     }
     this.target=r.getRenderTarget()
-    this.samples=this.target?.samples
     // Takes effect from the next picture on.
     if(standalone)for(const eye of pose.views)eye.requestViewportScale?.(ladder[this.rung][0])
     const [{viewport}]=r.xr.getCamera().cameras
@@ -174,20 +204,16 @@ export class Headset{
     }
     rig.matrixWorld.multiplyMatrices(place,this.home)
     this.face()
-    // Three.js settles the edges after every scene, and a headset's browser then
-    // lets go of the unsettled picture that the next scene draws on. Settle once.
-    const hold=standalone&&!last&&this.samples
-    if(hold)this.target.samples=0
     xr.enabled=true
     try{
       xr.updateCamera(eye)
       // Three.js reserves layers 1 and 2 for the eyes. Here they are scenery.
       both.layers.mask=layers
       for(const camera of both.cameras)camera.layers.mask=layers
-      r.render(scene,eye)
+      if(standalone&&!last)unsettled(r.getContext(),()=>r.getRenderTarget()===this.target,()=>r.render(scene,eye))
+      else r.render(scene,eye)
     }finally{
       xr.enabled=false
-      if(hold)this.target.samples=this.samples
     }
   }
   // The road, before the cabin. Onboard, the head moves with the body shell.
@@ -233,6 +259,29 @@ export class Headset{
     boards.update(now,screen,driving,outside)
     this.face()
     this.render(boards.scene,this.step.identity(),.1,20,1,true)
+    if(standalone&&++this.pictures===20)this.inspect()
+  }
+  // Once, early on: is there a picture at all?
+  inspect(){
+    const {r}=this.view,gl=r.getContext(),{target}=this,bound=r.properties.get(target).__webglFramebuffer
+    const error=gl.getError()
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,bound??null)
+    const state=gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER),dot=new Uint8Array(4)
+    let light=0
+    for(let i=1;i<8;i++){
+      gl.readPixels(target.width*i>>3,target.height>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,dot)
+      light=Math.max(light,dot[0],dot[1],dot[2])
+    }
+    const after=gl.getError()
+    r.state.reset()
+    const whole=state===gl.FRAMEBUFFER_COMPLETE
+    this.look=[error,after,whole?0:state,light].join('-')
+    // An older kind of picture may refuse to be read. That is no fault.
+    this.trouble=!whole||!after&&!light
+  }
+  // One short line that says how the session went.
+  get report(){
+    return `${this.stage||'0'}${Math.min(999,this.pictures)} ${this.look}`.trim()
   }
   end(){this.session?.end().catch(()=>{})}
   close(){

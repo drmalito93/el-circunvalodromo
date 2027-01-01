@@ -40,6 +40,7 @@ import {own} from './variant.js'
 import {phone,pocket,standalone,stopped,loadingStep} from './phone.js'
 import {guardPageZoom} from './pageZoom.js'
 import {TouchPads,steeringChoice} from './touch.js'
+import {LaserPad} from './laser.js'
 import './touch.css'
 import {Board} from './board.js'
 import {boardScreen,physicsScreen,boardList,boardKinds,boardSpan,boardTabs,carRows,boardRows,localRows,boardMine,measure,finishBoard,refusalText,refusalMark} from './boardMenu.js'
@@ -66,7 +67,7 @@ import {WheelFeedback} from './feedback.js'
 import {WheelPanel} from './wheelPanel.js'
 import './split.css'
 import {Traffic} from './traffic.js'
-import {Headset,headsetReady,requestHeadset} from './vr.js'
+import {Headset,headsetReady,requestHeadset,nextPicture} from './vr.js'
 import './vr.css'
 import {bestKey,wayBack,ways,legs,nextLeg,alongside,oncoming,turned,roadOf,legOf as roadLeg} from './roads.js'
 import {placesOf,placeOf} from './circunvalar/places.js'
@@ -207,7 +208,8 @@ let repainting=false,paintTarget=null,fromGrid=false,previewIndex=0,zone=0
 if(own)document.body.classList.add('bogota')
 document.body.classList.toggle('phone',phone)
 const enlarged=guardPageZoom()
-const pads=phone?new TouchPads($('touch'),controls):null
+document.body.classList.toggle('standalone',standalone)
+const pads=phone?new TouchPads($('touch'),controls):standalone?new LaserPad($('touch'),controls):null
 // On an iPhone the button explains how to play without the browser's bars.
 $('full').hidden=phone&&!document.fullscreenEnabled&&!needsHomeScreen
 // The view behind the car costs less than the cabin and shows more road.
@@ -432,7 +434,7 @@ function startMenu(isRally=false,preview=isRally?legOf(0):stageIndex){
   page('stages',menus.stagesScreen(full,records,car,zone,own?completed.stages():undefined),Math.max(0,menus.stageRows(full,zone).indexOf(stages[preview])))
   openMap()
 }
-const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+const tick=nextPicture
 async function load(garage=false){
   if(garage)backFromEvent()
   else toTheStart()
@@ -523,7 +525,7 @@ function cinema(kind,score){
   page('film',menus.filmScreen(kind,vehicle,place(),car,score))
   movie.render(view,audio,ui,0)
   lastFrame=performance.now()
-  if(document.hidden)pause()
+  if(away())pause()
 }
 function endFilm(){
   if(!movie||screen!=='film')return
@@ -2338,7 +2340,7 @@ async function enterHeadset(){
     if(twoUp||duo)home()
     await prepare(()=>{})
     next=new Headset(view,ui,controls)
-    await next.start(session,{onEnd:()=>leaveHeadset(next),onAway:()=>{if(vr===next)pause()},
+    await next.start(session,{plain:standalone&&get('plainHeadset')===true,onEnd:()=>leaveHeadset(next),onAway:()=>{if(vr===next)pause()},
       onFrame:now=>{
         try{renderFrame(now)}catch(error){next.end();failed(error,'frame')}
       }})
@@ -2357,10 +2359,27 @@ async function enterHeadset(){
   }catch(error){
     console.error(error)
     if(next&&!next.closed)next.close()
+    if(next&&standalone)return askHeadset(next,error)
     toast(error.name==='NotAllowedError'?'The browser did not allow virtual reality':
       standalone?'The headset did not start. Close other tabs and try again.':
       'The headset did not start. Check that its link to the computer is on.',5200)
   }finally{vrBusy=false}
+}
+// Nobody else can see what a headset shows. When its picture ends without a
+// drive, ask, and let the next try draw another way.
+function askHeadset({report},error){
+  const note=$('stopped'),plain=get('plainHeadset')===true
+  note.innerHTML=`<strong>Did you see the game in virtual reality?</strong>
+    <p>If it stayed black, the next try draws it another way.</p>
+    <code></code><button type="button" data-seen="0">It stayed black</button> <button type="button" data-seen="1">I saw it</button>`
+  note.querySelector('code').textContent=`VR${plain?2:1} ${report}${error?' '+String(error.message||error.name).slice(0,60):''}`
+  note.hidden=false
+  note.onclick=e=>{
+    const seen=e.target.dataset?.seen
+    if(!seen)return
+    if(seen==='0')store('plainHeadset',!plain)
+    note.hidden=true;note.onclick=null
+  }
 }
 // Back to the monitor, on the same screen.
 function leaveHeadset(from){
@@ -2370,6 +2389,7 @@ function leaveHeadset(from){
   $('vr').setAttribute('aria-pressed','false')
   fitView()
   lastFrame=performance.now()
+  if(standalone&&(from.trouble||!from.drove))askHeadset(from)
   if(screen==='race'||screen==='count')pause()
   else if(screen==='home')home(selected)
   else if(screen==='garage')load(true)
@@ -2390,7 +2410,7 @@ function headsetMenu(kind){
 const away=()=>document.hidden&&!vr
 function headsetFrame(now,dt){
   vr.ahead=screen==='race'?stepBank:0
-  if(screen==='race')vr.watch(dt)
+  if(screen==='race'){vr.watch(dt);vr.drove=true}
   for(const code of vr.keys(screen==='race'||screen==='count',now))controls.emit(code)
 }
 function drawHeadsetMenu(now){

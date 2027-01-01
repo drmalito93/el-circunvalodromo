@@ -101,3 +101,15 @@ body.phone:not([data-screen=home],[data-screen=race],[data-screen=count]) #song{
   #touch.buttons .steerPad{width:44vw;height:22vh}
   #touch.tilt .steerPad{bottom:calc(var(--safeB) + 22vh + .8em)}
 }
+/* One beam from a headset's controller drives the whole car. */
+#touch.laser :is(.steerPad,.pedals,.turnPhone){display:none}
+#touch.laser .beam{position:absolute;inset:15vh 0 0}
+.beam p{position:absolute;left:50%;top:0;transform:translateX(-50%);margin:0;padding:.6em 1em;background:#0a1218b8;border-radius:.5em;line-height:1.3;white-space:nowrap;pointer-events:none}
+.beam.held p{opacity:0}
+.beam i,.beam::before{position:absolute;left:var(--x);top:var(--y);width:44px;height:44px;margin:-22px;border-radius:50%;opacity:0;pointer-events:none}
+.beam::before{content:'';border:2px solid #ffffff8c}
+.beam i{background:#ffc329b0}
+.beam.held i,.beam.held::before{opacity:1}
+.beam.braking i{background:#e5484dc9}
+#touch.laser .touchKeys{right:auto;left:var(--safeL);bottom:calc(var(--safeB) + 11vh)}
+body.standalone #startGuide{display:none}

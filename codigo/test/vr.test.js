@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Matrix4,Object3D,PerspectiveCamera,Vector3} from 'three'
-import {setDepth,straighten,carryOn,headsetDetail,steadyRate,ladder,Headset} from '../src/vr.js'
+import {setDepth,straighten,carryOn,headsetDetail,steadyRate,ladder,Headset,unsettled,nextPicture} from '../src/vr.js'
+import {beam} from '../src/laser.js'
 import {HeadsetPads} from '../src/vrInput.js'
 import {visibleRows} from '../src/vrPanel.js'
 import {presets} from '../src/detail.js'
@@ -102,4 +103,33 @@ test('it gives up one thing at a time while it falls behind, and never climbs ba
   run(40,5000)
   assert.equal(headset.rung,ladder.length-1)
   ladder.reduce((a,b)=>{assert.ok(b[0]<=a[0]&&b[1]<=a[1]);return b})
+})
+
+test('edges settle only once per picture, and other pictures are left alone', () => {
+  const calls=[],gl=Object.create({blitFramebuffer:()=>calls.push('blit'),invalidateFramebuffer:()=>calls.push('drop')})
+  let mine=true
+  const draw=()=>{gl.blitFramebuffer();gl.invalidateFramebuffer()}
+  unsettled(gl,()=>mine,draw)
+  assert.deepEqual(calls,[])
+  mine=false
+  unsettled(gl,()=>mine,draw)
+  draw()
+  assert.deepEqual(calls,['blit','drop','blit','drop'])
+  assert.throws(()=>unsettled(gl,()=>true,()=>{throw Error('x')}))
+  assert.ok(!Object.hasOwn(gl,'blitFramebuffer'))
+})
+
+test('waiting for a picture ends even if the page has no clock of its own', async () => {
+  const old=globalThis.requestAnimationFrame
+  globalThis.requestAnimationFrame=()=>0
+  try{await nextPicture()}finally{globalThis.requestAnimationFrame=old}
+})
+
+test('one beam steers, accelerates and brakes', () => {
+  assert.deepEqual(beam(0,0),{turn:0,gas:1,brake:0})
+  assert.deepEqual(beam(1,0),{turn:1,gas:1,brake:0})
+  assert.deepEqual(beam(-1,1),{turn:-1,gas:0,brake:1})
+  assert.equal(beam(.04,-.5).turn,0)
+  assert.equal(beam(0,-1).gas,1)
+  assert.ok(beam(.3,0).turn<.3)
 })

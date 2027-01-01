@@ -33,6 +33,8 @@ export function withMix(saved){
   return {...mix,...kept}
 }
 
+// With the headset on, its browser may call the page hidden.
+const covered=()=>document.hidden&&!document.body.classList.contains('headset')
 export class Music{
   constructor(sound,tracks,onTrack=()=>{}){
     Object.assign(this,{sound,tracks,onTrack,mood:null,duck:1,volume:mix.musicVolume,queue:{},turn:0,loading:0})
@@ -98,7 +100,7 @@ export class Music{
       this.ending=false
       this.gain.gain.cancelScheduledValues(ctx.currentTime)
       this.gain.gain.value=this.target
-      if(!document.hidden)await this.player.play()
+      if(!covered())await this.player.play()
       if(turn===this.turn)this.onTrack(track)
     }catch(error){
       if(turn!==this.turn)return
@@ -138,7 +140,7 @@ export class Music{
       return
     }
     if(!this.ending)this.gain.gain.setTargetAtTime(this.target,ctx.currentTime,.12)
-    if(!on||document.hidden)this.player.pause()
+    if(!on||covered())this.player.pause()
     else if(this.player.paused)this.player.play().catch(()=>{})
   }
 }
