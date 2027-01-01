@@ -25,7 +25,7 @@ test('no distant building stands where the map has its own',{skip:!at('calle92-c
   const [,x,z]=read(at('norte-sur')).towers
   for(let i=0;i<x.length;i++){
     const a=2*x[i],b=2*z[i]
-    assert.ok(!(a>1250&&a<5280&&b>-6570&&b<7560||a>-2560&&a<1340&&b>-3925&&b<5305),a+' '+b)
+    assert.ok(!(a>1250&&a<5280&&b>-6570&&b<6640||a>1250&&a<2068&&b>-6570&&b<7560||a>-2560&&a<1340&&b>-3925&&b<5305),a+' '+b)
   }
   const track=at('calle92-calle170'),[,u,v]=read(track).towers,road=[]
   for(let s=0;s<track.length;s+=100)road.push(track.sample(s))
@@ -40,6 +40,20 @@ test('distant ground faces up, and towers stand on the plain or its slopes',{ski
     }
     assert.ok(y.every(h=>h/8>2500&&h/8<3300))
   }
+})
+test('the town goes on north of the near model',{skip:!at('calle92-calle170')},()=>{
+  const inside=(x,z,a,b,c,p,q)=>{
+    const side=(i,j)=>(x[j]-x[i])*(q-z[i])-(z[j]-z[i])*(p-x[i]),s=[side(a,b),side(b,c),side(c,a)]
+    return s.every(v=>v>=0)||s.every(v=>v<=0)
+  }
+  const covered=(id,p,q)=>{
+    const [,x,z,,f]=read(at(id)).ground
+    for(let i=0;i<f.length;i+=3)if(inside(x,z,f[i],f[i+1],f[i+2],p/2,q/2))return true
+    return false
+  }
+  for(let p=2100;p<5300;p+=200)for(const q of [6650,7000,7300,7540])assert.ok(covered('patios-calle92',p,q),p+' '+q)
+  const [,x,z]=read(at('patios-calle92')).towers
+  assert.ok(x.filter((v,i)=>v>1055&&v<2640&&z[i]>3337&&z[i]<3780).length>600)
 })
 test('rain and mist keep their own fog',()=>{
   for(const n of ['avenueShower','avenueNightRain','hillMist'])assert.equal(clearAir(weatherProfiles[n],true),weatherProfiles[n].density)

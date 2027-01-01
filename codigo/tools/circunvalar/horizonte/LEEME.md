@@ -25,3 +25,10 @@ altura y techos de las casas, y el punto exacto de cada lámpara.
 
 En La Séptima las torres empiezan a 432 m de la vía, donde terminan los edificios de `septima_obra.py`, y se deja libre el barrio
 La Mariposa. Si se agrega allá un edificio a más distancia, hay que sacarlo de aquí para que no salga doble.
+
+## La franja del norte
+
+La ciudad cercana (`fondo` y `lejos`) se acaba en z 6640 entre x 2068 y 5290, y `tapa` la da por hecha hasta 7565. Por ese hueco se veía
+el cielo como un parche blanco, bajando de Patios. `arma.py franja` agrega ahí suelo, edificios, casas y luces al final de los tres archivos
+`bogota-*.bin` y anota cuántos son en `franja`, en el encabezado. Se puede correr sola y repetir; si se rehacen `suelo`, `torres` o `luces`,
+hay que correrla después.

@@ -112,17 +112,51 @@ def luces(nm,t,via):
     # lejos se funden: quedan menos, y cada una vale por varias
     k=fuera&(d<26000)&(az.random(len(d))<np.interp(d,[0,5000,14000,26000],[1,.85,.5,.35]));x,z,cl=x[k],z[k],cl[k]
     print(nm,'luces',len(x),np.bincount(cl));escribe(nm+'-luces.bin',dict(n=len(x)),[(x/2).round().astype('<i2'),(z/2).round().astype('<i2'),((altura(t,x,z)+8)*8).round().astype('<u2'),(cl*64+az.integers(0,64,len(x))).astype('u1')])
+def franja():
+    """Al norte de la ciudad cercana (x 2068 a 5290, z 6640 a 7565) el modelo del juego se acaba antes que `tapa` y se veia el cielo.
+    Agrega ahi suelo, edificios y luces al final de los archivos ya hechos; `franja` en el encabezado dice cuantos son."""
+    t=TIERRAS['bogota'];az=np.random.default_rng(11)
+    def lee(nm,tipos):
+        b=gzip.decompress(open(SAL+nm,'rb').read());i=4+int.from_bytes(b[:4],'little');cab=json.loads(b[4:i]);v=cab.pop('franja',{});c=[]
+        for d,k,m in tipos:
+            q=np.frombuffer(b,d,cab[k]*m,i);i+=-(-q.nbytes//4)*4;c.append(q[:(cab[k]-v.get(k,0))*m])
+        for k in v:cab[k]-=v[k]
+        return cab,c
+    def pega(nm,cab,c,mas):
+        n=len(mas[0]);cab=dict(cab,franja=dict(n=n));cab['n']+=n;return cab,[np.r_[a,np.asarray(b).astype(a.dtype)] for a,b in zip(c,mas)]
+    lugar=lambda x,z,y:[(x/2).round(),(z/2).round(),(y*8).round()];L=[('<i2','n',1),('<i2','n',1),('<u2','n',1)]
+    def tela(x0,x1,z0,z1,nx,nz,alto):
+        X,Z=(q.ravel() for q in np.meshgrid(np.linspace(x0,x1,nx),np.linspace(z0,z1,nz)));k=np.arange((nz-1)*nx).reshape(nz-1,nx)[:,:-1].ravel()
+        return X,Z,altura(t,X,Z)-np.where(alto(X,Z),0,5),np.c_[k,k+nx,k+1,k+1,k+nx,k+nx+1].reshape(-1,3)[::-1]
+    # el del norte, y al sur una orilla que tapa los dientes de la costura; 5 m por debajo donde ya hay suelo
+    a,b=tela(1200,5330,6600,7625,35,10,lambda X,Z:(Z>=6700)&(X>=2120)),tela(1200,5330,-6640,-6380,35,4,lambda X,Z:X<0)
+    X,Z,y=(np.r_[p,q] for p,q in zip(a[:3],b[:3]));F=np.r_[a[3],b[3]+len(a[0])]
+    cab,c=lee('bogota-suelo.bin',L+[('<u2','f',3)]);F=F+cab['n'];cab,m=pega('',cab,c[:3],lugar(X,Z,y));cab['franja']['f']=len(F);cab['f']+=len(F)
+    escribe('bogota-suelo.bin',cab,m+[np.r_[c[3],F.ravel().astype('<u2')]])
+    aqui=lambda x,z:(x>2110)&(x<5287)&(z>6675)&(z<7565);B,H=edificios(),casas();a=lambda q:aqui(t['o'][0]-q[:,0],q[:,1]-t['o'][1])
+    B=B[a(B)&(B[:,5]>=5)&(B[:,2]*B[:,3]*B[:,5]>1200)];H=H[a(H)];n,h=len(B),len(H);print('franja: edificios',n,'casas',h)
+    s=(B[:,6].astype('i8')*2654435761%2**32)/2**32;w=az.random(n);cla=np.r_[np.where((B[:,5]>=11)&(w<.16)&(B[:,2]*B[:,3]>500),3,np.select([s<.5,s<.68,s<.9],[0,1,2],4)),np.full(h,5)];tono=np.r_[s*997%1*.6+w*.4,az.random(h)]
+    alto=np.r_[B[:,5]*2.95+3.5,H[:,5]+2];b=np.r_[B[:,:5],H[:,:5]];x,z=t['o'][0]-b[:,0],b[:,1]-t['o'][1]
+    i=np.argsort(-z);x,z,b,alto,cla,tono=x[i],z[i],b[i],alto[i],cla[i],tono[i]
+    escribe('bogota-torres.bin',*pega('',*lee('bogota-torres.bin',L+[('u1','n',1)]*5),lugar(x,z,altura(t,x,z)-2)+[np.clip(b[:,2].round(),4,255),np.clip(b[:,3].round(),4,255),np.clip(alto,0,255).round(),((-b[:,4]%np.pi)/np.pi*256).astype('i4')%256,cla*32+(tono*31).astype(int)]))
+    p=[];cl=[]
+    for c,q in json.load(open('calles.json')):
+        q=np.array(q,float);d=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];paso={1:55,2:90}.get(c,190);r=np.arange(az.random()*paso,d[-1],paso)
+        if len(r):p.append(np.c_[np.interp(r,d,q[:,0]),np.interp(r,d,q[:,1])]);cl+=[1 if c==1 else 2 if c==2 else 3]*len(r)
+    p=np.concatenate(p);x,z=t['o'][0]-p[:,0],p[:,1]-t['o'][1];k=aqui(x,z);x,z,cl=x[k],z[k],np.array(cl)[k];print('franja: luces',len(x))
+    escribe('bogota-luces.bin',*pega('',*lee('bogota-luces.bin',L+[('u1','n',1)]),lugar(x,z,altura(t,x,z)+8)+[cl*64+az.integers(0,64,len(x))]))
 def foto():
     A=np.nan_to_num(np.load('s2.npy'));i0=(CAJA[0]-4826000)//20;j0=(2116000-CAJA[3])//20
     A=np.clip(A[:,j0:j0+(CAJA[3]-CAJA[1])//20,i0:i0+(CAJA[2]-CAJA[0])//20],0,255).astype('u1').transpose(1,2,0)
     # el occidente queda a la derecha en el juego: x crece hacia alla
     Image.fromarray(A[::-1,::-1]).resize((2048,2816),Image.LANCZOS).save(SAL+'sabana.webp',quality=72,method=6);print('foto',os.path.getsize(SAL+'sabana.webp')//1024,'KB')
 if __name__=='__main__':
-    que=sys.argv[1:] or ['suelo','torres','luces','foto'];os.makedirs(SAL,exist_ok=True)
+    que=sys.argv[1:] or ['suelo','torres','luces','franja','foto'];os.makedirs(SAL,exist_ok=True)
     B,H=(edificios(),casas()) if 'torres' in que else (None,None)
     for nm,t in TIERRAS.items():
         v=ejes(nm)
         if 'suelo' in que:suelo(nm,t,v)
         if 'torres' in que:torres(nm,t,v,B,H)
         if 'luces' in que:luces(nm,t,v)
+    if 'franja' in que:franja()
     if 'foto' in que:foto()
