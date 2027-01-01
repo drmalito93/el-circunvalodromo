@@ -11,6 +11,7 @@ import {gate} from '../dacia1300/movements.js'
 import {perch,rollingMotion} from '../../drivingViews.js'
 import {ornaments} from '../bogota/adornos.js'
 import {dashLamps,needle,loadModel,trinkets} from './model.js'
+import {lever,rod} from './lever.js'
 
 /** The model's own cabin, seen from the seat it was built around. */
 export async function createCockpit(entry){
@@ -51,14 +52,15 @@ export async function createCockpit(entry){
   const lightCabin=(...light)=>{ambient=light[3];expose(...light)}
   const dents=pressParts(carroceria.children)
 
-  const rest=palanca.position.clone(),motion={upright:false,knob:new T.Vector3(),handle:new T.Vector3(.04,-.6,-.72)}
+  const motion={upright:false,knob:new T.Vector3(),handle:new T.Vector3(.04,-.6,-.72)}
   function shift(view){
-    // The lever comes straight out of the dash. Push and pull for the gears of
-    // one plane, twist to change plane.
     gate(view,motion)
-    const travel=view.gear?motion.longitudinal*-.028:0
-    palanca.position.set(rest.x+(view.gear?motion.horizontal*.012:0),rest.y,rest.z+travel)
-    motion.knob.set(.0165,.889,-.284).add(palanca.position).add(car.position)
+    const {slide,twist,knob}=lever(motion,view.gear)
+    // Turn about the rod, which runs along the car at the height of the gaiter.
+    palanca.rotation.z=twist
+    palanca.position.set(rod.x-rod.x*Math.cos(twist)+rod.y*Math.sin(twist),
+      rod.y-rod.x*Math.sin(twist)-rod.y*Math.cos(twist),slide)
+    motion.knob.set(...knob).add(car.position)
     return motion
   }
 

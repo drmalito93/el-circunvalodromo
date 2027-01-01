@@ -107,6 +107,17 @@ test('the Renault 4 shows both faces of its body panels',{skip:!cars.some(c=>c.i
   }finally{globalThis.fetch=fetched}
 })
 
+test('the Renault 4 lever goes to the slot of each gear',async()=>{
+  const {lever}=await import('../src/cars/renault4/lever.js'),{gate}=await import('../src/cars/dacia1300/movements.js')
+  const at=Object.fromEntries([1,2,3,4,-1].map(gear=>[gear,lever(gate({gear}),gear).knob])),[x,,z]=lever({longitudinal:0,horizontal:0},0).knob
+  // Ahead is -Z: first and third in front, second and fourth straight behind them.
+  for(const gear of [1,3])assert.ok(at[gear][2]<z-.02,`${gear} is ahead`)
+  for(const gear of [2,4,-1])assert.ok(at[gear][2]>z+.02,`${gear} is back`)
+  assert.equal(at[1][0],at[2][0])
+  assert.equal(at[3][0],at[4][0])
+  assert.ok(at[1][0]<x-.015&&at[3][0]>x+.015&&at[-1][0]>at[4][0]+.015,'three planes, reverse on the right')
+})
+
 test('the Renault 4 dash lights up after dark, and its needle follows the dial',{skip:!cars.some(c=>c.id==='renault-4-lider')},async()=>{
   const {readFileSync}=await import('node:fs'),fetched=globalThis.fetch
   globalThis.fetch=async()=>new Response(readFileSync(new URL('../public/renault4/car.bin',import.meta.url)))
