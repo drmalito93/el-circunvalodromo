@@ -63,6 +63,7 @@ function send(w,b,material,range,name,reflect){
   mesh.castShadow=reflect
   mesh.receiveShadow=true
   if(reflect)mesh.layers.enable(reflectionLayer)
+  mesh.userData.loose=true
   w.put(mesh,range,false,139)
   return {g:mesh.geometry}
 }

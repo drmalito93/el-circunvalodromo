@@ -37,7 +37,7 @@ import {icon} from './icons.js'
 import {setLanguage,current,say} from './i18n.js'
 import {showHUD,drawHUD,feedback} from './hud.js'
 import {own} from './variant.js'
-import {phone,stopped,loadingStep} from './phone.js'
+import {phone,pocket,standalone,stopped,loadingStep} from './phone.js'
 import {guardPageZoom} from './pageZoom.js'
 import {TouchPads,steeringChoice} from './touch.js'
 import './touch.css'
@@ -313,6 +313,7 @@ function page(kind,html='',which=0){
     settled=setTimeout(()=>loadingStep(null),6000)
   }else if(!['loading','race'].includes(kind))loadingStep(null)
   if(vr)headsetMenu(kind)
+  else if(kind==='home')inviteHeadset()
   select(which)
   if(kind==='results')paintFinishBoard()
   // One that came while the driver was elsewhere.
@@ -746,7 +747,7 @@ function readName(){
 function paintDuels(which=selected){
   const {car:entry,stage}=pick,list=ui.querySelector('.duelList')
   if($('duelName'))duels.rename($('duelName').value)
-  page('duels',duelsScreen({car:entry,stage:stages[stage],name:duels.who().name,saved:duels.saved(entry,stages[stage])?.ms/1000,note:duelNote,busy:duelBusy,split:!phone&&!lightMode}),which)
+  page('duels',duelsScreen({car:entry,stage:stages[stage],name:duels.who().name,saved:duels.saved(entry,stages[stage])?.ms/1000,note:duelNote,busy:duelBusy,split:!pocket&&!lightMode}),which)
   if(list)ui.querySelector('.duelList').replaceWith(list)
 }
 async function openDuels(){
@@ -1066,7 +1067,7 @@ function setOffRoam(){
   vehicle=new Vehicle(track,car.dynamics,view.climate,view.world.course,car.livery)
   vehicle.recover(roam.at)
   vehicle.traffic=new Traffic(alongside(track),oncoming(stages,track),
-    {density:roamPick.level,limit:phone?.6:1,seed:Math.floor(Math.random()*2**32),bikes:roam.mode==='hesi',tow:roam.mode==='hesi'})
+    {density:roamPick.level,limit:standalone?.4:phone?.6:1,seed:Math.floor(Math.random()*2**32),bikes:roam.mode==='hesi',tow:roam.mode==='hesi'})
   vehicle.offset=vehicle.traffic.lane(0,roam.at,0)
   vehicle.traffic.populate(vehicle)
   roam.hesi.board(vehicle)
@@ -1202,7 +1203,7 @@ function startCup(){
   if(screen!=='cup')return
   goWide()
   setUpCup(new Cup(cupPick,car,fleet()))
-  if(!phone&&!cupAudio){cupAudio=new Sound();cupAudio.unlock();updateButtons()}
+  if(!pocket&&!cupAudio){cupAudio=new Sound();cupAudio.unlock();updateButtons()}
   load()
 }
 function setUpCup(next){
@@ -1255,7 +1256,7 @@ function lineUpCup(){
   cup.board(vehicle,view.climate,view.world.course,live&&friendInCup())
   if(live)live.field=cup.field
   // Six cars take six times the memory of one.
-  tape=new RallyTape(phone?120:600)
+  tape=new RallyTape(pocket?120:600)
   reference=null;lastSplit=stepBank=cueEnd=0;countdown=3
   $('hud').classList.remove('quiet')
   showHUD(vehicle,0,null)
@@ -2313,7 +2314,15 @@ let sampleStart=0,frames=0
 // ---- Virtual reality ----
 // Taking the headset out of the browser hides nothing: the page stays open.
 function offerHeadset(){
-  if(own&&!phone&&!lightMode)headsetReady().then(ready=>{$('vr').hidden=!ready&&!vr})
+  if(own&&!phone&&!lightMode)headsetReady().then(ready=>{
+    $('vr').hidden=!ready&&!vr
+    if(screen==='home'&&!vr)inviteHeadset()
+  })
+}
+// In the headset's own browser this is what the player came for.
+function inviteHeadset(){
+  if(!standalone||$('vr').hidden||ui.querySelector('.vrEnter'))return
+  ui.querySelector('.startLine')?.insertAdjacentHTML('beforeend',`<button class="vrEnter" data-act="vr">${icon('headset')}<span>Play in virtual reality</span></button>`)
 }
 offerHeadset()
 navigator.xr?.addEventListener?.('devicechange',offerHeadset)
@@ -2349,6 +2358,7 @@ async function enterHeadset(){
     console.error(error)
     if(next&&!next.closed)next.close()
     toast(error.name==='NotAllowedError'?'The browser did not allow virtual reality':
+      standalone?'The headset did not start. Close other tabs and try again.':
       'The headset did not start. Check that its link to the computer is on.',5200)
   }finally{vrBusy=false}
 }
@@ -2374,6 +2384,7 @@ function leaveHeadset(from){
 function headsetMenu(kind){
   ui.querySelectorAll('[data-act=photo],[data-act=replay],[data-act=split]').forEach(button=>button.remove())
   if(kind==='pause')ui.querySelector('.options [data-act=home]')?.insertAdjacentHTML('beforebegin',
+    (standalone&&vr.fps?`<p class="vrPace">${Math.round(vr.fps)} fps / ${vr.rate} Hz · ${vr.rung+1}/7</p>`:'')+
     menus.optionRow('vrCentre','Centre the view','headset')+menus.optionRow('vr','Leave virtual reality','exit'))
 }
 const away=()=>document.hidden&&!vr

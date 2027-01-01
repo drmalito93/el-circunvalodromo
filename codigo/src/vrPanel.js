@@ -61,6 +61,7 @@ const notes={
   garage:ui=>[words(ui.querySelector('.garageInfo h2')),words(ui.querySelector('#specName')),words($('paintReadout')?.querySelector('b')),...all(ui,'.garageStats>span').map(el=>
     words(el.querySelector('small'))+': '+words({textContent:[...el.childNodes].slice(1).map(n=>n.textContent).join('')})),
     ...all(ui,'.lockNote>p').slice(0,1).map(words)],
+  pause:ui=>all(ui,'.vrPace').map(words),
   miata:ui=>[ui.querySelector('.miata img').alt],
   board:ui=>all(ui,'.boardRows tr,.boardRows li,.boardRows .boardNote').slice(0,5).map(row=>
     [...row.children].map(words).filter(Boolean).join('  ')||words(row))

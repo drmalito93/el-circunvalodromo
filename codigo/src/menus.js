@@ -11,7 +11,7 @@ import {surfaceName} from './surface.js'
 import {eventPhoto,roadSurvey,bindSurvey,distance,stageNumber} from './itinerary.js'
 import {localWeather} from './climate.js'
 import {own} from './variant.js'
-import {phone} from './phone.js'
+import {phone,standalone} from './phone.js'
 import {brandLogo} from './brandLogos.js'
 import {brandOf,modelOf,brandsOf,assembledInColombia} from './brands.js'
 import {current} from './i18n.js'
@@ -342,6 +342,7 @@ export function pauseScreen(track,ready,v,driving=true){
 ])}</section>${v?inspection(v):''}`}
 const languages={es:'Español',en:'English'}
 const levels=[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1]
+const qualityRow=['quality','Graphics',['minimum','low','medium','auto','high','ultra','custom']]
 export const settingsRows=[
   ...(own?[['language','Language',['es','en']]]:[]),
   ...(own?[['driving','Driving style',['auto','simulation','arcade']]]:[]),
@@ -349,8 +350,8 @@ export const settingsRows=[
   ...(phone?[['steering','Steering',['thumb','tilt','buttons']]]:[]),
   ['sensitivity','Steering sensitivity',[.7,.85,1,1.15,1.3]],
   ...(own&&!phone?[['wheel','Steering wheel & pedals']]:[]),
-  ['quality','Graphics',['minimum','low','medium','auto','high','ultra','custom']],
-  ['graphics','Graphics details'],
+  ...(standalone?[]:[qualityRow,
+  ['graphics','Graphics details']]),
   ['vibration','Controller vibration',[0,.35,.65,1]],
   ['shake','Camera motion',[0,.5,1]],
   ['comparison','Best run · B',['off','delta','ghost']],
@@ -364,7 +365,7 @@ export const settingsRows=[
 // One row per part of the picture. Changing any of them makes the preset
 // Custom, starting from what was on screen.
 export const graphicsRows=[
-  settingsRows.find(([name])=>name==='quality'),
+  qualityRow,
   ['resolution','Resolution',detailChoices.resolution],
   ['adaptive','Adaptive resolution',['auto','on','off']],
   ['frameLimit','Frame rate limit',['screen','60 fps','30 fps']],

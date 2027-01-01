@@ -1,5 +1,5 @@
 import {ImageLoader} from 'three'
-import {phone} from '../phone.js'
+import {pocket} from '../phone.js'
 
 // A page of textures takes 64 MB once it is open, and a stage has up to a
 // dozen. Together they are more than an iPhone gives a tab, and Safari closes
@@ -33,7 +33,7 @@ const browser={
 
 /** Hand every page to `use`, with its place in the list. `manager` waits for them all. */
 export function eachPage(manager,urls,use){
-  if(!phone||!globalThis.createImageBitmap){
+  if(!pocket||!globalThis.createImageBitmap){
     const loader=new ImageLoader(manager)
     urls.forEach((url,i)=>loader.load(url,image=>use(image,i)))
     return

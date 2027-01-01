@@ -72,6 +72,7 @@ export function distantTreeLine(w,models,material){
     batch.layers.enable(reflectionLayer)
     batch.name='Mărișel • distant spruce'
     batch.renderOrder=-9
+    batch.userData.visor=800
     w.put(batch,1410,true)
   }
 }

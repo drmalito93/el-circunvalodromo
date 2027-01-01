@@ -43,7 +43,7 @@ export class DrivingMirrors{
   // exposures are reset on a camera change, recovery or a replay cut.
   pass(frame,quality,reset){
     if(reset||frame===0)return 3
-    const period=quality==='high'?3:quality==='medium'?5:quality==='minimum'?12:8
+    const period=quality==='high'?3:quality==='medium'?5:quality==='minimum'?12:quality==='visor'?24:8
     const phase=frame%period
     return phase===0?1:phase===Math.floor(period/2)?2:0
   }
@@ -76,6 +76,14 @@ export class DrivingMirrors{
       r.shadowMap.autoUpdate=shadows
       r.setRenderTarget(target)
     }
+  }
+  // Without time for a view to the rear, the glass keeps the colour of the sky.
+  blank(r,color){
+    const old=r.getRenderTarget(),before=r.getClearColor(new T.Color()),alpha=r.getClearAlpha()
+    r.setClearColor(color,1)
+    for(const {target} of [this.centre,this.door]){r.setRenderTarget(target);r.clear()}
+    r.setClearColor(before,alpha)
+    r.setRenderTarget(old)
   }
   dispose(){
     this.centre.target.dispose()

@@ -1,3 +1,4 @@
+import {standalone} from '../../phone.js'
 import * as T from 'three'
 import {canvasMap,mesh,seeded} from './cabParts.js'
 import {clamp,smooth,pi,tau} from './extSurface.js'
@@ -195,6 +196,7 @@ export function sleeve(parent,side,suit){
   const upper=new V(),lower=new V(),axis=new V(),out=new V(),across=new V()
   const joint=new V(),centre=new V(),start=new V(),end=new V(),normal=new V()
   const q=new T.Quaternion(),rotation=new T.Quaternion()
+  let turn=side<0?0:2
   return (shoulder,elbow,wrist)=>{
     upper.subVectors(elbow,shoulder).normalize()
     lower.subVectors(wrist,elbow).normalize()
@@ -229,6 +231,8 @@ export function sleeve(parent,side,suit){
       }
     }
     pos.needsUpdate=true
+    // The light on the folds may lag behind by a few frames where time is short.
+    if(standalone&&geometry.attributes.normal&&turn++%4)return
     geometry.computeVertexNormals()
     const n=geometry.attributes.normal
     for(let i=0;i<=rings;i++){

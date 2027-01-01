@@ -4,7 +4,7 @@ import {plantBatch} from '../world/plantVisibility.js'
 import {vergeMaterial,clump} from '../world/meadow.js'
 import {receiveLamps} from '../world/lamps.js'
 import {shadeCanopy} from '../world/canopy.js'
-import {phone} from '../phone.js'
+import {pocket} from '../phone.js'
 
 // What grows on the hills, in squares of 4 m, from the aerial photographs and
 // four years of Sentinel-2: tools/circunvalar/cobertura.py. Columns run
@@ -360,7 +360,7 @@ function thickets(w,plant){
     if(code>2)return
     // Houses keep their front open, and so do the yards around them.
     const yard=[[9,0],[-9,0],[0,9],[0,-9],[6,6],[-6,6],[6,-6],[-6,-6]].some(([a,b])=>cover(x+a,z+b)===land.bare)
-    for(let i=0;i<(phone?2:4);i++){
+    for(let i=0;i<(pocket?2:4);i++){
       const px=x+4*r()-2,pz=z+4*r()-2,pick=r(),size=r(),kind=r(),wide=r(),shade=r()
       const near=w.nearest(px,pz),off=near.d-w.track.edge(near.s,near.lateral)
       // The road signs stand in the first two metres.

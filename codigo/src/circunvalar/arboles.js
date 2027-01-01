@@ -9,7 +9,7 @@
 // small sheet, so nothing else has to be downloaded.
 import * as T from 'three'
 import {canvas,clamp,geometry,mix,random,TAU} from '../world/core.js'
-import {phone} from '../phone.js'
+import {pocket} from '../phone.js'
 
 // Slots of the tree library, see looks() below.
 export const EUCALYPTUS=8,GUM=10,CYPRESS=9,OPEN=13
@@ -80,7 +80,7 @@ let sheet
 /** Four columns by two rows. Column: eucalyptus, acacia, urapan, oak. */
 export function leafSheet(){
   if(!sheet){
-    const r=random(40417),scale=phone?.5:1
+    const r=random(40417),scale=pocket?.5:1
     sheet=canvas(4*N*scale,2*N*scale,c=>{
       c.scale(scale,scale)
       for(let v=0;v<2;v++)for(let u=0;u<4;u++){

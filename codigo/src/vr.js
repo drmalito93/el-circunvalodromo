@@ -3,13 +3,12 @@ import {HeadsetBoards} from './vrPanel.js'
 import {HeadsetPads} from './vrInput.js'
 import {perch} from './drivingViews.js'
 import {strained} from './detail.js'
+import {standalone} from './phone.js'
 
-// Virtual reality on a computer, through the browser's WebXR and a headset
-// connected to it. The headset's own browser is not offered yet: it needs a
-// much lighter stage than this one.
-const standalone=/OculusBrowser|PicoBrowser|\bVR\b/.test(globalThis.navigator?.userAgent||'')
+// Virtual reality through the browser's WebXR: on a computer with a headset
+// connected to it, or in the headset's own browser, which gets a lighter stage.
 export async function headsetReady(){
-  if(standalone||!globalThis.navigator?.xr)return false
+  if(!globalThis.navigator?.xr)return false
   try{return await navigator.xr.isSessionSupported('immersive-vr')}catch{return false}
 }
 // Call it straight from a click: the browser asks for one.
@@ -20,10 +19,29 @@ const rank=['minimum','low','medium','high','ultra']
 const atMost=(level,cap)=>rank[Math.min(rank.indexOf(level),rank.indexOf(cap))]
 // Both eyes draw the road. The film effects and the puddle mirror are made
 // for one flat picture, so they stay out whatever the preset.
-export function headsetDetail(detail,auto,strain=0){
+export function headsetDetail(detail,auto,strain=0,cut=1,own=standalone){
+  if(own)return {...detail,cut}
   const out={...detail,effects:atMost(detail.effects,'medium'),reflections:atMost(detail.reflections,'low')}
   if(!auto)return out
   return strained({...out,plants:atMost(out.plants,'medium'),distance:atMost(out.distance,'medium')},strain?2:0)
+}
+
+// What a headset on its own gives up, in order, to keep its pace: its mirrors,
+// the share of its pixels along each side, and how far the stage reaches.
+export const ladder=[[1,1],[1,1],[.86,1],[.86,.8],[.74,.8],[.74,.62],[.62,.5]]
+// The slowest refresh that is still comfortable leaves the most time per picture.
+export const steadyRate=rates=>{
+  const fit=[...rates||[]].filter(n=>n>=72)
+  return fit.length?Math.min(...fit):null
+}
+// The three scenes of a picture have different depths, and none is of use to
+// the headset. Without its depth buffer the smoothing of edges costs a
+// mobile card almost nothing.
+async function withoutDepth(action){
+  const lens=globalThis.XRWebGLBinding?.prototype,make=lens?.createProjectionLayer
+  if(!make)return action()
+  lens.createProjectionLayer=function(init){return make.call(this,{...init,depthFormat:0})}
+  try{return await action()}finally{lens.createProjectionLayer=make}
 }
 
 // The browser gives each eye's lens for one near and far distance. The cabin
@@ -63,7 +81,10 @@ export class Headset{
     this.step=new T.Matrix4()
     this.pane={width:1,height:1}
     this.slow=[0,0]
+    this.rung=0;this.rate=72;this.fps=0
   }
+  get mirrors(){return !standalone||!this.rung}
+  get cut(){return standalone?ladder[this.rung][1]:1}
   async start(session,{onFrame,onEnd,onAway}){
     const {view,controls}=this,{xr}=view.r
     this.session=session
@@ -74,11 +95,15 @@ export class Headset{
     // The cameras are placed by hand, once per scene.
     xr.cameraAutoUpdate=false
     xr.setReferenceSpaceType('local')
-    xr.setFramebufferScaleFactor(sharpness[view.base.resolution]??1)
-    xr.setFoveation(0)
+    xr.setFramebufferScaleFactor(standalone?1:sharpness[view.base.resolution]??1)
+    xr.setFoveation(standalone?1:0)
     xr.setAnimationLoop((now,frame)=>this.frame(now,frame,onFrame))
     try{
-      await xr.setSession(session)
+      if(standalone){
+        const rate=steadyRate(session.supportedFrameRates)
+        if(rate)await session.updateTargetFrameRate(rate).then(()=>{this.rate=rate},()=>{})
+        await withoutDepth(()=>xr.setSession(session))
+      }else await xr.setSession(session)
     }catch(error){
       session.end().catch(()=>{})
       throw error
@@ -99,6 +124,9 @@ export class Headset{
       straighten(new T.Matrix4().fromArray(pose.transform.matrix),this.home)
     }
     this.target=r.getRenderTarget()
+    this.samples=this.target?.samples
+    // Takes effect from the next picture on.
+    if(standalone)for(const eye of pose.views)eye.requestViewportScale?.(ladder[this.rung][0])
     const [{viewport}]=r.xr.getCamera().cameras
     this.pane.width=viewport.z;this.pane.height=viewport.w
     this.live=true
@@ -113,21 +141,43 @@ export class Headset{
   // Drop the farthest scenery when the picture stays under 60 a second.
   watch(dt){
     const {view,slow}=this
+    if(standalone)return this.pace(dt)
     if(this.strain||view.preset!=='auto'||!(dt>0)||dt>.1)return
     slow[0]+=dt
     if(++slow[1]<240)return
     if(slow[0]/slow[1]>1/60){this.strain=1;view.easeScenery()}
     slow[0]=slow[1]=0
   }
+  // Choosing the same picture again makes Three.js attach it anew, and a mobile
+  // card then stores and reloads all of it.
+  face(){
+    const {r}=this.view
+    if(!standalone||r.getRenderTarget()!==this.target)r.setRenderTarget(this.target)
+  }
+  // On its own it goes down one rung at a time, and never back up: the change
+  // itself would be seen, over and over.
+  pace(dt){
+    const {slow}=this
+    if(!(dt>0)||dt>.1)return
+    slow[0]+=dt
+    if(++slow[1]<150)return
+    this.fps=slow[1]/slow[0]
+    slow[0]=slow[1]=0
+    if(this.fps<this.rate*.93&&this.rung<ladder.length-1){this.rung++;this.view.easeScenery()}
+  }
   // Draw one scene for both eyes, with the seat at `place` in that scene.
-  render(scene,place,near,far,layers=1){
+  render(scene,place,near,far,layers=1,last=false){
     const {r}=this.view,{xr}=r,{rig,eye}=this,both=xr.getCamera()
     for(const camera of both.cameras){
       setDepth(camera.projectionMatrix,near,far)
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
     }
     rig.matrixWorld.multiplyMatrices(place,this.home)
-    r.setRenderTarget(this.target)
+    this.face()
+    // Three.js settles the edges after every scene, and a headset's browser then
+    // lets go of the unsettled picture that the next scene draws on. Settle once.
+    const hold=standalone&&!last&&this.samples
+    if(hold)this.target.samples=0
     xr.enabled=true
     try{
       xr.updateCamera(eye)
@@ -135,7 +185,10 @@ export class Headset{
       both.layers.mask=layers
       for(const camera of both.cameras)camera.layers.mask=layers
       r.render(scene,eye)
-    }finally{xr.enabled=false}
+    }finally{
+      xr.enabled=false
+      if(hold)this.target.samples=this.samples
+    }
   }
   // The road, before the cabin. Onboard, the head moves with the body shell.
   road(mode,shoulder,layers){
@@ -151,7 +204,7 @@ export class Headset{
       level.x=level.z=0
       seat.makeRotationFromEuler(level).setPosition(cam.position)
     }
-    r.setRenderTarget(this.target)
+    this.face()
     r.clear()
     this.render(view.scene,seat,mode===0?.25:.12,cam.far,layers)
     this.drawn=true
@@ -162,7 +215,7 @@ export class Headset{
   }
   cabin(){
     const {view}=this
-    view.r.setRenderTarget(this.target)
+    this.face()
     view.r.clearDepth()
     this.render(view.cockpit.scene,this.chair,.03,12)
   }
@@ -171,15 +224,15 @@ export class Headset{
     const {view}=this,{r,studio}=view
     if(!loading&&view.ext&&view.ext.root.parent!==studio)view.showroom()
     view.wall.visible=false
-    r.setRenderTarget(this.target)
+    this.face()
     r.clear()
     this.render(studio,this.seat.makeRotationY(-2.05).setPosition(-2.5,1.35,-3.6),.1,60)
   }
   words(now,screen,driving,outside=false){
     const {boards,view}=this
     boards.update(now,screen,driving,outside)
-    view.r.setRenderTarget(this.target)
-    this.render(boards.scene,this.step.identity(),.1,20)
+    this.face()
+    this.render(boards.scene,this.step.identity(),.1,20,1,true)
   }
   end(){this.session?.end().catch(()=>{})}
   close(){

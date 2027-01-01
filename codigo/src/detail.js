@@ -1,7 +1,7 @@
 // What each graphics preset draws. The presets in between are the ones the
 // game was tuned with. Minimum is for integrated graphics and older laptops,
 // and Ultra spends a fast card on resolution, shadows and foliage.
-import {phone,spare} from './phone.js'
+import {pocket as compact,standalone,spare} from './phone.js'
 export const presets={
   minimum:{resolution:'minimum',textures:'half',shadows:'off',plants:'minimum',distance:'minimum',reflections:'minimum',effects:'low'},
   low:{resolution:'low',textures:'half',shadows:'off',plants:'low',distance:'low',reflections:'low',effects:'low'},
@@ -16,18 +16,21 @@ export const detailChoices={
 }
 // What Auto means on a phone.
 const pocket={...presets.minimum,resolution:'low',plants:spare?'minimum':'low',distance:spare?'minimum':'low'}
-const from=(preset,strain)=>phone&&preset==='auto'?pocket:presets[preset==='auto'?strain>2?'low':'high':preset]||presets.high
+// The only one inside a headset without a computer: it draws every picture twice.
+const visor={...presets.minimum,textures:spare?'quarter':'half'}
+const from=(preset,strain)=>compact&&preset==='auto'?pocket:presets[preset==='auto'?strain>2?'low':'high':preset]||presets.high
 
 // Auto starts at High. Each level of strain gives up distant scenery first,
 // and the third one takes effect when the next stage loads.
 export function detailFor(preset,custom,strain=0){
+  if(standalone)return {...visor}
   const detail={...from(preset,strain)}
   if(preset==='custom'){
     for(const [name,choices] of Object.entries(detailChoices))
       if(choices.includes(custom?.[name]))detail[name]=custom[name]
   }
   // No choice may bring back pictures that the phone has no memory for.
-  if(phone)detail.textures=spare?'quarter':'half'
+  if(compact)detail.textures=spare?'quarter':'half'
   return detail
 }
 export function strained(detail,strain){

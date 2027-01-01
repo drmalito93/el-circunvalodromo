@@ -2,4 +2,10 @@
 body.headset #view{visibility:hidden}
 body.headset #cover{visibility:visible!important}
 body.headset :is(#hud,#footer){display:none!important}
+/* In the browser of the headset itself. */
+.vrEnter{position:fixed;right:5.6vw;bottom:clamp(128px,24vh,190px);display:flex;align-items:center;gap:14px;padding:16px 28px;
+  border:0;border-radius:40px;background:var(--gold);color:var(--ink);font:italic 800 26px 'Barlow Condensed',sans-serif;text-transform:uppercase;cursor:pointer}
+.vrEnter:hover{background:#fff}
+.vrEnter svg{width:34px;height:34px}
+body.headset .vrEnter{display:none}
 #vr[aria-pressed=true]{background:var(--gold);color:var(--ink)}

@@ -1,4 +1,4 @@
-import {phone} from '../phone.js'
+import {pocket,standalone} from '../phone.js'
 import {detailOf} from '../detail.js'
 import {sunflowerPlot} from './sunflowers.js'
 import {keptOpen} from './paddocks.js'
@@ -663,7 +663,7 @@ export function forestBeds(w){
 // Dense stands with solid crowns need no sorting, so the cards never move.
 // Each square of forest keeps its own buffers on the graphics card, and the
 // ones out of reach or out of the frame cost nothing.
-const standSize=160
+const standSize=standalone?320:160
 export function standGroups(beds){
   const stands=new Map()
   for(const list of beds.values())for(const t of list){
@@ -715,7 +715,7 @@ export function makeWoodland(w){
   if(w.native)needles.push(leafSheet())
   for(const map of needles)map.anisotropy=1
   const twigs=branchAtlas()
-  const tile=w.alpine?160:phone?128:256
+  const tile=w.alpine?160:pocket?128:256
   const atlas=new T.WebGLRenderTarget(8*tile,(models.length>8?16:8)*tile,{
     minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true,
     colorSpace:T.SRGBColorSpace,depthBuffer:true

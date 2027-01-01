@@ -3,7 +3,7 @@ import {LensBloom} from '../lenses.js'
 import {Drizzle} from '../rain.js'
 import {weatherProfiles} from '../climate.js'
 import {assetURL,assetBytes} from '../assetBytes.js'
-import {phone,spare} from '../phone.js'
+import {pocket,spare} from '../phone.js'
 
 // The cover of El Circunvalódromo: the avenue at sunset in the rain, where
 // it comes down to Calle 26 with Torre Colpatria and Atrio over the city.
@@ -134,7 +134,7 @@ export class AvenueCover{
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
     this.clock=this.gap=0
     window.addEventListener('pointermove',e=>{
-      if(!this.reduced&&!phone)this.target=(e.clientX/innerWidth-.5)*.09
+      if(!this.reduced&&!pocket)this.target=(e.clientX/innerWidth-.5)*.09
     })
   }
   async prepare(){
@@ -202,7 +202,7 @@ export class AvenueCover{
     const point=new T.Vector3().setFromMatrixPosition(model.matrixWorld)
     if(!this.under){
       const hdr=r.extensions.has('EXT_color_buffer_float')
-      this.under=new T.WebGLRenderTarget(phone?512:1024,phone?256:576,{type:hdr?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+      this.under=new T.WebGLRenderTarget(pocket?512:1024,pocket?256:576,{type:hdr?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
     }
     // A reflection turns the winding around, so the camera looks along the
     // mirrored line and the picture is read with its sides swapped.
@@ -249,7 +249,7 @@ export class AvenueCover{
     this.halos.update(this.model,cam,1,pose,3,true)
     this.rain.update(cam,elapsed,this.quality,renderer,this.model,null,true)
     // On a phone the camera stays put, and so does the reflection of the car.
-    if(!phone||this.dirty)this.mirror(renderer)
+    if(!pocket||this.dirty)this.mirror(renderer)
     if(this.optics&&this.quality!=='low'){
       this.optics.draw(renderer,this.scene,cam,this.sun,dusk,{mode:3,focus:dist-.4,aperture:.35,reset:this.dirty})
     }else{

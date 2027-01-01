@@ -19,9 +19,10 @@ import { sightLines } from './linesOfSight.js'
 import {reflectionLayer} from './probe.js'
 import {waterLayer} from './wetMirror.js'
 import {MirrorDetail} from './mirrorDetail.js'
+import {weld} from './weld.js'
 import {detailOf,sceneReach,blockReach} from '../detail.js'
-export function createWorld(scene,track,climate=localWeather(track),{survey,stones,wood,trees,yards,faces,textures='full'}={}) {
-  const group=new THREE.Group(),chunks=[];
+export function createWorld(scene,track,climate=localWeather(track),{survey,stones,wood,trees,yards,faces,textures='full',weld:joined=false}={}) {
+  const group=new THREE.Group();let chunks=[],welds=[];
   group.name='Stage '+track.name;
   scene.add(group);
   const loader=new THREE.LoadingManager().setURLModifier(assetURL);
@@ -42,8 +43,9 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
       const bound=mesh.boundingSphere||mesh.geometry.boundingSphere;
       const reflected=mesh.layers.mask&((1<<reflectionLayer)|(1<<waterLayer))
       const nearSq=(mirrorRange+bound.radius)**2
+      if(joined&&mesh.userData.visor)range=Math.min(range,mesh.userData.visor);
       const rooted=mesh.material.userData?.rooted;
-      chunks.push({mesh,range,always,block,rooted,center:bound.center,radius:bound.radius,nearSq,reflected});
+      chunks.push({mesh,range,always,block,rooted,center:bound.center,radius:bound.radius,nearSq,reflected,cuts:joined&&!!mesh.userData.visor});
       mesh.matrixAutoUpdate=false;
       group.add(mesh);
     }
@@ -66,6 +68,7 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
     if(faces)makeSpectators(w,faces);
   }
   w.moveProps=propMotion(w.course);
+  if(joined)({rest:chunks,welds}=weld(group,chunks));
   loader.itemEnd('stage');
   let blocked
   return {
@@ -113,13 +116,20 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
       w.updateWoodland?.(dt,camera,quality,view.rainClock,
         mode===2&&(view.excursion||view.field)?camera.position.distanceTo(car.position)-1.12:0);
       w.shallows?.reset();
-      const plants=setPlantView(w,camera,quality),{distance:far}=detailOf(quality);
-      const lod=sceneReach[far],block=blockReach[far];
+      const plants=setPlantView(w,camera,quality),{distance:far,cut=1}=detailOf(quality);
+      const lod=sceneReach[far]*cut,block=blockReach[far]*cut;
       if(w.edge)w.edge.value=block;
+      const reach=q=>(q.block?Math.min(q.range,block):q.range*(q.cuts?cut:1)*(q.always?1:q.rooted?plants:lod))+q.radius;
+      for(const {mesh,parts} of welds){
+        mesh.visible=false;
+        for(const part of parts){
+          part.near=camera.position.distanceToSquared(part.q.center)<reach(part.q)**2;
+          if(part.near)mesh.visible=true;
+        }
+      }
       for(const q of chunks){
-        const dist=(q.block?Math.min(q.range,block):q.range*(q.always?1:q.rooted?plants:lod))+q.radius;
         const distance=camera.position.distanceToSquared(q.center);
-        q.mesh.visible=distance<dist*dist;
+        q.mesh.visible=distance<reach(q)**2;
         // Keep the entire skyline in both reflections. Only near-field
         // details have a shorter reach than the full-resolution scene.
         if(q.reflected&&q.nearSq!==Infinity){

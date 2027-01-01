@@ -13,6 +13,8 @@ import {drawHorizon} from './horizonte.js'
 import {growFrailejones} from './frailejones.js'
 
 const road=new Set(sheets.a.flatMap((n,i)=>carriageway(n)?[i]:[]))
+// A headset stops them sooner: it has to draw every block twice.
+const shorter={ground:700,near:700,far:2600,glow:1600}
 const reach={ground:2600,near:2600,detail:330,mark:420,far:9000,glow:9000}
 
 function geometry(mesh,triangles){
@@ -125,6 +127,7 @@ function drawTrack(w){
     o.receiveShadow=!glow&&mesh.tier!=='far'
     if(flat)o.renderOrder=1
     if(mesh.tier!=='detail'&&mesh.tier!=='mark')o.layers.enable(reflectionLayer)
+    if(!mesh.sheet.startsWith('fondo'))o.userData.visor=shorter[mesh.tier]
     w.put(o,reach[mesh.tier],mesh.tier!=='detail'&&mesh.tier!=='mark',mesh.tier==='near'?500:Infinity,mesh.tier==='near')
   }
   drawHorizon(w)
@@ -152,6 +155,7 @@ export function trackRoads(w,material,reflection){
     const mesh=new T.Mesh(g,material)
     mesh.name='Road surface'
     mesh.receiveShadow=true
+    mesh.userData.visor=700
     w.put(mesh,2600,true)
   }
   w.asphalt=null

@@ -11,6 +11,7 @@ export function tagged(bucket,object,start,end){
 }
 export function bindParts(mesh,bucket){
   if(!bucket.parts)return
+  mesh.userData.loose=true
   for(const {object,start,end} of bucket.parts){
     const parts=object.parts??=[]
     parts.push({mesh,start,end})

@@ -237,6 +237,8 @@ export const phrases={
   'Stick or arrows: move · A or Enter: select · B or Esc: back':'Palanca o flechas: mover · A o Enter: elegir · B o Esc: volver','B or Esc: back':'B o Esc: volver',
   'Up and down: car · Grips or Q and E: livery · B or Esc: back':'Arriba y abajo: carro · Agarres o Q y E: color · B o Esc: volver',
   'The browser did not allow virtual reality':'El navegador no permitió la realidad virtual',
+  'Play in virtual reality':'Jugar en realidad virtual',
+  'The headset did not start. Close other tabs and try again.':'El visor no arrancó. Cierra otras pestañas e intenta de nuevo.',
   'The headset did not start. Check that its link to the computer is on.':'El visor no arrancó. Revisa que esté conectado al computador.',
   Fullscreen:'Pantalla completa','Fullscreen (F)':'Pantalla completa (F)','Exit fullscreen':'Salir de pantalla completa',
   'Use your browser’s fullscreen shortcut':'Usa el atajo de pantalla completa del navegador',

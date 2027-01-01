@@ -34,7 +34,7 @@ import { RallyDirector } from './director.js'
 import { TapeReader,ticksPerSecond } from './replay.js'
 import { FrameBudget,worldScale } from './graphics.js'
 import {detailFor,strained,pixelBudget,shadowSize} from './detail.js'
-import {phone,largestPicture} from './phone.js'
+import {phone,pocket,standalone,largestPicture} from './phone.js'
 import {own} from './variant.js'
 import { Ghost,ghostLayer } from './ghost.js'
 import { RivalCar } from './rivalCar.js'
@@ -152,10 +152,10 @@ export class RallyRenderer {
     const context=graphicsContext(canvas,light||phone)
     const r=this.r=new T.WebGLRenderer({canvas,context,alpha:true})
     // A phone gets the simple cover and studio, and smaller pictures.
-    this.light=light||phone
+    this.light=light||pocket
     // The cover of the avenue is a single picture in relief, so phones get it too.
     this.plainCover=own?light:this.light
-    if(phone)r.capabilities.maxTextureSize=Math.min(r.capabilities.maxTextureSize,largestPicture())
+    if(pocket)r.capabilities.maxTextureSize=Math.min(r.capabilities.maxTextureSize,largestPicture())
     r.autoClear=false;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05
     r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
     this.cam=new T.PerspectiveCamera(63,1,.13,1500)
@@ -166,10 +166,10 @@ export class RallyRenderer {
     this.studio=studio(pm.fromScene(room,.032).texture)
     this.wall=backdrop()
     this.studio.add(this.wall)
-    this.ready=light||phone?Promise.resolve():lighting('santa').then(t=>{this.env=t})
+    this.ready=light||pocket?Promise.resolve():lighting('santa').then(t=>{this.env=t})
     this.title=own?new AvenueCover():new TitleScene()
     pm.dispose();room.dispose()
-    this.fleet=new CarCache(light||phone?1:3)
+    this.fleet=new CarCache(light||pocket?1:3)
     this.probe=new RoadsideProbe()
     this.budget=new FrameBudget()
     this.adaptive='auto';this.frameLimit=0;this.share=1
@@ -231,7 +231,7 @@ export class RallyRenderer {
   }
   // Under strain Auto thins out the scenery without touching any shader.
   easeScenery(){
-    if(this.vr)this.detail=headsetDetail(this.base,this.preset==='auto',this.vr.strain)
+    if(this.vr)this.detail=headsetDetail(this.base,this.preset==='auto',this.vr.strain,this.vr.cut)
     else if(this.split)this.detail=splitDetail(this.base,this.split.strain)
     else this.detail=strained(this.base,this.preset==='auto'?Math.min(2,this.strain):0)
   }
@@ -299,7 +299,7 @@ export class RallyRenderer {
     this.field?.dispose()
     this.field=null
     if(!entries)return
-    const next=new FieldView(entries,{light:this.light||phone,own:this.ext,ownCar:this.car})
+    const next=new FieldView(entries,{light:this.light||pocket,own:this.ext,ownCar:this.car})
     await next.load()
     if(turn!==this.fieldTurn)return next.dispose()
     this.field=next
@@ -602,7 +602,7 @@ export class RallyRenderer {
   }
   async race(track,climate=localWeather(track),step=()=>{}){
     step('files')
-    if(phone)this.title.rest?.()
+    if(pocket)this.title.rest?.()
     this.garage=false;this.chaseHeading=null;this.frame=0
     this.budget.reset()
     // Auto may settle for a lower preset between two stages.
@@ -626,7 +626,7 @@ export class RallyRenderer {
         crownLibrary(),track.id==='apuseni'?yardLibrary():null,track.layby?null:spectatorLibrary()
       ])
       step('world')
-      if(phone)await new Promise(resolve=>setTimeout(resolve))
+      if(pocket)await new Promise(resolve=>setTimeout(resolve))
       scene.environment=lightMap
       // Past the hills lies the rest of Bogotá, where a stage has it.
       const horizon=elevation?.horizon
@@ -649,7 +649,7 @@ export class RallyRenderer {
       bounce.intensity=climate.bounce
       if(this.r.extensions.has('EXT_color_buffer_float'))this.optics??=new Optics(this.r)
       this.illumination=new Daylight(track,climate,scene,this.sun,bounce)
-      this.world=createWorld(scene,track,this.illumination.live,{survey:elevation,stones,wood,trees,yards,faces,textures});this.track=track
+      this.world=createWorld(scene,track,this.illumination.live,{survey:elevation,stones,wood,trees,yards,faces,textures,weld:standalone});this.track=track
       this.aimSun=shadowWindow(this.sun,this.sunVector,this.world.shadowCentre)
       this.roadAhead=new V()
       // Image decoding finishes before the timed countdown begins.
@@ -679,7 +679,7 @@ export class RallyRenderer {
     this.rival?.addTo(this.scene)
     if(this.field)this.scene.add(this.field.root)
     if(this.cityLibrary){
-      this.city??=new TrafficView(this.cityLibrary,this.world,climate,64,!phone)
+      this.city??=new TrafficView(this.cityLibrary,this.world,climate,64,!pocket)
       this.scene.add(this.city.root)
     }
     this.split?.prepare()
@@ -833,9 +833,15 @@ export class RallyRenderer {
     const shine=lamps&&lampsShine(this.ext)
     this.world.update(s,split?.follower?0:dt,c,this.detail,car,view,mode,shine)
     let reflection=null
+    // Six more pictures in one frame would be felt as a stop in a headset
+    // that draws on its own, so there they are taken once per stage.
     if((car.visible||shoulder&&this.quality!=='low')&&this.probe)
-      reflection=this.probe.capture(r,this.scene,this.world,root,reflections,!this.frame||cut||mode!==this.lastMode)
-    const rearPass=mode?0:this.mirrors.pass(this.frame,reflections,cut||this.lastMode!==mode)
+      reflection=vr&&standalone&&this.frame?this.probe.target.texture:
+        this.probe.capture(r,this.scene,this.world,root,reflections,!this.frame||cut||mode!==this.lastMode)
+    const alone=!!vr&&standalone,blank=alone&&!vr.mirrors
+    const rearPass=mode||blank?0:this.mirrors.pass(this.frame,alone?'visor':reflections,cut||this.lastMode!==mode)
+    if(blank&&!mode&&!(this.frame&&this.blank))this.mirrors.blank(r,this.scene.fog.color.clone().multiplyScalar(.3))
+    this.blank=blank
     if((car.visible||rearPass)&&this.probe){
       const soil=.21+.86*view.film.rear
       this.ext.setFinish?.(reflection,this.climate.wetness,soil,lamps,view.cover)
@@ -853,6 +859,8 @@ export class RallyRenderer {
       mist.uniforms.shutter.value=film ? .0025 : .0128
       if(film)mist.uniforms.seconds.value+=shot.ray.time
     }
+    // Leaving the headset's picture half drawn and coming back costs it dearly.
+    if(rearPass&&alone)this.mirrors.capture(r,this.scene,this.world,this.ext,rearPass,Math.min(160,this.mirrorFar))
     const waterTier=this.adapts&&!film?this.budget.step:0
     if(!falling&&Math.abs(vehicle.offset)<track.width*.5+4)this.world.reflect(r,c,s,reflections,car,waterTier,mode===2)
     // The cockpit pass hides the car. Reuse its stable scenery shadow map
@@ -881,7 +889,7 @@ export class RallyRenderer {
     if(!mode){
       // Draw the two small views after the road has updated the sun's
       // shadow map. This also covers a single paused frame after seeking.
-      if(rearPass)this.mirrors.capture(r,this.scene,this.world,this.ext,rearPass,this.mirrorFar)
+      if(rearPass&&!alone)this.mirrors.capture(r,this.scene,this.world,this.ext,rearPass,this.mirrorFar)
       if(this.cockpit.lightCabin){
         const forest=track.id==='santa',climate=daylight
         const light=this.sunVector.clone().applyQuaternion(car.quaternion.clone().invert())

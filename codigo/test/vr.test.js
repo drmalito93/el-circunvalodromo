@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Matrix4,Object3D,PerspectiveCamera,Vector3} from 'three'
-import {setDepth,straighten,carryOn,headsetDetail} from '../src/vr.js'
+import {setDepth,straighten,carryOn,headsetDetail,steadyRate,ladder,Headset} from '../src/vr.js'
 import {HeadsetPads} from '../src/vrInput.js'
 import {visibleRows} from '../src/vrPanel.js'
 import {presets} from '../src/detail.js'
@@ -79,4 +79,27 @@ test('a long menu shows the rows around the chosen one', () => {
   const rows=Array.from({length:12},(_,i)=>({on:i===10}))
   assert.deepEqual([visibleRows(rows,6).from,visibleRows(rows,6).rows.length],[6,6])
   assert.deepEqual([visibleRows(rows.slice(0,3),6).from,visibleRows(rows.slice(0,3),6).rows.length],[0,3])
+})
+
+test('a headset on its own keeps its light stage and the slowest comfortable pace', () => {
+  assert.deepEqual(headsetDetail(presets.minimum,true,0,.8,true),{...presets.minimum,cut:.8})
+  assert.equal(steadyRate(new Float32Array([60,72,80,90,120])),72)
+  assert.equal(steadyRate([90,120]),90)
+  assert.equal(steadyRate(undefined),null)
+})
+
+test('it gives up one thing at a time while it falls behind, and never climbs back', () => {
+  const headset={slow:[0,0],rung:0,rate:72,view:{easeScenery(){}}},run=(fps,frames)=>{
+    for(let i=0;i<frames;i++)Headset.prototype.pace.call(headset,1/fps)
+  }
+  run(72,600)
+  assert.equal(headset.rung,0)
+  run(45,150)
+  assert.equal(headset.rung,1)
+  assert.equal(Math.round(headset.fps),45)
+  run(72,600)
+  assert.equal(headset.rung,1)
+  run(40,5000)
+  assert.equal(headset.rung,ladder.length-1)
+  ladder.reduce((a,b)=>{assert.ok(b[0]<=a[0]&&b[1]<=a[1]);return b})
 })
