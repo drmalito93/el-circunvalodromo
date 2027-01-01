@@ -53,6 +53,7 @@ python3 $N/septima_calle.py                   # fachadas corrientes, muros, seto
 python3 $N/septima_pasos.py vias.json          # puentes peatonales y paso de la Calle 100, según fotos
 python3 $N/septima_muros.py vias.json          # muros de piedra, grafitis, terracota y bloque de las fotos
 python3 $N/../pasarelas.py vias.json septima    # los nueve puentes peatonales, con escaleras y rampas
+python3 $N/septima_116_134.py                  # los edificios entre las calles 116 y 134 y los dos moteles
 python3 $N/../dorso.py vias.json septima arregla   # el otro lado de lo que se vería transparente
 ```
 
@@ -71,6 +72,14 @@ planta de OpenStreetMap y el modelo de sus vecinos. La tabla `PUENTES` dice vía
 (`escalera`, `rampa`, `torre` de ascensor o `paso` a nivel hasta la ladera). `VIEJAS` es la planta del puente que había y `RAMPAS`, dónde
 sobran casas. Corre una sola vez sobre el mapa sin él y después va `dorso.py` de esa zona. Los choques nuevos van al final de la tabla y
 los viejos se encogen en su sitio, porque `cerros/cortes.bin` los nombra por número.
+`septima_116_134.py` cambia las cajas genéricas de los dos costados entre las calles 116 y 134 por 95 lotes hechos uno por uno, y pone
+los moteles La Cita y Rocamar junto al Hospital Simón Bolívar. Corre una sola vez, después de `pasarelas.py` y antes de `dorso.py`. Las plantas
+salen de Catastro (`datos/septima_116_134.json`, con el número de cada lote); pisos, colores y letreros, de fotos de 2025, solo como referencia.
+Cada lote es una función corta: `Barrio.lote` levanta los costados y `Frente` pinta la fachada en fracciones del frente y metros de alto.
+Los dibujos y la tabla `LETREROS` están en `septima_116_134_tex.py` (`python3 septima_116_134.py dibujos` rehace solo las texturas).
+Con sus 27 capas, `h1.webp` y `luces2.webp` quedan llenas: lo que siga necesita hojas nuevas. Los lotes en obra o demolidos llevan
+cerramiento. No toca las estaciones de gasolina ni los edificios que ya hizo `septima_hitos.py`.
+
 Los árboles del censo de La Séptima crecen y abren la copa en `src/world/woodland.js` (`broad`), no en `arboles.bin`.
 
 `SEN` va hacia el norte; `SES` y `SET`, hacia el sur. Entre la Calle 187 y cerca de La Caro (SEN 10406 a 17499) es una sola vía

@@ -21,7 +21,11 @@ COLORES = dict(
     rojo=(126, 24, 34), rojo_vivo=(196, 34, 36), turquesa=(52, 160, 178), verde_limon=(140, 186, 48), verde_osc=(24, 74, 54), azul_marino=(24, 32, 58), azul=(38, 82, 168),
     piedra=(188, 164, 124), piedra_osc=(140, 122, 96), cubierta=(142, 142, 138), cubierta_osc=(76, 78, 80), cubierta_roja=(122, 48, 42), blanca_teja=(214, 214, 210), grama=(76, 104, 46),
     acero=(178, 182, 186), cromo=(206, 210, 214), vidrio_osc=(38, 46, 52), vidrio_verde=(86, 124, 118), vidrio_azul=(64, 98, 126), caoba=(80, 34, 28), agua=(70, 86, 92),
-    mango=(206, 172, 118), panete=(178, 170, 156), madera=(120, 82, 50), amarillo=(228, 186, 40))
+    mango=(206, 172, 118), panete=(178, 170, 156), madera=(120, 82, 50), amarillo=(228, 186, 40),
+    # los de septima_116_134.py
+    coral=(196, 112, 88), naranja=(214, 118, 44), morado=(104, 62, 150), rosa=(128, 72, 64), lad_rojo=(146, 84, 66), lad_naranja=(172, 112, 82), lad_claro=(186, 150, 116), beige=(204, 184, 160),
+    gris_claro=(186, 188, 188), verde=(40, 124, 72), azul_osc=(34, 62, 120), casa_amarilla=(226, 174, 44),
+    hueso=(212, 202, 186), bermellon=(206, 62, 36), vidrio_claro=(142, 158, 160), piedra_vieja=(158, 138, 110), cipres=(38, 52, 34))
 
 
 def celda(n, orilla=.02):
