@@ -1,4 +1,5 @@
 import {assetBytes} from '../assetBytes.js'
+import {phone} from '../phone.js'
 import {clamp,mix,smooth} from '../world/core.js'
 import {area} from './route.js'
 import {bands,levels} from './pista.js'
@@ -84,6 +85,8 @@ export async function avenueSurvey(track){
     if(!loaded.has(url))loaded.set(url,assetBytes(url,'Terrain unavailable for Av. Circunvalar'))
     try{
       const buffer=await loaded.get(url)
+      // The browser has its own copy. On a phone a second one is too much.
+      if(phone)loaded.delete(url)
       return [name,zipped(name)?await inflate(buffer):buffer]
     }catch(error){loaded.delete(url);throw error}
   }))

@@ -8,6 +8,7 @@ import {photographs as north} from './norte.js'
 import {photographs as calera} from './calera.js'
 import {photographs as septima} from './septima.js'
 import {photographs as yerbabuena} from './yerbabuena.js'
+import {eachPage} from './pages.js'
 import {naturalGreens} from './greens.js'
 import {shadeLand,shadeCuttings} from './fields.js'
 import {facadeKinds,shadeFacades} from './facades.js'
@@ -58,10 +59,10 @@ function textureArray(w,name){
   if(!globalThis.document?.createElementNS)return map
   // Half-size layers leave a quarter of the memory in use.
   const tile=sides[name],across=4096/tile/(cutout?2:1),each=across*(4096/tile)
-  const loader=new T.ImageLoader(w.loader)
   const files=[...new Set(wanted.map(layer=>Math.floor(layer/each)))].filter(page=>pages[name][page])
   let left=files.length
-  files.forEach(page=>loader.load(pages[name][page],image=>{
+  eachPage(w.loader,files.map(page=>pages[name][page]),(image,at)=>{
+    const page=files[at]
     const canvas=document.createElement('canvas')
     canvas.width=side*(cutout?2:1);canvas.height=side
     const context=canvas.getContext('2d',{willReadFrequently:true}),width=tile*(cutout?2:1)
@@ -78,12 +79,14 @@ function textureArray(w,name){
         data[to+3]=pixels[from+4*side]
       }
     }
+    // Safari holds on to the memory of a canvas until it is made small.
+    canvas.width=canvas.height=0
     if(--left===0){
       map.needsUpdate=true
       // The copy on the graphics card is the only one needed from here on.
       map.onUpdate=()=>{map.image.data=null;map.onUpdate=null}
     }
-  }))
+  })
   return map
 }
 

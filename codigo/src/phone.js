@@ -9,14 +9,15 @@ export const phone=own&&(asked?asked==='1':
 // A page that the browser closed while it loaded a stage comes back a step
 // lighter: smaller pictures and fewer trees. It also says how far it got,
 // because a phone shows no error of its own.
-const key='dr.v1.loading'
+// Version 2: what closed the page before then was pictures opened all at once.
+const key='dr.v1.loading',lighter='dr.v2.spare'
 const storage=action=>{try{return action(localStorage)}catch{return null}}
 export let spare=false,stopped=null
 if(phone){
   stopped=storage(s=>s.getItem(key))
-  if(stopped)storage(s=>s.setItem('dr.v1.spare','1'))
+  if(stopped)storage(s=>s.setItem(lighter,'1'))
   storage(s=>s.removeItem(key))
-  spare=storage(s=>s.getItem('dr.v1.spare'))==='1'
+  spare=storage(s=>s.getItem(lighter))==='1'
 }
 export const loadingStep=step=>{
   if(phone)storage(s=>step?s.setItem(key,step):s.removeItem(key))
