@@ -7,6 +7,7 @@ import pathlib
 import sys
 
 import numpy as np
+from PIL import Image
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from septima_hitos_tex import LETRA, N, Dibujo, hoja, ladrillos, letrero, limpio, vidrios  # noqa: E402
@@ -662,7 +663,50 @@ def avisos(cual):
             d.dl.ellipse(g, outline=(255, 50, 50), width=9)
             letrero(d, x0 + w * .12, y0 + a * .22, x1 - w * .12, y0 + a * .66, 'Rocamar', (240, 236, 230), None, .95, fuente=SERIFA)
             letrero(d, x0 + w * .3, y0 + a * .64, x1 - w * .3, y0 + a * .82, 'MOTEL', (214, 44, 44), None, .9)
+    if cual == 0:      # placa tallada del Museo del Chico (septima_chico.py), en sitio libre
+        x0, y0, x1, y1 = CHICO
+        d.rect(x0, y0, x1, y1, (166, 150, 124))
+        for k in (.25, .6, .85):
+            d.rect(x0 + (x1 - x0) * k, y0, x0 + (x1 - x0) * k + .002, y1, (128, 114, 92))
+        for v0, v1, q in ((.06, .40, 'EL  CHICÓ'), (.38, .64, 'MUSEO'), (.68, .92, 'MERCEDES SIERRA DE PÉREZ')):
+            letrero(d, x0, y0 + (y1 - y0) * v0, x1, y0 + (y1 - y0) * v1, q, (92, 34, 26), None, .9, fuente=SERIFA)
+    if cual == 2:      # piedra de los muros y torres del Chico
+        sillares(d, 0, PIEDRA, 1, 1, 6, 813, (146, 134, 114))
     return limpio(d)
+
+
+CHICO, PIEDRA = (.64, .01, .99, .115), .69       # esquinas libres de u_avisos0 y desde donde empieza la piedra en u_avisos2
+
+
+def sillares(d, x0, y0, x1, y1, hiladas, semilla, c):
+    """Piedra labrada a mano: bloques desiguales con junta honda, manchas y musgo. Se repite a lo ancho."""
+    r = np.random.default_rng(semilla)
+    a, b, e, f = (round(v * N) for v in (x0, y0, x1, y1))
+    w, h = e - a, f - b
+    lado = h / hiladas
+    cols = max(4, round(w / lado / 1.45))
+    p, t = [], []
+    for i in range(-1, hiladas + 1):
+        for k in range(cols):
+            p.append(((k + .5 * (i % 2) + r.uniform(-.3, .3)) * w / cols, (i + .5 + r.uniform(-.24, .24)) * lado))
+            t.append(np.array(c) * r.choice([.78, .9, 1., 1.08, 1.18]) * (1, r.uniform(.95, 1.02), r.uniform(.84, 1.06)))
+    p, t = np.array(p), np.array(t)
+    X, Y = np.meshgrid(np.arange(w) + .5, np.arange(h) + .5)
+    X = X + 2.2 * np.sin(Y / 7.) + 1.3 * np.sin(Y / 2.9 + 1)
+    Y = Y + 2. * np.sin(2 * np.pi * np.round(w / 46) * X / w)
+    u = np.abs(X[..., None] - p[:, 0])
+    u = np.minimum(u, w - u) / 1.35
+    v = Y[..., None] - p[:, 1]
+    D = (np.abs(u) ** 5 + np.abs(v) ** 5) ** (1 / 5)      # bloques mas cuadrados que redondos
+    q = np.argsort(D, -1)[..., :2]
+    D1, D2 = (np.take_along_axis(D, q[..., i:i + 1], -1)[..., 0] for i in (0, 1))
+    junta = np.clip((D2 - D1) / (lado * .16), 0, 1)
+    sombra = 1 + .16 * np.clip(-np.take_along_axis(v, q[..., :1], -1)[..., 0] / lado, -.6, .6)
+    grano = sum(np.kron(r.normal(0, 1, (h // g + 1, w // g + 1)), np.ones((g, g)))[:h, :w] * k for g, k in ((1, .035), (3, .05), (9, .05)))
+    im = t[q[..., 0]] * ((.46 + .54 * junta ** .7) * sombra * (1 + grano))[..., None]
+    musgo = np.clip(np.kron(r.random((h // 16 + 1, w // 16 + 1)), np.ones((16, 16)))[:h, :w] - .8, 0, .2)[..., None] * 2
+    im = im * (1 - musgo) + np.array((74, 72, 56)) * musgo
+    d.im.paste(Image.fromarray(np.clip(im, 0, 255).astype('u1')), (a, b))
 
 
 def capas():

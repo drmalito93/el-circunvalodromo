@@ -54,6 +54,7 @@ python3 $N/septima_pasos.py vias.json          # puentes peatonales y paso de la
 python3 $N/septima_muros.py vias.json          # muros de piedra, grafitis, terracota y bloque de las fotos
 python3 $N/../pasarelas.py vias.json septima    # los nueve puentes peatonales, con escaleras y rampas
 python3 $N/septima_116_134.py                  # los edificios entre las calles 116 y 134 y los dos moteles
+python3 $N/septima_chico.py                    # cerca de piedra y portones del parque del Museo del Chicó
 python3 $N/../dorso.py vias.json septima arregla   # el otro lado de lo que se vería transparente
 ```
 
@@ -79,6 +80,11 @@ Cada lote es una función corta: `Barrio.lote` levanta los costados y `Frente` p
 Los dibujos y la tabla `LETREROS` están en `septima_116_134_tex.py` (`python3 septima_116_134.py dibujos` rehace solo las texturas).
 Con sus 27 capas, `h1.webp` y `luces2.webp` quedan llenas: lo que siga necesita hojas nuevas. Los lotes en obra o demolidos llevan
 cerramiento. No toca las estaciones de gasolina ni los edificios que ya hizo `septima_hitos.py`.
+
+`septima_chico.py` levanta los 240 m de cerca del parque del Museo del Chicó: rejas con columnas pareadas, garita, torres almenadas, muros
+calados y los dos portones, más la casa de teja de atrás. Corre una sola vez, después de `septima_116_134.py`. Los puntos
+(`datos/septima_chico.json`) salen de cruzar rumbos en varias fotos. La piedra y la placa van en sitios libres de `u_avisos2` y `u_avisos0`,
+así que no gasta capas ni toca `pista.js`.
 
 Los árboles del censo de La Séptima crecen y abren la copa en `src/world/woodland.js` (`broad`), no en `arboles.bin`.
 
