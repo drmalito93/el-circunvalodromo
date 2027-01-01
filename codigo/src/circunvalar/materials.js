@@ -29,7 +29,9 @@ const single={
   fondo3:'/circunvalar/pista/fondo3.webp',fondo4:'/circunvalar/pista/fondo4.webp',fondo5:'/circunvalar/pista/fondo5.webp',
   fondo6:'/circunvalar/pista/fondo6.webp',
   i_rmural:'/circunvalar/pista/i_rmural.webp',i_rtoreto:'/circunvalar/pista/i_rtoreto.webp',
-  i_rvolqueta:'/circunvalar/pista/i_rvolqueta.webp'
+  i_rvolqueta:'/circunvalar/pista/i_rvolqueta.webp',
+  // Petrol stations (tools/circunvalar/estaciones.py).
+  estaciones:'/circunvalar/pista/estaciones.webp'
 }
 const photographs={...ridge,...north,...calera,...septima,...yerbabuena}
 const sides={a:1024,b:512,c:512,h:512,l:512}
@@ -217,7 +219,7 @@ export function trackMaterials(w){
     const soft=name==='bordes'&&!!w.survey.cover
     const drawn=!!photographs[name]&&!!w.survey.cover
     if(flat&&!drawn)mat.color.setScalar(1.75)
-    if(name==='senales'||name==='bordes'||name==='rotulos')mat.alphaTest=.45
+    if(name==='senales'||name==='bordes'||name==='rotulos'||name==='estaciones')mat.alphaTest=.45
     if(name==='bordes')Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
     if(name.startsWith('i_r'))Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
     // Road paint: under the sky alone it read as grey-blue, darker than in the photographs.

@@ -346,3 +346,23 @@ Se comparan con 84 fotos de Patios, El Verjón y Choachí. El asfalto, el matorr
 - `letreros.py` y `lugares.py vias.json`: los lugares que se piden por su nombre entre la Calle 92 y Patios: Tramonti sobre su muro de piedra (metros 756 a 872), La Paloma (1276 a 1452), Sabotagge (3296 a 3328), Kaoma (3521), Casa Brava (3661), la entrada a Arboretto (4986) y Casa Emiliano (5434). `letreros.py` dibuja veinte nombres en la capa `letreros` de `cerros/b2.webp`, con letra y colores propios, sin logotipos. `terraza` sube el terreno detrás del muro y quita los triángulos que asomarían delante. Va una sola vez, después de `vereda.py`; luego `dorso.py` y `luminarias.mjs`.
 - `atravesados.py vias.json [quita]`: busca triángulos de la ortofoto lejana que cruzan una calzada a más de un metro de altura, y con `quita` los borra. Quitó el de la rampa de la Calle 92, donde empieza la subida a Patios. Ese triángulo también había levantado 15 cm la rasante que `filo.mjs` midió ahí (`mends` de RAM en `turns.js`), y se corrigió a mano. Conviene correrlo cada vez que se rehaga `cerros/`, antes de `filo.mjs`.
 - Después de todos, `dorso.py vias.json arregla cerros` agrega el otro lado a lo que se vería transparente. Tarda unos dos minutos: si se corta a la mitad, hay que volver a empezar desde el mapa publicado (`git checkout HEAD -- public/circunvalar/cerros`).
+
+## Estaciones de combustible
+
+`estaciones.py` hace las 25 estaciones que están en pie junto a las vías del juego: once en la Séptima, una en la Circunvalar con 85, dos en Patios,
+dos en Choachí, cinco entre La Calera y Guasca (con la de El Salitre), dos en Guatavita, una en Sesquilé y una en la Autopista (Rumbos). Quita la
+casa genérica que ocupaba el lote, con sus choques y árboles, y pone marquesina, islas con surtidores, tótem de precios, tiendas, jardineras, piso,
+flechas y luces. Corre al final de todo, una sola vez, desde los archivos que dejan los demás scripts:
+
+```sh
+python3 tools/circunvalar/estaciones.py            # todas; con el nombre de una zona, solo esa. Tarda unos 30 segundos
+python3 tools/circunvalar/estaciones.py dibujos    # solo las texturas
+```
+
+- `datos/estaciones.json`: cada estación en metros de su zona. `copias` la repite en la zona vecina cuando dos mapas muestran el mismo sitio (Patios,
+  Altos, El Salitre y Guasca). `quita`, `limpia` y `conserva` dicen qué se borra: sin ellos, todo lo que cabe entero en `lote`.
+- `estaciones_tex.py`: un atlas propio, `pista/estaciones.webp`, que se pinta por las dos caras. Encendido, ocupa las capas 96 a 99 de la hoja de luces.
+- Al quitar una casa, a la vecina le faltaba la pared del lado: `culatas` se la pone, y las paredes a menos de 25 m se ven por los dos lados.
+- Real: sitio, planta y marca (ortofoto 2025, OpenStreetMap y fotos de 2024 a 2026). Aproximado: altura, número y puesto de los surtidores, tiendas de los
+  pueblos y precios. La de El Salitre no tiene fotos y lleva un nombre inventado. La de la Calle 186 estaba en obra en las fotos.
+- No van la Esso de la Calle 106 ni la Terpel de la 127: en 2026 son lotes cerrados.
