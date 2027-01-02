@@ -65,6 +65,7 @@ const perches={
   hilux:{driver:[-.03,.215,0],rear:[1.65,.62],deck:[1.45,2.55]},
   carens:{driver:[-.01,.05,.03],rear:[1.45,.9],deck:[1.42,2.1]},
   prado:{driver:[-.025,.235,.14],rear:[1.66,1.1],deck:[1.6,2.35]},
+  niva:{driver:[-.07,.075,.19],rear:[1.60,.75],deck:[1.52,1.80]},
   duster:{driver:[-.035,.115,.0],rear:[1.55,.9],deck:[1.50,2.12]},
   corollacross:{driver:[-.02,.043,.03],rear:[1.47,.9],deck:[1.45,2.05]},
   twingo:{driver:[-.01,-.1,.08],rear:[1.24,.75],deck:[1.25,1.7]},

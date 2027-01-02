@@ -86,6 +86,8 @@ export const installations={
   carens:street(1469,.59,.60,2.75,1.24,{z:.85,y:.33,capacity:58},.05,.86,transverse(124,82,-1.52)),
   // 2,150 kg empty on the Colombian sheet, with an iron four and a full-time transfer case.
   prado:street(2150,.53,.73,2.8253,1.33,{z:.95,y:.55,capacity:87},.13,1.1,{block:270,gearbox:135,blockZ:-1.28,gearZ:-.35}),
+  // 1,150 kg at the kerb, with the iron four and the gearbox lengthwise and the transfer case under the seats.
+  niva:street(1150,.57,.62,2.2053,1.02,{z:.95,y:.55,capacity:42},.24,.86,{block:118,gearbox:62,blockZ:-1.05,gearZ:-.25}),
   // 1,356 kg empty, as published in Colombia for the 4x4, and a full tank.
   duster:street(1394,.58,.63,2.675,1.19,{z:.72,y:.40,capacity:50},-.02,.93,transverse(134,68,-1.46)),
   // 1,400 kg empty in the hybrid with 18-inch wheels. Its battery lies under the back seat.

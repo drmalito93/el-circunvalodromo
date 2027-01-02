@@ -171,6 +171,15 @@ export const landCruiser={
   rollInertia:905,pitchInertia:3450,tyreRate:268000,jounce:.115,droop:.13,antiDive:.13,beamInertia:46,
   camberGain:.7,compliance:.06,tyreResponse:.35
 }
+// Niva: wishbones in front and a rigid axle on coils and five links behind. Light,
+// short and soft, with the long travel of an off-roader.
+export const niva={
+  ...touring,
+  front:{mass:40,spring:22500,compression:1210,rebound:2160,bar:9800,centre:.11},
+  rear:{mass:66,spring:22000,compression:1130,rebound:2020,bar:0,centre:.30,friction:60},
+  rollInertia:385,pitchInertia:1250,tyreRate:196000,jounce:.11,droop:.13,antiDive:.1,beamInertia:30,
+  camberGain:.68,compliance:.062,tyreResponse:.33
+}
 // Short, tall and heavy, on two rigid axles with leaf springs.
 export const offroader={
   ...touring,

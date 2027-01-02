@@ -59,6 +59,7 @@ const models=[
   ['Chevrolet Captiva Sport','Opel Antara 2006-2017','szymonpasterczyk','opel-antara-2006-2017-8c8162c11a364f95bf3adb0ee96fe5f2'],
   ['Nissan March','Nissan Micra','BHP3D','nissan-micra-4920e8c5856848afb577d8a022fe5980'],
   ['Toyota Prado','land-cruiser','Andrew.Sardone','land-cruiser-e229be3bc327491fa4d1ef1a3103b21f'],
+  ['Lada Niva','Lada Niva','mckechniegreg6','lada-niva-26ebf5872bce4ff4ad2baee41882d6b2'],
   ['Toyota Corolla Cross','Toyota Corolla Cross','niev','toyota-corolla-cross-cc503d26ea694dce85e7d0f1491b0e30']
 ]
 // The traffic of Free Roam, from the lighter copies in Curva Ciega.

@@ -37,7 +37,8 @@ export const slogans={
   'volkswagen-escarabajo':'El Vocho mexicano',
   'international-4300':'Gasimba',
   'volvo-b215rh':'Híbrido: Funciona con diesel e impuestos',
-  'nissan-march':'El Marchserati'
+  'nissan-march':'El Marchserati',
+  'lada-niva':'De Rusia con amor'
 }
 export const sloganOf=car=>slogans[Object.keys(slogans).find(key=>car.id===key||car.id.startsWith(key+'-'))]
 export function sloganBanner(car){

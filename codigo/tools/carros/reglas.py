@@ -221,6 +221,16 @@ CARS = {
         ('stop', 'stop', RED), ('direccional', 'direccional', AMBER), ('reversa', 'cromo', (206, 206, 206)), ('lampara cromo', 'cromo', (176, 178, 182)),
         ('cromo', 'cromo', CHROME), ('escape', 'cromo', (120, 121, 124)), ('grafito', 'negro', (66, 68, 71)),
         ('plastico', 'negro', (38, 39, 41)), ('escobilla', 'negro', (20, 20, 22)), ('', 'negro', (22, 22, 24))]),
+    # From niva.py, which names each piece by its kind. The cabin keeps its two sheets.
+    'niva': dict(length=None, turn=True, budget=1, error=.0005, sheen=.00018, fine=True, eyes=(-.03, .1, .12), wipers='^escobilla', own=[
+        dict(part='volante', of='^volante', at=(-.412, 1.032, -.23), tilt=-.599),
+        dict(part='palanca', of='^palanca', at=(.060, .600, -.325)),
+        dict(part='retrovisor', of='^retrovisor', at=(0, 0, 0))], rules=[
+        ('hoja', 'interior', 'T'), ('pintura', 'pintura', 0), ('vidrio', 'vidrio', 0), ('espejo', 'espejo', 0), ('lente', 'lente', None),
+        ('^faro', 'faro', (224, 228, 231)), ('stop', 'stop', RED), ('direccional', 'direccional', AMBER), ('reversa', 'cromo', (222, 222, 218)),
+        ('llanta', 'llanta', 'T'), ('^rin', 'rin', 'T'), ('aluminio', 'cromo', (178, 181, 185)), ('marco', 'cromo', (186, 189, 193)), ('cromo', 'cromo', CHROME),
+        ('persiana', 'negro', (34, 35, 37)), ('escobilla', 'negro', (20, 20, 22)), ('escape', 'negro', (84, 80, 76)),
+        ('hueco|chasis', 'negro', (17, 17, 18)), ('', 'negro', (38, 39, 41))]),
     # From duster.py, which names each material by its kind. duster.js draws the cabin.
     'duster': dict(length=None, turn=False, budget=1, error=.0004, sheen=.0001, wipers='^escobilla', whole='^(persiana|rombo|faldon delantero)', own=[
         dict(part='retrovisor', of='^retrovisor', at=(0, 0, 0))], rules=[

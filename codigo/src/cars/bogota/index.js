@@ -2,7 +2,7 @@ import {weigh} from '../../mass.js'
 import {plateCity} from '../plateCity.js'
 import {penixTurbo} from './turbos.js'
 import {hauler,delivery,omnibus,midibus,airbus,tipper,compact,crossover,tallHatch,minivan,pickup4x4,landCruiser,van,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
-import {duster as dusterLegs} from '../../runningGear.js'
+import {duster as dusterLegs,niva as nivaLegs} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
 // gearing follow the makers' figures for the versions sold here or their
@@ -629,6 +629,29 @@ const duster=model('duster',{
   },
   sound:{cylinders:4,exhaustHz:425,warmth:1.05},hood:{eye:[0,1.34,-.92],tilt:.083},chase:{height:2.12,distance:7.1}
 })
+// Lada Niva 2121, the Russian campero that came to Colombia from 1978 to 1983
+// and again from 1991 to 1997, still with its first body. The model, cabin and
+// all, is by mckechniegreg6 (CC BY 4.0); tools/carros/niva.py cleans the rust off.
+// Published: 1,569 cc, 76 PS at 5,400 rpm, four speeds, full-time four-wheel drive
+// with a centre differential, 1,150 kg, 175/80 R16, 130 km/h and 23 s from 0 to
+// 100 km/h. The final drive counts the 4.1 of the axles and the 1.2 of the high
+// range. The torque between its peaks, the suspension and the split of the
+// weight are estimates. The plate is made up.
+const niva=model('niva',{
+  id:'lada-niva',name:'Lada Niva',trim:'Niva 2121',number:'21',era:'1991',engine:'1,569 cc',power:'75 hp',layout:'4×4',
+  registration:'BBC 121',headlights:pair(.57,.70,-1.66),
+  rearLights:{stop:[.56,.71,1.87],tail:[.56,.71,1.87],reverse:[.47,.73,1.87]},
+  finishes:[['rojo','Rojo','#a3201b'],['blanco','Blanco','#e6e3d8'],['beige','Beige','#c2a878'],['verde','Verde','#3f5a41'],['azul','Azul','#2c5584'],['amarillo','Amarillo','#d49a22']],
+  dynamics:{
+    suspension:nivaLegs,track:1.4097,wheelRadius:.3433,tyreWidth:.175,halfWidth:.844,halfLength:1.86,driven:'4x4',
+    ratios:[3.242,1.989,1.289,1],finalDrive:4.92,reverse:3.34,
+    clutchCapacity:175,idle:850,redline:5900,launchRise:2200,
+    torque:[[0,48],[1000,88],[1800,109],[2500,117],[3200,120],[4000,115],[4700,107],[5400,watts(75*745.7,5400)],[5900,80],[6300,55]],
+    flywheelInertia:.15,wheelInertia:1.4,efficiency:.8,gearEfficiency:[.79,.79,.79,.80],
+    drag:.75,maxSteer:.56,steeringRatio:18.5,brake:8.4,brakeBias:.68,frontStiffness:50500,rearStiffness:50000,asphalt:.875,gravel:.715
+  },
+  sound:{cylinders:4,exhaustHz:410,warmth:1.14},hood:{eye:[0,1.30,-.62],tilt:.09},chase:{height:2.08,distance:6.6}
+})
 // Corolla Cross Hybrid from Sorocaba, Brazil, in the SE-G trim that Colombia got
 // in 2021: 1.8 Atkinson engine, two electric machines and a planetary gear in
 // place of a gearbox. Published here: 126 hp in all, 97 of them from petrol,
@@ -828,4 +851,4 @@ const hibrido=model('hibrido',{
   },
   sound:{cylinders:4,exhaustHz:300,warmth:1.30,synth:'d5f',diesel:true,airBrakes:1.7},hood:{eye:[0,2.05,-5.68],tilt:.12},chase:{height:4.9,distance:18.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,hilux,prado,corollacross,npr,buseta,p300,volqueta,sprinter,gasimba,sitp,hibrido]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,hilux,prado,niva,corollacross,npr,buseta,p300,volqueta,sprinter,gasimba,sitp,hibrido]

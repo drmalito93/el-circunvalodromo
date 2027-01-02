@@ -21,6 +21,7 @@ import {clusterShape,gasimbaCabin,gasimbaDials,gasimbaEquip,gasimbaTwin} from '.
 import {carensCabin,carensDials} from './carens.js'
 import {hiluxCabin,hiluxDials} from './hilux.js'
 import {pradoCabin,pradoDials,pradoFront} from './prado.js'
+import {nivaCabin,nivaClocks,nivaDials,nivaShape} from './niva.js'
 import {dusterCabin,dusterDials} from './duster.js'
 import {crossCabin,crossDials,powerSweep} from './corollacross.js'
 import {marchCabin} from './march.js'
@@ -366,6 +367,15 @@ export const fittings={
     badges:[{text:'LAND CRUISER',width:.40,height:.027,at:[0,1.130,2.4275,-.04],colour:'#3a3c40'}],
     lining:0xb0a793,shade:1.16,furnish:(groups,make)=>{pradoCabin(groups);pradoFront(groups,make)},signals:true,
     ride:.62,places:{front:[0,.735,-2.335],rear:[0,.985,2.36]}
+  },
+  // The wheel, the lever and the cabin come with the model: tools/carros/niva.py.
+  niva:{
+    wheel:{at:[-.412,1.032,-.23],tilt:-.599},eye:[0,0,0],
+    screen:{low:[1.100,-.546,.664],high:[1.530,-.207,.598]},
+    dials:{at:[-.412,1.0388,-.4090],width:.165,height:.066,tilt:-.361,top:180,revs:8000,shape:nivaShape,face:nivaDials,dials:nivaClocks,needle:.95,rings:nivaClocks},
+    centre:[-.003,1.452,-.185],glass:[-.905,1.131,-.322,.95,2.05,.17],mirror:[-.91,1.13,-.31],knob:[.060,.895,-.290],
+    crew:[.10,.03],furnish:nivaCabin,signals:true,
+    ride:.56,places:{front:[0,.507,-1.790],rear:[0,.711,1.852]}
   },
   duster:{
     wheel:{at:[-.3755,1.0485,-.458],tilt:-.42,style:'duster'},eye:[0,0,0],

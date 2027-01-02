@@ -386,6 +386,7 @@ export const limits={
   "kia-carens",
   "kia-picanto-gt-line",
   "kia-picanto-taxi",
+  "lada-niva",
   "mazda-323f",
   "mazda-323-hatchback",
   "mazda-mx5",
