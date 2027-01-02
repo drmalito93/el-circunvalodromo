@@ -467,3 +467,11 @@ Las tablas dicen de qué metro a qué metro va cada cosa: `BOSQUES`, `CUNETA`, `
 - **Pie del talud** (`escalon`): parte las aristas que suben desde la vía para dejar una franja plana donde va la cuneta. Lo decide cada arista, no cada triángulo: así los dos vecinos se parten igual y no queda grieta.
 - **Taludes sin facetas** (`suaviza`): promedia las normales entre las losas de suelo y las de ortofoto.
 - **Orden**: después de los demás scripts de `cerros` y antes de `dorso.py`. Parte siempre de los mapas de `main` anteriores a él; no se corre dos veces encima.
+
+## Casas y negocios de la vía a Choachí
+
+`norte/choachi_casas.py` pone lo que las fotos de 2024 muestran junto a `CHO`: nueve casas y negocios (metros 12450 a 35007), la baranda amarilla del puente y su parapeto (19010 a 19239), un muro de colores (20104) y la pintura del piso (DESPACIO, zona escolar, resaltos y estoperoles). Los negocios van sin nombre.
+
+- **Lotes** (`LOTES`): empareja el terreno del costado del valle, quita las casas genéricas, alambrados y árboles de cada uno y le pone piso. Los postes de luz, cables y señales se quedan.
+- **Colores** (`CAMPO`): cuatro pinturas de pared en la columna 15 de `pintura_vieja` (`cerros/b2.webp`), que estaba vacía: no agrega memoria. Si se corre `negocios.py pinturas`, hay que repetir `choachi_casas.py pinturas`.
+- **Orden**: `choachi_casas.py pinturas`, `choachi_casas.py vias.json` (una sola vez, después de `choachi_orillas.py`) y `dorso.py`.
