@@ -147,7 +147,8 @@ def principal(vias, rango=(18650, 29050), tablas=None):
         for u in np.unique(clave, axis=0):
             nuevas['z-%d_%d' % tuple(u)].append(dict(m, f=m['f'][(clave == u).all(1)]))
         cuenta['triangulos'] += len(m['f'])
-    bajo = cKDTree(np.vstack(bajo))
+    bajo, tapado = (np.vstack(q) if q else np.full((1, 2), 1e9) for q in (bajo, tapado))
+    bajo = cKDTree(bajo)
     cerca = [np.full((1, 3), 1e9)]   # alambrados que quedarian delante de una tapia
     for de, a, lado, d in X.get('sin_cerca', []):
         s, signo = np.arange(de, a + .1, 1.), 1 if lado == 'D' else -1

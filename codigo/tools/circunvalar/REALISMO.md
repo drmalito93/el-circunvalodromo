@@ -385,6 +385,10 @@ Todo esto se dibuja al cargar: no agrega archivos al mapa.
   según 94 fotos. Bajo el concreto quita los flecos de pasto seco. Va una sola vez; luego `dorso.py` con las filas de ese tramo y `luminarias.mjs`.
 - `norte/autopista_orillas.py` hace lo mismo entre la Autopista y Guatavita (NOR 2100 a 18700), según 166 fotos, y agrega tapias de adobe, taludes cortados y
   barandas de lámina, y las rayas en las calles de los dos pueblos. Quita el alambrado que quedaría delante de una tapia y escribe `src/circunvalar/orillas.js`, donde `fields.js` no siembra matas.
+- `norte/guasca_cuchilla.py` hace lo mismo entre Guasca y La Cuchilla (NOR 31100 a 43370), según 211 fotos: hileras de árboles, setos, cortes de roca y el
+  monte andino que cierra la vía desde el metro 39280. En `cobertura.bin` pasa a bosque lo que estaba como potrero o páramo junto a la vía. Las dos etapas
+  llevan `scrub` (hillStages.js): matorral oliva en vez de pajonal dorado, y roca gris con musgo. Las demás zonas de páramo no cambian.
+- `norte/pueblos_blancos.py` encala las casas de Sesquilé y Guatavita y les pone teja, cambiando solo la capa de cada pared. Va después del anterior.
 - `bosque.py` cierra con árboles la ladera detrás de la baranda de la Circunvalar (S 7785 a 7905): en las fotos no se ve la ciudad desde ahí.
 - En `arboles.bin`, las clases desde 64 son las mismas más 64, con suerte propia: agregar filas así no cambia la forma de ningún otro árbol. La 127 es
   un ciprés de cerca, cerrado hasta el piso, y la 126 un eucalipto delgado, aunque quede junto a la vía.

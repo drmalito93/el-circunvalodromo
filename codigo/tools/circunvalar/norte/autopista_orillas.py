@@ -107,7 +107,8 @@ def rayas(V, m, cuenta):
     cuenta['vertices con rayas'] += int(i.sum())
 
 
-def ademas(Z, V, g, cuenta):
+def ademas(Z, V, g, cuenta, T=None):
+    T = T or sys.modules[__name__]
     galv = np.array([i for i, n in enumerate(V.R['b']) if n == 'strada_galv'])
     puestas = [np.full((1, 2), 1e9)]
     for f in V.archivos:
@@ -116,14 +117,14 @@ def ademas(Z, V, g, cuenta):
                 q = m['p'][m['f'][np.isin(m['l'][m['f'][:, 0]], galv)]]
                 puestas.append(q.mean(1)[:, [0, 2]][np.ptp(q[..., 1], 1) < .4])
     puestas = np.vstack(puestas)
-    for t in BARANDAS:
+    for t in T.BARANDAS:
         baranda(Z, V, *t, puestas, cuenta)
     limpio = []
-    for de, a, lado, alto, recuesta, piel in TALUDES:
+    for de, a, lado, alto, recuesta, piel in T.TALUDES:
         calle.talud(Z, V, de, a, lado, alto, recuesta, piel, g, cuenta, aspero=True)
         limpio.append((de, a, lado, 1, 3 + recuesta * alto))
-    limpio += [(de, a, lado, 0, d) for de, a, lado, _, d, *_ in TAPIAS + SETOS] + [(de, a, lado, 0, 3.5) for de, a, lado in BARANDAS]
-    limpio += [(de, a, lado, 0, d - 1.5) for de, a, lado, _, d, *_ in BOSQUES]
+    limpio += [(de, a, lado, 0, d) for de, a, lado, _, d, *_ in T.TAPIAS + T.SETOS] + [(de, a, lado, 0, 3.5) for de, a, lado in T.BARANDAS]
+    limpio += [(de, a, lado, 0, d - 1.5) for de, a, lado, _, d, *_ in T.BOSQUES]
     puntos = []
     for de, a, lado, d0, d1 in limpio:
         s = np.arange(de, a + .1, 2.)
@@ -135,11 +136,13 @@ def ademas(Z, V, g, cuenta):
 
 
 def despeja():
-    """Donde fields.js no debe sembrar matas: hasta que distancia, delante de andenes, tapias, setos, barandas y taludes de los dos tramos."""
+    """Donde fields.js no debe sembrar matas: hasta que distancia, delante de andenes, tapias, setos, barandas y taludes de los tres tramos."""
+    import guasca_cuchilla
     filas = []
-    for T in (sys.modules[__name__], orillas):
+    for T in (sys.modules[__name__], orillas, guasca_cuchilla):
         filas += [(a, b, l, 3) for a, b, l in T.ANDEN] + [(a, b, l, d + 1.5) for a, b, l, _, d, *_ in T.TAPIAS + T.SETOS]
-    filas += [(a, b, l, 3.5) for a, b, l in BARANDAS] + [(a, b, l, 2.5 + r * h) for a, b, l, h, r, _ in TALUDES]
+    for T in (sys.modules[__name__], guasca_cuchilla):
+        filas += [(a, b, l, 3.5) for a, b, l in T.BARANDAS] + [(a, b, l, 2.5 + r * h) for a, b, l, h, r, _ in T.TALUDES]
     filas = [[a, b, 1 if l == 'D' else -1, round(d, 1)] for a, b, l, d in sorted(filas)]
     texto = '// Lo escribe tools/circunvalar/norte/autopista_orillas.py: metros de NOR, costado y distancia al asfalto sin matas.\n'
     (orillas.AQUI.parents[2] / 'src/circunvalar/orillas.js').write_text(texto + 'export const openSides={NOR:' + json.dumps(filas, separators=(',', ':')) + '}\n')
