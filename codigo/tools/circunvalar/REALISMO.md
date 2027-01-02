@@ -475,6 +475,7 @@ Las tablas dicen de qué metro a qué metro va cada cosa: `BOSQUES`, `CUNETA`, `
 - **Lotes** (`LOTES`): empareja el terreno del costado del valle, quita las casas genéricas, alambrados y árboles de cada uno y le pone piso. Los postes de luz, cables y señales se quedan.
 - **Colores** (`CAMPO`): cuatro pinturas de pared en la columna 15 de `pintura_vieja` (`cerros/b2.webp`), que estaba vacía: no agrega memoria. Si se corre `negocios.py pinturas`, hay que repetir `choachi_casas.py pinturas`.
 - **Orden**: `choachi_casas.py pinturas`, `choachi_casas.py vias.json` (una sola vez, después de `choachi_orillas.py`) y `dorso.py`.
+- **Las que faltaban** (`norte/choachi_casas2.py`, una sola vez, después de `choachi_casas.py`; luego `dorso.py` y `cercas.mjs`): contenedor, cerramiento de polisombra con choque, arrume tapado, bolardos y luminaria solar (17000, costado derecho); bahía y paradero (16980); casa rosada de la curva (22975), de la que las fotos solo dejan ver el techo y una pared; casa amarilla (33169), casa hundida de tejado rojo (33222) y parador de dos pisos (33258). Sale la baranda metálica del 33150 al 33278, que no está en las fotos, y el reductor del 17006 pasa al 17023. Sus tramos sin matas se anotaron a mano en `src/circunvalar/orillas.js`.
 
 ## Vía de El Verjón, de La Virgen a Las Monas
 
