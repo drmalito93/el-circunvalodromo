@@ -221,6 +221,13 @@ CARS = {
         ('stop', 'stop', RED), ('direccional', 'direccional', AMBER), ('reversa', 'cromo', (206, 206, 206)), ('lampara cromo', 'cromo', (176, 178, 182)),
         ('cromo', 'cromo', CHROME), ('escape', 'cromo', (120, 121, 124)), ('grafito', 'negro', (66, 68, 71)),
         ('plastico', 'negro', (38, 39, 41)), ('escobilla', 'negro', (20, 20, 22)), ('', 'negro', (22, 22, 24))]),
+    # From lc78.py, which names each piece by its kind. lc78.js draws the front of the cabin.
+    'lc78': dict(length=None, turn=True, budget=1, error=.0007, sheen=.0002, fine=True, eyes=(0, .42, .1), wipers='^escobilla', rules=[
+        ('pintura', 'pintura', 0), ('vidrio', 'vidrio', 0), ('espejo', 'espejo', 0), ('lente', 'lente', None), ('stop', 'stop', RED), ('direccional', 'direccional', AMBER),
+        ('reversa', 'cromo', (222, 222, 218)), ('llanta', 'llanta', 'T'), ('repuesto', 'negro', 'T'), ('rueda cromo', 'rin', CHROME), ('rueda oscuro', 'rin', (60, 60, 61)),
+        ('rueda rin', 'rin', (166, 169, 175)), ('^rin', 'cromo', (150, 153, 158)), ('cromo', 'cromo', CHROME), ('acero', 'negro', (104, 102, 99)),
+        ('escobilla', 'negro', (20, 20, 22)), ('banca', 'interior', (44, 45, 47)), ('forro', 'interior', (150, 146, 137)), ('junta', 'negro', (17, 17, 18)),
+        ('chasis', 'negro', (30, 30, 31)), ('', 'negro', (34, 35, 37))]),
     # From niva.py, which names each piece by its kind. The cabin keeps its two sheets.
     'niva': dict(length=None, turn=True, budget=1, error=.0005, sheen=.00018, fine=True, eyes=(-.03, .1, .12), wipers='^escobilla', own=[
         dict(part='volante', of='^volante', at=(-.412, 1.032, -.23), tilt=-.599),

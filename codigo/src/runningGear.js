@@ -171,6 +171,15 @@ export const landCruiser={
   rollInertia:905,pitchInertia:3450,tyreRate:268000,jounce:.115,droop:.13,antiDive:.13,beamInertia:46,
   camberGain:.7,compliance:.06,tyreResponse:.35
 }
+// Land Cruiser 78: a rigid axle on coils and long arms in front, and another on
+// eleven leaves behind. High, heavy and firm when it is empty.
+export const troopCarrier={
+  ...touring,
+  front:{mass:92,spring:39000,compression:2200,rebound:3800,bar:17500,centre:.25},
+  rear:{mass:98,spring:46500,compression:2050,rebound:3600,bar:3500,centre:.38,friction:140},
+  rollInertia:960,pitchInertia:3750,tyreRate:262000,jounce:.115,droop:.14,antiDive:.09,beamInertia:52,
+  camberGain:.3,compliance:.066,tyreResponse:.38
+}
 // Niva: wishbones in front and a rigid axle on coils and five links behind. Light,
 // short and soft, with the long travel of an off-roader.
 export const niva={

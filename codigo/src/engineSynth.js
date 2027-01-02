@@ -163,6 +163,20 @@ export const engines={
     breath:[[88,.019,.8],[215,.009,.8],[580,.0028,.5],[1400,.001,.2]],
     turbo:{hz:2500,level:.025}
   },
+  // Toyota 1HZ: a diesel six with swirl chambers and no turbo, 1-4-2-6-3-5. The
+  // chambers stretch each burn, so it clatters softly over a full, even hum, and
+  // the belt-driven camshaft stays quiet. By ear, with no recording to measure.
+  toyota1hz:{
+    diesel:true,fire:[0,120,240,360,480,600],bands:[650,920,1300,1850,2600,3600],
+    exhaust:[[1,0],[.9,.5],[1.06,.2],[.88,1],[1.03,.3],[.94,.8]],
+    pulse:{rise:.0012,fall:.0074,scatter:.07,rough:.24},
+    pipe:[[42,.028,.6],[78,.021,1],[128,.014,1.05],[212,.009,1],[345,.0055,.85],[560,.0031,.5],[860,.002,.25]],
+    knock:{level:[1,.88,1.08,.92,1.04,.9],scatter:.23,jitter:1.1,burst:.0019,lead:9},
+    block:[[300,.0054,.5],[560,.004,.85],[940,.0026,1],[1480,.0016,.95],[2250,.0011,.75],[3400,.0007,.45]],
+    ticks:{count:12,level:.15},
+    fan:{blades:8,level:.17},
+    breath:[[120,.016,.8],[290,.007,.75],[760,.0022,.5]]
+  },
   // Toyota 2F: a long-stroke petrol six, 1-5-3-6-2-4. Front and rear trios
   // fire alternately into one cast manifold, for a slow, even throb with a
   // soft three-beat under it. Solid tappets and a fixed fan sit on top.

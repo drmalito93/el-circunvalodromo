@@ -22,6 +22,7 @@ import {carensCabin,carensDials} from './carens.js'
 import {hiluxCabin,hiluxDials} from './hilux.js'
 import {pradoCabin,pradoDials,pradoFront} from './prado.js'
 import {nivaCabin,nivaClocks,nivaDials,nivaShape} from './niva.js'
+import {lc78Brake,lc78Cabin,lc78Dials,lc78Knob,lc78Wheel} from './lc78.js'
 import {dusterCabin,dusterDials} from './duster.js'
 import {crossCabin,crossDials,powerSweep} from './corollacross.js'
 import {marchCabin} from './march.js'
@@ -376,6 +377,15 @@ export const fittings={
     centre:[-.003,1.452,-.185],glass:[-.905,1.131,-.322,.95,2.05,.17],mirror:[-.91,1.13,-.31],knob:[.060,.895,-.290],
     crew:[.10,.03],furnish:nivaCabin,signals:true,
     ride:.56,places:{front:[0,.507,-1.790],rear:[0,.711,1.852]}
+  },
+  // The saloon and the body come from Curva Ciega: tools/carros/lc78.py.
+  lc78:{
+    handbrake:lc78Brake,wheel:lc78Wheel,eye:[0,0,0],
+    screen:{low:[1.392,-.762,.69],high:[1.826,-.523,.62]},
+    dials:{at:[-.36,1.333,-.423],width:.322,height:.130,tilt:-.16,top:180,revs:6000,face:lc78Dials,dials:[[-.0985,.002,.0505],[.0985,.002,.0505]]},
+    centre:[0,1.752,-.446],glass:[-.938,1.448,-.526,1.10,2.0,.26],mirror:[-.94,1.45,-.54],knob:lc78Knob,
+    crew:[.15,0],furnish:lc78Cabin,signals:true,
+    ride:.62,places:{front:[0,.645,-2.358],rear:[-.401,.932,2.588]}
   },
   duster:{
     wheel:{at:[-.3755,1.0485,-.458],tilt:-.42,style:'duster'},eye:[0,0,0],

@@ -88,6 +88,9 @@ export const installations={
   prado:street(2150,.53,.73,2.8253,1.33,{z:.95,y:.55,capacity:87},.13,1.1,{block:270,gearbox:135,blockZ:-1.28,gearZ:-.35}),
   // 1,150 kg at the kerb, with the iron four and the gearbox lengthwise and the transfer case under the seats.
   niva:street(1150,.57,.62,2.2053,1.02,{z:.95,y:.55,capacity:42},.24,.86,{block:118,gearbox:62,blockZ:-1.05,gearZ:-.25}),
+  // 2,135 kg at the kerb as published, with the long iron six over the front axle. The rack,
+  // the steel bumper and the spare wheel raise it and send some weight back.
+  lc78:street(2135,.52,.80,2.9806,1.40,{z:.85,y:.58,capacity:90},.10,1.20,{block:345,gearbox:125,blockZ:-1.45,gearZ:-.50}),
   // 1,356 kg empty, as published in Colombia for the 4x4, and a full tank.
   duster:street(1394,.58,.63,2.675,1.19,{z:.72,y:.40,capacity:50},-.02,.93,transverse(134,68,-1.46)),
   // 1,400 kg empty in the hybrid with 18-inch wheels. Its battery lies under the back seat.

@@ -135,7 +135,9 @@ test('the hand finds the handbrake between the seats, within reach of the driver
   }
   assert.ok(reach('renault4',handle.toArray())<.63)
   for(const [key,spec] of Object.entries(fittings))if(spec.handbrake){
-    assert.ok(Math.abs(spec.handbrake[0])<.04,key)
+    // The old Toyotas pull theirs out from under the dash, beside the wheel.
+    const [x,,z]=spec.handbrake,pull=z<-.2&&x>spec.wheel.at[0]+.1&&x<0
+    assert.ok(Math.abs(x)<.04||pull,key)
     assert.ok(reach(key,spec.handbrake)<.63,key)
   }
 })
@@ -222,7 +224,7 @@ test('each Bogotá car has its whole model, furnished and seen from both sides',
 
 test('the wheels drawn after real ones stay within the rim that the gloves hold',async()=>{
   const {steeringWheel}=await import('../src/cars/bogota/steeringWheel.js'),{Vector3}=await import('three')
-  for(const style of ['logan','spark','monza','fj40','fiat147','swift','corsa','dart','fiat750z','escarabajo','captiva','carens','duster','sprinter','squarebody','durastar','prado','hilux','corollacross']){
+  for(const style of ['logan','spark','monza','fj40','fiat147','swift','corsa','dart','fiat750z','escarabajo','captiva','carens','duster','sprinter','squarebody','durastar','prado','lc78','hilux','corollacross']){
     const wheel=steeringWheel({style}),p=new Vector3(),names=new Set()
     let reach=0
     wheel.updateMatrixWorld(true)
@@ -767,7 +769,7 @@ test('the private Picanto is a GT-Line with the 1.25, apart from the taxi',{skip
 })
 test('the cars assembled in Colombia carry the badge',{skip:!own},()=>{
   const without=cars.filter(car=>!garageScreen(car,cars).includes('class="assembled"')).map(car=>car.id)
-  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-carens','kia-picanto-gt-line','kia-picanto-taxi','lada-niva','mazda-323f','mazda-mx5','mercedes-sprinter','mercedes-w123','nissan-march','nissan-sentra','nissan-sentra-coupe','subaru-leone','toyota-corolla-cross','toyota-fj40','toyota-hilux','toyota-prado','volkswagen-escarabajo','volvo-b215rh-hibrido'])
+  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-carens','kia-picanto-gt-line','kia-picanto-taxi','lada-niva','mazda-323f','mazda-mx5','mercedes-sprinter','mercedes-w123','nissan-march','nissan-sentra','nissan-sentra-coupe','subaru-leone','toyota-corolla-cross','toyota-fj40','toyota-hilux','toyota-land-cruiser-78','toyota-prado','volkswagen-escarabajo','volvo-b215rh-hibrido'])
   assert.ok(assembledInColombia({id:'mazda-323-hatchback',name:'Mazda 323 Hatchback'}))
 })
 test('the Especiales Almanejo have a badge, a button of their own and a place with their maker',{skip:!own},()=>{

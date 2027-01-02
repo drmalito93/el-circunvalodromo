@@ -2,7 +2,7 @@ import {weigh} from '../../mass.js'
 import {plateCity} from '../plateCity.js'
 import {penixTurbo} from './turbos.js'
 import {hauler,delivery,omnibus,midibus,airbus,tipper,compact,crossover,tallHatch,minivan,pickup4x4,landCruiser,van,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
-import {duster as dusterLegs,niva as nivaLegs} from '../../runningGear.js'
+import {duster as dusterLegs,niva as nivaLegs,troopCarrier} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
 // gearing follow the makers' figures for the versions sold here or their
@@ -629,6 +629,29 @@ const duster=model('duster',{
   },
   sound:{cylinders:4,exhaustHz:425,warmth:1.05},hood:{eye:[0,1.34,-.92],tilt:.083},chase:{height:2.12,distance:7.1}
 })
+// Land Cruiser 78, the long hard-top that Colombia calls La Monjita. The model
+// is the one that the authors of Curva Ciega made for their game (CC BY 4.0);
+// the front of the cabin is ours. Published for the HZJ78 (auto-data.net and
+// Carsales): 1HZ six of 4,164 cc with no turbo, 131 PS at 3,800 rpm, 285 Nm at
+// 2,200, five speeds, 2,135 kg and 2.98 m between axles. The ratios, those
+// of the R151F gearbox from memory, the final drive, the rest of the torque, the
+// suspension and the split of the weight are estimates. The plate is made up.
+// Its part-time four-wheel drive stays engaged here.
+const lc78=model('lc78',{
+  id:'toyota-land-cruiser-78',name:'Toyota Land Cruiser 78',trim:'LC 78 4.2 D',number:'78',era:'2002',engine:'4,164 cc',power:'129 hp',layout:'4×4',
+  registration:'BNB 478',headlights:pair(.48,1.01,-2.18),
+  rearLights:{stop:[.81,.95,2.58],tail:[.81,.95,2.58],reverse:[.81,.79,2.58]},
+  finishes:[['blanco','Blanco','#e9e9e4'],['beige','Beige','#bfae8a'],['arena','Arena','#94826a'],['azul','Azul','#24405f'],['verde','Verde','#33473a'],['vino','Vino tinto','#5b1a1f']],
+  dynamics:{
+    suspension:troopCarrier,track:1.4278,wheelRadius:.3909,tyreWidth:.215,halfWidth:.878,halfLength:2.60,driven:'4x4',
+    ratios:[4.313,2.33,1.436,1,.838],finalDrive:4.3,reverse:4.22,
+    clutchCapacity:420,idle:680,redline:4400,launchRise:1300,shift:{full:3950,part:2500,down:1450,light:1200,spin:2700},
+    torque:[[0,165],[800,228],[1300,262],[1800,281],[2200,285],[2600,280],[3200,263],[3800,watts(129.2*745.7,3800)],[4200,190],[4500,120],[4900,60]],
+    flywheelInertia:.36,wheelInertia:2.5,efficiency:.8,gearEfficiency:[.80,.81,.82,.84,.82],
+    drag:1.12,maxSteer:.53,steeringRatio:20.5,brake:8.0,brakeBias:.67,frontStiffness:78000,rearStiffness:80000,asphalt:.855,gravel:.71
+  },
+  sound:{cylinders:6,exhaustHz:255,warmth:1.15,synth:'toyota1hz',diesel:true},hood:{eye:[0,1.68,-.80],tilt:.10},chase:{height:2.75,distance:8.3}
+})
 // Lada Niva 2121, the Russian campero that came to Colombia from 1978 to 1983
 // and again from 1991 to 1997, still with its first body. The model, cabin and
 // all, is by mckechniegreg6 (CC BY 4.0); tools/carros/niva.py cleans the rust off.
@@ -851,4 +874,4 @@ const hibrido=model('hibrido',{
   },
   sound:{cylinders:4,exhaustHz:300,warmth:1.30,synth:'d5f',diesel:true,airBrakes:1.7},hood:{eye:[0,2.05,-5.68],tilt:.12},chase:{height:4.9,distance:18.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,hilux,prado,niva,corollacross,npr,buseta,p300,volqueta,sprinter,gasimba,sitp,hibrido]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,hilux,prado,lc78,niva,corollacross,npr,buseta,p300,volqueta,sprinter,gasimba,sitp,hibrido]

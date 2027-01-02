@@ -298,6 +298,21 @@ const wheels={
     oval(.0265,.0180,.004,.0019);oval(.0092,.0165,.004,.0016);oval(.0195,.0068,.0125,.0016)
     column(part,dark,.042)
   },
+  // Land Cruiser of the 70 series before the air bag: a plain rim, a tall pad
+  // with the name and two pairs of arms that leave its corners.
+  lc78(part,reach){
+    const skin=plastic('rim',0x1b1c1d,.5),cover=plastic('hub',0x2a2b2d,.68),dark=plastic('dark',0x0d0d0e,.7)
+    rim(part,skin,reach,.0135)
+    for(const s of [-1,1]){
+      arm(part,cover,[[s*.050,.022,-.020],[s*.095,.026,-.014],[s*.140,.024,-.006],[s*.177,.020,0]],[.040,.036,.035,.040,.062],.018,{square:4})
+      arm(part,cover,[[s*.040,-.040,-.020],[s*.066,-.080,-.014],[s*.090,-.116,-.006],[s*.108,-.141,0]],[.036,.032,.031,.036,.058],.018,{square:4})
+    }
+    const edge=outline(mirrored([[0,.050],[.066,.048],[.074,.010],[.058,-.060],[0,-.062]]),.016,160)
+    cushion(part,cover,edge,{front:.010,back:-.034,crown:.005,soft:.008,flare:.003})
+    seam(part,dark,outline(mirrored([[0,.036],[.050,.034],[.055,.008],[.044,-.044],[0,-.046]]),.011,140),.0092,.0006)
+    word(part,['TOYOTA'],.056,.0098,0,-.004,.0108,{ink:'#b9bbbd',font:'900 92px Arial, sans-serif'})
+    column(part,dark,.040)
+  },
   // Third Carens: two broad arms that droop, a round push with the maker's
   // oval in a bright ring, and a silver fork at the foot.
   carens(part,reach){

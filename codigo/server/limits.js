@@ -430,6 +430,7 @@ export const limits={
   "subaru-leone",
   "toyota-corolla-cross",
   "toyota-hilux",
+  "toyota-land-cruiser-78",
   "toyota-fj40",
   "toyota-prado",
   "volkswagen-escarabajo",

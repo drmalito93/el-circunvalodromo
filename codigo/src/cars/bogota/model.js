@@ -58,6 +58,7 @@ const files={
   carens:{car:'/carros/carens/car.bin'},
   prado:{car:'/carros/prado/car.bin'},
   niva:{car:'/carros/niva/car.bin',t0:'/carros/niva/t0.webp',t1:'/carros/niva/t1.webp',t2:'/carros/niva/t2.webp'},
+  lc78:{car:'/carros/lc78/car.bin',t0:'/carros/lc78/t0.webp'},
   captiva:{car:'/carros/captiva/car.bin'},
   duster:{car:'/carros/duster/car.bin'},
   corollacross:{car:'/carros/corollacross/car.bin'},
