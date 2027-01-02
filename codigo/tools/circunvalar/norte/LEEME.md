@@ -112,20 +112,24 @@ de `septima/` y `pista/` de antes. Color, balcones y remates salen de fotos; las
 corrientes ya no se escogen por altura: `datos/septima_calle.json` dice cuál lleva cada edificio (262 clasificados a ojo, 659 por el color medido y
 el resto con las proporciones de sus vecinos) y qué hay de verdad donde había un muro o un seto inventado.
 
-## Autopista Norte de La Caro a Tocancipá
+## Autopista Norte de La Caro a Tocancipá y Sesquilé
 
-Región `tocancipa`, con dos calzadas de un solo sentido: `TCN` (20.811 m, al norte) y `TCS` (20.968 m, al sur). Nació de un pedido de
-Juan: la vía de Tocancipá a Sesquilé la tiene Anabelle en su juego, pero no está en su repositorio. Desde una carpeta de trabajo con OSM
-(`d/*.json`), alturas, copas, Sentinel-2 y Mapillary:
+Región `tocancipa`, con dos calzadas de un solo sentido: `TCN` (35.550 m, al norte) y `TCS` (35.847 m, al sur, desde Sesquilé). De Tocancipá a
+Sesquilé (TCN desde 19019, TCS hasta 16624) la línea, las señales, los postes y las barreras son las que publicó Anabelle en
+[curva-ciega-piezas](https://github.com/anabelle/curva-ciega-piezas), `roads/tunja`. Desde una carpeta de trabajo con OSM (`d/*.json`), alturas,
+copas, Sentinel-2 y Mapillary:
 
 ```
-python3 .../norte/autopista_ruta.py                        # las dos calzadas en OpenStreetMap
+T=.../curva-ciega-piezas/roads/tunja
+python3 .../norte/autopista_ruta.py $T                     # las dos calzadas: OpenStreetMap y, en su tramo, la línea de Anabelle
+python3 .../norte/datos.py wc; dem.py; ov.py; chm.py; mlyf.py; s2.py   # con REGION=tocancipa, como las otras regiones
 REGION=tocancipa python3 .../norte/autopista_eje.py        # eje, ancho, altura; abre las calzadas donde se pisarían
-REGION=tocancipa python3 .../norte/autopista.py            # 100 s
+REGION=tocancipa python3 .../norte/autopista_tunja.py $T   # cambia los objetos de Mapillary de ese tramo por los suyos y deja barreras.json
+REGION=tocancipa python3 .../norte/autopista.py            # 4 minutos
 # desde codigo/, una vez cada uno y en este orden:
 VITE_STAGE=circunvalar node tools/circunvalar/vias.mjs vias.json tocancipa
-python3 tools/circunvalar/pasarelas.py vias.json tocancipa # diez puentes peatonales
-python3 tools/circunvalar/estaciones.py tocancipa          # Puma, Terpel y Primax
+python3 tools/circunvalar/pasarelas.py vias.json tocancipa # doce puentes peatonales
+python3 tools/circunvalar/estaciones.py tocancipa          # nueve estaciones
 python3 tools/circunvalar/dorso.py vias.json arregla tocancipa
 VITE_STAGE=circunvalar node tools/circunvalar/luminarias.mjs
 ```
@@ -133,11 +137,14 @@ VITE_STAGE=circunvalar node tools/circunvalar/luminarias.mjs
 `estaciones.py` vuelve a comprimir `pista/luces1.webp`: partir siempre de la versión de `main`. Si se corre `filo.py`, repetir
 `rotulos_autopista.py` (señales de 80, 70 y vía lateral).
 
-- De datos: trazado, carriles, pasos elevados y puentes peatonales (OSM), casas y bodegas (Overture), postes, luminarias, señales y vallas
-  (Mapillary), copas y terreno (satélite).
-- De fotos: color de las rayas, bermas, estilo de los puentes, tres cortes de roca (`TALUDES`) y cuatro arboledas (`SIEMBRAS`).
+- De datos: trazado, carriles, pasos elevados, puentes peatonales y planta del peaje (OSM), casas y bodegas (Overture), postes, luminarias, señales,
+  barreras y vallas (Mapillary), copas y terreno (satélite).
+- De fotos: color de las rayas, bermas, estilo de los puentes, cortes y taludes (`TALUDES`), arboledas (`SIEMBRAS`), marca de las estaciones y el
+  peaje El Roble (`plaza`). `S0` pasa las tablas viejas de la calzada al sur a los metros de ahora.
 - Supuesto: textos de vallas y avisos verdes, árboles del separador, formas del Taj Mahal del Parque Jaime Duque, alturas de las piezas,
-  tiendas de las estaciones. No hay retornos ni carriles de desaceleración.
+  tiendas de las estaciones. No hay retornos ni carriles de desaceleración. En el peaje el paso del medio de cada calzada queda sin caseta.
+- La vía `NOR` de La Cuchilla empieza en este mismo tramo de Autopista, poco antes de Sesquilé, pero es otra región: se pasa de una a otra
+  cambiando de etapa.
 
 ## Realismo de La Calera y La Cuchilla
 

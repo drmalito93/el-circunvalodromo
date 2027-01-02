@@ -35,8 +35,8 @@ export const zones=[
     stages:['patios-calera','calera-guasca','salitre-cuchilla','cuchilla-salitre','guasca-calera','calera-patios']},
   {id:'yerbabuena',name:'Altos de Yerbabuena',about:'Autopista Norte · Castillo Marroquín · El Salitre',
     stages:['autopista-yerbabuena','yerbabuena-salitre','autopista-salitre','salitre-autopista','salitre-yerbabuena','yerbabuena-autopista']},
-  {id:'tocancipa',name:'Autopista Norte',about:'La Caro · Briceño · Tocancipá',
-    stages:['caro-briceno','briceno-tocancipa','caro-tocancipa','tocancipa-caro','tocancipa-briceno','briceno-caro']},
+  {id:'tocancipa',name:'Autopista Norte',about:'La Caro · Briceño · Tocancipá · Sesquilé',
+    stages:['caro-briceno','briceno-tocancipa','caro-tocancipa','tocancipa-sesquile','briceno-sesquile','sesquile-briceno','sesquile-tocancipa','tocancipa-caro','tocancipa-briceno','briceno-caro']},
   {id:'cuchilla',name:'Páramo de la Cuchilla',about:'Autopista · Guatavita · Guasca · La Cuchilla',
     stages:['autopista-guatavita','guatavita-guasca','guasca-cuchilla','cuchilla-guasca','guasca-guatavita','guatavita-autopista']}
 ]

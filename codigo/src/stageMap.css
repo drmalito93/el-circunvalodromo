@@ -100,6 +100,16 @@ body.phone .mapTip{right:0;bottom:-18px;max-width:none;white-space:nowrap;font-s
   .mapped .specialStage{height:auto}
 }
 
+/* A zone with more than six stages keeps its rows as tall as ever and slides. */
+@media not all and (max-height:520px) and (min-aspect-ratio:1.001/1){
+  .mapped.many .stagesList{--air:1.4vw;box-sizing:border-box;left:calc(var(--offset) - var(--air));width:calc(var(--span) + 2*var(--air));padding:0 var(--air) 1.8vh;
+    grid-auto-rows:5.65vh;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--gold) transparent;
+    mask-image:linear-gradient(0deg,transparent,#000 2.2vh)}
+}
+@media(max-aspect-ratio:1/1){
+  .mapped.many .stagesList{left:calc(var(--start) - var(--air));right:calc(var(--start) - var(--air));width:auto;grid-auto-rows:5.6vh}
+}
+
 /* Free Roam: the checkpoints of the avenue, to press on the map. NO VECI: its
    roads and their legs. */
 body.mapped:is([data-screen=roam],[data-screen=cup]) #ui:before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#070f14f0,#070f14cc 30%,transparent 58%),linear-gradient(0deg,#070f14d9,transparent 20%)}

@@ -120,7 +120,10 @@ const avenue={
   'tocancipa-caro':'avenueDusk',
   'briceno-caro':'avenueDusk',
   'briceno-tocancipa':'avenueDusk',
-  'tocancipa-briceno':'hillMorning'
+  'tocancipa-briceno':'hillMorning',
+  'tocancipa-sesquile':'hillMorning',
+  'sesquile-briceno':'hillMorning',
+  'sesquile-tocancipa':'avenueDusk'
 }
 // Free Roam lets the driver pick the sky. Every other event has its own.
 let chosen=null

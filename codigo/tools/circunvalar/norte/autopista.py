@@ -1,4 +1,4 @@
-"""La Autopista Norte de La Caro a Tocancipa, con sus dos calzadas. Escribe public/circunvalar/tocancipa y src/circunvalar/tocancipa.js.
+"""La Autopista Norte de La Caro a Tocancipa y Sesquile, con sus dos calzadas. Escribe public/circunvalar/tocancipa y src/circunvalar/tocancipa.js.
 
 Reusa norte.py (terreno, fotos, lejos) y paisaje.py (casas, cercas, postes, plantas) sobre un eje que junta TCN y TCS. Ver LEEME.md."""
 import os,sys;os.environ['REGION']='tocancipa';sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -19,15 +19,21 @@ for q,(a,f) in enumerate(zip(INI,FINS)):
     for j,l in enumerate((-1,1)):
         d,i=KS[o].query(Q[a:f]);i=i+INI[o];la=((Q[i]-Q[a:f])*RT[a:f]).sum(1)*l
         B2[j,a:f]=np.where(la>0,np.clip((d-MEDIO[a:f]-MEDIO[i])/2-.3,.4,2.6),2.6);B2[j,a:f]=g1(B2[j,a:f],12,mode='nearest');SEP[j,a:f]=np.where((la>0)&(d<70),d-MEDIO[a:f]-MEDIO[i],0)
-BANQ=B2.max(0);PUEBLO=M.PUEBLO.copy();SIN=np.zeros(n,bool);KB=np.zeros((2,n))
+BANQ=B2.max(0);NUEVO=np.zeros(n,bool);NUEVO[20600:FINS[0]-60]=NUEVO[INI[1]+60:INI[1]+15100]=True   # de Tocancipa a Sesquile los postes van tambien por el separador
+PUEBLO=M.PUEBLO.copy();SIN=np.zeros(n,bool);S0=14879;KB=np.zeros((2,n))
 def y_via(i,lat):return Y[i]+PE[i]*lat-.015*np.abs(lat)
 def perfil(i,lat):
     a=np.abs(lat);h=MEDIO[i];return Y[i]+PE[i]*np.clip(lat,-h,h)-.015*np.minimum(a,h)-.06*np.clip(a-h,0,.9)-.09*np.clip(a-h-.9,0,2)
+# Las tablas de la calzada al sur nacieron cuando empezaba en Tocancipa: S0 es lo que se agrego antes, desde Sesquile.
 # taludes que las alturas de satelite aplanan, vistos en las fotos: calzada, desde, hasta, lado, alto y a cuantos metros del borde arranca
-TALUDES=[(0,1620,1890,1,7.,6.),(0,5370,5660,1,10.,7.5),(0,17520,17860,1,13.,20.),(1,9620,9920,1,4.,7.5)]
+TALUDES=[(0,1620,1890,1,7.,6.),(0,5370,5660,1,10.,7.5),(0,17520,17860,1,13.,20.),(1,S0+9620,S0+9920,1,4.,7.5),
+ (0,20150,20370,1,6.9,5.5),(0,34200,34650,1,6.6,4.),(1,1120,1320,1,5.,5.5),(1,1640,1970,1,6.9,4.5),(1,4500,4735,1,6.9,5.),(1,4740,4980,1,11.,6.)]
 SOBRAN=(197614155,1056026953)   # callecitas de OSM que subirian por un talud
 # y arboles de las fotos que el mapa de copas no trae: calzada, desde, hasta, lado, distancia al eje (desde, hasta), alto
-SIEMBRAS=[(1,9600,10080,1,18,50,9.),(0,9480,9820,1,15,32,10.),(0,10740,11000,1,17,34,14.),(0,1630,1900,1,19,50,8.)]
+SIEMBRAS=[(1,S0+9600,S0+10080,1,18,50,9.),(0,9480,9820,1,15,32,10.),(0,10740,11000,1,17,34,14.),(0,1630,1900,1,19,50,8.),
+ (0,34200,34640,1,12,32,7.),(0,30950,31750,-1,12,24,10.),(1,1640,1970,1,12,34,7.)]
+# el peaje El Roble: metro del centro en cada calzada y pasillos (distancias al eje de cada una) entre islas; la planta es la de OpenStreetMap
+PEAJE=[(0,29898),(1,5658)];ISLAS={0:(-11.9,-6.7,6.7,12.2),1:(-6.7,6.7,12.,17.2)};ANCHO={0:(-15.2,14.4),1:(-15.2,20.4)}   # las dos plazas se tocan en el separador
 def suelo(x,z):
     """el terreno del satelite, que llega a cada calzada con la altura de su borde, y la explanada del castillo"""
     x,z=np.asarray(x,'f8'),np.asarray(z,'f8');y=DT(x,z)+(ruido(x,z,31,1)-.5)*.8+(ruido(x,z,9,2)-.5)*.3;P=np.c_[x,z];num=np.zeros(len(x));den=np.zeros(len(x));em=np.full(len(x),1e9)
@@ -35,6 +41,8 @@ def suelo(x,z):
         d,i=t.query(P,distance_upper_bound=95);k=np.isfinite(d);i=i[k]+INI[q];la=(x[k]-Q[i,0])*RT[i,0]+(z[k]-Q[i,1])*RT[i,1];b=B2[(la>0).astype(int),i]
         l=np.sign(la)*np.minimum(np.abs(la),MEDIO[i]+b);e=np.maximum(np.maximum(np.abs(la)-MEDIO[i]-b,0),np.abs(d[k]-np.abs(la)));w=1/(e+.03)**2.5;num[k]+=w*perfil(i,l);den[k]+=w;em[k]=np.minimum(em[k],e)
     k=den>0;yv=np.where(k,num/np.maximum(den,1e-12),y);D=np.clip(9+2.*np.abs(y-yv),12,70);t=sm(em/D);y=np.where(k,yv+(y-yv)*t,y)
+    for q,c_ in PEAJE:
+        i=np.arange(INI[q]+c_-110,INI[q]+c_+111);d,j=cKDTree(Q[i]).query(P);la=((P-Q[i][j])*RT[i][j]).sum(1);l0,l1=ANCHO[q];e=np.maximum(np.maximum(l0-la,la-l1),np.maximum(d-np.abs(la),0));t=1-sm(e/14);t[d>60]=0;y=y*(1-t)+(Y[i][j]-.32)*t
     for q,a,b,l,h,ini in TALUDES:
         i=np.arange(INI[q]+a,INI[q]+b);m=(np.abs(x-Q[i,0].mean())<b-a)&(np.abs(z-Q[i,1].mean())<b-a)
         if not m.any():continue
@@ -64,8 +72,13 @@ def via():
                 if l<0:L,U=L[::-1],U[::-1]
                 cinta(st,L,U,C('a','pasto'),pp=4)
                 P=np.zeros((len(st),2,3));UV=np.zeros((len(st),2,2))
+                if any(abs(c0+128-INI[q]-c_)<230 for q,c_ in PEAJE):
+                    en=~np.any([np.abs(st-INI[q]-c_)<101 for q,c_ in PEAJE],0)   # en la plaza del peaje no hay pasto al borde
+                else:en=np.ones(len(st),bool)
                 for k,(lat,y,v) in enumerate([(l*(h-.35),y_via(st,l*(h-.35))+.012,.9/6),(l*(h+.64),yb-.018,.05/6)]):P[:,k]=np.c_[Q[st,0]+RT[st,0]*lat,y,Q[st,1]+RT[st,1]*lat];UV[:,k]=np.c_[(st-c0)/9.+(3.3 if l>0 else 0),np.full(len(st),v)]
-                m=len(st);g=np.arange(m-1)*2;f=np.r_[np.c_[g,g+1,g+3],np.c_[g,g+3,g+2]];p=P.reshape(-1,3);N_,f=normales(p,f);agrega(p,N_,UV.reshape(-1,2),f,'marca','bordes',0)
+                m=len(st);g=np.arange(m-1)[en[:-1]&en[1:]]*2;f=np.r_[np.c_[g,g+1,g+3],np.c_[g,g+3,g+2]];p=P.reshape(-1,3)
+                if not len(f):continue
+                N_,f=normales(p,f);agrega(p,N_,UV.reshape(-1,2),f,'marca','bordes',0)
 def raya(st,lat,an,color,y=.012):
     lat=np.broadcast_to(lat,st.shape);cinta(st,[(lat-an/2,y_via(st,lat-an/2)+y),(lat+an/2,y_via(st,lat+an/2)+y)],[(.0*lat+color,),(.0*lat+color,)],C('b','pal_ext'),t='marca',k='b',pp=1e9)
 def pintura():
@@ -73,7 +86,7 @@ def pintura():
     bl,am=tono([215,215,205]),tono([235,180,40])   # donde las fotos muestran blanca la izquierda, tambien va blanca
     for a,f in zip(INI,FINS):
         for c in range(a,f-1,120):
-            st=np.unique(np.r_[np.arange(c,min(c+120,f-1),4),min(c+120,f-1)]);h=MEDIO[st];raya(st,-h+IZQ-.1,.13,bl if (c<12000 if a==0 else 9000<c-a<13500) else am);raya(st,h-DER+.1,.13,bl)
+            st=np.unique(np.r_[np.arange(c,min(c+120,f-1),4),min(c+120,f-1)]);h=MEDIO[st];raya(st,-h+IZQ-.1,.13,bl if (c<12000 if a==0 else S0+9000<c-a<S0+13500) else am);raya(st,h-DER+.1,.13,bl)
         for i in range(a+4,f-6,12):
             st=np.array([i,i+2,i+4]);h=MEDIO[st];w=2*h-IZQ-DER;m=CA[i]
             for q in range(1,m):raya(st,-h+IZQ+w*q/m,.14,bl)
@@ -184,6 +197,68 @@ def pasos():
             for l in(-.6,.6):c=g[z]+nn[z]*h*l;prisma('medio',c[0],c[1],te[z]-.5,y[z]-1.25,.5,C('b','concreto'),lados=10,u=None);ESTR.append([*c,.5,0,te[z],y[z]-1,3])
         for z in np.where(va)[0][::3]:OCUPA.append((*g[z],h+1.5))
         print('paso elevado',p['id'],'en',[int(EJE.query(c)[1]) for c in x],'sube',round(float(alza.max()),1),'largo',round(float(s_[va].max()-s_[va].min())))
+def riel(i,l,tubo=False):
+    """baranda de perfil en W sobre postes, o de tubos amarillos en los puentes, al borde de la berma"""
+    off=l*(MEDIO[i]+1.15);P=Q[i]+RT[i]*off[:,None];y=perfil(i,off);g=CAPA['b']['strada_galv'];m=len(i)
+    if tubo:
+        am=tono([240,180,30])
+        for h in(.35,.72,1.05):
+            for o in(0,.09):cuadro('cerca',P[:-1]+RT[i][:-1]*l*o,P[1:]+RT[i][1:]*l*o,y[:-1]+h,y[:-1]+h+.11,y[1:]+h,y[1:]+h+.11,C('b','pal_ext'),'b',[[am,.5]]*4)
+        prisma('cerca',P[:,0],P[:,1],y-.4,y+1.2,.11,C('b','pal_ext'),u=am,giro=HD[i]+.785);caja_=np.stack([np.c_[i[:-1]*.5,i[:-1]*0+.4],np.c_[i[1:]*.5,i[1:]*0+.4],np.c_[i[1:]*.5,i[1:]*0],np.c_[i[:-1]*.5,i[:-1]*0]],1)
+        for o in(-.16,.25):cuadro('cerca',P[:-1]+RT[i][:-1]*l*o,P[1:]+RT[i][1:]*l*o,y[:-1]-.6,y[:-1]+.22,y[1:]-.6,y[1:]+.22,C('b','concreto'),'b',caja_)
+    else:
+        pr=[(.45,0.),(.53,.07),(.60,.0),(.68,.07),(.76,0.)]
+        for sg in(-1,1):
+            for (h0,o0),(h1,o1) in zip(pr,pr[1:]):
+                f_=lambda h,o:np.c_[P[:,0]-l*RT[i,0]*(o+.01*sg),y+h,P[:,1]-l*RT[i,1]*(o+.01*sg)];v=np.stack([f_(h0,o0),f_(h1,o1)],1).reshape(-1,3);q=np.arange(m-1)*2;f=np.r_[np.c_[q,q+1,q+3],np.c_[q,q+3,q+2]];n2=-l*RT[i]*sg
+                N_=np.repeat(np.c_[n2[:,0],np.full(m,(.6 if o0>o1 else -.4)*sg),n2[:,1]],2,0);orienta(v,N_,f);agrega(v,N_,np.c_[np.repeat((i-i[0])/3.,2),np.tile([h0/1.2,h1/1.2],m)],f,'cerca','b',g)
+        of=l*(MEDIO[i]+1.24);pp=Q[i]+RT[i]*of[:,None];prisma('cerca',pp[:,0],pp[:,1],perfil(i,of)-.3,perfil(i,of)+.74,.07,g,u=.3,giro=HD[i]+.785)
+    for k in range(m-1):ESTR.append([*P[k],*P[k+1],min(y[k:k+2]),max(y[k:k+2])+.8,1])
+    for c in P[::2]:OCUPA.append((*c,.5))
+def barandas():
+    """las que Anabelle encontro en las fotos, ya puestas en nuestros metros por autopista_tunja.py"""
+    tot=0
+    for v,a,b,l,tipo,_ in json.load(open('barreras.json')):
+        q='NS'.index(v);i=np.arange(a,b+1,4)+INI[q];i=i[(i>INI[q]+2)&(i<FINS[q]-3)];P=Q[i]+RT[i]*(l*(MEDIO[i]+1.15))[:,None];t_,r_=PJ.CALLES;d_,j_=t_.query(P);ok=(d_>r_[j_]+1)&(KS[1-q].query(P)[0]>MEDIO[i]+1)
+        for a_,b_ in PJ.tramos_(ok,3):riel(i[a_:b_+1],l,tipo=='parapet');tot+=(b_-a_)*4
+    print('barandas',tot,'m')
+def plaza():
+    """el peaje El Roble: un techo oscuro sobre las dos calzadas, islas y casetas amarillas. Por el medio de cada calzada queda un paso ancho"""
+    pe=C('b','pal_ext');am,os_,gr,bl,az=tono([240,180,30]),tono([62,66,70]),tono([170,168,160]),tono([235,235,230]),tono([25,80,160]);caras=[]
+    for q,c_ in PEAJE:
+        st=np.arange(INI[q]+c_-96,INI[q]+c_+97,4);k=sm((96-np.abs(st-INI[q]-c_))/55);h=MEDIO[st];l0,l1=ANCHO[q]
+        for l,w in((-1,-l0),(1,l1)):
+            a=np.maximum(h+(w-h)*k,h+.02);y=y_via(st,l*h);L,U=[(l*(h-.02),y+.004),(l*a,y+.004),(l*(a+.02),y-.5)],[(h/7+2,),(a/7+2,),(a/7+2.1,)]
+            if l<0:L,U=L[::-1],U[::-1]
+            cinta(st,L,U,C('a','asfalto_gris'),pp=9)
+            for _ in(0,):   # sardinel amarillo por fuera; en el separador las dos plazas se juntan
+                P=Q[st]+RT[st]*(l*(a+.1))[:,None];fuera=KS[1-q].query(P)[0]>24
+                for x in range(len(st)-1):
+                    if fuera[x] and fuera[x+1] and k[x]>.02:cuadro('medio',P[x:x+1],P[x+1:x+2],y[x]-.3,y[x]+.3,y[x+1]-.3,y[x+1]+.3,pe,'b',[[am,.5]]*4);e=P[x:x+2]+RT[st[x:x+2]]*l*.3;cuadro('medio',e[:1],e[1:],y[x]-.3,y[x]+.3,y[x+1]-.3,y[x+1]+.3,pe,'b',[[am,.5]]*4);v=np.array([[P[x,0],y[x]+.3,P[x,1]],[P[x+1,0],y[x+1]+.3,P[x+1,1]],[e[1,0],y[x+1]+.3,e[1,1]],[e[0,0],y[x]+.3,e[0,1]]]);F=np.array([[0,1,2],[0,2,3]]);N_=np.tile([0,1.,0],(4,1));orienta(v,N_,F);agrega(v,N_,np.full((4,2),am),F,'medio','b',pe);ESTR.append([*P[x],*P[x+1],y[x],y[x]+.35,1])
+        i=INI[q]+c_;f,r,c=FW[i],RT[i],Q[i];y=Y[i]-.05
+        for o in ISLAS[q]:
+            p=c+r*o;caja('medio',p,r,f,1.5,11,y-.4,y+.24,gr)
+            for sf in(-1,1):caja('medio',p+f*sf*5.3,r,f,1.4,1.3,y-.2,y+1.05,am);prisma('medio',*(p+f*sf*2.9),y,y+5.6,.2,pe,lados=8,u=os_)
+            caja('medio',p,r,f,1.35,2.6,y+.24,y+1.2,am);caja('medio',p,r,f,1.25,2.5,y+1.2,y+2.3,os_);caja('medio',p,r,f,1.45,2.8,y+2.3,y+2.5,am)
+            A_=[p+r*a*.75+f*b*5.9 for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]
+            for k in range(4):ESTR.append([*A_[k],*A_[(k+1)%4],y,y+2.5,0])
+            caja('medio',p+r*2.6-f*9.95,r,f,1.,.16,y+5.35,y+5.95,az)   # numero de carril
+        for t in np.linspace(-96,96,33):
+            for o in np.arange(l0,l1+1,5):OCUPA.append((*(Q[int(i+t)]+RT[int(i+t)]*o),4.5))
+        caras.append(c)
+        # franjas amarillas pintadas antes de cada isla
+        for o in ISLAS[q]:
+            j=np.arange(i-26,i-6,4);w=np.linspace(.05,.7,len(j));yy=y_via(j,np.sign(o)*MEDIO[j])+.02;cinta(j,[(o-w,yy),(o+w,yy)],[(0*w+am,),(0*w+am,)],pe,t='marca',k='b',pp=1e9)
+    i=INI[0]+PEAJE[0][1];f,r,c=FW[i],RT[i],Q[i];y=max(Y[INI[q]+c_] for q,c_ in PEAJE);a,b=-51.5,15.6;m=c+r*(a+b)/2
+    caja('medio',m,r,f,b-a,19.6,y+5.6,y+6.6,os_);caja('medio',m,r,f,b-a-1,18.6,y+5.5,y+5.62,gr)
+    k=len(R_['avisos'])-1;na=PJ.NA
+    for sg,o in((1,4.),(1,-9.),(-1,-34.),(-1,-22.)):   # el aviso mira a quien llega por su calzada
+        e=c+r*o-f*sg*9.9;A_=e-r*sg*3.1;B_=e+r*sg*3.1;w=np.array([[A_[0],y+6.75,A_[1]],[B_[0],y+6.75,B_[1]],[B_[0],y+8.3,B_[1]],[A_[0],y+8.3,A_[1]]]);N_=np.tile([-f[0]*sg,0,-f[1]*sg],(4,1));F=np.array([[0,1,2],[0,2,3]]);orienta(w,N_,F);agrega(w,N_,np.array([[.004,(k+.98)/na],[.996,(k+.98)/na],[.996,(k+.02)/na],[.004,(k+.02)/na]]),F,'medio','letreros_t',0);caja('medio',e+f*sg*.12,r,f,6.3,.12,y+6.65,y+8.35,os_)
+def choques():
+    """en el peaje las islas quedan pegadas al paso del medio: el filtro de paisaje.py las daria por puestas en la calzada"""
+    v=MEDIO.copy()
+    for q,c_ in PEAJE:v[INI[q]+c_-12:INI[q]+c_+13]-=.4
+    PJ.MEDIO=v;PJ.choques_();PJ.MEDIO=MEDIO
 # ---------------------------------------------------------------- lo demas
 def lados():
     """entre las calzadas no hay cercas, y las de los potreros quedan unos metros mas afuera que en las otras vias"""
@@ -237,7 +312,7 @@ def porticos():
             K=int(L_/1.3)
             for j in range(K):
                 A_,B_=e0+(e1-e0)*j/K-fw*.36,e0+(e1-e0)*(j+1)/K-fw*.36;t0,t1=(0,1.2) if j%2 else (1.2,0);cuadro('cerca',[A_],[B_],h+t0,h+t0+.07,h+t1,h+t1+.07,C('b','pal_ext'),'b',[[g,.5]]*4)
-            s_=x-a;cel=((0,2 if s_>13000 else 1) if q==0 else (3,1 if s_<7700 else 4))
+            s_=x-a;cel=((0,2 if s_>13000 else 1) if q==0 else (3,1 if s_<S0+7700 else 4))
             for k,l in zip(cel,(-.27,.27)):
                 c=m+r*l*L_-fw*.48;A_,B_=c-r*2.5,c+r*2.5;v0,v1=(b0+k+.02)/PJ.NA,(b0+k+.98)/PJ.NA;yb=h-.15;v=np.array([[A_[0],yb,A_[1]],[B_[0],yb,B_[1]],[B_[0],yb+1.6,B_[1]],[A_[0],yb+1.6,A_[1]]]);N_=np.tile([-fw[0],0,-fw[1]],(4,1));F=np.array([[0,1,2],[0,2,3]]);orienta(v,N_,F)
                 agrega(v,N_,np.array([[0,v1],[1,v1],[1,v0],[0,v0]]),F,'medio','letreros_t',0);v2=v+np.array([fw[0],0,fw[1]])*.03;N2=-N_;F2=np.array([[0,1,2],[0,2,3]]);orienta(v2,N2,F2);agrega(v2,N2,np.full((4,2),g),F2,'medio','b',C('b','pal_ext'))
@@ -314,7 +389,7 @@ def cobertura2():
 def salida():
     fu=fuente;i=fu.index("def via(k, r)");j=fu.index("def js(o)");ns=dict(np=np,base64=base64,PISO={'a':'asphalt'});exec(fu[i:j],ns);js=lambda o:json.dumps(o,separators=(',',':'));P=np.c_[Q[:,0],Y,Q[:,1]]
     v={k:ns['via'](k,dict(p=P[a:f],h=MEDIO[a:f],pe=PE[a:f],su=[(0,'a')])) for k,a,f in zip(NOMB,INI,FINS)};L=empaca();F=M.fotos();guarda('cortes.bin',b'{}')
-    open(M.S+'tocancipa.js','w').write("// Generated by tools/circunvalar/norte/autopista.py: the Autopista Norte from La Caro to\n// Tocancipá, around its own origin (EPSG:9377 %d, %d). TCN runs north and TCS, south.\n"%(E0,N0)
+    open(M.S+'tocancipa.js','w').write("// Generated by tools/circunvalar/norte/autopista.py: the Autopista Norte from La Caro to\n// Tocancipá and Sesquilé, around its own origin (EPSG:9377 %d, %d). TCN runs north and TCS, south.\n"%(E0,N0)
       +'export const roads=%s\n'%js(v)+'export const tiles=%s\n'%js({k:M.CARPETA+'z-%s.bin'%k for k in L})+'export const photographs=%s\n'%js(F)+'export const relief=%s\n'%js(M.REL)+'export const cover=%s\n'%js(dict(x=PJ.COB['x'],z=PJ.COB['z'],step=4,nx=PJ.COB['nx'],nz=PJ.COB['nz'])))
     print(sum(os.path.getsize(f) for f in glob.glob(M.PUB+'*'))/1e6,'MB')
 if __name__=='__main__':
@@ -323,5 +398,5 @@ if __name__=='__main__':
     for f in glob.glob(M.PUB+'*.bin'):os.remove(f)
     PJ.TIPO.update(raceway=(11,'asfalto_gris'));busca_pasos();print('pasos',[p['id'] for p in PASOS])
     PJ.W={i:w for i,w in W.items() if i not in PJ.AUTO and i not in USADAS and i not in SOBRAN and not w.get('tags',{}).get('tunnel') and not w.get('tags',{}).get('bridge')}
-    paso(PJ.trazos);M.KB[:]=0;paso(via);paso(pintura);paso(terr);paso(M.lejos);paso(PJ.laterales);PJ.calles();paso(roca);paso(pasos);paso(taj);paso(reserva);paso(caseria);castillo.castillo(PJ)
-    PJ.NA=len(R_['avisos'])+2*len(VALLAS)+len(PORTICOS);paso(lados);paso(luces);ev=PJ.EVITA;PJ.EVITA=lambda p:ev(p)&~separador(p,0);paso(PJ.luz);PJ.EVITA=ev;PJ.UNICO=np.ones(n,bool);PJ.ROT.update({'speed-limit-80':43,'speed-limit-70':44,'side-road-acute-right':45,'side-road-perpendicular-right':45,'merges-right':38,'double-curve-first-right':23,'double-curve-first-left':24,'no-u-turn':7,'bicycles':35});ev2=PJ.EVITA;PJ.EVITA=lambda p:ev2(p)&~np.any([t.query(p)[0]<MEDIO[t.query(p)[1]+i0]+.35 for t,i0 in zip(KS,INI)],0);paso(PJ.senales);tot_=PJ.NA;PJ.NA=len(R_['avisos']);PJ.letreros();PJ.NA=tot_;paso(vallas);paso(porticos);paso(PJ.cobertura);paso(cobertura2);paso(plantas);paso(PJ.choques_);paso(salida);print('FIN',round(time.time()-t0))
+    paso(PJ.trazos);M.KB[:]=0;paso(via);paso(pintura);paso(terr);paso(M.lejos);paso(PJ.laterales);PJ.calles();paso(roca);paso(pasos);paso(taj);PJ.NA=len(R_['avisos'])+2*len(VALLAS)+len(PORTICOS);paso(plaza);paso(reserva);paso(caseria);castillo.castillo(PJ)
+    PJ.NA=len(R_['avisos'])+2*len(VALLAS)+len(PORTICOS);paso(barandas);paso(lados);paso(luces);ev=PJ.EVITA;PJ.EVITA=lambda p:ev(p)&(~separador(p,0)|(NUEVO[EJE.query(p)[1]]&separador(p,9)));paso(PJ.luz);PJ.EVITA=ev;PJ.UNICO=np.ones(n,bool);PJ.ROT.update({'speed-limit-80':43,'speed-limit-70':44,'side-road-acute-right':45,'side-road-perpendicular-right':45,'merges-right':38,'double-curve-first-right':23,'double-curve-first-left':24,'no-u-turn':7,'bicycles':35});ev2=PJ.EVITA;PJ.EVITA=lambda p:ev2(p)&~np.any([t.query(p)[0]<MEDIO[t.query(p)[1]+i0]+.35 for t,i0 in zip(KS,INI)],0);paso(PJ.senales);tot_=PJ.NA;PJ.NA=len(R_['avisos']);PJ.letreros();PJ.NA=tot_;paso(vallas);paso(porticos);paso(PJ.cobertura);paso(cobertura2);paso(plantas);paso(choques);paso(salida);print('FIN',round(time.time()-t0))

@@ -105,8 +105,19 @@ test('the Autopista between La Caro and Tocancipá is two carriageways with a me
     assert.ok(facing<0,'they run opposite ways at '+s)
   }
 })
+test('the Autopista runs on past Tocancipá to Sesquilé without a joint',{skip:!stages.length},()=>{
+  const at=id=>stages.find(t=>t.id===id),whole=at('briceno-sesquile'),back=at('sesquile-briceno')
+  for(const [long,first,second] of [[whole,at('briceno-tocancipa'),at('tocancipa-sesquile')],[back,at('sesquile-tocancipa'),at('tocancipa-briceno')]]){
+    assert.ok(long.length>22000&&long.length<24000)
+    assert.ok(Math.abs(first.length+second.length+40-long.length)<20,long.id)
+    for(let i=1;i<long.points.length;i++){
+      const p=long.points[i],q=long.points[i-1]
+      assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<1.1&&Math.abs(p.y-q.y)<.07,long.id+' step at '+i)
+    }
+  }
+})
 test('nothing stands on the carriageways of the Autopista',{skip:!stages.length},()=>{
-  for(const id of ['caro-tocancipa','tocancipa-caro']){
+  for(const id of ['caro-tocancipa','tocancipa-caro','tocancipa-sesquile','sesquile-tocancipa']){
     const w=build(stages.find(t=>t.id===id)),cells=new Map(),t=w.track
     t.points.forEach(p=>{const k=Math.floor(p.x/8)+':'+Math.floor(p.z/8);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(p)})
     for(const m of w.survey.meshes){

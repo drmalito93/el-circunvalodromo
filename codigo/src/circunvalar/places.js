@@ -35,7 +35,7 @@ export const landmarks=[
   {land:'norte',name:'Sesquilé',x:-5228,z:11236},{land:'norte',name:'Embalse de Tominé',x:-1915,z:3563},
   {land:'yerbabuena',name:'Castillo Marroquín',x:4715,z:1893},{land:'yerbabuena',name:'Alto de Yerbabuena',x:879,z:1633,peak:true},
   {land:'yerbabuena',name:'El Salitre',x:-5357,z:-2382},
-  {land:'tocancipa',name:'Castillo Marroquín',x:10220,z:-6110},{land:'tocancipa',name:'Briceño',x:2582,z:2715},{land:'tocancipa',name:'Tocancipá',x:-2511,z:4729},
+  {land:'tocancipa',name:'Castillo Marroquín',x:10220,z:-6110},{land:'tocancipa',name:'Briceño',x:2582,z:2715},{land:'tocancipa',name:'Tocancipá',x:-2511,z:4729},{land:'tocancipa',name:'Gachancipá',x:-6250,z:7800},{land:'tocancipa',name:'Peaje El Roble',x:-10440,z:12490},{land:'tocancipa',name:'Sesquilé',x:-14900,z:15100},
   ...['calle92','calle72','javeriana','candelaria'].map(id=>{
     const {name,at}=places.find(place=>place.id===id),[way,s]=Object.entries(at)[0]
     return {name,way,s}

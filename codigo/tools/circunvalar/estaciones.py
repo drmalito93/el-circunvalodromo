@@ -1,4 +1,4 @@
-"""Las 28 estaciones de combustible junto a las vias del juego: marquesina, surtidores, totem de precios, tiendas, piso, jardineras y luces de noche.
+"""Las 34 estaciones de combustible junto a las vias del juego: marquesina, surtidores, totem de precios, tiendas, piso, jardineras y luces de noche.
 
 Uso (despues de todos los demas scripts, una sola vez sobre lo que ellos escriben):  python3 tools/circunvalar/estaciones.py
 Solo los dibujos, sin tocar el mapa:                                                 python3 tools/circunvalar/estaciones.py dibujos

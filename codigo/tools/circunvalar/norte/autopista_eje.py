@@ -1,9 +1,10 @@
-"""Eje, ancho y altura de las dos calzadas de la Autopista entre La Caro y Tocancipa. Q las junta: primero TCN (al norte) y luego TCS (al sur).
+"""Eje, ancho y altura de las dos calzadas de la Autopista entre La Caro y Sesquile. Q las junta: primero TCN (al norte) y luego TCS (al sur).
 El ancho lleva los carriles de OpenStreetMap (3,65 m) y las bermas pavimentadas que se ven en las fotos: 1 m a la izquierda y 2,5 m a la derecha."""
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from eje_perfil import *
 from scipy.ndimage import percentile_filter,median_filter
 CARRIL,IZQ,DER=3.65,1.,2.5
+PEAJE=dict(N=29898,S=5658)
 def metro(q,*v):
     d=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];s=np.arange(int(d[-1])+1);return [np.c_[np.interp(s,d,q[:,0]),np.interp(s,d,q[:,1])]]+[np.interp(s,d,a) for a in v]
 alisa=lambda q,s:np.c_[g1(q[:,0],s,mode='nearest'),g1(q[:,1],s,mode='nearest')]
@@ -12,6 +13,7 @@ if __name__=='__main__':
     for nm in 'NS':
         q=np.array(e[nm]['xy']);q=np.c_[E0-q[:,0],q[:,1]-N0];k=np.r_[True,np.hypot(*np.diff(q,axis=0).T)>.5];q=q[k]
         c=np.r_[e[nm]['carriles'],e[nm]['carriles'][-1]].astype(float)[k];d=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];c=np.clip(c,2,3)
+        e0=PEAJE[nm];c[(d>e0-230)&(d<e0+230)]=2   # en el peaje la plaza se ensancha aparte: aqui va solo el paso del medio
         m=np.linspace(0,d[-1],int(d[-1]*2));ca=c[np.clip(np.searchsorted(d,m,'right')-1,0,len(c)-1)]
         q=PchipInterpolator(d,q)(m);q,ca=metro(q,ca);ca=np.round(median_filter(ca,301));q,ca=metro(alisa(q,14),ca)
         for _ in range(20):   # ninguna curva de autopista mas cerrada que 60 m

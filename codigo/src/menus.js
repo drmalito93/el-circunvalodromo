@@ -199,8 +199,8 @@ export function previewStage(ui,t,idx,full,records,car,onMove){
   if(own)container.querySelector('.fieldNotes').insertAdjacentHTML('afterbegin',`<img class="stageThumb" alt="" draggable="false" src="${eventPhoto(t,car)}">`)
   ui.querySelector('.stageFacts').innerHTML=stageFacts(t)
   const list=ui.querySelector('.stagesList'),tile=boxes[idx]
-  // Only the sideways strip of a phone has anywhere to slide.
-  list.scrollTo({left:tile.offsetLeft-(list.clientWidth-tile.offsetWidth)/2,behavior})
+  // Only the sideways strip of a phone and the zones with many stages have anywhere to slide.
+  list.scrollTo({left:tile.offsetLeft-(list.clientWidth-tile.offsetWidth)/2,top:tile.offsetTop-(list.clientHeight-tile.offsetHeight)/2,behavior})
   bindSurvey(container,t,onMove)
   const best=records[full?rallyKey:recordKey(t)]
   ui.querySelector('.bestTime').textContent=best?time(full?rallyTime(best):best.time):'No time yet'
@@ -213,7 +213,7 @@ export function stagesScreen(full,records,car,zone=0,done=()=>false) {
   const rows=stageRows(full,zone),total=distance(rows.reduce((m,t)=>m+t.length,0))
   const hint=full?`All ${rows.length} stages in order · ${total}`:own?zones[zone].about:'Choose a stage'
   const number=(t,i)=>String((own&&!full?stages.indexOf(t):i)+1).padStart(2,'0')
-  return `<section class="itinerary${own?' mapped':''}${full?' rally':''}" style="--rows:${rows.length}">
+  return `<section class="itinerary${own?' mapped':''}${full?' rally':''}${own&&!full&&rows.length>6?' many':''}" style="--rows:${rows.length}">
     <div class="stageShots">${rows.map(t=>photograph(t,car)).join('')}</div>
     ${own?'<div class="mapWindow"></div><div class="mapLayer"></div>':''}
     ${header(full?rallyName:'Time trial',hint)}

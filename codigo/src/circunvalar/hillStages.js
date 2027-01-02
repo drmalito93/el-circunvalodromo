@@ -82,13 +82,18 @@ export const hillDefinitions=[
     ['yerbabuena-autopista','Alto de Yerbabuena','Autopista','Altos de Yerbabuena • Descenso',6960,1800],
     ['salitre-autopista','El Salitre','Autopista','Vía Sopó – La Calera • Altos de Yerbabuena',17420,1800]]
     .map(([id,from,to,region,a,b])=>({id,land:'yerbabuena',name:from+' – '+to,sign:to,signs:[from,to],region,shared:{YER:[1660,18200]},path:[['YER',a,b]]})),
-  // The Autopista Norte past La Caro, one carriageway for each way.
+  // The Autopista Norte past La Caro, one carriageway for each way. From Tocancipá on
+  // the line is Anabelle's. The whole of it would take too long for one run.
   ...[['caro-tocancipa','La Caro','Tocancipá','Autopista Norte • Chía • Briceño',[['TCN',240,20560]]],
     ['caro-briceno','La Caro','Briceño','Autopista Norte • Chía • Sopó',[['TCN',240,12600]]],
     ['briceno-tocancipa','Briceño','Tocancipá','Autopista Norte • Parque Jaime Duque',[['TCN',12650,20560]]],
-    ['tocancipa-caro','Tocancipá','La Caro','Autopista Norte • Briceño • Chía',[['TCS',240,20700]]],
-    ['tocancipa-briceno','Tocancipá','Briceño','Autopista Norte • Parque Jaime Duque',[['TCS',240,8180]]],
-    ['briceno-caro','Briceño','La Caro','Autopista Norte • Sopó • Chía',[['TCS',8230,20700]]]]
+    ['tocancipa-caro','Tocancipá','La Caro','Autopista Norte • Briceño • Chía',[['TCS',15119,35579]]],
+    ['tocancipa-briceno','Tocancipá','Briceño','Autopista Norte • Parque Jaime Duque',[['TCS',15119,23059]]],
+    ['briceno-caro','Briceño','La Caro','Autopista Norte • Sopó • Chía',[['TCS',23109,35579]]],
+    ['tocancipa-sesquile','Tocancipá','Sesquilé','Autopista Norte • Gachancipá • Peaje El Roble',[['TCN',20600,35300]]],
+    ['briceno-sesquile','Briceño','Sesquilé','Autopista Norte • Tocancipá • Gachancipá',[['TCN',12650,35300]]],
+    ['sesquile-tocancipa','Sesquilé','Tocancipá','Autopista Norte • Peaje El Roble • Gachancipá',[['TCS',240,15080]]],
+    ['sesquile-briceno','Sesquilé','Briceño','Autopista Norte • Gachancipá • Tocancipá',[['TCS',240,23059]]]]
     .map(([id,from,to,region,path])=>({id,land:'tocancipa',name:from+' – '+to,sign:to,signs:[from,to],region,path})),
   // Carrera Séptima. Southbound uses its own carriageway wherever there is one.
   ...[['calle92-caro','Calle 92','La Caro','Septimazo • Usaquén • Calle 170',[['SEN',140,21780]]],
