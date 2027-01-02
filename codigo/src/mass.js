@@ -91,6 +91,8 @@ export const installations={
   // 2,135 kg at the kerb as published, with the long iron six over the front axle. The rack,
   // the steel bumper and the spare wheel raise it and send some weight back.
   lc78:street(2135,.52,.80,2.9806,1.40,{z:.85,y:.58,capacity:90},.10,1.20,{block:345,gearbox:125,blockZ:-1.45,gearZ:-.50}),
+  // Between the FJ70 and the HZJ73 of the published sheets, plus the cabin and the steel bumpers.
+  palomo:street(1920,.53,.68,2.60,1.22,{z:.75,y:.48,capacity:90},.14,1.00,{block:290,gearbox:115,blockZ:-1.25,gearZ:-.40}),
   // 1,356 kg empty, as published in Colombia for the 4x4, and a full tank.
   duster:street(1394,.58,.63,2.675,1.19,{z:.72,y:.40,capacity:50},-.02,.93,transverse(134,68,-1.46)),
   // 1,400 kg empty in the hybrid with 18-inch wheels. Its battery lies under the back seat.

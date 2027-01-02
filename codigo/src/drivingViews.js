@@ -67,6 +67,7 @@ const perches={
   prado:{driver:[-.025,.235,.14],rear:[1.66,1.1],deck:[1.6,2.35]},
   niva:{driver:[-.07,.075,.19],rear:[1.60,.75],deck:[1.52,1.80]},
   lc78:{driver:[-.02,.415,.19],rear:[1.84,.75],deck:[1.72,2.35]},
+  palomo:{driver:[-.02,.30,.38],rear:[1.60,.75],deck:[1.60,2.05]},
   duster:{driver:[-.035,.115,.0],rear:[1.55,.9],deck:[1.50,2.12]},
   corollacross:{driver:[-.02,.043,.03],rear:[1.47,.9],deck:[1.45,2.05]},
   twingo:{driver:[-.01,-.1,.08],rear:[1.24,.75],deck:[1.25,1.7]},

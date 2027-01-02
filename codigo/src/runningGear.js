@@ -180,6 +180,15 @@ export const troopCarrier={
   rollInertia:960,pitchInertia:3750,tyreRate:262000,jounce:.115,droop:.14,antiDive:.09,beamInertia:52,
   camberGain:.3,compliance:.066,tyreResponse:.38
 }
+// El Palomo: the short chassis on leaves at both ends, flattened to sit low, with
+// wide tyres. Firmer and with less travel than the makers meant.
+export const palomo={
+  ...touring,
+  front:{mass:88,spring:43000,compression:2750,rebound:4500,bar:16000,centre:.17},
+  rear:{mass:92,spring:42500,compression:2500,rebound:4150,bar:3000,centre:.25,friction:130},
+  rollInertia:700,pitchInertia:2350,tyreRate:285000,jounce:.075,droop:.085,antiDive:.06,beamInertia:48,
+  camberGain:.3,compliance:.055,tyreResponse:.30
+}
 // Niva: wishbones in front and a rigid axle on coils and five links behind. Light,
 // short and soft, with the long travel of an off-roader.
 export const niva={

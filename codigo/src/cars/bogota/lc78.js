@@ -14,7 +14,7 @@ export const lc78Knob=[-.035,1.205,-.085]
 export const lc78Brake=[-.125,1.120,-.250]
 
 /** Revs on the left, road speed on the right and four small gauges between them. */
-export function lc78Dials({width,height,top,revs,dials:[rev,speed]},redline){
+export function lc78Dials({width,height,top,revs,petrol,dials:[rev,speed]},redline){
   const px=1536/width
   return drawn(1536,Math.round(height*px),(c,w,h)=>{
     c.fillStyle='#0b0b0c';c.fillRect(0,0,w,h)
@@ -37,7 +37,7 @@ export function lc78Dials({width,height,top,revs,dials:[rev,speed]},redline){
       return R
     }
     let R=dial(rev,revs/1000,5,i=>i,'x1000 r/min',.20,redline/revs)
-    c.fillStyle='#aaa89e';c.font=`bold ${R*.13}px Arial, sans-serif`;c.fillText('DIESEL',0,R*.42)
+    c.fillStyle='#aaa89e';c.font=`bold ${R*.13}px Arial, sans-serif`;c.fillText(petrol?'':'DIESEL',0,R*.42)
     c.restore()
     R=dial(speed,top/20,2,i=>i*20,'km/h',.145)
     c.fillStyle='#1c1c1e';c.fillRect(-R*.36,R*.30,R*.72,R*.18)

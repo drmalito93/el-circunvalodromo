@@ -14,7 +14,7 @@ const order=(a,cycles,k)=>{
 
 test('the 300 D is a diesel five, the FJ40 a petrol six, the Leone and the Beetle flat fours, the NPR a diesel four and the Darts a six and a V8, the busetas V8s, the C70 a turbo diesel V8, the International a diesel six, the SITP bus, the hybrid Volvo, the Sprinter, the Hilux and the Prado turbo diesel fours, the Land Cruiser 78 a diesel six, and no other car changes engine',()=>{
   const own=bogota.filter(c=>c.sound.synth)
-  assert.deepEqual(own.map(c=>c.id).sort(),['chevrolet-buseta','chevrolet-c70','chevrolet-npr-camabaja','chevrolet-nqr-sitp','dodge-dart','dodge-dart-special-edition','dodge-p300','international-4300-gasimba','mercedes-sprinter','mercedes-w123','subaru-leone','toyota-fj40','toyota-hilux','toyota-land-cruiser-78','toyota-prado','volkswagen-escarabajo','volvo-b215rh-hibrido'])
+  assert.deepEqual(own.map(c=>c.id).sort(),['chevrolet-buseta','chevrolet-c70','chevrolet-npr-camabaja','chevrolet-nqr-sitp','dodge-dart','dodge-dart-special-edition','dodge-p300','international-4300-gasimba','mercedes-sprinter','mercedes-w123','subaru-leone','toyota-fj40','toyota-fj73-palomo','toyota-hilux','toyota-land-cruiser-78','toyota-prado','volkswagen-escarabajo','volvo-b215rh-hibrido'])
   for(const car of own){
     const spec=engines[car.sound.synth]
     assert.equal(spec.fire.length,car.sound.cylinders)

@@ -228,6 +228,13 @@ CARS = {
         ('rueda rin', 'rin', (166, 169, 175)), ('^rin', 'cromo', (150, 153, 158)), ('cromo', 'cromo', CHROME), ('acero', 'negro', (104, 102, 99)),
         ('escobilla', 'negro', (20, 20, 22)), ('banca', 'interior', (44, 45, 47)), ('forro', 'interior', (150, 146, 137)), ('junta', 'negro', (17, 17, 18)),
         ('chasis', 'negro', (30, 30, 31)), ('', 'negro', (34, 35, 37))]),
+    # From palomo.py, on the same pieces.
+    'palomo': dict(length=None, turn=True, budget=1, error=.0007, sheen=.0002, fine=True, eyes=(0, .30, .29), wipers='^escobilla', rules=[
+        ('pintura', 'pintura', 0), ('vidrio', 'vidrio', 0), ('espejo', 'espejo', 0), ('lente', 'lente', None), ('stop', 'stop', RED), ('direccional', 'direccional', (222, 98, 14)),
+        ('reversa', 'cromo', (222, 222, 218)), ('llanta', 'llanta', 'T'), ('rueda pulida', 'cromo', (208, 211, 215)), ('rueda oscuro', 'rin', (30, 30, 31)),
+        ('rueda rin', 'rin', (150, 153, 158)), ('tapa roja', 'lustre', (168, 16, 22)), ('marco', 'cromo', (126, 132, 139)), ('reflector', 'cromo', (232, 233, 230)),
+        ('^rin', 'cromo', (150, 153, 158)), ('cromo', 'cromo', CHROME), ('acero', 'negro', (70, 69, 67)), ('escobilla', 'negro', (20, 20, 22)),
+        ('banca', 'interior', (44, 45, 47)), ('forro', 'interior', (150, 146, 137)), ('junta', 'negro', (17, 17, 18)), ('chasis', 'negro', (30, 30, 31)), ('', 'negro', (34, 35, 37))]),
     # From niva.py, which names each piece by its kind. The cabin keeps its two sheets.
     'niva': dict(length=None, turn=True, budget=1, error=.0005, sheen=.00018, fine=True, eyes=(-.03, .1, .12), wipers='^escobilla', own=[
         dict(part='volante', of='^volante', at=(-.412, 1.032, -.23), tilt=-.599),

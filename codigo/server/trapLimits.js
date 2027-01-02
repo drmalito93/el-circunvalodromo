@@ -46,6 +46,7 @@ export const trapLimits={
   "toyota-hilux": 1592,
   "toyota-land-cruiser-78": 1326,
   "toyota-fj40": 1352,
+  "toyota-fj73-palomo": 1452,
   "toyota-prado": 1489,
   "volkswagen-escarabajo": 1257,
   "volvo-b215rh-hibrido": 961
@@ -96,6 +97,7 @@ export const trapLimits={
   "toyota-hilux": 1828,
   "toyota-land-cruiser-78": 1584,
   "toyota-fj40": 1576,
+  "toyota-fj73-palomo": 1656,
   "toyota-prado": 1729,
   "volkswagen-escarabajo": 1493,
   "volvo-b215rh-hibrido": 1087
@@ -146,6 +148,7 @@ export const trapLimits={
   "toyota-hilux": 1655,
   "toyota-land-cruiser-78": 1400,
   "toyota-fj40": 1431,
+  "toyota-fj73-palomo": 1519,
   "toyota-prado": 1555,
   "volkswagen-escarabajo": 1338,
   "volvo-b215rh-hibrido": 1060

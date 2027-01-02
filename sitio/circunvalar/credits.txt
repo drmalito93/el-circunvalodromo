@@ -103,6 +103,9 @@ Toyota Land Cruiser 78: "land-cruiser-78" by the authors of Curva Ciega, https:/
 Lada Niva: "Lada Niva" by mckechniegreg6, https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2
   (found through https://github.com/anabelle/curva-ciega-piezas)
   Changes: fitted to the factory dimensions, rust and stains removed, fewer triangles, other colours, plates and clocks.
+Toyota Land Cruiser FJ73 "El Palomo del Cacique": Land Cruiser 78 "La Monjita" by the authors of Curva Ciega, CC BY 4.0,
+  https://github.com/anabelle/curva-ciega-piezas#our-car
+  Changes: cut to the short chassis and lowered; new roof, windows, wheels, tyres, bumpers, lamps and steps; fewer triangles.
 Toyota Corolla Cross: "Toyota Corolla Cross" by niev, https://sketchfab.com/3d-models/toyota-corolla-cross-cc503d26ea694dce85e7d0f1491b0e30
   (found through https://github.com/juliannunezbarrero/bogotown)
   Changes: fewer triangles, bumper lips in body colour, new plates, steering wheel, dials and cabin.

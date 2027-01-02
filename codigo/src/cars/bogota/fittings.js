@@ -23,6 +23,7 @@ import {hiluxCabin,hiluxDials} from './hilux.js'
 import {pradoCabin,pradoDials,pradoFront} from './prado.js'
 import {nivaCabin,nivaClocks,nivaDials,nivaShape} from './niva.js'
 import {lc78Brake,lc78Cabin,lc78Dials,lc78Knob,lc78Wheel} from './lc78.js'
+import {palomoBrake,palomoCabin,palomoDials,palomoKnob,palomoWheel} from './palomo.js'
 import {dusterCabin,dusterDials} from './duster.js'
 import {crossCabin,crossDials,powerSweep} from './corollacross.js'
 import {marchCabin} from './march.js'
@@ -386,6 +387,15 @@ export const fittings={
     centre:[0,1.752,-.446],glass:[-.938,1.448,-.526,1.10,2.0,.26],mirror:[-.94,1.45,-.54],knob:lc78Knob,
     crew:[.15,0],furnish:lc78Cabin,signals:true,
     ride:.62,places:{front:[0,.645,-2.358],rear:[-.401,.932,2.588]}
+  },
+  // The long car cut short and lowered: tools/carros/palomo.py.
+  palomo:{
+    handbrake:palomoBrake,wheel:palomoWheel,eye:[0,0,0],
+    screen:{low:[1.277,-.572,.69],high:[1.711,-.333,.62]},
+    dials:{at:[-.36,1.218,-.233],width:.322,height:.130,tilt:-.16,top:180,revs:6000,face:palomoDials,dials:[[-.0985,.002,.0505],[.0985,.002,.0505]]},
+    centre:[0,1.637,-.256],glass:[-.925,1.290,-.336,.88,2.44,.26],mirror:[-.93,1.29,-.35],knob:palomoKnob,
+    furnish:palomoCabin,signals:true,crew:[.13,.05],badges:[{text:'TOYOTA',width:.335,height:.060,at:[0,.903,-1.978],colour:'#f4f4f2'}],
+    ride:.50,places:{front:[0,.558,-2.384],rear:[-.401,.817,1.978]}
   },
   duster:{
     wheel:{at:[-.3755,1.0485,-.458],tilt:-.42,style:'duster'},eye:[0,0,0],

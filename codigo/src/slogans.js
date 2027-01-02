@@ -38,6 +38,7 @@ export const slogans={
   'international-4300':'Gasimba',
   'volvo-b215rh':'Híbrido: Funciona con diesel e impuestos',
   'nissan-march':'El Marchserati',
+  'toyota-fj73-palomo':'El Palomo del Cacique',
   'toyota-land-cruiser-78':'La Monjita',
   'lada-niva':'De Rusia con amor'
 }

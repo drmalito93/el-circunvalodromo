@@ -432,6 +432,7 @@ export const limits={
   "toyota-hilux",
   "toyota-land-cruiser-78",
   "toyota-fj40",
+  "toyota-fj73-palomo",
   "toyota-prado",
   "volkswagen-escarabajo",
   "volvo-b215rh-hibrido"

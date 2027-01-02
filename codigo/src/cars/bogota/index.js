@@ -2,7 +2,7 @@ import {weigh} from '../../mass.js'
 import {plateCity} from '../plateCity.js'
 import {penixTurbo} from './turbos.js'
 import {hauler,delivery,omnibus,midibus,airbus,tipper,compact,crossover,tallHatch,minivan,pickup4x4,landCruiser,van,bogotaRigid,leoneArms,offroader,roadster,semiTrailing,executive,boulevard,lowered} from '../../runningGear.js'
-import {duster as dusterLegs,niva as nivaLegs,troopCarrier} from '../../runningGear.js'
+import {duster as dusterLegs,niva as nivaLegs,troopCarrier,palomo as palomoLegs} from '../../runningGear.js'
 
 // Cars from the streets of Bogotá, in stock trim. Displacement, power and
 // gearing follow the makers' figures for the versions sold here or their
@@ -652,6 +652,30 @@ const lc78=model('lc78',{
   },
   sound:{cylinders:6,exhaustHz:255,warmth:1.15,synth:'toyota1hz',diesel:true},hood:{eye:[0,1.68,-.80],tilt:.10},chase:{height:2.75,distance:8.3}
 })
+// El Palomo: the white Land Cruiser that Diomedes Díaz, the vallenato singer,
+// was given in the eighties so that he would have one with Colombian plates.
+// El Carro Colombiano names it an FJ73, and the wheelbase measured on its
+// photograph agrees. It had its soft top changed for a cabin in a workshop of
+// Valledupar, with wide polished wheels, white bumpers and driving lamps, and
+// sits low. 3F six of 3,955 cc: 111 kW at 4,200 rpm as Carsales lists the FJ70
+// of 1985, 275 Nm at 3,000 rpm and the ratios of the H55F from the tables at cc.oulu.fi/~thu.
+// The year, the plate, the weight, the final drive, the rest of the torque and
+// the suspension are estimates.
+const palomo=model('palomo',{
+  id:'toyota-fj73-palomo',name:'Toyota Land Cruiser FJ73',trim:'FJ73 4.0',number:'73',era:'1986',engine:'3,955 cc',power:'149 hp',layout:'4×4',
+  registration:'VAL 073',city:'VALLEDUPAR',headlights:pair(.48,.895,-1.99),
+  rearLights:{stop:[.81,.835,1.96],tail:[.81,.835,1.96],reverse:[.81,.675,1.96]},
+  finishes:[['blanco','Blanco','#eeeeea']],
+  dynamics:{
+    suspension:palomoLegs,track:1.428,wheelRadius:.355,tyreWidth:.275,halfWidth:.90,halfLength:2.255,driven:'4x4',
+    ratios:[4.843,2.618,1.516,1,.845],finalDrive:3.7,reverse:4.843,
+    clutchCapacity:400,idle:650,redline:4600,launchRise:1600,shift:{full:4200,part:2900,down:1600,light:1300,spin:2900},
+    torque:[[0,165],[800,232],[1400,255],[2000,267],[2600,273],[3000,275],[3600,265],[4200,watts(149*745.7,4200)],[4600,205],[5000,120],[5300,60]],
+    flywheelInertia:.24,wheelInertia:2.2,efficiency:.8,gearEfficiency:[.80,.81,.82,.84,.82],
+    drag:1.0,maxSteer:.52,steeringRatio:19,brake:8.4,brakeBias:.68,frontStiffness:72000,rearStiffness:71000,asphalt:.90,gravel:.66
+  },
+  sound:{cylinders:6,exhaustHz:330,warmth:1.25,synth:'toyota2f'},hood:{eye:[0,1.53,-.61],tilt:.10},chase:{height:2.30,distance:7.4}
+})
 // Lada Niva 2121, the Russian campero that came to Colombia from 1978 to 1983
 // and again from 1991 to 1997, still with its first body. The model, cabin and
 // all, is by mckechniegreg6 (CC BY 4.0); tools/carros/niva.py cleans the rust off.
@@ -874,4 +898,4 @@ const hibrido=model('hibrido',{
   },
   sound:{cylinders:4,exhaustHz:300,warmth:1.30,synth:'d5f',diesel:true,airBrakes:1.7},hood:{eye:[0,2.05,-5.68],tilt:.12},chase:{height:4.9,distance:18.2}
 })
-export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,hilux,prado,lc78,niva,corollacross,npr,buseta,p300,volqueta,sprinter,gasimba,sitp,hibrido]
+export const bogota=[logan,spark,aveo,monza,fiat,fj40,r18,leone,mx5,sprint,mazda323,sentra,sentraCoupe,r9,w123,bmw2002,twingo,picanto,picantogt,march,swift,corsa,mazda323f,dart,dartse,fiat750z,escarabajo,captiva,carens,duster,hilux,prado,lc78,palomo,niva,corollacross,npr,buseta,p300,volqueta,sprinter,gasimba,sitp,hibrido]

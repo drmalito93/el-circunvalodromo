@@ -136,7 +136,7 @@ test('the hand finds the handbrake between the seats, within reach of the driver
   assert.ok(reach('renault4',handle.toArray())<.63)
   for(const [key,spec] of Object.entries(fittings))if(spec.handbrake){
     // The old Toyotas pull theirs out from under the dash, beside the wheel.
-    const [x,,z]=spec.handbrake,pull=z<-.2&&x>spec.wheel.at[0]+.1&&x<0
+    const [x,,z]=spec.handbrake,pull=z<spec.wheel.at[2]&&x>spec.wheel.at[0]+.1&&x<0
     assert.ok(Math.abs(x)<.04||pull,key)
     assert.ok(reach(key,spec.handbrake)<.63,key)
   }
@@ -769,7 +769,7 @@ test('the private Picanto is a GT-Line with the 1.25, apart from the taxi',{skip
 })
 test('the cars assembled in Colombia carry the badge',{skip:!own},()=>{
   const without=cars.filter(car=>!garageScreen(car,cars).includes('class="assembled"')).map(car=>car.id)
-  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-carens','kia-picanto-gt-line','kia-picanto-taxi','lada-niva','mazda-323f','mazda-mx5','mercedes-sprinter','mercedes-w123','nissan-march','nissan-sentra','nissan-sentra-coupe','subaru-leone','toyota-corolla-cross','toyota-fj40','toyota-hilux','toyota-land-cruiser-78','toyota-prado','volkswagen-escarabajo','volvo-b215rh-hibrido'])
+  assert.deepEqual(without.sort(),['1300-17','1300-break','bmw-2002','chevrolet-captiva-sport','international-4300-gasimba','kia-carens','kia-picanto-gt-line','kia-picanto-taxi','lada-niva','mazda-323f','mazda-mx5','mercedes-sprinter','mercedes-w123','nissan-march','nissan-sentra','nissan-sentra-coupe','subaru-leone','toyota-corolla-cross','toyota-fj40','toyota-fj73-palomo','toyota-hilux','toyota-land-cruiser-78','toyota-prado','volkswagen-escarabajo','volvo-b215rh-hibrido'])
   assert.ok(assembledInColombia({id:'mazda-323-hatchback',name:'Mazda 323 Hatchback'}))
 })
 test('the Especiales Almanejo have a badge, a button of their own and a place with their maker',{skip:!own},()=>{
@@ -808,8 +808,8 @@ test('every plate carries the city of its years',{skip:!own},()=>{
   for(const car of cars){
     if(car.id.startsWith('renault-4'))continue // Painted on its own sheet.
     const year=parseInt(car.era,10)
-    // The two photographed plates are later than the cars; the MX-5's is of 1992.
-    const known={'sentracoupe-rojo':'BOGOTA D.C.','buseta-porcelana':'STFE DE BOGOTA'}
+    // The two photographed plates are later than the cars, and El Palomo lived in Valledupar; the MX-5's is of 1992.
+    const known={'palomo-blanco':'VALLEDUPAR','sentracoupe-rojo':'BOGOTA D.C.','buseta-porcelana':'STFE DE BOGOTA'}
     for(const l of car.liveries){
       const city=known[l.id]??(car.id==='mazda-mx5'||year>1991&&year<2001?'STFE DE BOGOTA':year<1992?'BOGOTA D.E.':'BOGOTA D.C.')
       if(l.city!==city)wrong.push([l.id,l.city,city])
