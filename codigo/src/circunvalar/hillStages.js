@@ -251,10 +251,10 @@ function measured(def){
   grounds[0][0]=0
   while(grounds.length>1&&grounds.at(-1)[0]>=length)grounds.pop()
   const loose=grounds.map(([,kind])=>kind==='gravel'||kind==='rock')
-  // The road and its own metre at a place along the stage.
+  // The road, its own metre at a place along the stage, and -1 where the stage runs against it.
   const roadAt=s=>{
     const row=Math.max(0,Math.min(last,Math.round(s)+start)),[at,name,from,way]=marks.findLast(m=>m[0]<=row)
-    return [name,from+(row-at)*way]
+    return [name,from+(row-at)*way,way]
   }
   return {datum,length,points,notes,sample,roadAt,lanes:def.land==='septima'?lanePlan(rows,start):null,surfaces:grounds,joints:joints.map(([i,n,key])=>[i-start,n,key]),
     surface:loose.every(Boolean)?'gravel':loose.some(Boolean)?'mixed':'asphalt',

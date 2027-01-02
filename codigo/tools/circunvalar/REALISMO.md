@@ -383,6 +383,8 @@ Todo esto se dibuja al cargar: no agrega archivos al mapa.
 - `norte/guasca_orillas.py` pone las filas de ciprés, los setos recortados y las tapias con teja de la vía a Guasca (29600 a 33000), según las fotos.
 - `norte/guatavita_orillas.py` pone el andén y la cuneta de concreto de la vía de Guatavita a Guasca (NOR 18800 a 28900), sus bosques altos, tapias y setos,
   según 94 fotos. Bajo el concreto quita los flecos de pasto seco. Va una sola vez; luego `dorso.py` con las filas de ese tramo y `luminarias.mjs`.
+- `norte/autopista_orillas.py` hace lo mismo entre la Autopista y Guatavita (NOR 2100 a 18700), según 166 fotos, y agrega tapias de adobe, taludes cortados y
+  barandas de lámina, y las rayas en las calles de los dos pueblos. Quita el alambrado que quedaría delante de una tapia y escribe `src/circunvalar/orillas.js`, donde `fields.js` no siembra matas.
 - `bosque.py` cierra con árboles la ladera detrás de la baranda de la Circunvalar (S 7785 a 7905): en las fotos no se ve la ciudad desde ahí.
 - En `arboles.bin`, las clases desde 64 son las mismas más 64, con suerte propia: agregar filas así no cambia la forma de ningún otro árbol. La 127 es
   un ciprés de cerca, cerrado hasta el piso, y la 126 un eucalipto delgado, aunque quede junto a la vía.

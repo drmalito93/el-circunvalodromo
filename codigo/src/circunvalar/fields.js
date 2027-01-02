@@ -5,6 +5,7 @@ import {vergeMaterial,clump} from '../world/meadow.js'
 import {receiveLamps} from '../world/lamps.js'
 import {shadeCanopy} from '../world/canopy.js'
 import {pocket} from '../phone.js'
+import {openSides} from './orillas.js'
 
 // What grows on the hills, in squares of 4 m, from the aerial photographs and
 // four years of Sentinel-2: tools/circunvalar/cobertura.py. Columns run
@@ -366,7 +367,10 @@ function thickets(w,plant){
       const near=w.nearest(px,pz),off=near.d-w.track.edge(near.s,near.lateral)
       // The road signs stand in the first two metres.
       if(off<2.1||!w.survey.green(px,pz))continue
-      const [road,at]=roadAt(near.s),share=hedged[road]?.find(([a,b])=>at>=a&&at<b)?.[2]??0
+      // The photographs show this verge mown, and walls, pavements and rails without shrubs in front.
+      const [road,at,way]=roadAt(near.s)
+      if(road==='NOR'&&off<3||openSides[road]?.some(([a,b,side,reach])=>at>=a&&at<b&&off<reach&&near.lateral*way*side>0))continue
+      const share=hedged[road]?.find(([a,b])=>at>=a&&at<b)?.[2]??0
       // Long runs with gaps: the noise is of the place, so every stage that
       // passes by shows the same ones.
       const run=noise(px*.021+5,pz*.021),hedge=!yard&&share>0&&off<7&&run<.2+.6*share

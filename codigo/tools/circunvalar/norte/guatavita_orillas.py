@@ -55,10 +55,12 @@ def libre(V, de, a, lado, d, cada):
     signo, s = 1 if lado == 'D' else -1, np.arange(de, a + .1, cada)
     b = V.b(s, signo)
     P, n = V.suelo(s, (b + d) * signo)
-    dentro, _ = V.suelo(s, (b + d - 1) * signo)
+    hueco = ~np.isfinite(P[:, 1])   # el rayo cayo justo entre dos triangulos
+    P[hueco], n[hueco] = V.suelo(s[hueco] + .07, (b + d + .05)[hueco] * signo)
+    dentro, _ = V.suelo(s, (b + d - 1.03) * signo)
     u = (dentro - P) * [1, 0, 1]
     pisado = np.array([str(k).startswith(VIAL) for k in n])
-    return s, P, u / np.linalg.norm(u, axis=1)[:, None], (V.fachada(s, signo) > min(d + 1.6, 13)) & ~pisado & np.isfinite(P[:, 1])
+    return s, P, u / np.linalg.norm(u, axis=1)[:, None], (V.fachada(s, signo) > min(d + 1.6, 13)) & ~pisado & np.isfinite(P[:, 1] + u.sum(1))
 
 
 def franja(Z, V, de, a, lado, anden):
@@ -99,20 +101,22 @@ def franja(Z, V, de, a, lado, anden):
     return hecho, tapa, [np.c_[x, z] for x, _, z in bajo]
 
 
-def principal(vias):
+def principal(vias, rango=(18650, 29050), tablas=None):
+    """`tablas` cambia las de este archivo por las de otro tramo (autopista_orillas.py)."""
+    X = dict(ANDEN=ANDEN, CUNETA=CUNETA, BOSQUES=BOSQUES, TAPIAS=TAPIAS, SETOS=SETOS) if tablas is None else tablas
     g, cuenta = np.random.default_rng(733), collections.Counter()
-    T = {'NOR': [f for f in json.load(open(vias))['NOR'] if 18650 < f[0] < 29050]}
+    T = {'NOR': [f for f in json.load(open(vias))['NOR'] if rango[0] < f[0] < rango[1]]}
     corto = pathlib.Path(tempfile.mkdtemp()) / 'vias.json'
     corto.write_text(json.dumps(T))
     V = patios.Via(corto, 'NOR')
     Z, arboles, tapado, bajo = Piezas(V.R), [], [], []
-    for anden, tabla in ((True, ANDEN), (False, CUNETA)):
+    for anden, tabla in ((True, X['ANDEN']), (False, X['CUNETA'])):
         for de, a, lado in tabla:
             m, t, u = franja(Z, V, de, a, lado, anden)
             cuenta['metros de anden' if anden else 'metros de cuneta'] += m
             tapado += t
             bajo += u
-    for de, a, lado, clase, d, alto, filas in BOSQUES:
+    for de, a, lado, clase, d, alto, filas in X['BOSQUES']:
         tipos, paso, ancho = CLASES[clase]
         for f in range(filas):
             s, P, n, ok = libre(V, de + f * paso / 2, a, lado, d + f * 4.5, paso)
@@ -124,18 +128,19 @@ def principal(vias):
                 h = alto * (g.uniform(.9, 1.08) if clase == 'cerca' else g.uniform(.68, 1.14))
                 arboles.append((p[0], p[2], h, max(2.5, h * ancho) * g.uniform(.85, 1.2), g.choice(tipos)))
                 cuenta[clase] += 1
-    for de, a, lado, alto, d, piel, teja in TAPIAS:
+    for de, a, lado, alto, d, piel, teja in X['TAPIAS']:
         s, P, n, ok = libre(V, de, a, lado, d, 2.)
         for i in patios.seguidos(ok):
             muro(Z, P[i], n[i], s[i], alto, piel, .24)
             for w in (n[i], -n[i]) if teja else ():
                 Z.cinta(alza(P[i] + w * .3, alto - .04), alza(P[i], alto + .16), s[i] / 2.2, 0, .18, w * .5 + [0, 1, 0], 'teja', 'medio')
             cuenta['metros de tapia'] += int(np.ptp(s[i]))
-    for de, a, lado, alto, d, fondo in SETOS:
+    for de, a, lado, alto, d, fondo in X['SETOS']:
         s, P, n, ok = libre(V, de, a, lado, d, 2.)
         for i in patios.seguidos(ok):
             seto(Z, P[i], n[i], s[i], alto, fondo, g)
             cuenta['metros de seto'] += int(np.ptp(s[i]))
+    orilla = X['ademas'](Z, V, g, cuenta) if 'ademas' in X else None   # puntos que deben quedar sin matas
     nuevas = collections.defaultdict(list)
     for m in [m for M in Z.mallas().values() for m in M]:
         clave = np.floor(m['p'][m['f']].mean(1)[:, [0, 2]] / 1024).astype(int)
@@ -143,10 +148,19 @@ def principal(vias):
             nuevas['z-%d_%d' % tuple(u)].append(dict(m, f=m['f'][(clave == u).all(1)]))
         cuenta['triangulos'] += len(m['f'])
     bajo = cKDTree(np.vstack(bajo))
+    cerca = [np.full((1, 3), 1e9)]   # alambrados que quedarian delante de una tapia
+    for de, a, lado, d in X.get('sin_cerca', []):
+        s, signo = np.arange(de, a + .1, 1.), 1 if lado == 'D' else -1
+        cerca += [np.c_[x, y, z] for x, y, z in (V.en(s, (V.b(s, signo) + e) * signo) for e in np.arange(.8, d + .1, .6))]
+    cerca = np.vstack(cerca)
+    alambre = cKDTree(cerca[:, [0, 2]])
+    suelta = [i for i, n in enumerate(V.R['b']) if n in ('corteza', 'pal_ext')]
     for f in V.archivos:
-        if f.stem in nuevas:
+        if f.stem in nuevas or 'malla' in X:
             mallas = lee(f)
             for m in mallas:
+                if 'malla' in X:
+                    X['malla'](V, m, cuenta)
                 if m['t'] == 'marca' and len(m['f']):   # flecos de pasto seco y la cuneta vieja, que se verian encima del concreto
                     q3 = m['p'][m['f']][..., [0, 2]]
                     fuera = bajo.query(q3.mean(1))[0] < .3
@@ -154,17 +168,28 @@ def principal(vias):
                         fuera |= (bajo.query(q3)[0] < .22).any(1)
                     m['f'] = m['f'][~fuera]
                     cuenta['triangulos de flecos quitados'] += int(fuera.sum())
-            guarda(f, une(mallas, nuevas.pop(f.stem)))
+                if m['t'] == 'cerca' and m['k'] == 'b' and len(m['f']):
+                    c = m['p'][m['f']].mean(1)
+                    e, i = alambre.query(c[:, [0, 2]])
+                    fuera = (e < .8) & np.isin(m['l'][m['f'][:, 0]], suelta)
+                    fuera[fuera] = np.abs(c[fuera, 1] - cerca[i[fuera], 1]) < 2.2
+                    m['f'] = m['f'][~fuera]
+                    cuenta['triangulos de alambrado quitados'] += int(fuera.sum())
+            guarda(f, une(mallas, nuevas.pop(f.stem, [])))
     assert not nuevas, list(nuevas)
     K = type('A', (), {'cerros': True})
     q = np.array(Z.choques, float).reshape(-1, 8)
     q[:, 4:6] -= 2000
     q[:, :6] = np.round(q[:, :6] * 100)
     C = ronda.lee_tabla(K, 'choques.bin', 8)
+    sobra = (C[:, 6] == 4) & (alambre.query((C[:, :2] + C[:, 2:4]) / 200)[0] < .8)
+    C[sobra, 5] = C[sobra, 4]   # sin alto no frena: la barrera es ahora la tapia
     ronda.deja(K, 'choques.bin', np.vstack([C, q.astype(int)]), np.ones(len(C) + len(q), bool))
     G = ronda.lee_tabla(K, 'arboles.bin', 6)
     xz = G[:, :2] / 10
     viejos = (G[:, 3] > 0) & ((cKDTree(tapado).query(xz)[0] < 1.9) | (G[:, 3] < 90) & (cKDTree([a[:2] for a in arboles]).query(xz)[0] < 1.8))
+    if orilla is not None:
+        viejos |= (G[:, 3] > 0) & (G[:, 3] < 90) & (cKDTree(orilla).query(xz)[0] < 1.6)
     G[viejos, 3] *= -1   # matas que quedaban sobre el anden o pegadas a un tronco
     cuenta['matas quitadas'] = int(viejos.sum())
     N = np.array([[x * 10, z * 10, G[np.hypot(*(xz - [x, z]).T).argmin(), 2], h * 20, w * 20, k] for x, z, h, w, k in arboles])

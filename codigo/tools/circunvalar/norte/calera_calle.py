@@ -43,7 +43,7 @@ MURO = ('i_cal', 'i_crema', 'lad_claro', 'lad_ocr', 'lad_osc', 'ciu_concr', 'con
 PUENTE = 3862
 
 
-def talud(Z, V, de, a, lado, alto, recuesta, piel, azar, cuenta, atras=0., tras=7.):
+def talud(Z, V, de, a, lado, alto, recuesta, piel, azar, cuenta, atras=0., tras=7., aspero=False):
     signo, s = 1 if lado == 'D' else -1, np.arange(de, a + .1, 2.)
     b = V.b(s, signo) + atras
     pie = V.suelo(s, (b + 1.) * signo)[0]
@@ -51,13 +51,13 @@ def talud(Z, V, de, a, lado, alto, recuesta, piel, azar, cuenta, atras=0., tras=
     lejos = 1. + recuesta * alto + tras
     loma = V.encima(s, b, np.full(len(s), lejos), signo, .5, 9)[:, 1]
     casa = V.fachada(s, signo) > min(1. + recuesta * alto + atras, 13)
-    H = np.minimum(alto * (1 + np.interp(s, s[::4], azar.uniform(-.12, .08, len(s[::4])))), loma - y + 1.)
+    H = np.minimum(alto * (1 + np.interp(s, s[::4], azar.uniform(*((-.5, .25) if aspero else (-.12, .08)), len(s[::4])))), loma - y + 1.)
     H = suave(H, 3) * np.clip(np.minimum(s - de, a - s) / (28 if atras else 7), 0, 1) ** .6 * casa
     if np.median(H) < .8:
         print('sin loma para el talud', de, a, lado, 'loma', np.round(np.median(loma - y), 1))
         return
-    k = 8 if atras else 5
-    bulto = azar.uniform(-1, 1, (len(s), k)) * {'piedra': 0, 'tela_verde': .2, 'cantera': .9}.get(piel, .12)
+    k = 8 if atras or aspero else 5
+    bulto = azar.uniform(-1, 1, (len(s), k)) * (.55 if aspero else {'piedra': 0, 'tela_verde': .2, 'cantera': .9}.get(piel, .12))
     bulto[:, 0] = 0
     T = np.linspace(0, 1, k)
     d = 1. + recuesta * H[:, None] * T + bulto * np.minimum(H, 1)[:, None]
