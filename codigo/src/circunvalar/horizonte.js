@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {standalone} from '../phone.js'
 
 // Bogotá past the edge of the surveyed map: the plain as far as the mountains
 // to the west, every tall building of the cadastre as a plain box, and the
@@ -122,7 +123,7 @@ function skyline(w,{towers}){
   const p=spots(towers,w.survey.datum)
   let all=[...wide.keys()]
   // Phones and the lower settings make do with the taller ones.
-  if(w.textures!=='full')all=all.filter(i=>high[i]>22)
+  if(w.textures!=='full')all=all.filter(i=>high[i]>(standalone?30:22))
   // In bands from south to north, so that those behind the camera are left out.
   const bands=new Map()
   for(const i of all){

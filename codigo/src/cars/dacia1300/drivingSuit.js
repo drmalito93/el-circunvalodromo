@@ -196,8 +196,10 @@ export function sleeve(parent,side,suit){
   const upper=new V(),lower=new V(),axis=new V(),out=new V(),across=new V()
   const joint=new V(),centre=new V(),start=new V(),end=new V(),normal=new V()
   const q=new T.Quaternion(),rotation=new T.Quaternion()
-  let turn=side<0?0:2
+  let turn=side<0?0:3
   return (shoulder,elbow,wrist)=>{
+    // One sleeve per picture where time is short.
+    if(standalone&&++turn%2&&geometry.attributes.normal)return
     upper.subVectors(elbow,shoulder).normalize()
     lower.subVectors(wrist,elbow).normalize()
     start.copy(shoulder).addScaledVector(upper,-.061)
@@ -232,7 +234,7 @@ export function sleeve(parent,side,suit){
     }
     pos.needsUpdate=true
     // The light on the folds may lag behind by a few frames where time is short.
-    if(standalone&&geometry.attributes.normal&&turn++%4)return
+    if(standalone&&geometry.attributes.normal&&turn%8)return
     geometry.computeVertexNormals()
     const n=geometry.attributes.normal
     for(let i=0;i<=rings;i++){

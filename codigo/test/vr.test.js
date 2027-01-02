@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Matrix4,Object3D,PerspectiveCamera,Vector3} from 'three'
-import {setDepth,straighten,carryOn,headsetDetail,steadyRate,ladder,Headset,unsettled,nextPicture} from '../src/vr.js'
+import {setDepth,straighten,carryOn,headsetDetail,steadyRate,rungs,Headset,unsettled,nextPicture} from '../src/vr.js'
 import {beam} from '../src/laser.js'
 import {HeadsetPads} from '../src/vrInput.js'
 import {visibleRows} from '../src/vrPanel.js'
@@ -90,19 +90,28 @@ test('a headset on its own keeps its light stage and the slowest comfortable pac
 })
 
 test('it gives up one thing at a time while it falls behind, and never climbs back', () => {
-  const headset={slow:[0,0],rung:0,rate:72,view:{easeScenery(){}}},run=(fps,frames)=>{
-    for(let i=0;i<frames;i++)Headset.prototype.pace.call(headset,1/fps)
+  const start=()=>({slow:[0,0,0],rung:0,fewer:0,nearer:0,rate:72,work:0,view:{easeScenery(){}}})
+  const run=(headset,fps,seconds)=>{
+    for(let i=0;i<seconds*fps;i++)Headset.prototype.pace.call(headset,1/fps)
   }
-  run(72,600)
+  const headset=start()
+  run(headset,72,8)
   assert.equal(headset.rung,0)
-  run(45,150)
-  assert.equal(headset.rung,1)
+  run(headset,45,2.1)
+  assert.deepEqual([headset.rung,headset.fewer,headset.nearer],[1,0,0])
   assert.equal(Math.round(headset.fps),45)
-  run(72,600)
+  run(headset,72,8)
   assert.equal(headset.rung,1)
-  run(40,5000)
-  assert.equal(headset.rung,ladder.length-1)
-  ladder.reduce((a,b)=>{assert.ok(b[0]<=a[0]&&b[1]<=a[1]);return b})
+  // The card is late: pixels go first, and then the two take turns.
+  run(headset,40,2.1)
+  assert.deepEqual([headset.fewer,headset.nearer],[1,0])
+  run(headset,40,60)
+  assert.deepEqual([headset.rung,headset.fewer,headset.nearer],[rungs-1,3,3])
+  // The processor is late: fewer pixels would only blur the road.
+  const busy=start()
+  busy.work=20
+  run(busy,40,8.3)
+  assert.deepEqual([busy.fewer,busy.nearer],[0,3])
 })
 
 test('edges settle only once per picture, and other pictures are left alone', () => {

@@ -58,7 +58,7 @@ function drawRuns(mesh,parts){
   const starts=new Int32Array(parts.length),counts=new Int32Array(parts.length)
   const bytes=mesh.geometry.index.array.BYTES_PER_ELEMENT
   mesh.onBeforeRender=(r,scene,camera)=>{
-    const gl=r.getContext(),many=r.extensions.get('WEBGL_multi_draw'),n=runs(parts,camera,bytes,starts,counts)
+    const gl=r.getContext(),many=r.extensions.get('WEBGL_multi_draw'),n=runs(parts,camera.pair??camera,bytes,starts,counts)
     const one=Object.getPrototypeOf(gl).drawElements
     gl.drawElements=(mode,_,type)=>{
       if(!n)return

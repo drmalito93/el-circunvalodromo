@@ -67,7 +67,7 @@ import {WheelFeedback} from './feedback.js'
 import {WheelPanel} from './wheelPanel.js'
 import './split.css'
 import {Traffic} from './traffic.js'
-import {Headset,headsetReady,requestHeadset,nextPicture} from './vr.js'
+import {Headset,headsetReady,requestHeadset,nextPicture,ways as pictureWays,rungs} from './vr.js'
 import './vr.css'
 import {bestKey,wayBack,ways,legs,nextLeg,alongside,oncoming,turned,roadOf,legOf as roadLeg} from './roads.js'
 import {placesOf,placeOf} from './circunvalar/places.js'
@@ -1155,7 +1155,8 @@ function runRoam(){
       call(say(event.oncoming?'Oncoming!':event.name)+' +'+points(event.points),event.close?'close':'')
     }
   }
-  drawRoamHud(roam,vehicle)
+  // Nobody sees the radar of the page from inside a headset.
+  drawRoamHud(roam,vr?null:vehicle)
 }
 // A speed camera took a picture.
 function readTrap(reading){
@@ -2340,7 +2341,7 @@ async function enterHeadset(){
     if(twoUp||duo)home()
     await prepare(()=>{})
     next=new Headset(view,ui,controls)
-    await next.start(session,{plain:standalone&&get('plainHeadset')===true,onEnd:()=>leaveHeadset(next),onAway:()=>{if(vr===next)pause()},
+    await next.start(session,{way:pictureWays[headsetWay()],onEnd:()=>leaveHeadset(next),onAway:()=>{if(vr===next)pause()},
       onFrame:now=>{
         try{renderFrame(now)}catch(error){next.end();failed(error,'frame')}
       }})
@@ -2365,19 +2366,21 @@ async function enterHeadset(){
       'The headset did not start. Check that its link to the computer is on.',5200)
   }finally{vrBusy=false}
 }
+// The way to draw in a headset on its own, once the faster ones stayed black.
+const headsetWay=()=>+get('headsetWay')||0
 // Nobody else can see what a headset shows. When its picture ends without a
 // drive, ask, and let the next try draw another way.
 function askHeadset({report},error){
-  const note=$('stopped'),plain=get('plainHeadset')===true
+  const note=$('stopped'),way=headsetWay()
   note.innerHTML=`<strong>Did you see the game in virtual reality?</strong>
     <p>If it stayed black, the next try draws it another way.</p>
     <code></code><button type="button" data-seen="0">It stayed black</button> <button type="button" data-seen="1">I saw it</button>`
-  note.querySelector('code').textContent=`VR${plain?2:1} ${report}${error?' '+String(error.message||error.name).slice(0,60):''}`
+  note.querySelector('code').textContent=`VR${way+1} ${report}${error?' '+String(error.message||error.name).slice(0,60):''}`
   note.hidden=false
   note.onclick=e=>{
     const seen=e.target.dataset?.seen
     if(!seen)return
-    if(seen==='0')store('plainHeadset',!plain)
+    if(seen==='0')store('headsetWay',(way+1)%pictureWays.length)
     note.hidden=true;note.onclick=null
   }
 }
@@ -2404,7 +2407,7 @@ function leaveHeadset(from){
 function headsetMenu(kind){
   ui.querySelectorAll('[data-act=photo],[data-act=replay],[data-act=split]').forEach(button=>button.remove())
   if(kind==='pause')ui.querySelector('.options [data-act=home]')?.insertAdjacentHTML('beforebegin',
-    (standalone&&vr.fps?`<p class="vrPace">${Math.round(vr.fps)} fps / ${vr.rate} Hz · ${vr.rung+1}/7</p>`:'')+
+    (standalone&&vr.fps?`<p class="vrPace">${Math.round(vr.fps)} fps / ${vr.rate} Hz · ${vr.rung+1}/${rungs} · CPU ${Math.round(vr.busy*100)}% · ${vr.stage}</p>`:'')+
     menus.optionRow('vrCentre','Centre the view','headset')+menus.optionRow('vr','Leave virtual reality','exit'))
 }
 const away=()=>document.hidden&&!vr

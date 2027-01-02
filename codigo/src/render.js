@@ -151,6 +151,8 @@ export class RallyRenderer {
   constructor(canvas,light=false){
     const context=graphicsContext(canvas,light||phone)
     const r=this.r=new T.WebGLRenderer({canvas,context,alpha:true})
+    // Asking a program how it went makes the page wait for it.
+    r.debug.checkShaderErrors=!standalone
     // A phone gets the simple cover and studio, and smaller pictures.
     this.light=light||pocket
     // The cover of the avenue is a single picture in relief, so phones get it too.
@@ -695,7 +697,7 @@ export class RallyRenderer {
   async warm(){
     const {r,scene,cam}=this,indoor=this.cockpit.scene
     const post=!!this.optics&&this.quality==='high'
-    const target=post?this.optics.sceneBuffer:null,old=r.getRenderTarget()
+    const target=this.vr?.twins?.practice??(post?this.optics.sceneBuffer:null),old=r.getRenderTarget()
     // The programs depend on the kind of target, not on its size.
     r.setRenderTarget(target)
     const compiled=[r.compileAsync(scene,cam),r.compileAsync(indoor,this.cockpit.camera)]

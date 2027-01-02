@@ -4,6 +4,7 @@ import {HeadsetPads} from './vrInput.js'
 import {perch} from './drivingViews.js'
 import {strained} from './detail.js'
 import {standalone} from './phone.js'
+import {Twins} from './twins.js'
 
 // Virtual reality through the browser's WebXR: on a computer with a headset
 // connected to it, or in the headset's own browser, which gets a lighter stage.
@@ -26,9 +27,13 @@ export function headsetDetail(detail,auto,strain=0,cut=1,own=standalone){
   return strained({...out,plants:atMost(out.plants,'medium'),distance:atMost(out.distance,'medium')},strain?2:0)
 }
 
-// What a headset on its own gives up, in order, to keep its pace: its mirrors,
-// the share of its pixels along each side, and how far the stage reaches.
-export const ladder=[[1,1],[1,1],[.86,1],[.86,.8],[.74,.8],[.74,.62],[.62,.5]]
+// What a headset on its own gives up to keep its pace, after its mirrors: the
+// share of its pixels along each side, and how far the stage reaches. Fewer
+// pixels only help the graphics card, and a shorter stage helps both.
+export const shares=[1,.86,.74,.62],reaches=[1,.8,.62,.5]
+export const rungs=shares.length+reaches.length
+// The three ways to draw, from the fastest to the one that every headset knows.
+export const ways=['twin','flat','plain']
 // The slowest refresh that is still comfortable leaves the most time per picture.
 export const steadyRate=rates=>{
   const fit=[...rates||[]].filter(n=>n>=72)
@@ -39,11 +44,11 @@ export const steadyRate=rates=>{
 // mobile card almost nothing.
 // `plain` draws through the older kind of picture instead, which every headset
 // knows: the way out when the faster one stays black.
-async function withoutDepth(plain,action){
+async function withoutDepth(plain,twin,action){
   const lens=globalThis.XRWebGLBinding?.prototype,make=lens?.createProjectionLayer
   if(!make)return action()
   if(plain)delete lens.createProjectionLayer
-  else lens.createProjectionLayer=function(init){return make.call(this,{...init,depthFormat:0})}
+  else lens.createProjectionLayer=function(init){return make.call(this,{...init,depthFormat:0,...twin?{textureType:'texture-array'}:{}})}
   try{return await action()}finally{lens.createProjectionLayer=make}
 }
 // Three.js settles the edges after every scene, and a headset's browser then
@@ -101,14 +106,14 @@ export class Headset{
     this.seat=new T.Matrix4()
     this.step=new T.Matrix4()
     this.pane={width:1,height:1}
-    this.slow=[0,0]
-    this.rung=0;this.rate=72;this.fps=0
+    this.slow=[0,0,0]
+    this.rung=this.fewer=this.nearer=0;this.rate=72;this.fps=0;this.busy=0
     // For a report: the pictures drawn and what was wrong with them.
     this.pictures=0;this.look='';this.trouble=false
   }
   get mirrors(){return !standalone||!this.rung}
-  get cut(){return standalone?ladder[this.rung][1]:1}
-  async start(session,{onFrame,onEnd,onAway,plain=false}){
+  get cut(){return standalone?reaches[this.nearer]:1}
+  async start(session,{onFrame,onEnd,onAway,way='twin'}){
     const {view,controls}=this,{xr}=view.r
     this.session=session
     this.ended=onEnd
@@ -123,18 +128,20 @@ export class Headset{
     xr.setAnimationLoop((now,frame)=>this.frame(now,frame,onFrame))
     try{
       if(standalone){
+        const plain=way==='plain',whole=!plain&&!!globalThis.XRWebGLBinding?.prototype.createProjectionLayer
+        if(whole&&way==='twin'&&Twins.ready(view.r))this.twins=new Twins(view.r)
         // A step that never answers would leave the headset black for good.
         let late
         const given=new Promise((_,no)=>{
           late=setTimeout(()=>no(Error('The headset did not answer')),patience)
           session.addEventListener('end',()=>no(Error('The headset closed the session')))
         })
-        try{await Promise.race([withoutDepth(plain,()=>xr.setSession(session)),given])}finally{clearTimeout(late)}
+        try{await Promise.race([withoutDepth(plain,!!this.twins,()=>xr.setSession(session)),given])}finally{clearTimeout(late)}
         // Some headsets only answer this once they show pictures. Don't wait.
         const rate=steadyRate(session.supportedFrameRates)
         if(rate)session.updateTargetFrameRate?.(rate)?.then(()=>{this.rate=rate},()=>{})
       }else await xr.setSession(session)
-      this.stage=session.renderState?.layers?.length?'L':'B'
+      this.stage=this.twins?'M':session.renderState?.layers?.length?'L':'B'
     }catch(error){
       session.end().catch(()=>{})
       throw error
@@ -156,13 +163,15 @@ export class Headset{
     }
     this.target=r.getRenderTarget()
     // Takes effect from the next picture on.
-    if(standalone)for(const eye of pose.views)eye.requestViewportScale?.(ladder[this.rung][0])
+    if(standalone)for(const eye of pose.views)eye.requestViewportScale?.(shares[this.fewer])
     const [{viewport}]=r.xr.getCamera().cameras
     this.pane.width=viewport.z;this.pane.height=viewport.w
     this.live=true
     this.drawn=false
+    const began=performance.now()
     try{draw(now)}finally{
       this.live=false
+      this.work=performance.now()-began
       // Nothing may touch the headset's picture until its next frame.
       r.setRenderTarget(null)
     }
@@ -185,15 +194,25 @@ export class Headset{
     if(!standalone||r.getRenderTarget()!==this.target)r.setRenderTarget(this.target)
   }
   // On its own it goes down one rung at a time, and never back up: the change
-  // itself would be seen, over and over.
+  // itself would be seen, over and over. `busy` is the share of the time that
+  // the processor spends on the pictures: when it is most of it, fewer pixels
+  // would only blur the road.
   pace(dt){
     const {slow}=this
-    if(!(dt>0)||dt>.1)return
-    slow[0]+=dt
-    if(++slow[1]<150)return
+    if(!(dt>0))return
+    slow[0]+=Math.min(dt,.1)
+    slow[2]+=(this.work||0)/1000
+    if(++slow[1]<30||slow[0]<2)return
     this.fps=slow[1]/slow[0]
-    slow[0]=slow[1]=0
-    if(this.fps<this.rate*.93&&this.rung<ladder.length-1){this.rung++;this.view.easeScenery()}
+    this.busy=slow[2]/slow[0]
+    slow[0]=slow[1]=slow[2]=0
+    if(this.fps>=this.rate*.93||this.rung>=rungs-1)return
+    if(this.rung++){
+      const pixels=this.fewer<shares.length-1,reach=this.nearer<reaches.length-1
+      if(pixels&&(!reach||this.busy<.6&&this.fewer<=this.nearer))this.fewer++
+      else this.nearer++
+    }
+    this.view.easeScenery()
   }
   // Draw one scene for both eyes, with the seat at `place` in that scene.
   render(scene,place,near,far,layers=1,last=false){
@@ -210,7 +229,8 @@ export class Headset{
       // Three.js reserves layers 1 and 2 for the eyes. Here they are scenery.
       both.layers.mask=layers
       for(const camera of both.cameras)camera.layers.mask=layers
-      if(standalone&&!last)unsettled(r.getContext(),()=>r.getRenderTarget()===this.target,()=>r.render(scene,eye))
+      if(this.twins)this.twins.render(scene,eye,both)
+      else if(standalone&&!last)unsettled(r.getContext(),()=>r.getRenderTarget()===this.target,()=>r.render(scene,eye))
       else r.render(scene,eye)
     }finally{
       xr.enabled=false
@@ -260,12 +280,17 @@ export class Headset{
     this.face()
     this.render(boards.scene,this.step.identity(),.1,20,1,true)
     if(standalone&&++this.pictures===20)this.inspect()
+    else this.twins?.finish()
   }
   // Once, early on: is there a picture at all?
   inspect(){
     const {r}=this.view,gl=r.getContext(),{target}=this,bound=r.properties.get(target).__webglFramebuffer
     const error=gl.getError()
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,bound??null)
+    let layer=null
+    if(this.twins){
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,layer=gl.createFramebuffer())
+      gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,target.twinColour,0,1)
+    }else gl.bindFramebuffer(gl.READ_FRAMEBUFFER,bound??null)
     const state=gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER),dot=new Uint8Array(4)
     let light=0
     for(let i=1;i<8;i++){
@@ -273,7 +298,9 @@ export class Headset{
       light=Math.max(light,dot[0],dot[1],dot[2])
     }
     const after=gl.getError()
+    if(layer)gl.deleteFramebuffer(layer)
     r.state.reset()
+    this.twins?.hold()
     const whole=state===gl.FRAMEBUFFER_COMPLETE
     this.look=[error,after,whole?0:state,light].join('-')
     // An older kind of picture may refuse to be read. That is no fault.
@@ -292,6 +319,7 @@ export class Headset{
     xr.setAnimationLoop(null)
     xr.enabled=false
     xr.cameraAutoUpdate=true
+    this.twins?.close()
     if(view.vr===this)view.vr=null
     controls.headset=null
     this.boards.dispose()

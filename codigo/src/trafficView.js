@@ -110,7 +110,7 @@ export class TrafficView{
   update(traffic,camera,time){
     this.root.visible=!!traffic
     if(!traffic)return
-    this.cameras.update()
+    this.cameras.update(camera.position)
     for(const pair of this.meshes)for(const mesh of pair)mesh.count=0
     const blink=Math.sin(time*9.4)>-.1,{position,color}=this.glow.geometry.attributes
     let shades=0,lights=0

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {stages} from './stages.js'
 import {traps} from './trapRules.js'
+import {standalone} from './phone.js'
 
 // The speed cameras, on a post beside each carriageway with an arm over the road. They stand there only while there is traffic.
 const aside={south:6.5,north:6.3,autopista:6.9},high=5.9,reach=1
@@ -76,7 +77,9 @@ export class SpeedCameras{
     }
   }
   fire(way){if(this.lights[way])this.lights[way].fired=performance.now()}
-  update(){
+  update(eye){
+    // Twelve small pieces each, and a headset on its own counts every one.
+    if(standalone&&eye)for(const post of this.root.children)post.visible=post.position.distanceToSquared(eye)<450**2
     for(const light of Object.values(this.lights)){
       const age=light.fired?(performance.now()-light.fired)/1000:1
       light.visible=age<.3
