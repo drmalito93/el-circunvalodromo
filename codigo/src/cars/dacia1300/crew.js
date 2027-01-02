@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {batch,clamp,smooth,seq,tau,pi,mix} from './extSurface.js'
 import {steeringRatio} from '../../physics.js'
 import {gate,steeringGrip,hydraulicAngle} from './movements.js'
+import {own} from '../../variant.js'
 
 const V=T.Vector3,up=new V(0,1,0),right=new V(1,0,0)
 const center=new V(-.35,1.016,-.195)
@@ -75,7 +76,10 @@ function helmet(co,mat){
     return [x,y,z*((z>0?back:-front)+d)]
   }
   const curve=seq(42,-pi,pi)
-  b.grid(shell,curve,stations.map((_,i)=>i),surface)
+  // In Bogotá both helmets carry the flag: red, blue and yellow from the chin up.
+  if(own)for(const [color,from,to] of [[0xc8102e,0,3],[0x0b3a97,3,4],[0xfcc80a,4,8]])
+    b.grid(dye(color,.25),curve,seq(to-from,from,to).map(Math.round),surface)
+  else b.grid(shell,curve,stations.map((_,i)=>i),surface)
   const trim=dye(0x181819,.37)
   b.line(trim,curve.map(a=>surface(a,0,.002)),.006,5,45)
   // Narrow racing stripes turn over the crown and taper down the nape.
@@ -85,7 +89,7 @@ function helmet(co,mat){
     return [x,y,(front?nose-.002:back+.002)*breathing]
   }
   for(const side of [-1,1]){
-    for(const [color,start,width] of [[stripe,.004,.014],[edge,.022,.003]]){
+    if(!own)for(const [color,start,width] of [[stripe,.004,.014],[edge,.022,.003]]){
       const ids=[0,1,2,3,4,5,6,7,8,9,10,11,12]
       b.grid(color,3,ids,(u,t)=>{
         const x=side*(start+u*width)
@@ -109,6 +113,7 @@ function helmet(co,mat){
   for(const i of [-2,-1,0,1,2]){
     b.box(leather,[i*.015,-.084,-.151+i*i*.0015],[.009,.019,.005],.002,[0,-i*.122,0])
   }
+  if(own)return combine(b,mat)
   b.box(tape,[0,-.045,.133],[.095,.019,.005],.002)
   for(let i=-1;i<=1;i++)b.box(dye([blue,0xe5b742,red][i+1]),[i*.017,-.045,.137],[.016,.01,.003])
   return combine(b,mat)

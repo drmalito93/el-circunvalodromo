@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {axial,batch,block,canvasMap,group,mesh,ring,seeded,surface,tube} from './cabParts.js'
 import {seq,pi,tau,clamp,smooth,mix} from './extSurface.js'
+import {own} from '../../variant.js'
 const {cos,sin,abs}=Math
 const makePaint=(color,roughness,metalness=0,clearcoat=.76)=>
   new T.MeshPhysicalMaterial({color,roughness,metalness,clearcoat,clearcoatRoughness:.166})
@@ -26,9 +27,23 @@ function shape(theta,t,d=0){
   return [(radius+d)*sin(theta),interpolate(3,t)+chin,(depth+d)*cos(theta)]
 }
 
+// The flag of Colombia around the whole shell: yellow down to the temples,
+// then blue with the name of the country on both sides of the nape, and red to the chin.
+function colombian(ctx,w,h){
+  const row=t=>Math.round((1-t)*h),blue=row(.445),red=row(.29)
+  ctx.fillStyle='#fcc80a';ctx.fillRect(0,0,w,blue)
+  ctx.fillStyle='#0b3a97';ctx.fillRect(0,blue,w,red-blue)
+  ctx.fillStyle='#c8102e';ctx.fillRect(0,red,w,h-red)
+  ctx.fillStyle='#f6f3ea'
+  ctx.textAlign='center';ctx.textBaseline='middle'
+  ctx.font='900 104px Arial'
+  for(const u of [.383,.617])ctx.fillText('COLOMBIA',u*w,(blue+red)/2+5,430)
+}
+
 function enamel(navigator){
   const m=makePaint(0xfffaf3,.294,.063)
   m.map=canvasMap(2048,1024,(ctx,w,h)=>{
+    if(own)return colombian(ctx,w,h)
     ctx.fillStyle='#efe6d3';ctx.fillRect(0,0,w,h)
     // Double red bands with a blue hairline turn onto the crown without
     // converging to a point. Use physical distances from the centreline.

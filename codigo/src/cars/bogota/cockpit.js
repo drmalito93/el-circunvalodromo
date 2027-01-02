@@ -71,7 +71,10 @@ export async function createCockpit(entry){
   const lightCabin=exposure(scene,cabin,origin)
   const dents=pressParts(carroceria.children)
 
-  const motion={upright:false,knob:new T.Vector3(),handle:new T.Vector3(.24,-.62,-.12)}
+  // The grip of the lever in car coordinates, where the cabin shows one.
+  // The others, with a pedal, a button or a valve, rest the hand by the seat.
+  const handle=spec.handbrake?new T.Vector3(...spec.handbrake).add(car.position):new T.Vector3(.24,-.62,-.12)
+  const motion={upright:false,knob:new T.Vector3(),handle}
   const knob=new T.Vector3(...(spec.lever||spec.knob)).add(car.position)
   let stick=groups.palanca
   if(spec.lever){

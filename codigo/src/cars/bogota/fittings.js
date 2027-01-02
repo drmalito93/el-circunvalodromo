@@ -86,7 +86,7 @@ const DICE={trinkets:{...BUSETA.trinkets,dice:{at:[-.045,2.065,-2.410]}}}
 // the owner's own, from adornos.js.
 // The Sentra B13. Both bodies share the cabin.
 const SENTRA={
-  wheel:{at:[-.35,.828,-.35],tilt:-.42},eye:[0,0,0],
+  handbrake:[0,.492,-.03],wheel:{at:[-.35,.828,-.35],tilt:-.42},eye:[0,0,0],
   screen:{low:[.999,-.86,.675],high:[1.327,-.224,.54]},
   dials:{at:[-.35,.902,-.501],width:.31,height:.128,tilt:-.21,top:220,face:sentraDials,dials:[[.092,-.003,.050],[-.092,-.003,.050]]},
   centre:[0,1.251,-.211],glass:[-.85,.973,-.452,1.18,1.22,.3],mirror:[-.867,.975,-.457],knob:[0,.61,-.217],
@@ -109,7 +109,7 @@ export const fittings={
     ride:.47,places:{front:[0,.475,-1.835],rear:[0,.82,1.59,-.27]}
   },
   aveo:{
-    wheel:{at:[-.411,.972,-.577],tilt:-.5,style:'aveo'},eye:[0,-.02,0],
+    handbrake:[0,.505,.04],wheel:{at:[-.411,.972,-.577],tilt:-.5,style:'aveo'},eye:[0,-.02,0],
     screen:{low:[1.013,-1.101,.66],high:[1.42,-.395,.51]},
     dials:{at:[-.411,1.024,-.716],width:.272,height:.112,tilt:-.1,top:220,face:aveoDials,dials:[[-.066,0,.046],[.066,0,.046]]},
     centre:[0,1.342,-.442],glass:[-.82,1.06,-.532,1.45,1.75,.23],lever:[0,.66,-.42],
@@ -117,7 +117,7 @@ export const fittings={
     signals:true,ride:.5,places:{front:[0,.5,-2.134],rear:[0,.79,1.648,-.25]}
   },
   monza:{
-    wheel:{at:[-.36,.8,-.32],tilt:-.42,style:'monza'},eye:[0,-.02,-.02],
+    handbrake:[.014,.536,.035],wheel:{at:[-.36,.8,-.32],tilt:-.42,style:'monza'},eye:[0,-.02,-.02],
     screen:{low:[.897,-.818,.68],high:[1.248,-.297,.545]},
     dials:{at:[-.36,.832,-.47],width:.225,tilt:-.14,top:200},
     centre:[0,1.165,-.31],glass:[-.8,.842,-.475,1.3,1.35,.2],lever:[0,.56,-.16],
@@ -126,7 +126,7 @@ export const fittings={
     ride:.46,places:{front:[0,.42,-2.11],rear:[0,.62,2.194]}
   },
   npr:{
-    wheel:{at:[-.46,1.795,-2.778],tilt:-1},eye:[0,0,0],
+    handbrake:[0,1.496,-2.55],wheel:{at:[-.46,1.795,-2.778],tilt:-1},eye:[0,0,0],
     screen:{low:[1.57,-3.44,.955],high:[2.39,-2.965,.90]},
     dials:{at:[-.5415,1.7426,-3.008],width:.32,tilt:-.19,top:160,sweep:.61,bare:true,dials:[null,[0,0,.072]]},
     centre:[0,2.27,-2.93],glass:[-1.205,1.90,-3.44,1.55,3.1,.12],mirror:[-1.21,1.9,-3.4],knob:[0,1.64,-2.776],stick:[0,1.425,-2.776],
@@ -191,7 +191,7 @@ export const fittings={
     ride:.6,places:{front:[0,.645,-1.813],rear:[-.42,.86,1.918]}
   },
   fiat147:{
-    wheel:{at:[-.25,.875,-.499],tilt:-.74,style:'fiat147'},eye:[0,-.02,0],
+    handbrake:[0,.560,-.20],wheel:{at:[-.25,.875,-.499],tilt:-.74,style:'fiat147'},eye:[0,-.02,0],
     screen:{low:[.906,-.82,.67],high:[1.317,-.369,.52]},
     dials:{at:[-.25,.872,-.7],width:.215,tilt:-.36,top:180},
     centre:[0,1.24,-.345],glass:[-.7,.988,-.208,.75,1.35,.25],knob:[0,.73,-.32],
@@ -199,21 +199,21 @@ export const fittings={
     ride:.47,places:{front:[0,.62,-1.69,-.05],rear:[0,.63,1.825,.1]}
   },
   r18:{
-    wheel:{at:[-.37,.855,-.294],tilt:-.44},eye:[0,0,0],
+    handbrake:[0,.472,-.055],wheel:{at:[-.37,.855,-.294],tilt:-.44},eye:[0,0,0],
     screen:{low:[.977,-.872,.658],high:[1.344,-.363,.5]},
     dials:{at:[-.4,.98,-.489],width:.355,height:.098,tilt:-.18,top:180,dials:[[.105,-.008,.038],[-.105,-.008,.038]]},
     centre:[0,1.27,-.322],glass:[-.857,.962,-.437,1.14,1.16,.03],knob:[0,.64,-.195],
     ride:.47,places:{front:[0,.44,-2.186],rear:[0,.705,2.177]}
   },
   leone:{
-    wheel:{at:[-.355,.835,-.2825],tilt:-.42},eye:[0,0,0],
+    handbrake:[-.02,.515,.05],wheel:{at:[-.355,.835,-.2825],tilt:-.42},eye:[0,0,0],
     screen:{low:[.993,-.828,.642],high:[1.321,-.342,.497]},
     dials:{at:[-.355,.862,-.514],width:.545,height:.106,tilt:-.12,top:180,style:'arc',dials:[[.085,0,.042],[-.095,0,.042]]},
     centre:[0,1.255,-.299],glass:[-.826,1.03,-.476,1.15,1.18,.03],knob:[0,.65,-.2],
     ride:.48,places:{front:[0,.44,-2.05],rear:[0,.654,2.1]},rack:{gutter:[.61,1.295],drop:.02}
   },
   mazda323:{
-    wheel:{at:[-.35,.822,-.335],tilt:-.42},eye:[0,0,0],
+    handbrake:[0,.473,.002],wheel:{at:[-.35,.822,-.335],tilt:-.42},eye:[0,0,0],
     screen:{low:[.983,-.79,.665],high:[1.32,-.243,.535]},
     dials:{at:[-.35,.902,-.486],width:.31,height:.128,tilt:-.21,top:220,face:mazdaDials,dials:[[.092,-.003,.050],[-.092,-.003,.050]]},
     centre:[0,1.243,-.222],glass:[-.841,.970,-.45,1.24,1.22,.3],mirror:[-.858,.972,-.455],knob:[0,.61,-.202],
@@ -232,7 +232,7 @@ export const fittings={
   },
   // The mirror hangs right of the middle: the first owner did not fit otherwise.
   r9:{
-    wheel:{at:[-.35,.826,-.3615],tilt:-.42},eye:[0,0,0],
+    handbrake:[0,.480,0],wheel:{at:[-.35,.826,-.3615],tilt:-.42},eye:[0,0,0],
     screen:{low:[.972,-.80,.68],high:[1.312,-.325,.52]},
     dials:{at:[-.358,.907,-.5505],width:.40,height:.136,tilt:-.20,top:200,face:r9Dials,dials:[[.092,-.002,.054],[-.092,-.002,.054]]},
     centre:[.125,1.232,-.255],glass:[-.872,.929,-.632,1.0,.98,.3],mirror:[-.885,.92,-.65],knob:[.006,.71,-.283],
@@ -256,7 +256,7 @@ export const fittings={
     ride:.45,places:{front:[0,.4,-1.97,-.03],rear:[0,.65,1.93]}
   },
   mazda323f:{
-    wheel:{at:[-.3962,.7268,-.3759],tilt:-.233},eye:[0,0,0],
+    handbrake:[-.027,.375,-.12],wheel:{at:[-.3962,.7268,-.3759],tilt:-.233},eye:[0,0,0],
     screen:{low:[.835,-.962,.73],high:[1.258,-.256,.53]},
     dials:{at:[-.395,.797,-.6],width:.33,height:.112,corner:.03,tilt:-.06,top:240,style:'trio',dials:[[.104,0,.047],[0,0,.047]]},
     centre:[0,1.175,-.237],glass:[-.857,.907,-.482,1.1,1.2,.2],mirror:[-.88,.907,-.49],knob:[0,.6,-.2],
@@ -272,14 +272,14 @@ export const fittings={
     ride:.5,places:{front:[0,.43,-2.2],rear:[0,.674,2.44]}
   },
   sprint:{
-    wheel:{at:[-.33,.8,-.36],tilt:-.42},eye:[0,0,0],
+    handbrake:[0,.473,-.045],wheel:{at:[-.33,.8,-.36],tilt:-.42},eye:[0,0,0],
     screen:{low:[.93,-.765,.64],high:[1.29,-.215,.49]},
     dials:{at:[-.33,.868,-.499],width:.3,height:.128,tilt:-.21,top:180,style:'three',dials:[null,[0,-.006,.053]]},
     centre:[0,1.205,-.197],glass:[-.764,.938,-.462,1.1,1.2,.42],mirror:[-.78,.95,-.46],knob:[0,.6,-.198],
     furnish:sprintCloth,trinkets:{dancer:{at:[.1,.902,-.54],size:.67}},ride:.46,places:{front:[0,.465,-1.953],rear:[0,.668,1.708,-.1]}
   },
   swift:{
-    wheel:{at:[-.33,.79,-.275],tilt:-.42,style:'swift'},eye:[0,0,0],
+    handbrake:[0,.435,.145],wheel:{at:[-.33,.79,-.275],tilt:-.42,style:'swift'},eye:[0,0,0],
     screen:{low:[.900,-.79,.645],high:[1.266,-.14,.495]},
     dials:{at:[-.33,.82,-.465],width:.24,tilt:-.14,top:220},
     centre:[0,1.195,-.15],glass:[-.829,.935,-.396,1.05,1.2,.2],mirror:[-.86,.935,-.405],lever:[0,.555,-.12],
@@ -288,7 +288,7 @@ export const fittings={
     ride:.46,places:{front:[0,.425,-1.868],rear:[0,.665,1.739]}
   },
   corsa:{
-    wheel:{at:[-.34,.845,-.30],tilt:-.42,style:'corsa'},eye:[0,0,0],
+    handbrake:[0,.480,.115],wheel:{at:[-.34,.845,-.30],tilt:-.42,style:'corsa'},eye:[0,0,0],
     screen:{low:[.925,-.87,.645],high:[1.325,-.24,.5]},
     dials:{at:[-.34,.875,-.482],width:.24,tilt:-.16,top:200},
     centre:[0,1.262,-.33],glass:[-.814,.985,-.548,1.05,1.1,.03],mirror:[-.85,.985,-.56],lever:[0,.6,-.14],
@@ -297,7 +297,7 @@ export const fittings={
     ride:.47,places:{front:[0,.488,-1.985],rear:[0,.722,1.692,-.09]}
   },
   fiat750z:{
-    wheel:{at:[-.31,.83,-.27],tilt:-.42,style:'fiat750z'},eye:[0,-.03,0],
+    handbrake:[0,.395,.015],wheel:{at:[-.31,.83,-.27],tilt:-.42,style:'fiat750z'},eye:[0,-.03,0],
     screen:{low:[.905,-.706,.5],high:[1.29,-.442,.44]},
     dials:{at:[-.31,.824,-.553],width:fiat750zClock.width,height:fiat750zClock.height,shape:fiat750zFace,sweep:2/3,tilt:-.16,top:120,hub:0xd23a30,needle:.72,face:fiat750zDial,dials:[null,fiat750zClock.dial]},
     centre:[0,1.235,-.385],glass:[-.672,.925,-.419,.82,1.42,.2],oval:true,mirror:[-.72,.925,-.43],lever:[0,.50,-.20],
@@ -305,7 +305,7 @@ export const fittings={
     ride:.46,places:{front:[0,.385,-1.545],rear:[0,.69,1.622,-.6]}
   },
   escarabajo:{
-    wheel:{at:[-.30,.885,-.22],tilt:-.45,style:'escarabajo'},eye:[0,0,0],
+    handbrake:[0,.485,.015],wheel:{at:[-.30,.885,-.22],tilt:-.45,style:'escarabajo'},eye:[0,0,0],
     screen:{low:[1.045,-.532,.52],high:[1.325,-.365,.44]},
     dials:{at:beetleClock.at,width:beetleClock.size,height:beetleClock.size,shape:beetleFace,sweep:.72,tilt:0,top:160,needle:.82,face:beetleDial,dials:[null,beetleClock.dial]},
     centre:[0,1.285,-.31],glass:[-.756,1.038,-.314,1.1,1.2,.03],mirror:[-.75,1.03,-.35],lever:[0,.60,-.18],
@@ -313,7 +313,7 @@ export const fittings={
     ride:.5,places:{front:[0,.36,-1.99],rear:[0,.665,1.905,-.57]}
   },
   bmw2002:{
-    wheel:{at:[-.345,.83,-.34],tilt:-.42,style:'sport'},eye:[0,0,0],
+    handbrake:[0,.465,.135],wheel:{at:[-.345,.83,-.34],tilt:-.42,style:'sport'},eye:[0,0,0],
     screen:{low:[.888,-.844,.7],high:[1.317,-.434,.535]},
     dials:{at:[-.345,.862,-.522],width:.318,height:.112,tilt:-.14,top:200,style:'trio',dials:[[.104,0,.047],[0,0,.047]],rings:[[-.104,0,.049],[0,0,.049],[.104,0,.049]]},
     centre:[0,1.255,-.37],glass:[-.787,.935,-.295,1.02,1.4,.2],mirror:[-.81,.9,-.3],lever:[0,.56,-.14],
@@ -370,7 +370,7 @@ export const fittings={
   },
   // The wheel, the lever and the cabin come with the model: tools/carros/niva.py.
   niva:{
-    wheel:{at:[-.412,1.032,-.23],tilt:-.599},eye:[0,0,0],
+    handbrake:[0,.575,.05],wheel:{at:[-.412,1.032,-.23],tilt:-.599},eye:[0,0,0],
     screen:{low:[1.100,-.546,.664],high:[1.530,-.207,.598]},
     dials:{at:[-.412,1.0388,-.4090],width:.165,height:.066,tilt:-.361,top:180,revs:8000,shape:nivaShape,face:nivaDials,dials:nivaClocks,needle:.95,rings:nivaClocks},
     centre:[-.003,1.452,-.185],glass:[-.905,1.131,-.322,.95,2.05,.17],mirror:[-.91,1.13,-.31],knob:[.060,.895,-.290],
@@ -398,7 +398,7 @@ export const fittings={
     ride:.55,places:{front:[0,.441,-2.262],rear:[0,.838,2.122,-.34]}
   },
   twingo:{
-    wheel:{at:[-.35,.893,-.455],tilt:-.44},eye:[0,0,0],
+    handbrake:[0,.415,.025],wheel:{at:[-.35,.893,-.455],tilt:-.44},eye:[0,0,0],
     screen:{low:[.97,-1.19,.63],high:[1.34,-.36,.5]},
     dials:{at:[0,.9655,-.7875],width:.206,height:.0435,tilt:-.1,digital:'#7dffb0'},
     centre:[0,1.265,-.374],glass:[-.858,.955,-.717,1.25,1.5,.04],oval:true,mirror:[-.858,.955,-.75],lever:[0,.555,-.405],
@@ -406,7 +406,7 @@ export const fittings={
   },
   // Everything but the needles comes with the model: march.py.
   march:{
-    wheel:{at:[-.3202,.9259,-.3715],tilt:-.5287},eye:[0,0,0],
+    handbrake:[-.03,.515,-.12],wheel:{at:[-.3202,.9259,-.3715],tilt:-.5287},eye:[0,0,0],
     screen:{low:[1.012,-.997,.63],high:[1.376,-.386,.545]},
     dials:{at:[-.3196,.9252,-.663],width:.21,tilt:-.262,top:220,bare:true,dials:[[-.069,0,.031,1.028,-.106],[0,0,.055,.663,-.489,.55]]},
     centre:[-.008,1.283,-.305],glass:[-.8205,1.021,-.568,1.08,1.3,.2],mirror:[-.84,1.026,-.6],knob:[0,.65,-.27],

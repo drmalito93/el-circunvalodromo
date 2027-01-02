@@ -12,6 +12,7 @@ import {perch,rollingMotion} from '../../drivingViews.js'
 import {ornaments} from '../bogota/adornos.js'
 import {dashLamps,needle,loadModel,trinkets} from './model.js'
 import {lever,rod} from './lever.js'
+import {handbrake} from './handbrake.js'
 
 /** The model's own cabin, seen from the seat it was built around. */
 export async function createCockpit(entry){
@@ -52,7 +53,8 @@ export async function createCockpit(entry){
   const lightCabin=(...light)=>{ambient=light[3];expose(...light)}
   const dents=pressParts(carroceria.children)
 
-  const motion={upright:false,knob:new T.Vector3(),handle:new T.Vector3(.04,-.6,-.72)}
+  const motion={upright:false,knob:new T.Vector3(),handle:new T.Vector3()}
+  const pull=handbrake(car,m)
   function shift(view){
     gate(view,motion)
     const {slide,twist,knob}=lever(motion,view.gear)
@@ -61,6 +63,8 @@ export async function createCockpit(entry){
     palanca.position.set(rod.x-rod.x*Math.cos(twist)+rod.y*Math.sin(twist),
       rod.y-rod.x*Math.sin(twist)-rod.y*Math.cos(twist),slide)
     motion.knob.set(...knob).add(car.position)
+    pull(motion.brake,motion.handle)
+    motion.handle.add(car.position)
     return motion
   }
 

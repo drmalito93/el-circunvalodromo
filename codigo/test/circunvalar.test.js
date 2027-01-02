@@ -107,6 +107,39 @@ test('the Renault 4 shows both faces of its body panels',{skip:!cars.some(c=>c.i
   }finally{globalThis.fetch=fetched}
 })
 
+test('the hand finds the handbrake between the seats, within reach of the driver',{skip:!own},async()=>{
+  const T=await import('three'),{handbrake}=await import('../src/cars/renault4/handbrake.js')
+  const {cabinMaterials}=await import('../src/cars/dacia1300/cabParts.js'),{fittings}=await import('../src/cars/bogota/fittings.js')
+  const {perch}=await import('../src/drivingViews.js')
+  const page=globalThis.document
+  const ink=new Proxy({},{get:(o,k)=>k==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>ink,set:()=>true})
+  globalThis.document={createElement:()=>({getContext:()=>ink})}
+  const car=new T.Group(),handle=new T.Vector3()
+  try{
+    const pull=handbrake(car,cabinMaterials())
+    pull(0,handle)
+    const low=handle.y
+    pull(1,handle)
+    // The seats meet at x .014 and their cushions reach .60, far from the pedals at z -.6.
+    assert.ok(Math.abs(handle.x-.014)<.01&&handle.y>.62&&handle.z>-.2&&handle.z<.1,handle.toArray().join())
+    assert.ok(handle.y>low+.03)
+  }finally{globalThis.document=page}
+  // Upper arm and forearm add up to .633; the arm ends at the wrist, not at the palm.
+  const {armPose}=await import('../src/cars/dacia1300/driver.js')
+  const pose=armPose(new T.Group(),1)
+  const reach=(key,at)=>{
+    const grip=new T.Vector3(...at).sub(new T.Vector3(...perch(key).origin))
+    const {shoulder,wrist,hand}=pose(0,{change:0,brake:1,handle:grip,knob:grip})
+    assert.ok(hand.distanceTo(grip)<1e-6,key)
+    return shoulder.distanceTo(wrist)
+  }
+  assert.ok(reach('renault4',handle.toArray())<.63)
+  for(const [key,spec] of Object.entries(fittings))if(spec.handbrake){
+    assert.ok(Math.abs(spec.handbrake[0])<.04,key)
+    assert.ok(reach(key,spec.handbrake)<.63,key)
+  }
+})
+
 test('the Renault 4 lever goes to the slot of each gear',async()=>{
   const {lever}=await import('../src/cars/renault4/lever.js'),{gate}=await import('../src/cars/dacia1300/movements.js')
   const at=Object.fromEntries([1,2,3,4,-1].map(gear=>[gear,lever(gate({gear}),gear).knob])),[x,,z]=lever({longitudinal:0,horizontal:0},0).knob
