@@ -381,9 +381,11 @@ Todo esto se dibuja al cargar: no agrega archivos al mapa.
 ## Cercas vivas, bosque y cables
 
 - `norte/guasca_orillas.py` pone las filas de ciprés, los setos recortados y las tapias con teja de la vía a Guasca (29600 a 33000), según las fotos.
+- `norte/guatavita_orillas.py` pone el andén y la cuneta de concreto de la vía de Guatavita a Guasca (NOR 18800 a 28900), sus bosques altos, tapias y setos,
+  según 94 fotos. Bajo el concreto quita los flecos de pasto seco. Va una sola vez; luego `dorso.py` con las filas de ese tramo y `luminarias.mjs`.
 - `bosque.py` cierra con árboles la ladera detrás de la baranda de la Circunvalar (S 7785 a 7905): en las fotos no se ve la ciudad desde ahí.
 - En `arboles.bin`, las clases desde 64 son las mismas más 64, con suerte propia: agregar filas así no cambia la forma de ningún otro árbol. La 127 es
-  un ciprés de cerca, cerrado hasta el piso.
+  un ciprés de cerca, cerrado hasta el piso, y la 126 un eucalipto delgado, aunque quede junto a la vía.
 - `src/circunvalar/wires.js` saca de los mapas los cables y alambres de menos de 5 cm y los dibuja como cintas que miran a la cámara, de un píxel como
   mínimo. Antes se partían en puntos a los 30 m. Además pesan menos: una fila por tramo en vez de hasta doce vértices.
 - La línea amarilla de las vías de la sabana es más ocre (`AGED_LINE` en road.js), como en las fotos.

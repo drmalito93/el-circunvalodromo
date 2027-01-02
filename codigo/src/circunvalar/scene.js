@@ -190,14 +190,15 @@ export function trackWalls(w){
 // Trees at the places the track has them. Acacia, urapán, eucalyptus and
 // roble stand among smaller groups of pine and cypress.
 // From 64 on, rows added later: the same classes plus 64, drawn by lots of their
-// own so that no other tree changes. 127 is a row of cypress grown as a fence.
+// own so that no other tree changes. 127 is a row of cypress grown as a fence and
+// 126 a eucalyptus, which elsewhere is only drawn by chance and away from the lanes.
 export function trackTrees(w,plant,lots,noise){
   const {trees,route,hills,cover}=w.survey
   const [xs,zs,,hs,widths,kinds]=trees
   for(let i=0;i<xs.length;i++){
     // Zero or below: taken out where a floor, wall or footbridge now stands.
     // It is still drawn by lot, so that no other tree changes shape.
-    const x=xs[i]*.1,z=zs[i]*.1,h=Math.abs(hs[i])*.05,late=kinds[i]>=64,screen=kinds[i]===127,type=late?kinds[i]-64:kinds[i]
+    const x=xs[i]*.1,z=zs[i]*.1,h=Math.abs(hs[i])*.05,late=kinds[i]>=64,screen=kinds[i]===127,gum=kinds[i]===126,type=gum?4:late?kinds[i]-64:kinds[i]
     if(route.distance(x,z)>(type>31&&!screen?42:260))continue
     if(hills&&inTheWay(hills,x,z,w.ground(x,z)+h))continue
     // No tree of an earlier survey stands among the crops.
@@ -205,10 +206,10 @@ export function trackTrees(w,plant,lots,noise){
     const r=late?random(xs[i]*7919^zs[i]):lots
     const row=type>31?-1:(type%16)>>2,column=type%4,pick=r()
     const pine=row===2
-    const kind=screen?0:type>31?(pick<.5?14:7):pine?(column<2?0:column<3?1:2):row===3?11:[4,6,12,4][(column+row)%4]
+    const kind=screen?0:gum?12:type>31?(pick<.5?14:7):pine?(column<2?0:column<3?1:2):row===3?11:[4,6,12,4][(column+row)%4]
     const tone=.6*noise(x*.031,z*.037)+.4*r()
     const tint=screen?0x5b7150:pine?0x4a5d45:type>31?(tone>.6?0x6f8038:0x5a7033):tone>.68?0x717e47:tone>.5?0x5b6d3d:tone>.33?0x495e37:0x53674a
-    plant({x,z,surveyed:type<32||screen,screen,r:late?r:null,gone:hs[i]<=0},kind,h,widths[i]*.05*(.9+.2*r()),color(tint,.72+.56*r()))
+    plant({x,z,surveyed:type<32||screen,screen,gum,r:late?r:null,gone:hs[i]<=0},kind,h,widths[i]*.05*(.9+.2*r()),color(tint,.72+.56*r()))
   }
   if(!cover)return
   hillWoods(w,plant)

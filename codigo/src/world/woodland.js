@@ -17,7 +17,7 @@ import {trackTrees} from '../circunvalar/scene.js'
 import {naturalGreens,roundShrub} from '../circunvalar/greens.js'
 import {alpinePine,treeline} from './krummholz.js'
 import {keepsLook} from '../circunvalar/fields.js'
-import {CYPRESS,andeanTrees,leafSheet,looks} from '../circunvalar/arboles.js'
+import {CYPRESS,EUCALYPTUS,GUM,andeanTrees,leafSheet,looks} from '../circunvalar/arboles.js'
 
 const V=T.Vector3
 const storageCell=48
@@ -409,8 +409,9 @@ export function treeLocations(w){
       w.course?.post({x,y,z},clamp(.013*h,.062,.36),h*.81,'tree')
     }
     // What is drawn there. `kind` still decides the room it takes and its shade.
-    const look=q.screen?CYPRESS:w.native?looks(kind,h,(Math.sin(x*12.9898+z*78.233)*43758.5453%1+1)%1,noise(x*.019,z*.023),broad&&near.d<half+24||near.d<half+9):kind
-    if(w.native&&h>6&&!w.plots){
+    const look=q.screen?CYPRESS:q.gum&&w.native?Math.abs(x*7.31)%1<.5?EUCALYPTUS:GUM:w.native?looks(kind,h,(Math.sin(x*12.9898+z*78.233)*43758.5453%1+1)%1,noise(x*.019,z*.023),broad&&near.d<half+24||near.d<half+9):kind
+    if(w.native&&q.gum)width=depth=h*(.4+.1*(Math.abs(z*3.17)%1))/(specimen?.aspect??1)
+    else if(w.native&&h>6&&!w.plots){
       // Away from the lanes nothing prunes them into columns.
       const aspect=(specimen?.aspect??1)*.9,room=near.d-half-3.5
       const full=Math.min(h*(look===kind?.62:.5),2*room)/aspect
