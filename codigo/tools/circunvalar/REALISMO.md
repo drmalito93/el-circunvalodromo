@@ -411,3 +411,18 @@ Todo esto se dibuja al cargar: no agrega archivos al mapa.
   DESPACIO y las zonas escolares. Son trazos de la malla `marca`, sin imágenes. Una sola vez, después de `equis.py`.
 - `norte/septima_paraderos.py vias.json`: 47 paraderos del SITP junto a los zigzags que no tenían. El aviso es un dibujo nuestro. Una sola vez, después del anterior.
 - Remiendos del asfalto (`PATCHED` en `road.js`): rectángulos más oscuros o más claros, de uno o dos carriles, solo en La Séptima. Sus sitios son sorteados.
+
+## Peso de lo que se dibuja
+
+- `src/circunvalar/thin.js`: sardineles, remates de muro y marcos de ventana (menos de 45 cm de ancho y de 1,6 m de alto) se dibujan hasta unos 260 m de su
+  manzana y no hasta 700 o 2600 m, donde miden menos de un píxel. No cambia los archivos del mapa. Medido en calidad alta: La Séptima (SET 4000) de 1.165 a 953 mil
+  triángulos, la Circunvalar (N 7000) de 2.134 a 1.974 mil, con la imagen igual salvo 3 píxeles.
+- `frailejones.js`: una mata de 36 triángulos en vez de 162 para todo el páramo, y las hojas completas solo a menos de 30 m. Al norte de Guasca baja de 771 a 228 mil.
+- "Las Monas - Bogotá" no usa ninguna de las dos cosas (`keepsLook`) y queda idéntica.
+- Unir en los archivos los sardineles partidos en pedazos de 2,4 m se probó y se descartó: La Séptima bajaba 5 % y los cerros subían 3 %.
+
+## Separador de la 170 y loma de la 116
+
+- `norte/septima_separador.py vias.json`: muro bajo entre las dos calzadas (SET 858 a 1064), y en SEN 7336 a 7534 muros con grafitis nuestros, cerca de alambre,
+  arbustos y árboles donde había una loma pelada. Una sola vez, después de `septima_paraderos.py` y antes de `dorso.py`, que aquí solo cambia las hojas
+  `z--1_-2` y `z--1_-4`.

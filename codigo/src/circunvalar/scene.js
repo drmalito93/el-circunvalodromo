@@ -11,6 +11,7 @@ import {drawHills,inTheWay} from './hills.js'
 import {hillWoods,keepsLook,land,planHerd} from './fields.js'
 import {drawHorizon} from './horizonte.js'
 import {keepOnly,stringWires,takeWires} from './wires.js'
+import {takeThin,thinReach} from './thin.js'
 import {growFrailejones} from './frailejones.js'
 
 const road=new Set(sheets.a.flatMap((n,i)=>carriageway(n)?[i]:[]))
@@ -128,15 +129,20 @@ function drawTrack(w){
       mesh=keepOnly(mesh,taken.rest)
     }
     if(slots[mesh.sheet])mesh.layer=mesh.layer.map(v=>slot(mesh.sheet,v))
-    const o=new T.Mesh(geometry(mesh,triangles),materials.of(mesh.sheet,mesh.tier))
-    o.name='Circunvalar • '+mesh.tier+' '+mesh.sheet
-    const glow=mesh.tier==='glow',flat=glow||mesh.tier==='mark'||mesh.sheet==='pintura'
-    o.castShadow=!flat&&(mesh.tier==='near'||mesh.tier==='detail')
-    o.receiveShadow=!glow&&mesh.tier!=='far'
-    if(flat)o.renderOrder=1
-    if(mesh.tier!=='detail'&&mesh.tier!=='mark')o.layers.enable(reflectionLayer)
-    if(!mesh.sheet.startsWith('fondo'))o.userData.visor=shorter[mesh.tier]
-    w.put(o,reach[mesh.tier],mesh.tier!=='detail'&&mesh.tier!=='mark',mesh.tier==='near'?500:Infinity,mesh.tier==='near')
+    // Slivers are drawn only up close.
+    const split=keepsLook(w)?null:takeThin(mesh,triangles??mesh.index)
+    for(const [piece,range] of split?[[keepOnly(mesh,split.rest),reach[mesh.tier]],[keepOnly(mesh,split.thin),thinReach]]:[[mesh,reach[mesh.tier]]]){
+      if(!piece.index.length)continue
+      const o=new T.Mesh(geometry(piece,split?piece.index:triangles),materials.of(mesh.sheet,mesh.tier))
+      o.name='Circunvalar • '+mesh.tier+' '+mesh.sheet
+      const glow=mesh.tier==='glow',flat=glow||mesh.tier==='mark'||mesh.sheet==='pintura'
+      o.castShadow=!flat&&(mesh.tier==='near'||mesh.tier==='detail')
+      o.receiveShadow=!glow&&mesh.tier!=='far'
+      if(flat)o.renderOrder=1
+      if(mesh.tier!=='detail'&&mesh.tier!=='mark')o.layers.enable(reflectionLayer)
+      if(!mesh.sheet.startsWith('fondo')&&shorter[mesh.tier])o.userData.visor=Math.min(shorter[mesh.tier],range)
+      w.put(o,range,mesh.tier!=='detail'&&mesh.tier!=='mark',mesh.tier==='near'?500:Infinity,mesh.tier==='near')
+    }
   }
   stringWires(w,wires)
   drawHorizon(w)
