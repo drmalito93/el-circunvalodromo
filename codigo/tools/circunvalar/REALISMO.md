@@ -491,3 +491,18 @@ El primer tramo, de la vía a La Calera a La Virgen (`VER` 0 a 2690, que usa el 
 `norte/verjon_casas.py` pone cuatro casas de las fotos: gris azul (metro 99), naranja (2487), roja de tablas (3486) y de ladrillo (3727). `CASAS` en `verjon_orillas.py` deja sus frentes sin matas.
 
 Orden: `verjon_orillas.py vias.json`, `verjon_orillas.py vias.json entrada`, `verjon_casas.py vias.json`, `dorso.py` y `cercas.mjs`.
+
+## Vías del Parque Nacional
+
+`norte/parque_orillas.py` cambia `PNA` entero (la vía del parque y su tramo de la Carrera 5) según 32 fotos de Mapillary de 2018 a 2022 y siete panorámicas de 2025, que solo cubren la Carrera 5.
+
+- Prado cortado bajo los árboles (`PRADOS`): el suelo pasa a la lámina `prado` y `cobertura.bin` a 5, que es prado de ciudad. Ahí no nacen matas, helechos ni hierba alta, y el pasto queda verde hasta el asfalto (`fields.js`, `flora.js`, `meadow.js`).
+- Árboles bajos reemplazados por menos eucaliptos y pinos altos. Los viejos quedan con alto negativo y los nuevos van al final con la clase más 64.
+- Barandas metálicas con choque, muros bajos de piedra, llantas enterradas en la curva del metro 590, una sola raya amarilla del 1886 al 2150, bandas de los reductores y el óvalo de 30.
+- Los muros de la Carrera 5 (884 a 1112) bajan a 95 cm, con su tapa y el talud de atrás.
+
+Esta vía vive en `pista/`, que `cortes.bin` cita por número: nada se borra, lo que sobra se encoge a un punto. Un triángulo no puede tener vértices de dos láminas, porque la capa se interpola y muestra las de en medio (salían franjas de grafiti en el pasto): los que cambian reciben vértices propios.
+
+Para revisar las caras por detrás desde esta vía, `dorso.py` se corre con un `vias.json` cuya `S` es `PNA`; con el normal solo mira desde la avenida. Después, `cercas.mjs`.
+
+Dibuja 4 a 13 % menos triángulos en el Quest. Falta: escalera del metro 1436, muro alto del 840 al 884, malla verde de la Carrera 5 y el texto DESPACIO del 1920.

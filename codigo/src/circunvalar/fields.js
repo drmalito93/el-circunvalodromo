@@ -100,7 +100,7 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     vec2 at=(landCorner-spot)/${step.toFixed(1)}-.5+(vec2(speck(spot*.31),speck(spot.yx*.31+40.))-.5)*1.3;
     ivec2 cell=ivec2(floor(at)),last=textureSize(landCover,0)-1;
     vec2 mixing=smoothstep(.15,.85,fract(at));
-    float wood=0.,moor=0.,bare=0.,crop=0.,sown=0.,most=0.,margin=0.;
+    float wood=0.,moor=0.,bare=0.,crop=0.,lawn=0.,sown=0.,most=0.,margin=0.;
     vec2 bed=(landCorner-spot)/${step.toFixed(1)}-.5;ivec2 under=ivec2(floor(bed));bed=fract(bed);
     for(int k=0;k<4;k++){
       ivec2 o=ivec2(k&1,k>>1);
@@ -110,7 +110,8 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
       if(code>15.){crop+=share;if(share>most){most=share;sown=code;}}
       else if(code==1.)wood+=share;
       else if(code==2.)moor+=share;
-      else if(code>2.&&code!=5.)bare+=share;
+      else if(code==5.)lawn+=share;
+      else if(code>2.)bare+=share;
     }
     ${photograph?`vec3 photo=texture2D(map,vMapUv).rgb,wide=textureLod(map,vMapUv,${where==='remote'?'2.':'3.5'}).rgb;`:'vec3 wide=vec3(.055);'}
     float tone=clamp(grey(wide)/.055,.55,${fresh?'1.12':'1.7'});
@@ -134,6 +135,8 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     ${green?'mowed*=vec3(.74,.76,.8);':lush?'mowed*=vec3(.6,.68,.7);':''}
     ${w.track.grazed?'mowed=mix(mowed,vec3(.168,.128,.058),'+(green?.2:.62)+'*smoothstep(.3,.6,.5*patches+.3*tuft+.35-margin*.05));':''}
     mowed=mix(mowed,vec3(.137,.116,.042),${city?'.3':green?'.35':lush?'.25':'.7'}*smoothstep(.62,.84,.6*patches+.4*speck(spot*.27+11.)));
+    ${city?'':`// The lawns of the Parque Nacional stay green up to the asphalt.
+    mowed=mix(mowed,mix(vec3(.05,.078,.017),vec3(.083,.106,.026),smoothstep(.3,.75,.5*patches+.5*tuft)),.8*lawn);`}
     mowed*=${city?'1.55':'1.12'};
     ${city?'moor*=1.-cut;wood*=1.-.85*cut;':''}
     meadow=mix(meadow,mowed*(.35+.65*grass)*(.85+.3*fine),cut);
@@ -352,7 +355,7 @@ function sward(w,free){
       // Cattle leave the ranker clumps, and nothing of the rest stands up.
       if(eaten&&!moor&&thick<.7)continue
       // The city mows its medians and verges.
-      if(city&&thick<.86)continue
+      if(thick<(city?.86:code===land.lawn?.8:0))continue
       if(r()>(moor?.62+.5*thick:.12+.95*thick)||!free(px,pz,3.2))continue
       const h=moor?.42+.42*r()*thick+.2*thick:(.14+.34*thick*thick+.12*r())*(lawn?.55:1)*(eaten&&!moor?.8:1)
       const width=moor?.55+.5*r():(.5+.55*r())*(eaten?.4:1)

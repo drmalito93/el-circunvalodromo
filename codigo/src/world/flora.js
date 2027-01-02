@@ -317,6 +317,7 @@ function undergrowth(w){
         const grade=Math.hypot(w.ground(q.x+.52,q.z)-h,w.ground(q.x,q.z+.52)-h);
         if(grade>.46)continue;
         if(w.survey?.lawn?.(q.x,q.z))continue;
+        if(w.survey?.cover?.(q.x,q.z)===5)continue;
         // Grazed pasture on the roads to Choachí and El Verjón: low grass, with a few of them left.
         if(track.worn&&w.survey.cover(q.x,q.z)===0&&tone<1.36)continue;
         // The avenue's verges are mown. Broad weeds only come up here and there.
