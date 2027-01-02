@@ -1,7 +1,8 @@
 """Via de El Verjon, de La Virgen a Las Monas (VER 2720 a 10380): asfalto viejo sin rayas, cercas de alambre donde habia baranda, potreros y bosques.
 
 Uso, desde codigo/, una sola vez, despues de choachi_casas.py y antes de dorso.py; al final hay que repetir cercas.mjs:
-  python3 tools/circunvalar/norte/verjon_orillas.py vias.json
+  python3 tools/circunvalar/norte/verjon_orillas.py vias.json            (de La Virgen a Las Monas)
+  python3 tools/circunvalar/norte/verjon_orillas.py vias.json entrada    (de la via a La Calera a La Virgen, VER 0 a 2690)
 Las tablas se leyeron a ojo en 97 fotos de Mapillary de 2024, una cada 110 m: los metros son aproximados a unos 50 m. I y D son los costados de
 quien va a Las Monas. Desde el metro 10380 no se toca nada, para que el descenso de Las Monas a Bogota quede igual.
 """
@@ -30,6 +31,9 @@ ronda = orillas.ronda
 orillas.CLASES['alto'] = ((64, 65, 70, 76, 64), 7., .75)
 orillas.CLASES['monte'] = ((96, 97, 98, 99, 100, 101, 64, 76), 4.4, 1.15)
 DE, A = 2720, 10380
+TOPE = A - 60     # hasta aqui cambia el pasto
+CASAS = [(86, 112, 'D'), (2462, 2504, 'I'), (3458, 3500, 'D'), (3700, 3740, 'D')]   # frentes sin matas, de verjon_casas.py
+OTROS = []        # potreros del otro tramo, que ya estan en orillas.js
 VIAL = [n for n in orillas.ronda.hojas(True)['a'] if n.startswith(('asfalto', 'destapado', 'cemento', 'losa', 'patio', 'grava', 'roca_via'))] + ['losa_calera']
 VIEJO = [(4745, 5215), (7310, A)]                       # asfalto gastado, sin sardinel
 SIN_RAYA = [(DE, 5215), (7310, A)]
@@ -50,6 +54,24 @@ BOSQUES = [
 SETOS = [(3775, 3880, 'D', 3.2, 3.2, 1.5), (2900, 2955, 'D', 3., 3.2, 1.4)]
 TAPIAS = [(2740, 2850, 'I', .9, 3.2, 'piedra', False)]
 TALUDES = [(7615, 7665, 'D', 5.5, .16, 'roca')]
+
+
+
+def entrada():
+    """Las mismas tablas para el primer tramo, VER 0 a 2690, segun 22 fotos de 2024. Lo usa el rally Canelazo."""
+    global OTROS, DE, A, VIEJO, SIN_RAYA, POTREROS, BOSQUES, SETOS, TAPIAS, TALUDES
+    OTROS = POTREROS
+    DE, A = 25, 2690
+    VIEJO = SIN_RAYA = [(DE, A)]
+    POTREROS = [(30, 145, 'I', 1, 34), (60, 100, 'D', 1, 20), (235, 395, 'I', 2.4, 36), (900, 990, 'I', 1, 26), (1335, 1440, 'I', 2, 34), (1225, 1290, 'D', 7, 30), (2020, 2110, 'D', 6, 34), (2130, 2300, 'I', 1, 36)]
+    BOSQUES = [(150, 230, 'D', 'pino', 6, 12, 1), (395, 470, 'D', 'alto', 7, 9, 2), (440, 640, 'I', 'monte', 3.6, 5, 2), (540, 640, 'D', 'alto', 5, 9, 1), (650, 890, 'I', 'alto', 3.8, 11, 2), (650, 890, 'D', 'monte', 3.6, 4.6, 2),
+               (1000, 1210, 'D', 'monte', 3.6, 4.4, 2), (1000, 1210, 'I', 'monte', 4, 4.4, 1), (1180, 1330, 'I', 'alto', 4, 11, 1), (1215, 1300, 'D', 'monte', 4, 4.6, 1), (1340, 1440, 'I', 'euc', 4.2, 15, 1),
+               (1450, 1540, 'I', 'monte', 4, 3.4, 2), (1540, 1690, 'I', 'alto', 4, 12, 2), (1540, 1690, 'D', 'monte', 3.6, 5, 2), (1690, 1780, 'I', 'monte', 3.8, 4.4, 2), (1690, 1780, 'D', 'monte', 4.4, 5, 2),
+               (1780, 2000, 'I', 'alto', 3.8, 11, 2), (1780, 2000, 'D', 'pino', 3.8, 12, 2), (2020, 2110, 'D', 'alto', 4, 10, 1), (2110, 2330, 'D', 'alto', 4, 9, 2), (2210, 2232, 'I', 'pino', 3.8, 13, 1),
+               (2510, 2640, 'I', 'alto', 3.4, 8, 2), (2510, 2690, 'D', 'monte', 4, 5, 2), (2640, 2690, 'I', 'monte', 4, 4, 1)]
+    SETOS = [(400, 440, 'I', 3., 2.6, 1.4), (2560, 2690, 'D', 4.4, 2.4, 1.4)]
+    TAPIAS = [(150, 205, 'I', 1.9, 1.5, 'concreto_muro', False), (236, 392, 'I', 1.4, 1.2, 'i_qpiedra', False), (402, 440, 'D', .8, 1., 'i_qpiedra', False), (482, 540, 'D', 1.5, 1.2, 'i_qpiedra', False)]
+    TALUDES = []
 
 
 def dentro(s, tramos):
@@ -113,8 +135,9 @@ def prepara(V, cuenta):
                 k = (n == 'concreto') & dentro(s, VIEJO) & (np.abs(q) < 5)
                 # plana: mira arriba y llega hasta el asfalto sin pasar por la cara del sardinel
                 N_ = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
-                i = np.flatnonzero(k & (np.abs(N_[:, 1]) > .7 * np.linalg.norm(N_, axis=1)))
+                i = np.flatnonzero(k & (np.abs(N_[:, 1]) > .93 * np.linalg.norm(N_, axis=1)))
                 plana = np.zeros(len(k), bool)
+                acostada = np.abs(N_[:, 1]) > .6 * np.linalg.norm(N_, axis=1)
                 if len(i):
                     _, v = np.unique(np.round(P[i].reshape(-1, 3) * 50), axis=0, return_inverse=True)
                     v = v.reshape(-1, 3)
@@ -124,9 +147,10 @@ def prepara(V, cuenta):
                     toca = (asfalto.query(P[i].reshape(-1, 3))[0].reshape(-1, 3) < .06).any(1)
                     plana[i] = np.isin(grupo, grupo[toca])
                 # la cuneta queda como borde de tierra con pasto, que se puede pisar, y el sardinel como un bordillo de pasto
-                for capa_, cual in (('destapado_pasto', k & plana), ('pasto', k & ~plana)):
+                for capa_, cual in (('destapado_pasto', k & plana), ('pasto', k & ~plana & (acostada | (DE > 100))), ('asfalto_gris', k & ~plana & ~acostada & (DE < 100))):   # parado, el pasto se pinta como barranco rojizo: la cara queda como el canto del asfalto
                     if cual.any():
-                        nuevas.append(dict(M, k='a', f=M['f'][cual], l=np.full(len(M['l']), R['a'].index(capa_))))
+                        nueva = dict(M, k='a', f=M['f'][cual], l=np.full(len(M['l']), R['a'].index(capa_)))
+                        nuevas.append(nueva)
                 if k.any():
                     M['f'] = M['f'][~k]
                     cuenta['triangulos de sardinel'] += int((k & ~plana).sum())
@@ -142,7 +166,7 @@ def prepara(V, cuenta):
         t = np.arange(a, b - 1.9, 2.)
         q0, q1 = [(V.b(u, r) + 1.7) * r for u in (t, t + 2)]
         (x0, _, z0), (x1, _, z1) = V.en(t, q0), V.en(t + 2, q1)
-        libre = (alambre.query(np.c_[x0, z0])[0] > 5.5)
+        libre = (alambre.query(np.c_[x0, z0])[0] > 5.5) & ~dentro(t, [(u, v) for u, v, l, *_ in TAPIAS if l == lado])
         linderos.append(np.c_[x0, z0, x1, z1][libre] * 100)
     cuenta['metros de baranda quitados'] = int(np.hypot(*(C[riel, :2] - C[riel, 2:4]).T).sum() / 100)
     tramos = C[sola]
@@ -160,7 +184,7 @@ def prados(V, cuenta):
     ruido /= np.abs(ruido).max()
     antes = B.copy()
     for a, b, lado, _, ancho in POTREROS:
-        s = np.arange(a, min(b, A - 60), 2.)
+        s = np.arange(a, min(b, TOPE), 2.)
         for d in np.arange(2, ancho * 2.2, 2.):
             x, _, z = V.en(s, np.full(len(s), d if lado == 'D' else -d))
             i, j = ((x0 - x) // paso).astype(int), ((z0 - z) // paso).astype(int)
@@ -222,9 +246,11 @@ def principal(vias):
         cercas(Z, V, tramos, cuenta)
         return autopista.ademas(Z, V, g, cuenta_, types.SimpleNamespace(BARANDAS=[], TALUDES=TALUDES, TAPIAS=TAPIAS, SETOS=SETOS, BOSQUES=BOSQUES))
     orillas.principal(vias, (DE - 20, A), dict(ANDEN=[], CUNETA=[], BOSQUES=BOSQUES, TAPIAS=TAPIAS, SETOS=SETOS, ademas=ademas), 'VER')
-    autopista.libres('VER', [(a, b, l, 8.) for a, b, l, *_ in POTREROS])
+    autopista.libres('VER', [(a, b, l, 8.) for a, b, l, *_ in OTROS + POTREROS + CASAS])
     print(dict(cuenta))
 
 
 if __name__ == '__main__':
+    if sys.argv[2:] == ['entrada']:
+        entrada()
     principal(sys.argv[1])

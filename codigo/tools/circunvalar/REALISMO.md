@@ -485,3 +485,9 @@ Las tablas dicen de qué metro a qué metro va cada cosa: `BOSQUES`, `CUNETA`, `
 - **Barandas metálicas**: las fotos no muestran ninguna. En su lugar va una cerca de estacones y alambre, con su choque; donde ya había una detrás, basta esa.
 - **Potreros** (`POTREROS`): `cobertura.bin` pasa a pasto corto, se quitan árboles y matas (`orillas.js`) y se cierra con cerca. En las etapas con `wild` el pasto de los potreros va cortado (`meadow.js`, `fields.js`, `flora.js`).
 - **Orden**: una sola vez, después de `choachi_casas.py` y antes de `dorso.py`. Al final, `VITE_STAGE=circunvalar node tools/circunvalar/cercas.mjs`.
+
+El primer tramo, de la vía a La Calera a La Virgen (`VER` 0 a 2690, que usa el rally Canelazo), sale del mismo script con `entrada`, según 22 fotos: todo el asfalto sin rayas, un muro de piedra del metro 236 al 392 y otros dos más cortos, y el potrero de La Virgen. `worn` en `hillStages.js` da el asfalto viejo y el pasto corto a las etapas que pasan por aquí sin cambiar el resto de sus taludes.
+
+`norte/verjon_casas.py` pone cuatro casas de las fotos: gris azul (metro 99), naranja (2487), roja de tablas (3486) y de ladrillo (3727). `CASAS` en `verjon_orillas.py` deja sus frentes sin matas.
+
+Orden: `verjon_orillas.py vias.json`, `verjon_orillas.py vias.json entrada`, `verjon_casas.py vias.json`, `dorso.py` y `cercas.mjs`.

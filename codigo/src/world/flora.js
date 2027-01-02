@@ -318,7 +318,7 @@ function undergrowth(w){
         if(grade>.46)continue;
         if(w.survey?.lawn?.(q.x,q.z))continue;
         // Grazed pasture on the roads to Choachí and El Verjón: low grass, with a few of them left.
-        if(track.wild&&w.survey.cover(q.x,q.z)===0&&tone<1.36)continue;
+        if(track.worn&&w.survey.cover(q.x,q.z)===0&&tone<1.36)continue;
         // The avenue's verges are mown. Broad weeds only come up here and there.
         if(w.andes&&(!w.track.hills||w.track.grazed)&&tone<1.36)continue;
         (f?ferns:herbs).add(q.x,h-(.075+.31*grade)*v,q.z,rx,angle,rz,

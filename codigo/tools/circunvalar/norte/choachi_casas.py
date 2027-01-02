@@ -367,24 +367,8 @@ def pintura(V, Z, cuenta):
                 cuadro([(s + k * 3, q), (s + k * 3 + .32, q), (s + k * 3 + .32, q + 1.1), (s + k * 3, q + 1.1)], 'blanco')
 
 
-def principal(vias):
-    g, cuenta = np.random.default_rng(2027), collections.Counter()
-    F = json.load(open(vias))['CHO']
-    S = [(a, b) for a, b, *_ in LOTES] + [MURAL[:2], PARAPETO] + [(s, s + 20) for s in DESPACIO + ESCOLAR + RESALTO + ESTOPEROL]
-    corto = pathlib.Path(tempfile.mkdtemp()) / 'vias.json'
-    corto.write_text(json.dumps(dict(CHO=[f for f in F if f[0] > 9300 and any(a - 24 < f[0] < b + 24 for a, b in S)])))
-    V = patios.Via(corto, 'CHO')
-    limpia(V, cuenta)
-    for a, b, d, _ in LOTES:
-        patios.aplana(V, a, b, 'D', d, d + 7., 9)
-    V = patios.Via(corto, 'CHO')
-    Z = Piezas(V.R)
-    casas(V, Z, g)
-    for a, b, d, k in LOTES:
-        if k:
-            cuenta['metros de piso'] += patios.piso(Z, V, a - 1, b + 1, 'D', 7., k, g)[0]
-    barandas(V, Z, cuenta)
-    pintura(V, Z, cuenta)
+def guarda_todo(V, Z, zona, cuenta):
+    """Reparte lo nuevo en las losas del mapa y pone sus choques en lugar de los que habia en `zona`; los arboles de ahi se van."""
     nuevas = collections.defaultdict(list)
     for m in [m for M in Z.mallas().values() for m in M]:
         clave = np.floor(m['p'][m['f']].mean(1)[:, [0, 2]] / 1024).astype(int)
@@ -407,6 +391,27 @@ def principal(vias):
     G[fuera, 3] *= -1
     ronda.deja(K, 'arboles.bin', G, np.ones(len(G), bool))
     cuenta['arboles quitados'] = int(fuera.sum())
+
+
+def principal(vias):
+    g, cuenta = np.random.default_rng(2027), collections.Counter()
+    F = json.load(open(vias))['CHO']
+    S = [(a, b) for a, b, *_ in LOTES] + [MURAL[:2], PARAPETO] + [(s, s + 20) for s in DESPACIO + ESCOLAR + RESALTO + ESTOPEROL]
+    corto = pathlib.Path(tempfile.mkdtemp()) / 'vias.json'
+    corto.write_text(json.dumps(dict(CHO=[f for f in F if f[0] > 9300 and any(a - 24 < f[0] < b + 24 for a, b in S)])))
+    V = patios.Via(corto, 'CHO')
+    limpia(V, cuenta)
+    for a, b, d, _ in LOTES:
+        patios.aplana(V, a, b, 'D', d, d + 7., 9)
+    V = patios.Via(corto, 'CHO')
+    Z = Piezas(V.R)
+    casas(V, Z, g)
+    for a, b, d, k in LOTES:
+        if k:
+            cuenta['metros de piso'] += patios.piso(Z, V, a - 1, b + 1, 'D', 7., k, g)[0]
+    barandas(V, Z, cuenta)
+    pintura(V, Z, cuenta)
+    guarda_todo(V, Z, zona, cuenta)
     print(dict(cuenta))
 
 

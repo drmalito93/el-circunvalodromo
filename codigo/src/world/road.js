@@ -608,7 +608,10 @@ function roadFinish(w, reflection) {
     // The Séptima is paler, worn by the buses, and more so on the old road from the Calle 170 to La Caro.
     HILL_TONE:w.track.land==='septima'?`(slice==${w.trackMaterials.country().toFixed(1)}?vec3(1.8,1.62,1.58):vec3(1.33,1.18,1.09))`:w.track.land==='tocancipa'?'vec3(1.06,.96,.88)':w.track.grazed?'vec3(.95,.885,.83)':w.track.wild?'vec3(1.2,1.12,1.06)':'vec3(1.05,.985,.88)'});
   const single=w.track.wild?w.trackMaterials.country():-1;
-  if(single>=0)Object.assign(mat.defines,{SINGLE_LINE:single.toFixed(1),OLD_ROAD:w.trackMaterials.patched().toFixed(1)});
+  if(single>=0)mat.defines.SINGLE_LINE=single.toFixed(1);
+  // Old roads without paint, El Verjón above all.
+  const old=w.track.worn?w.trackMaterials.patched():-1;
+  if(old>=0)mat.defines.OLD_ROAD=old.toFixed(1);
   if(brown.length&&(w.track.grazed||w.track.land==='septima'))mat.defines.AGED_LINE=w.track.grazed?'vec3(.84,.72,1.35)':'vec3(.78,.77,1.3)';
   if(w.track.land==='tocancipa')mat.defines.SHOULDER=w.trackMaterials.patched().toFixed(1);
   const patched=w.track.land==='septima'?w.trackMaterials.patched():-1;

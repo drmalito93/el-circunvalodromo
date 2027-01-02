@@ -79,7 +79,7 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
   const fresh=!w.track.settled&&!w.track.grazed
   const city=w.track.land==='septima'
   // Past Las Monas the verges are damp and green, and bare earth is dark brown.
-  const wild=w.track.wild
+  const wild=w.track.wild,lush=wild||w.track.worn
   const own=w.landTextures??={...coverTexture(w),grain:speckle()}
   Object.assign(shader.uniforms,{
     landCover:{value:own.map},landCorner:{value:own.corner},landGrain:{value:own.grain},
@@ -130,10 +130,10 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     margin-=1.;
     float cut=1.-smoothstep(4.5,8.5,margin+5.*(speck(spot*.13+21.)-.5));
     vec3 mowed=mix(${city?'vec3(.07,.096,.023),vec3(.103,.122,.032)':'vec3(.088,.097,.022),vec3(.128,.122,.034)'},smoothstep(.3,.75,.6*speck(spot*.11+60.)+.4*tuft));
-    mowed=mix(mowed,vec3(.142,.112,.046),smoothstep(.55,.75,1.05-margin*.3+.7*(tuft-.5)+.55*(patches-.5))*${city?'.35':green?'.45':wild?'.3':'.85'});
-    ${green?'mowed*=vec3(.74,.76,.8);':wild?'mowed*=vec3(.6,.68,.7);':''}
+    mowed=mix(mowed,vec3(.142,.112,.046),smoothstep(.55,.75,1.05-margin*.3+.7*(tuft-.5)+.55*(patches-.5))*${city?'.35':green?'.45':lush?'.3':'.85'});
+    ${green?'mowed*=vec3(.74,.76,.8);':lush?'mowed*=vec3(.6,.68,.7);':''}
     ${w.track.grazed?'mowed=mix(mowed,vec3(.168,.128,.058),'+(green?.2:.62)+'*smoothstep(.3,.6,.5*patches+.3*tuft+.35-margin*.05));':''}
-    mowed=mix(mowed,vec3(.137,.116,.042),${city?'.3':green?'.35':wild?'.25':'.7'}*smoothstep(.62,.84,.6*patches+.4*speck(spot*.27+11.)));
+    mowed=mix(mowed,vec3(.137,.116,.042),${city?'.3':green?'.35':lush?'.25':'.7'}*smoothstep(.62,.84,.6*patches+.4*speck(spot*.27+11.)));
     mowed*=${city?'1.55':'1.12'};
     ${city?'moor*=1.-cut;wood*=1.-.85*cut;':''}
     meadow=mix(meadow,mowed*(.35+.65*grass)*(.85+.3*fine),cut);
@@ -340,7 +340,7 @@ function clearing(w){
 }
 
 function sward(w,free){
-  const {cover}=w.survey,r=random(90417),eaten=w.track.grazed||w.track.wild
+  const {cover}=w.survey,r=random(90417),eaten=w.track.grazed||w.track.worn
   const blades=plantBatch(w,clump(),vergeMaterial(w),118,40)
   const fresh=color(0xc3dc7a),rank=color(0x97bd5c),straw=color(0xfff3b8,1.75),gold=color(0xf6dc8a,1.6)
   eachSquare(w,78,(x,z)=>{
