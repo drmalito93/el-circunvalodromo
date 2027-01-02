@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {say} from './i18n.js'
+import {keyPlace} from './vrName.js'
 
 // A headset cannot show the page, so its words are read from there and
 // painted on boards in front of the driver.
@@ -57,14 +58,15 @@ function option(el){
 const notes={
   stages:ui=>[...all(ui,'.zones [aria-pressed=true] span').map(el=>'◀  '+words(el)+'  ▶'),
     all(ui,'.stageFacts li').map(words).join('  ·  '),all(ui,'.personalBest>*').map(words).join(': ')],
-  results:ui=>all(ui,'.resultScore').map(el=>words(el.querySelector('.resultTag'))+'   '+words(el.querySelector('.resultTime'))),
+  results:ui=>[...all(ui,'.resultScore').map(el=>words(el.querySelector('.resultTag'))+'   '+words(el.querySelector('.resultTime'))),
+    ui.querySelector('#finishBoard[hidden]')?'':all(ui,'#finishBoard h3,#finishBoard>p').filter(el=>!el.closest('.duelPanel')?.querySelector('#duelName')).map(words).filter(Boolean).join('  ·  '),
+    all(ui,'.finishStats>span').map(el=>words(el.querySelector('small'))+': '+words({textContent:[...el.childNodes].slice(1).map(n=>n.textContent).join('')})).join('  ·  ')],
+  cupEnd:ui=>[...all(ui,'#cupRows tr').map(row=>[...row.children].map(words).filter(Boolean).join('   ')),...all(ui,'.cupRecord').map(words)],
   garage:ui=>[words(ui.querySelector('.garageInfo h2')),words(ui.querySelector('#specName')),words($('paintReadout')?.querySelector('b')),...all(ui,'.garageStats>span').map(el=>
     words(el.querySelector('small'))+': '+words({textContent:[...el.childNodes].slice(1).map(n=>n.textContent).join('')})),
     ...all(ui,'.lockNote>p').slice(0,1).map(words)],
   pause:ui=>all(ui,'.vrPace').map(words),
-  miata:ui=>[ui.querySelector('.miata img').alt],
-  board:ui=>all(ui,'.boardRows tr,.boardRows li,.boardRows .boardNote').slice(0,5).map(row=>
-    [...row.children].map(words).filter(Boolean).join('  ')||words(row))
+  miata:ui=>[ui.querySelector('.miata img').alt]
 }
 // `document` is missing when the tests load this file.
 const $=id=>document.getElementById(id)
@@ -72,6 +74,91 @@ export function readMenu(ui,screen){
   const options=all(ui,'[data-option]').map(option)
   const lines=(notes[screen]?.(ui)??all(ui,options.length?'.roamBest':'p').slice(0,7).map(words)).filter(Boolean)
   return {title:words(ui.querySelector('h2'))||'El Circunvalódromo',sub:words(ui.querySelector('header p')),options,lines}
+}
+// The leaderboards, as the page shows them: lists, tables and rows.
+function readBoard(ui,reading){
+  const pressed=el=>({name:words(el),on:el.getAttribute('aria-pressed')==='true'})
+  const rows=all(ui,'.boardRows tbody tr'),from=Math.max(0,Math.min((reading??-6)-6,rows.length-boardLines))
+  const cell=(row,query)=>words(row.querySelector(query))
+  return {title:words(ui.querySelector('h2')),kinds:all(ui,'.boardKinds button').map(pressed),
+    tables:all(ui,'.boardStages [data-option]').map(el=>({name:words(el.querySelector('span')),on:el.classList.contains('selected')})),
+    tabs:all(ui,'.boardCar nav button').map(pressed),car:words(ui.querySelector('.boardCar>span b')),
+    rows:rows.slice(from,from+boardLines).map((row,i)=>{
+      const cells=[...row.children]
+      return {place:words(cells[0]),name:words(cells[1]),car:cell(row,'.boardModel'),value:words(cells[3]),gap:cell(row,'.boardGap'),
+        mine:row.classList.contains('mine'),on:from+i===reading}
+    }),
+    more:[from>0,from+boardLines<rows.length],notes:all(ui,'.boardRows .boardNote,.boardRows h3').map(words),
+    mine:words(ui.querySelector('.boardMine>p')),join:!!ui.querySelector('.boardMine form'),
+    publish:words(ui.querySelector('.boardMine form .gold')),joinOn:reading===-1,reading:reading!==null}
+}
+const boardLines=13
+function paintBoard(pen,{title,kinds,tables,tabs,car,rows,more,notes,mine,join,publish,joinOn,reading,hint},{width,height}){
+  pen.fillStyle='#0b141aee'
+  pen.beginPath();pen.roundRect(0,0,width,height,28);pen.fill()
+  line(pen,title.toUpperCase(),48,84,{size:64,colour:gold,room:560})
+  const tab=({name,on},x,y,wide,size=34)=>{
+    pen.fillStyle=on?gold:'#fffdf21a';pen.fillRect(x,y,wide-8,52)
+    line(pen,name,x+wide/2-4,y+38,{size,colour:on?'#101717':white,align:'center',room:wide-24})
+  }
+  kinds.forEach((kind,i)=>tab(kind,48+i*(width-88)/kinds.length,112,(width-88)/kinds.length))
+  const top=190,left=390,step=46
+  const list=visibleRows(tables,14)
+  list.rows.forEach(({name,on},i)=>{
+    const y=top+i*step
+    if(on){pen.fillStyle=reading?'#ffc32966':gold;pen.fillRect(40,y,left-60,step-4)}
+    line(pen,name,54,y+33,{size:32,colour:on&&!reading?'#101717':white,heavy:on,room:left-88})
+  })
+  tabs.forEach((t,i)=>tab(t,left+i*200,top-6,200,30))
+  line(pen,car&&'◀  '+car+'  ▶',left+420,top+32,{size:36,colour:gold,room:width-left-460})
+  let y=top+92
+  for(const note of notes.slice(0,2)){line(pen,note,left,y,{size:30,colour:dim,heavy:false,room:width-left-40});y+=40}
+  for(const {place,name,car:model,value,gap,mine:own,on} of rows){
+    if(y>height-130)break
+    if(on||own){pen.fillStyle=on?gold:'#ffc32938';pen.fillRect(left-8,y-33,width-left-28,step-4)}
+    const colour=on?'#101717':white,soft=on?'#101717':dim
+    line(pen,place,left+44,y,{size:32,colour:soft,align:'right',room:50})
+    line(pen,name,left+62,y,{size:34,colour,room:330})
+    line(pen,model,left+402,y,{size:28,colour:soft,heavy:false,room:250})
+    line(pen,value,left+832,y,{size:34,colour,align:'right',room:170})
+    line(pen,gap,width-48,y,{size:28,colour:soft,align:'right',heavy:false,room:130})
+    y+=step
+  }
+  if(more[0])line(pen,'▲',width-30,top+92,{size:24,colour:gold,align:'center'})
+  if(more[1])line(pen,'▼',width-30,height-134,{size:24,colour:gold,align:'center'})
+  if(join){
+    pen.fillStyle=joinOn?gold:'#fffdf21a';pen.fillRect(left-8,height-112,width-left-28,50)
+    line(pen,publish,(left+width)/2-20,height-76,{size:34,colour:joinOn?'#101717':white,align:'center',room:800})
+  }else line(pen,mine,left,height-78,{size:32,colour:gold,room:width-left-40})
+  line(pen,hint,width/2,height-22,{size:28,colour:dim,align:'center',heavy:false,room:width-60})
+}
+function readName(ui){
+  return {title:words(ui.querySelector('h2')),sub:words(ui.querySelector('header p')),text:ui.querySelector('.typed').textContent,
+    note:words(ui.querySelector('.formNote')),keys:all(ui,'[data-option]').map(el=>({name:words(el),on:el.classList.contains('selected')}))}
+}
+function paintName(pen,{title,sub,text,note,keys,hint},{width,height}){
+  pen.fillStyle='#0b141aee'
+  pen.beginPath();pen.roundRect(0,0,width,height,28);pen.fill()
+  line(pen,title.toUpperCase(),48,96,{size:72,colour:gold,room:900})
+  line(pen,sub,48,142,{size:34,colour:dim,heavy:false,room:900})
+  pen.fillStyle='#fffdf21a';pen.fillRect(44,172,width-88,92)
+  line(pen,text+'_',66,238,{size:64,room:width-130})
+  const unit=(width-88)/10,tall=82
+  keys.forEach(({name,on},i)=>{
+    const {x,y,wide}=keyPlace(i),left=44+x*unit,top=292+y*(tall+8)
+    pen.fillStyle=on?gold:'#fffdf21a';pen.fillRect(left+3,top,wide*unit-6,tall)
+    line(pen,name,left+wide*unit/2,top+57,{size:46,colour:on?'#101717':white,align:'center',room:wide*unit-20})
+  })
+  // The notice is long: two lines of it.
+  pen.font=type(28,false)
+  const parts=note.split(' '),rows=['']
+  for(const word of parts){
+    const longer=(rows.at(-1)+' '+word).trim()
+    if(pen.measureText(longer).width>width-100)rows.push(word)
+    else rows[rows.length-1]=longer
+  }
+  rows.slice(0,3).forEach((text,i)=>line(pen,text,48,782+i*34,{size:28,colour:white,heavy:false,room:width-96}))
+  line(pen,hint,width/2,height-20,{size:28,colour:dim,align:'center',heavy:false})
 }
 // The part of a long list around the chosen option.
 export function visibleRows(options,room){
@@ -162,11 +249,14 @@ export class HeadsetBoards{
     this.scene=new T.Scene()
     this.menu=new Board(1024,900,.74)
     this.menu.mesh.position.set(0,-.02,-.86)
+    // A table of times needs more width than a menu.
+    this.table=new Board(1400,900,1.06)
+    this.table.mesh.position.set(0,-.02,-.92)
     this.race=new Board(660,284,.3)
     this.call=new Board(1024,220,.62)
     this.radar=new T.CanvasTexture($('radar'))
     this.radar.colorSpace=T.SRGBColorSpace
-    this.scene.add(this.menu.mesh,this.race.mesh,this.call.mesh)
+    this.scene.add(this.menu.mesh,this.table.mesh,this.race.mesh,this.call.mesh)
     this.due=0
   }
   // Behind the car there is no dashboard in the way.
@@ -177,8 +267,10 @@ export class HeadsetBoards{
     race.mesh.scale.setScalar(outside?1.9:1)
     call.mesh.position.set(0,outside?.3:.2,-1.3)
   }
-  update(now,screen,driving,outside){
-    this.menu.mesh.visible=!driving
+  update(now,screen,driving,outside,reading=null){
+    const table=screen==='board'
+    this.menu.mesh.visible=!driving&&!table
+    this.table.mesh.visible=!driving&&table
     this.race.mesh.visible=this.call.mesh.visible=driving
     if(driving)this.place(outside)
     // Reading the page and sending pictures costs time. Ten a second is enough.
@@ -188,13 +280,18 @@ export class HeadsetBoards{
     if(driving){
       this.race.show(readRace(),paintRace)
       this.call.show(readCall(),paintCall)
-    }else{
+    }else if(table){
+      const facts=readBoard(this.ui,reading)
+      facts.hint=say(reading===null?'Up and down: table · Sides: car · Grips: list · A: read the table · B: back':'Up and down: read · A: choose · B: back to the tables')
+      this.table.show(facts,paintBoard)
+    }else if(screen==='vrName')this.menu.show({...readName(this.ui),hint:say('Stick: move · A or trigger: type · B: cancel')},paintName)
+    else{
       const facts=readMenu(this.ui,screen)
       facts.hint=say(screen==='garage'?'Up and down: car · Grips or Q and E: livery · B or Esc: back':facts.options.length?'Stick or arrows: move · A or Enter: select · B or Esc: back':'B or Esc: back')
       this.menu.show(facts,paintMenu)
     }
   }
   dispose(){
-    for(const board of [this.menu,this.race,this.call])board.dispose()
+    for(const board of [this.menu,this.table,this.race,this.call])board.dispose()
   }
 }

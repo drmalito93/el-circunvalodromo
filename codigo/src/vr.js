@@ -5,6 +5,7 @@ import {perch} from './drivingViews.js'
 import {strained} from './detail.js'
 import {standalone} from './phone.js'
 import {Twins} from './twins.js'
+import {SlimCabin,solidLayer,glassLayer} from './slim.js'
 
 // Virtual reality through the browser's WebXR: on a computer with a headset
 // connected to it, or in the headset's own browser, which gets a lighter stage.
@@ -69,6 +70,39 @@ export const nextPicture=()=>new Promise(resolve=>{
   requestAnimationFrame(()=>{clearTimeout(late);resolve()})
 })
 const patience=12000
+// The share of the depth that the cabin takes, when it goes before the road.
+const cabinDepth=.08,wiped=new T.Color()
+
+// How long the graphics card takes, where the browser tells. One picture in
+// twenty is enough, and the answer comes some pictures later.
+export class CardClock{
+  constructor(gl){
+    this.gl=gl
+    this.ext=gl.getExtension('EXT_disjoint_timer_query_webgl2')
+    this.turn=0;this.ms=0
+  }
+  begin(){
+    const {gl,ext}=this
+    if(!ext)return
+    if(this.query){
+      if(!gl.getQueryParameter(this.query,gl.QUERY_RESULT_AVAILABLE))return
+      if(!gl.getParameter(ext.GPU_DISJOINT_EXT)){
+        const ms=gl.getQueryParameter(this.query,gl.QUERY_RESULT)/1e6
+        this.ms=this.ms?this.ms*.7+ms*.3:ms
+      }
+      gl.deleteQuery(this.query)
+      this.query=null
+    }
+    if(this.turn++%20)return
+    gl.beginQuery(ext.TIME_ELAPSED_EXT,this.query=gl.createQuery())
+    this.running=true
+  }
+  end(){
+    if(!this.running)return
+    this.running=false
+    this.gl.endQuery(this.ext.TIME_ELAPSED_EXT)
+  }
+}
 
 // The browser gives each eye's lens for one near and far distance. The cabin
 // and the road need their own, so replace only those two numbers.
@@ -106,6 +140,8 @@ export class Headset{
     this.seat=new T.Matrix4()
     this.step=new T.Matrix4()
     this.pane={width:1,height:1}
+    // The row of a leaderboard under the stick.
+    this.reading=null
     this.slow=[0,0,0]
     this.rung=this.fewer=this.nearer=0;this.rate=72;this.fps=0;this.busy=0
     // For a report: the pictures drawn and what was wrong with them.
@@ -168,9 +204,11 @@ export class Headset{
     this.pane.width=viewport.z;this.pane.height=viewport.w
     this.live=true
     this.drawn=false
-    const began=performance.now()
+    const began=performance.now(),card=this.card??=new CardClock(r.getContext())
+    if(standalone)card.begin()
     try{draw(now)}finally{
       this.live=false
+      card.end()
       this.work=performance.now()-began
       // Nothing may touch the headset's picture until its next frame.
       r.setRenderTarget(null)
@@ -250,20 +288,57 @@ export class Headset{
       level.x=level.z=0
       seat.makeRotationFromEuler(level).setPosition(cam.position)
     }
+    this.drawn=true
+    // On its own, the road waits for the cabin: the card then skips the large
+    // part of it that the cabin hides.
+    if(standalone&&mode===0){this.behind=layers;return}
     this.face()
     r.clear()
     this.render(view.scene,seat,mode===0?.25:.12,cam.far,layers)
-    this.drawn=true
   }
   place({camera},shoulder){
     const {rail}=perch(this.view.car.livery?.family)
     return (this.cabinSeat??=new T.Matrix4()).makeTranslation(...(shoulder?[rail.x,rail.y,rail.z]:camera.position.toArray()))
   }
   cabin(){
-    const {view}=this
+    const {view}=this,{r,cockpit}=view
     this.face()
-    view.r.clearDepth()
-    this.render(view.cockpit.scene,this.chair,.03,12)
+    if(!standalone){
+      r.clearDepth()
+      this.render(cockpit.scene,this.chair,.03,12)
+      return
+    }
+    this.trim(cockpit)
+    // The cabin keeps the nearest part of the depth for itself.
+    const gl=r.getContext(),{scene}=cockpit,stage=view.scene,{background}=stage,alpha=r.getClearAlpha()
+    r.getClearColor(wiped)
+    if(background?.isColor)r.setClearColor(background,1)
+    r.clear()
+    // With a colour behind it, Three.js would wipe the cabin first.
+    stage.background=null
+    try{
+      gl.depthRange(0,cabinDepth)
+      this.render(scene,this.chair,.03,12,1<<solidLayer)
+      gl.depthRange(cabinDepth,1)
+      this.render(stage,this.seat,.25,view.cam.far,this.behind)
+      gl.depthRange(0,cabinDepth)
+      scene.matrixWorldAutoUpdate=false
+      this.render(scene,this.chair,.03,12,1<<glassLayer)
+    }finally{
+      scene.matrixWorldAutoUpdate=true
+      stage.background=background
+      r.setClearColor(wiped,alpha)
+      gl.depthRange(0,1)
+    }
+  }
+  trim(cockpit){
+    if(this.slim?.scene!==cockpit.scene){
+      this.slim?.restore()
+      this.slim=new SlimCabin(cockpit)
+      this.sorted=0
+    }
+    // A cracked windscreen, for one, appears along the way.
+    if(!(this.sorted++%40))this.slim.sort()
   }
   // Without a stage the car waits in the workshop.
   workshop(loading){
@@ -276,7 +351,7 @@ export class Headset{
   }
   words(now,screen,driving,outside=false){
     const {boards,view}=this
-    boards.update(now,screen,driving,outside)
+    boards.update(now,screen,driving,outside,this.reading)
     this.face()
     this.render(boards.scene,this.step.identity(),.1,20,1,true)
     if(standalone&&++this.pictures===20)this.inspect()
@@ -323,6 +398,7 @@ export class Headset{
     if(view.vr===this)view.vr=null
     controls.headset=null
     this.boards.dispose()
+    this.slim?.restore()
     this.ended?.()
   }
 }

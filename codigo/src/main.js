@@ -68,6 +68,7 @@ import {WheelPanel} from './wheelPanel.js'
 import './split.css'
 import {Traffic} from './traffic.js'
 import {Headset,headsetReady,requestHeadset,nextPicture,ways as pictureWays,rungs} from './vr.js'
+import {nameScreen,keys as nameKeys,typeKey,stepKey} from './vrName.js'
 import './vr.css'
 import {bestKey,wayBack,ways,legs,nextLeg,alongside,oncoming,turned,roadOf,legOf as roadLeg} from './roads.js'
 import {placesOf,placeOf} from './circunvalar/places.js'
@@ -705,6 +706,7 @@ function paintFinishBoard(){
   winChoachi()
   panel.innerHTML=(prizeRun&&prizeRun===finishState?menus.unlockedNote(unlocks.prizes):'')+duelPanel(duelCard)+finishBoard(state,board)
   panel.hidden=!panel.innerHTML
+  if(vr&&screen==='results')headsetBoards()
 }
 // ---- Challenges between friends ----
 function borrowCar(base){
@@ -1584,6 +1586,7 @@ function stepBoard(delta,edge){
   turnBoard(boardKinds[(at+delta+boardKinds.length)%boardKinds.length][0],edge)
 }
 async function loadBoard(){
+  if(vr)vr.reading=null
   const turn=++boardTurn,table=boardNow(),by=measure(table.kind)
   ui.querySelector('.boardCar').innerHTML=boardTabs(boardCar)
   const rows=html=>{
@@ -1632,6 +1635,58 @@ function closeBoard(){
   else if(from==='cup')paintCup(selected)
   else if(from==='cupEnd'&&cup)showCupEnd(selected)
   else home(menus.homeIndex('board'))
+}
+// ---- The leaderboards from inside a headset ----
+// A driver without a nickname whose runs wait on this device.
+const unsigned=()=>own&&board.online!==false&&!board.pilot.id&&boardKinds.some(([kind])=>measure(kind).pending(board).length)
+// Reading a table: -1 is the line that publishes, and the rest its rows.
+let naming=null
+function readRows(to){
+  const rows=ui.querySelectorAll('.boardRows tbody tr'),first=ui.querySelector('.boardMine form')?-1:0
+  ui.querySelector('.reading')?.classList.remove('reading')
+  if(to===null||!rows.length&&first===0)return vr.reading=null
+  vr.reading=Math.max(first,Math.min(rows.length-1,to))
+  rows[vr.reading]?.classList.add('reading')
+}
+function askName(){
+  if(!unsigned())return
+  naming={from:screen,selected,html:ui.innerHTML,text:board.pilot.name||duels.who().name||'',busy:false,note:''}
+  paintName(naming.text?nameKeys.length-1:10)
+}
+function paintName(at){
+  const kind=naming.from==='board'?boardNow().kind:naming.from==='results'?'stage':naming.from==='cupEnd'?'laps':'hesi'
+  page('vrName',nameScreen(naming.text,naming.busy?'Publishing…':naming.note||measure(kind).notice,measure(kind).publish),at)
+}
+function leaveName(){
+  const {from,selected,html}=naming
+  naming=null
+  if(from==='board')paintBoard()
+  else if(from==='results')page('results',results,selected)
+  else if(from==='pause')page('pause',pauseMenu(),selected)
+  else if(from==='cupEnd'&&cup)showCupEnd(selected)
+  else if(from==='roamEnd')page('roamEnd',html,selected)
+  else home()
+}
+async function typeName(act){
+  const mine=naming
+  if(!mine||mine.busy)return
+  mine.note=''
+  if(act!=='send'){mine.text=typeKey(mine.text,act);return paintName(selected)}
+  mine.busy=true
+  paintName(selected)
+  try{
+    const state=mine.from==='results'?finishState:null
+    const answer=await board.signUp(mine.text,'',state?.stage,state?.car)
+    if(state)Object.assign(state,answer?.all?{kind:'placed',answer,model:state.car.name}:{kind:'none'})
+    if(naming!==mine)return
+    toast('Published')
+    leaveName()
+  }catch(error){
+    mine.note=refusalText(error)
+  }finally{
+    mine.busy=false
+    if(naming===mine&&screen==='vrName')paintName(selected)
+  }
 }
 // The coffee is offered in the menu and after a race. Either way the driver
 // returns to the same place.
@@ -1740,6 +1795,8 @@ function askSteering(){
 }
 function back(){
   if(screen==='error'){restartGame(false);return}
+  if(screen==='vrName'){if(!naming.busy)leaveName();return}
+  if(screen==='board'&&vr&&vr.reading!==null){readRows(null);return}
   if(screen==='board'){closeBoard();return}
   if(screen==='physics'){paintBoard();return}
   if(screen==='tip'){closeTip();return}
@@ -2024,6 +2081,8 @@ async function action(act){
     case 'splitAgain':startDuo();break
     case 'splitEnd':duo.race.end();page('duoEnd',splitEnd(duo.race));break
     case 'splitSetup':{const race=twoUp?.race;endSplit();openSplit(race);break}
+    case 'vrJoin':askName();break
+    case 'vrKey':typeName(act.slice(6));break
     case 'board':if(own&&['home','stages','results','roam','roamEnd','cup','cupEnd'].includes(screen))openBoard(arg);break
     case 'boardStage':if(screen==='board')select(Number(arg)-boardSpan(stages,boardNow().kind).from);break
     case 'boardKind':if(screen==='board')turnBoard(arg);break
@@ -2180,7 +2239,11 @@ function key(code){
     else if(screen==='stages')action('start')
     else if(menus.isSettings(screen))adjust(menus.rowsOf(screen)[selected][0],1)
     else if(screen==='controls'||screen==='garage'||screen==='credits'||screen==='physics')back()
-    else if(screen==='board')return
+    else if(screen==='board'){
+      if(!vr)return
+      if(vr.reading===-1)askName()
+      else readRows(vr.reading===null?-1:null)
+    }
     else action(ui.querySelector('[data-option].selected')?.dataset.act)
   }
   if(screen==='board'&&(code==='KeyQ'||code==='KeyE'))stepBoard(code==='KeyQ'?-1:1)
@@ -2192,7 +2255,9 @@ function key(code){
     }
     document.activeElement?.blur()
     const delta=code==='ArrowDown'||code==='ArrowRight'?1:-1
-    if(screen==='board'&&(code==='ArrowLeft'||code==='ArrowRight'))turnBoardCar(delta)
+    if(screen==='vrName')select(stepKey(selected,code),true)
+    else if(screen==='board'&&vr&&vr.reading!==null&&code!=='ArrowLeft'&&code!=='ArrowRight')readRows(vr.reading+delta)
+    else if(screen==='board'&&(code==='ArrowLeft'||code==='ArrowRight'))turnBoardCar(delta)
     else if(screen==='board'){
       // Past either end comes the next list.
       const next=selected+delta
@@ -2393,6 +2458,7 @@ function leaveHeadset(from){
   fitView()
   lastFrame=performance.now()
   if(standalone&&(from.trouble||!from.drove))askHeadset(from)
+  if(naming)leaveName()
   if(screen==='race'||screen==='count')pause()
   else if(screen==='home')home(selected)
   else if(screen==='garage')load(true)
@@ -2404,11 +2470,24 @@ function leaveHeadset(from){
   if(vehicle&&screen==='pause')view.draw(vehicle,mode,0,settings.shake)
 }
 // What a headset can't show leaves the menus.
+function headsetBoards(){
+  const list=ui.querySelector('.options'),chosen=ui.querySelector('[data-option].selected')
+  ui.querySelectorAll('.options [data-act=vrJoin],.options [data-act=board]').forEach(button=>button.remove())
+  if(!list)return
+  const rows=(unsigned()?menus.optionRow('vrJoin',measure(screen==='results'?'stage':cup?'laps':'hesi').publish,'board'):'')+
+    (screen==='pause'?'':menus.optionRow('board','Leaderboards','board'))
+  const before=list.querySelector('[data-act=select],[data-act=roamPick],[data-act=home]')
+  before?before.insertAdjacentHTML('beforebegin',rows):list.insertAdjacentHTML('beforeend',rows)
+  // The chosen option stays chosen, wherever it is now.
+  const at=[...ui.querySelectorAll('[data-option]')].indexOf(chosen)
+  if(at>=0)select(at)
+}
 function headsetMenu(kind){
   ui.querySelectorAll('[data-act=photo],[data-act=replay],[data-act=split]').forEach(button=>button.remove())
   if(kind==='pause')ui.querySelector('.options [data-act=home]')?.insertAdjacentHTML('beforebegin',
-    (standalone&&vr.fps?`<p class="vrPace">${Math.round(vr.fps)} fps / ${vr.rate} Hz · ${vr.rung+1}/${rungs} · CPU ${Math.round(vr.busy*100)}% · ${vr.stage}</p>`:'')+
+    (standalone&&vr.fps?`<p class="vrPace">${Math.round(vr.fps)} fps / ${vr.rate} Hz · ${vr.rung+1}/${rungs} · CPU ${Math.round(vr.busy*100)}% ·${vr.card?.ms?` GPU ${Math.round(vr.card.ms)} ms ·`:''} ${vr.stage}</p>`:'')+
     menus.optionRow('vrCentre','Centre the view','headset')+menus.optionRow('vr','Leave virtual reality','exit'))
+  if(own&&(kind==='results'||kind==='roamEnd'||kind==='cupEnd'||kind==='pause'&&(roam?.mode==='hesi'||cup)))headsetBoards()
 }
 const away=()=>document.hidden&&!vr
 function headsetFrame(now,dt){

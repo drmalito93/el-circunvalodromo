@@ -139,7 +139,8 @@ export function suitCloth(renault){
   return {sleeve,chest,webbing}
 }
 
-const rings=68,sides=40,split=.516
+// A headset on its own moves every point of them, and draws them twice.
+const rings=standalone?36:68,sides=standalone?22:40,split=.516
 // Cut the cloth once in cylindrical coordinates. Store gathers separately
 // from the centreline so folds remain fixed on the cloth as the arm bends.
 function pattern(side){
