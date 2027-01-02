@@ -456,3 +456,14 @@ Después pone muros con grafitis propios, tapias de piedra, monte al pie del cer
 - **Polisombra**: las paredes blancas de tres cultivos pasan a la malla negra de las fotos (`CULTIVOS`).
 - **Pasto**: el separador y las orillas de esta vía son más verdes que los de la vía a Guasca (`green` en `fields.js`).
 - **Orden**: después de `estaciones.py` y antes de `dorso.py`. Se corre una sola vez.
+
+## Vía a Choachí de Las Monas a Choachí
+
+`norte/choachi_orillas.py` cambia las orillas de `CHO` desde el metro 9300 según 191 fotos de 2024, una cada 100 a 150 m. Antes del 9300 no toca nada: es la vista de "Las Monas - Bogotá".
+Las tablas dicen de qué metro a qué metro va cada cosa: `BOSQUES`, `CUNETA`, `TAPIAS`, `SETOS`, `TALUDES` (paredes de roca) y `CABEZALES` (cabezales amarillos de alcantarilla). Los metros son aproximados a unos 80 m.
+
+- **Raya**: una sola línea amarilla (`SINGLE_LINE` en `road.js`), en las etapas con `wild` de `hillStages.js`.
+- **Tierra, roca y matorral**: `wild` en `fields.js` da tierra parda, arenisca gris por capas con musgo y matorral más oscuro.
+- **Pie del talud** (`escalon`): parte las aristas que suben desde la vía para dejar una franja plana donde va la cuneta. Lo decide cada arista, no cada triángulo: así los dos vecinos se parten igual y no queda grieta.
+- **Taludes sin facetas** (`suaviza`): promedia las normales entre las losas de suelo y las de ortofoto.
+- **Orden**: después de los demás scripts de `cerros` y antes de `dorso.py`. Parte siempre de los mapas de `main` anteriores a él; no se corre dos veces encima.

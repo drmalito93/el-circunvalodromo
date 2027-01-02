@@ -169,3 +169,5 @@ satélite dejaba por debajo de la calzada. Las plantas son de OpenStreetMap; los
 `grazed` en `hillStages.js` marca estas etapas: pasto corto de potrero, menos maleza en la orilla y verde más seco. `hedged` en `fields.js` dice en
 qué metros hay matorral contra la vía. Si se repite `filo.py`, hay que repetir `taludes_tex.py`, porque rehace las dos hojas. Parta siempre de las
 hojas de `main` y corralo una vez: cada pasada comprime de nuevo.
+
+Las orillas de la vía a Choachí usan las mismas funciones (`choachi_orillas.py vias.json`, zona `cerros`, antes de `dorso.py vias.json arregla cerros`): ver REALISMO.md.

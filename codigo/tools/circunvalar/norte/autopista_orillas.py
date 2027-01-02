@@ -6,6 +6,7 @@ Las tablas se leyeron a ojo en 166 fotos de Mapillary de 2019, una cada 100 m: d
 I y D son los costados de quien va a Guatavita. Las piezas son las de guatavita_orillas.py; los taludes, los de calera_calle.py.
 """
 import json
+import re
 import sys
 
 import numpy as np
@@ -143,9 +144,16 @@ def despeja():
         filas += [(a, b, l, 3) for a, b, l in T.ANDEN] + [(a, b, l, d + 1.5) for a, b, l, _, d, *_ in T.TAPIAS + T.SETOS]
     for T in (sys.modules[__name__], guasca_cuchilla):
         filas += [(a, b, l, 3.5) for a, b, l in T.BARANDAS] + [(a, b, l, 2.5 + r * h) for a, b, l, h, r, _ in T.TALUDES]
-    filas = [[a, b, 1 if l == 'D' else -1, round(d, 1)] for a, b, l, d in sorted(filas)]
-    texto = '// Lo escribe tools/circunvalar/norte/autopista_orillas.py: metros de NOR, costado y distancia al asfalto sin matas.\n'
-    (orillas.AQUI.parents[2] / 'src/circunvalar/orillas.js').write_text(texto + 'export const openSides={NOR:' + json.dumps(filas, separators=(',', ':')) + '}\n')
+    libres('NOR', filas)
+
+
+def libres(via, filas):
+    """Reescribe en orillas.js los tramos de una via y deja los de las demas."""
+    ruta = orillas.AQUI.parents[2] / 'src/circunvalar/orillas.js'
+    T = {v: json.loads(x) for v, x in re.findall(r'(\w+):(\[\[.*?\]\])', ruta.read_text())}
+    T[via] = [[a, b, 1 if l == 'D' else -1, round(d, 1)] for a, b, l, d in sorted(filas)]
+    texto = '// Lo escriben autopista_orillas.py y choachi_orillas.py: metros de la via, costado y distancia al asfalto sin matas.\n'
+    ruta.write_text(texto + 'export const openSides={' + ',\n  '.join(v + ':' + json.dumps(x, separators=(',', ':')) for v, x in T.items()) + '}\n')
 
 
 if __name__ == '__main__':

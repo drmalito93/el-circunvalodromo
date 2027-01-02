@@ -63,8 +63,9 @@ def libre(V, de, a, lado, d, cada):
     return s, P, u / np.linalg.norm(u, axis=1)[:, None], (V.fachada(s, signo) > min(d + 1.6, 13)) & ~pisado & np.isfinite(P[:, 1] + u.sum(1))
 
 
-def franja(Z, V, de, a, lado, anden):
-    """Cuneta a ras de la calzada y, si va, sardinel y losas. Devuelve los metros hechos y los puntos que tapa."""
+def franja(Z, V, de, a, lado, anden, piel='concreto', raso=None):
+    """Cuneta a ras de la calzada y, si va, sardinel y losas. Devuelve los metros hechos y los puntos que tapa.
+    Con `raso`, solo donde el terreno no sube mas que eso sobre la calzada: si no, el talud la taparia a pedazos."""
     signo, s = 1 if lado == 'D' else -1, np.arange(de, a + .1, 2.5)
     b = V.b(s, signo)
     hondo = 3. if anden else 1.1
@@ -74,6 +75,8 @@ def franja(Z, V, de, a, lado, anden):
     ok = limpio & (V.fachada(s, signo) > hondo + .5) & (b < 5.5)
     via = V.suelo(s, (b - .25) * signo)[0][:, 1]
     via = suave(np.where(np.isfinite(via), via, np.interp(s, V.s, V.y)), 3)
+    if raso is not None:
+        ok &= np.nanmax(np.where(np.isfinite(G[..., 1]), G[..., 1], -1e9), 1) - via < raso
     hecho, tapa, bajo = 0, [], []
     for i in patios.seguidos(ok, 6):
         t, y, b0 = s[i], via[i], suave(b[i], 3)
@@ -81,7 +84,7 @@ def franja(Z, V, de, a, lado, anden):
         fuera = P(0, y) - P(1, y)   # hacia la via
         fuera /= np.linalg.norm(fuera, axis=1)[:, None]
         borde, fondo = P(-.12, y + .012), P(.85, y - .035)
-        Z.cinta(borde, fondo, t / 4, 0, .24, [0, 1, 0], 'concreto', 'suelo')
+        Z.cinta(borde, fondo, t / 4, 0, .24, [0, 1, 0], piel, 'suelo')
         if anden:
             cima = suave(np.maximum(y + .17, np.nanmax(G[i][:, 2:, 1], 1) + .03), 3)
             cima[[0, -1]] = y[[0, -1]] - .03
@@ -91,7 +94,7 @@ def franja(Z, V, de, a, lado, anden):
             Z.cinta(filo, atras, t / 3, .0, .56, [0, 1, 0], 'anden', 'suelo')
         else:
             atras = P(1.02, y + .05)
-            Z.cinta(fondo, atras, t / 4, .24, .29, [0, 1, 0], 'concreto', 'suelo')
+            Z.cinta(fondo, atras, t / 4, .24, .29, [0, 1, 0], piel, 'suelo')
         pie = alza(atras, -.5)
         Z.cinta(atras, pie, t / 4, .0, .12, -fuera, 'concreto', 'suelo')
         tapa += [np.r_[p[[0, 2]]] for d in ((1., 2.3) if anden else (.6,)) for p in P(d, y)]
@@ -112,7 +115,7 @@ def principal(vias, rango=(18650, 29050), tablas=None, via='NOR'):
     Z, arboles, tapado, bajo = Piezas(V.R), [], [], []
     for anden, tabla in ((True, X['ANDEN']), (False, X['CUNETA'])):
         for de, a, lado in tabla:
-            m, t, u = franja(Z, V, de, a, lado, anden)
+            m, t, u = franja(Z, V, de, a, lado, anden, **X.get('cuneta', {}))
             cuenta['metros de anden' if anden else 'metros de cuneta'] += m
             tapado += t
             bajo += u

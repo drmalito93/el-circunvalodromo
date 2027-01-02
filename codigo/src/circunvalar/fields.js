@@ -78,6 +78,8 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
   const green=w.track.land==='tocancipa'
   const fresh=!w.track.settled&&!w.track.grazed
   const city=w.track.land==='septima'
+  // Past Las Monas the verges are damp and green, and bare earth is dark brown.
+  const wild=w.track.wild
   const own=w.landTextures??={...coverTexture(w),grain:speckle()}
   Object.assign(shader.uniforms,{
     landCover:{value:own.map},landCorner:{value:own.corner},landGrain:{value:own.grain},
@@ -128,10 +130,10 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     margin-=1.;
     float cut=1.-smoothstep(4.5,8.5,margin+5.*(speck(spot*.13+21.)-.5));
     vec3 mowed=mix(${city?'vec3(.07,.096,.023),vec3(.103,.122,.032)':'vec3(.088,.097,.022),vec3(.128,.122,.034)'},smoothstep(.3,.75,.6*speck(spot*.11+60.)+.4*tuft));
-    mowed=mix(mowed,vec3(.142,.112,.046),smoothstep(.55,.75,1.05-margin*.3+.7*(tuft-.5)+.55*(patches-.5))*${city?'.35':green?'.45':'.85'});
-    ${green?'mowed*=vec3(.74,.76,.8);':''}
+    mowed=mix(mowed,vec3(.142,.112,.046),smoothstep(.55,.75,1.05-margin*.3+.7*(tuft-.5)+.55*(patches-.5))*${city?'.35':green?'.45':wild?'.3':'.85'});
+    ${green?'mowed*=vec3(.74,.76,.8);':wild?'mowed*=vec3(.6,.68,.7);':''}
     ${w.track.grazed?'mowed=mix(mowed,vec3(.168,.128,.058),'+(green?.2:.62)+'*smoothstep(.3,.6,.5*patches+.3*tuft+.35-margin*.05));':''}
-    mowed=mix(mowed,vec3(.137,.116,.042),${city?'.3':green?'.35':'.7'}*smoothstep(.62,.84,.6*patches+.4*speck(spot*.27+11.)));
+    mowed=mix(mowed,vec3(.137,.116,.042),${city?'.3':green?'.35':wild?'.25':'.7'}*smoothstep(.62,.84,.6*patches+.4*speck(spot*.27+11.)));
     mowed*=${city?'1.55':'1.12'};
     ${city?'moor*=1.-cut;wood*=1.-.85*cut;':''}
     meadow=mix(meadow,mowed*(.35+.65*grass)*(.85+.3*fine),cut);
@@ -144,7 +146,7 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     // Tussock grass of the páramo, yellow above and dark in between.
     float clumps=mix(.55,smoothstep(.25,.72,.6*tuft+.4*fine),middle);
     vec3 tussock=mix(vec3(.066,.066,.024),mix(vec3(.205,.168,.062),vec3(.16,.15,.055),patches),clumps)*dry*(.8+.4*broad);
-    ${w.track.scrub?`// Above Guasca low olive scrub closes over the tussocks.
+    ${w.track.scrub||wild?`// Above Guasca and Choachí low olive scrub closes over the tussocks.
     float bush=smoothstep(.36,.6,.5*speck(spot*.3+11.)+.5*speck(spot*.71+2.));
     tussock=mix(tussock,mix(vec3(.02,.028,.01),vec3(.088,.092,.036),bush)*mix(1.,grass,.6)*(.7+.6*broad),.5+.45*smoothstep(.3,.5,patches));`:''}
     vec3 litter=mix(vec3(.034,.05,.016),vec3(.066,.076,.027),patches)*grass*(.7+.6*tuft)${fresh?'*vec3(.85,.8,.45)':''};
@@ -165,7 +167,7 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     }
     vec3 ground=meadow*max(0.,1.-wood-moor-bare-crop)+tussock*moor+litter*wood+field*crop;
     // Yards and paths keep the colour of the photograph, with grit on it.
-    ground+=bare*${w.track.settled?'mix(wide,vec3(.13,.115,.09),.45)':fresh?'mix(meadow*1.15,vec3(.15,.112,.052),.25+.5*smoothstep(.45,.7,patches))':'mix(wide,vec3(.165,.125,.075),.62)'}*(.7+.6*mix(1.,straw,near*.7));
+    ground+=bare*${w.track.settled?'mix(wide,vec3(.13,.115,.09),.45)':wild?'mix(meadow,vec3(.085,.06,.036),.35+.45*smoothstep(.4,.7,patches))':fresh?'mix(meadow*1.15,vec3(.15,.112,.052),.25+.5*smoothstep(.45,.7,patches))':'mix(wide,vec3(.165,.125,.075),.62)'}*(.7+.6*mix(1.,straw,near*.7));
     // The photograph varies from slope to slope. Its hue is less reliable.
     ground*=mix(tone,1.,.35*crop+.3*moor);
     ${photograph?`ground=mix(ground,ground*wide/max(.012,grey(wide)),${fresh?'.08':'.22'}${keepsLook(w)?'':'*(1.-cut)'});`:''}
@@ -187,6 +189,8 @@ export function shadeCuttings(shader,w,earth,turf){
     if(${earth}||${turf}){
       vec3 at=cameraPosition-vViewPosition*mat3(viewMatrix);
       vec3 face=abs(normalize(cross(dFdx(at),dFdy(at))));
+      ${w.track.wild?`// The smooth normal hides the triangles of the slope.
+      face=abs(normalize(mix(face,abs(normalize(vNormal)*mat3(viewMatrix)),.8)));`:''}
       float steep=1.-face.y;
       vec2 along=vec2(at.x+at.z,at.y*1.7);
       float ragged=.5*speck(along*.16+9.)+.32*speck(along*.61)+.18*speck(along*2.1)-.5;
@@ -200,7 +204,11 @@ export function shadeCuttings(shader,w,earth,turf){
         rock=mix(vec3(grey(rock))*vec3(1.55,1.52,1.4),vec3(.045,.06,.02)*(.5+3.*grey(texture2D(blades,along*.4).rgb)),.9*smoothstep(.42,.62,.6*speck(along*vec2(.33,.14)+31.)+.4*speck(along*.8)));`:''}
         ${w.track.land==='septima'?`// Blasted brown rock, dry and dusty.
         rock*=vec3(1.75,1.62,1.42);`:''}
-        if(dug)diffuseColor.rgb=mix(vec3(.074,.066,.028),vec3(.118,.1,.05),speck(at.xz*.4))*${groundGain.toFixed(2)}
+        ${w.track.wild?`// Bedded grey sandstone with ochre stains, and moss in the joints.
+        rock=mix(vec3(grey(rock))*mix(vec3(1.3,1.22,1.05),vec3(1.6,1.28,.82),smoothstep(.5,.75,speck(along*vec2(.11,.35)+17.))),vec3(.04,.055,.018)*(.5+3.*grey(texture2D(blades,along*.4).rgb)),.85*smoothstep(.5,.68,.6*speck(along*vec2(.33,.14)+31.)+.4*speck(along*.8)));`:''}
+        ${w.track.wild?`// Below the rock the cuttings are bare brown earth with roots and dead leaves.
+        rock=mix(mix(vec3(.15,.105,.066),vec3(.085,.06,.037),speck(along*.9))*(.45+2.6*grey(texture2D(hay,along*.3).rgb)),rock,smoothstep(.34,.5,steep+.5*(speck(along*.12+51.)-.5)));`:''}
+        if(dug)diffuseColor.rgb=${w.track.wild?'mix(vec3(.05,.052,.02),vec3(.082,.058,.034),speck(at.xz*.4))':'mix(vec3(.074,.066,.028),vec3(.118,.1,.05),speck(at.xz*.4))'}*${groundGain.toFixed(2)}
           *(.35+3.4*grey(texture2D(blades,along*.4).rgb));
         diffuseColor.rgb=mix(diffuseColor.rgb,rock,shown);
       }
@@ -360,7 +368,7 @@ function sward(w,free){
 
 // Where the photographs show a hedge or a thicket against the road, and on what
 // share of both sides. The páramo in between stays open.
-const hedged={CAL:[[0,6568,.5]],VER:[[0,10831,.85]],CHO:[[0,12500,.5],[28500,37342,.6]],
+const hedged={CAL:[[0,6568,.5]],VER:[[0,10831,.85]],CHO:[[0,9000,.5],[9000,14900,.8],[14900,18600,.6],[18600,37342,.75]],
   LCG:[[600,2400,.3],[2400,8900,.55],[11000,29000,.4],[29000,35000,.65]],
   NOR:[[2500,18500,.4],[18500,31000,.5],[31000,39280,.4],[39280,43400,.9]]}
 function thickets(w,plant){
@@ -388,14 +396,14 @@ function thickets(w,plant){
       const tall=hedge?1.7+2.1*size:.9+1.8*size
       plant({x:px,z:pz},kind<.5?14:7,Math.min(tall,.9+1.1*off),// Slim enough next to the road to keep off it.
         Math.min(tall*(1+.5*wide),1.75*off-.5),
-        color(kind<.3?0x8a9444:kind<.7?0x7f913c:0x68803c,.9+.6*shade))
+        color(kind<.3?0x8a9444:kind<.7?0x7f913c:0x68803c,(w.track.wild?.62:.9)+.6*shade))
     }
   })
 }
 
 /** Woods past the surveyed ones beside the road, and shrubs over pasture and páramo. */
 export function hillWoods(w,plant){
-  const {cover}=w.survey,r=random(22061),brush=w.track.scrub
+  const {cover}=w.survey,r=random(22061),brush=w.track.scrub||w.track.wild
   const wood=(x,z)=>cover(x,z)===land.wood
   eachSquare(w,farthest,(x,z,d)=>{
     const code=cover(x,z)

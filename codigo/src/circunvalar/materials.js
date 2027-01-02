@@ -145,7 +145,7 @@ export function trackMaterials(w){
     const strips=name==='a'&&w.survey.cover?turfs.filter(n=>n!=='tierra').map(n=>slot('a',n)).filter(at=>at>=0):[]
     const mown=name==='a'&&!w.survey.cover?['pasto','prado'].map(n=>slot('a',n)).filter(at=>at>=0):[]
     const worn=name==='a'&&w.track.land==='septima'?slot('a','anden'):-1
-    const bare=name==='a'&&['septima','tocancipa'].includes(w.track.land)?slot('a','grava'):-1
+    const bare=name==='a'&&(w.track.wild||['septima','tocancipa'].includes(w.track.land))?slot('a','grava'):-1
     mat.onBeforeCompile=shader=>{
       receiveLamps(shader,w)
       shadeCanopy(shader,w)
@@ -216,7 +216,7 @@ export function trackMaterials(w){
         shadeCuttings(shader,w,among(['tierra','roca','roca_clara']),among(['pasto','prado','bosque','monte','paramo','hojarasca']))
       }else if(strips.length&&w.track.land==='septima')shadeCuttings(shader,w,'slice=='+slot('a','roca').toFixed(1),'false')
     }
-    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+(w.track.scrub?'scrub-':w.track.grazed?(w.track.land==='tocancipa'?'autopista-':'grazed-'):w.track.settled?(w.track.land==='septima'?'septima-':'settled-'):'')+(worn>=0?'worn-':'')+(laid?'mark-':'')+name+tier+(w.survey.horizon?'wide':'')+(name==='a'?turf:needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
+    mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+(w.track.scrub?'scrub-':w.track.wild?'wild-':w.track.grazed?(w.track.land==='tocancipa'?'autopista-':'grazed-'):w.track.settled?(w.track.land==='septima'?'septima-':'settled-'):'')+(worn>=0?'worn-':'')+(laid?'mark-':'')+name+tier+(w.survey.horizon?'wide':'')+(name==='a'?turf:needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
     mat.addEventListener('dispose',()=>{map.dispose();w.facadeRelief?.dispose()})
     return mat
   }
@@ -256,7 +256,7 @@ export function trackMaterials(w){
     const plate=name==='rotulos'||name.startsWith('letreros')
     const bare=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n if(!gl_FrontFacing)diffuseColor.rgb=vec3(.21,.22,.22);')}
     mat.onBeforeCompile=shader=>{receiveLamps(shader,w,name==='senales'?1.9:1);shadeCanopy(shader,w);if(plate)bare(shader);if(drawn)shadeLand(shader,w,name.startsWith('o-')?'near':'remote');if(soft)shadeLand(shader,w,'vMapUv.y<5./6.');if(soft&&!w.track.settled)shadeCuttings(shader,w,'(vMapUv.y>=5./6.)','false');if(drawn||name==='bordes')naturalGreens(shader,w,...landGreens);if(tier)veil(shader,w,tier)}
-    mat.customProgramCacheKey=()=>'bogota-plain-'+(w.track.scrub?'scrub-':w.track.grazed?(w.track.land==='tocancipa'?'autopista-':'grazed-'):w.track.settled?(w.track.land==='septima'?'septima-':'settled-'):'')+(name==='senales')+(plate?'plate':'')+(name==='bordes')+tier+(soft?'fringe'+(w.track.settled?'':'cut'):drawn?name.startsWith('o-')?'land':'remote':'')
+    mat.customProgramCacheKey=()=>'bogota-plain-'+(w.track.scrub?'scrub-':w.track.wild?'wild-':w.track.grazed?(w.track.land==='tocancipa'?'autopista-':'grazed-'):w.track.settled?(w.track.land==='septima'?'septima-':'settled-'):'')+(name==='senales')+(plate?'plate':'')+(name==='bordes')+tier+(soft?'fringe'+(w.track.settled?'':'cut'):drawn?name.startsWith('o-')?'land':'remote':'')
     return mat
   }
   // Lit windows are added to the facade behind them. A distant tower averages its

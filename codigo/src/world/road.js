@@ -268,6 +268,16 @@ const pavement = /* glsl */ `
       #ifdef HILL_PAVED
         // Up in the hills it has a browner cast: 84 photographs of three roads.
         if(HILL_PAVED){
+          #ifdef SINGLE_LINE
+            // One yellow line, as in the photographs, where the avenue's surface has two.
+            float off=abs(vPave.x-.5)*8.;
+            if(slice==SINGLE_LINE&&off<.4){
+              float px=max(fwidth(vPave.x)*8.,.004);
+              laid=texture(layers,vec3(vPave.x+(vPave.x<.5?-.08:.08),vPave.y,slice)).rgb;
+              float line=1.-smoothstep(.07-px*.5,.07+px*.5,off+.012*(fine.g-.5));
+              laid=mix(laid,vec3(.5,.235,.03)*(.72+.4*fine.b),line*(.93-.3*smoothstep(.6,.8,fine.r)));
+            }
+          #endif
           laid*=HILL_TONE;
           #ifdef PATCHED
             // Years of repairs: straight-edged patches, a lane or two wide, most of them darker.
@@ -583,7 +593,9 @@ function roadFinish(w, reflection) {
   const brown=w.andes?w.trackMaterials.hillPaved():[];
   if(brown.length)Object.assign(mat.defines,{HILL_PAVED:brown.map(n=>'slice=='+n.toFixed(1)).join('||'),
     // The Séptima is paler, worn by the buses, and more so on the old road from the Calle 170 to La Caro.
-    HILL_TONE:w.track.land==='septima'?`(slice==${w.trackMaterials.country().toFixed(1)}?vec3(1.8,1.62,1.58):vec3(1.33,1.18,1.09))`:w.track.land==='tocancipa'?'vec3(1.06,.96,.88)':w.track.grazed?'vec3(.95,.885,.83)':'vec3(1.05,.985,.88)'});
+    HILL_TONE:w.track.land==='septima'?`(slice==${w.trackMaterials.country().toFixed(1)}?vec3(1.8,1.62,1.58):vec3(1.33,1.18,1.09))`:w.track.land==='tocancipa'?'vec3(1.06,.96,.88)':w.track.grazed?'vec3(.95,.885,.83)':w.track.wild?'vec3(1.2,1.12,1.06)':'vec3(1.05,.985,.88)'});
+  const single=w.track.wild?w.trackMaterials.country():-1;
+  if(single>=0)mat.defines.SINGLE_LINE=single.toFixed(1);
   if(brown.length&&(w.track.grazed||w.track.land==='septima'))mat.defines.AGED_LINE=w.track.grazed?'vec3(.84,.72,1.35)':'vec3(.78,.77,1.3)';
   if(w.track.land==='tocancipa')mat.defines.SHOULDER=w.trackMaterials.patched().toFixed(1);
   const patched=w.track.land==='septima'?w.trackMaterials.patched():-1;
