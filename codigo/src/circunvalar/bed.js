@@ -6,7 +6,9 @@ import {carriageway,sheets} from './sheets.js'
 const key=(i,j)=>i*32768+j
 // Mown grass, where only short blades grow.
 export const lawn=3,mown=4
-const kinds=sheets.a.map(n=>carriageway(n)?2:['anden','patio','i_qanden'].includes(n)?1:n==='prado'?lawn:n==='pasto'?mown:0)
+// Concrete of the hill roads, which the wheels and the plants take as earth.
+export const slab=5
+const kinds=sheets.a.map(n=>carriageway(n)?2:['anden','patio','i_qanden'].includes(n)?1:n==='prado'?lawn:n==='pasto'?mown:/^(losa_|cemento_)/.test(n)?slab:0)
 // Pavement slabs have kerbs of plain concrete, in the other sheet. The hills
 // show an aerial photograph of the ground.
 const kindOf=(mesh,layer)=>mesh.sheet==='a'?kinds[layer]:mesh.sheet==='b'?1:0
@@ -106,7 +108,7 @@ export function heightMap(meshes,size,detail,nearest,fallback,beyond=[]){
     const i=Math.min(n-1,Math.floor(a)),j=Math.min(n-1,Math.floor(b)),u=a-i,v=b-j,k=i+j*(n+1)
     return (h[k]*(1-u)+h[k+1]*u)*(1-v)+(h[k+n+1]*(1-u)+h[k+n+2]*u)*v
   }
-  // 0 for grass and earth, 1 for pavements and yards, 2 for asphalt, 3 for lawns, 4 for the verges.
+  // 0 for grass and earth, 1 for pavements and yards, 2 for asphalt, 3 for lawns, 4 for the verges, 5 for concrete in the hills.
   function kind(x,z){
     const t=at(x,z)
     if(!t)return 0
@@ -114,4 +116,23 @@ export function heightMap(meshes,size,detail,nearest,fallback,beyond=[]){
     return kind[Math.round((x-Math.floor(x/size)*size)/step)+Math.round((z-Math.floor(z/size)*size)/step)*(n+1)]
   }
   return {height,kind}
+}
+
+// Gutters and slabs that are laid over the ground instead of being part of it,
+// as the places they take, half a metre apart.
+export function laidOver(meshes){
+  const at=(x,z)=>Math.floor(x*2)*131072+Math.floor(z*2)
+  const taken=new Set()
+  for(const {tier,sheet,position:p,index} of meshes)if(tier==='mark'&&sheet==='b')for(let f=0;f<index.length;f+=3){
+    const a=index[f]*3,b=index[f+1]*3,c=index[f+2]*3
+    const bx=p[b]-p[a],by=p[b+1]-p[a+1],bz=p[b+2]-p[a+2],cx=p[c]-p[a],cy=p[c+1]-p[a+1],cz=p[c+2]-p[a+2]
+    const area=Math.abs(bx*cz-bz*cx)
+    if(area<1e-4||area<.5*Math.hypot(by*cz-bz*cy,area,bx*cy-by*cx))continue
+    const n=Math.ceil(Math.hypot(bx,bz)*2.5),m=Math.ceil(Math.hypot(cx,cz)*2.5)
+    for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+      const u=i/n,v=j/m
+      if(u+v<=1.001)taken.add(at(p[a]+u*bx+v*cx,p[a+2]+u*bz+v*cz))
+    }
+  }
+  return (x,z)=>taken.has(at(x,z))
 }

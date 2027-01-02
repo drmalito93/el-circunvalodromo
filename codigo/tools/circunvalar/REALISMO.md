@@ -376,6 +376,10 @@ Todo esto se dibuja al cargar. El único archivo es la lámina de hojas.
   apartados son eucaliptos por grupos, y parte de los pinos son cipreses. El sitio, el choque y la sombra de cada árbol siguen saliendo de su clase de siempre.
 - `fields.js`: la textura de cobertura lleva en su segundo canal la distancia al asfalto. Con ella se pinta la franja que se corta junto a la vía, el
   borde seco y la tierra con hojas debajo de los árboles, igual en las tiras de la vía y en la ortofoto, para que no se vea la unión.
+- `pasto.js`: pasto corto de verdad alrededor de la cámara, en los prados y hasta el borde del asfalto. Son matas de nueve hojas, de un triángulo cada una, en celdas
+  de 3 m que se siembran a medida que el carro avanza; van en una sola llamada de dibujo y son menos cuanto más lejos. El color sale del mismo cálculo del suelo
+  (`shadeLand`), para que no se note dónde terminan. No hay en celular, en gráficos bajos ni en Las Monas. `survey.slab` dice dónde hay concreto: andenes, losas y
+  cunetas puestas encima del suelo (`laidOver` en `bed.js`), para que el pasto no las atraviese. La idea de que el pasto viaje con el carro se vio en Trocha Simulator; el código es propio.
 - `world/woodland.js`, solo donde `w.native`: cada árbol alto tiene ramas de verdad hasta 70 m en gráficos altos (antes 52) y cada arbusto hasta unos 31;
   de ahí en adelante es una tarjeta, con hojas finas encima (`leafClutter()`). Al acercarse, las ramas se llenan detrás de la tarjeta y esta pierde las
   hojas por puñados, sin trama de puntos. Los arbustos lejanos llegan a 250 m en alto (antes 128).

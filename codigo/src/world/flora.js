@@ -7,6 +7,7 @@ import {makeStone} from './stone.js';
 import {vergePlants,hayFields,stubble} from './meadow.js';
 import {naturalGreens} from '../circunvalar/greens.js';
 import {growFields} from '../circunvalar/fields.js';
+import {growLawn} from '../circunvalar/pasto.js';
 import {Instances, clamp, color, geometry, noise, point, random, TAU} from './core.js';
 
 function leafMaterial(w,map){
@@ -182,6 +183,7 @@ export function makeFlora(w) {
   undergrowth(w);
   makeWoodland(w);
   growFields(w);
+  growLawn(w);
 }
 
 // These are local surfaces from CC0 models. Each bough has its own direction,

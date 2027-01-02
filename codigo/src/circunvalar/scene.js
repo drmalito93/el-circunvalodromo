@@ -2,7 +2,7 @@ import * as T from 'three'
 import {reflectionLayer} from '../world/probe.js'
 import {color,random} from '../world/core.js'
 import {carriageway,sheets} from './sheets.js'
-import {lawn,mown,trackBed} from './bed.js'
+import {laidOver,lawn,mown,slab,trackBed} from './bed.js'
 import {trackMaterials} from './materials.js'
 import {hang,lampsAlong,streetLamps} from './streetLamps.js'
 import {trafficLights} from './signals.js'
@@ -81,7 +81,9 @@ export function makeTrackGround(w,nearest){
   survey.paved=(x,z)=>[1,2].includes(bed.kind(x,z))
   survey.traffic=(x,z)=>bed.kind(x,z)===2
   survey.lawn=(x,z)=>{const k=bed.kind(x,z);return k===lawn||k===mown&&!survey.cover}
-  survey.green=(x,z)=>[0,lawn,mown].includes(bed.kind(x,z))&&survey.cover?.(x,z)!==land.water&&!(survey.truck&&underTruck(survey.truck,x,z))
+  const laid=survey.cover?laidOver(survey.meshes):()=>false
+  survey.slab=(x,z)=>laid(x,z)||[1,slab].includes(bed.kind(x,z))
+  survey.green=(x,z)=>[0,lawn,mown,slab].includes(bed.kind(x,z))&&survey.cover?.(x,z)!==land.water&&!(survey.truck&&underTruck(survey.truck,x,z))
   if(globalThis.document?.createElementNS||w.drawTrack)drawTrack(w)
 }
 

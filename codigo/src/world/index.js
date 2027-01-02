@@ -135,6 +135,7 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
       w.aimLights(dt,car,view,mode,lights);
       w.updateWoodland?.(dt,camera,quality,view.rainClock,
         mode===2&&(view.excursion||view.field)?camera.position.distanceTo(car.position)-1.12:0);
+      w.updateLawn?.(camera,quality);
       w.shallows?.reset();
       eye.copy(camera.position);
       const plants=setPlantView(w,camera,quality),{distance:far,cut=1}=detailOf(quality);
