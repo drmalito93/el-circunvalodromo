@@ -432,3 +432,13 @@ Todo esto se dibuja al cargar. El único archivo es la lámina de hojas.
 - `norte/septima_separador.py vias.json`: muro bajo entre las dos calzadas (SET 858 a 1064), y en SEN 7336 a 7534 muros con grafitis nuestros, cerca de alambre,
   arbustos y árboles donde había una loma pelada. Una sola vez, después de `septima_paraderos.py` y antes de `dorso.py`, que aquí solo cambia las hojas
   `z--1_-2` y `z--1_-4`.
+
+## La Séptima de la Calle 170 a La Caro
+
+`norte/septima_rural.py` cambia los dos costados entre SEN 11560 y 18950 según 50 fotos de 2025, una cada 150 m. Primero `quita()` saca los muros, setos y rejas que el mapa había repartido al azar.
+Después pone muros con grafitis propios, tapias de piedra, monte al pie del cerro, bahías de tierra, cortes de roca, cunetas y el separador amarillo y negro. Los metros son aproximados a unos 30 m.
+
+- **Asfalto y raya**: la capa `asfalto_choachi` solo se usa en ese tramo de La Séptima. `road.js` la aclara hasta el gris de las fotos (mediana 110 de 255) y envejece la raya amarilla.
+- **Tierra y roca**: en La Séptima, `grava` es tierra parda y húmeda (`materials.js`) y `roca` es piedra parda (`shadeCuttings` en `fields.js`).
+- **Peso**: el tramo queda con 0 a 5 % más triángulos que antes.
+- **Orden**: después de `septima_separador.py` y antes de `dorso.py`. De lo que reescribe `dorso.py` se dejan solo las losas que el script tocó (z--1_0 a z--1_7).

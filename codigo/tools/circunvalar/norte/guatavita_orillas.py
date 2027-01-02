@@ -101,14 +101,14 @@ def franja(Z, V, de, a, lado, anden):
     return hecho, tapa, [np.c_[x, z] for x, _, z in bajo]
 
 
-def principal(vias, rango=(18650, 29050), tablas=None):
+def principal(vias, rango=(18650, 29050), tablas=None, via='NOR'):
     """`tablas` cambia las de este archivo por las de otro tramo (autopista_orillas.py)."""
     X = dict(ANDEN=ANDEN, CUNETA=CUNETA, BOSQUES=BOSQUES, TAPIAS=TAPIAS, SETOS=SETOS) if tablas is None else tablas
     g, cuenta = np.random.default_rng(733), collections.Counter()
-    T = {'NOR': [f for f in json.load(open(vias))['NOR'] if rango[0] < f[0] < rango[1]]}
+    T = {via: [f for f in json.load(open(vias))[via] if rango[0] < f[0] < rango[1]]}
     corto = pathlib.Path(tempfile.mkdtemp()) / 'vias.json'
     corto.write_text(json.dumps(T))
-    V = patios.Via(corto, 'NOR')
+    V = patios.Via(corto, via)
     Z, arboles, tapado, bajo = Piezas(V.R), [], [], []
     for anden, tabla in ((True, X['ANDEN']), (False, X['CUNETA'])):
         for de, a, lado in tabla:

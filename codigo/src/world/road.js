@@ -271,7 +271,7 @@ const pavement = /* glsl */ `
           #endif
           #ifdef AGED_LINE
             // The yellow line of these roads has aged to ochre.
-            laid*=mix(vec3(1.),vec3(.84,.72,1.35),smoothstep(.3,.6,1.-laid.b/max(laid.r,.001)));
+            laid*=mix(vec3(1.),AGED_LINE,smoothstep(.3,.6,1.-laid.b/max(laid.r,.001)));
           #endif
         }
       #endif
@@ -540,9 +540,9 @@ function roadFinish(w, reflection) {
   if(paved.length)mat.defines.PAVED=paved.map(n=>'slice=='+n.toFixed(1)).join('||');
   const brown=w.andes?w.trackMaterials.hillPaved():[];
   if(brown.length)Object.assign(mat.defines,{HILL_PAVED:brown.map(n=>'slice=='+n.toFixed(1)).join('||'),
-    // The Séptima is paler, worn by the buses.
-    HILL_TONE:w.track.land==='septima'?'vec3(1.33,1.18,1.09)':w.track.grazed?'vec3(.95,.885,.83)':'vec3(1.05,.985,.88)'});
-  if(brown.length&&w.track.grazed)mat.defines.AGED_LINE=1;
+    // The Séptima is paler, worn by the buses, and more so on the old road from the Calle 170 to La Caro.
+    HILL_TONE:w.track.land==='septima'?`(slice==${w.trackMaterials.country().toFixed(1)}?vec3(1.8,1.62,1.58):vec3(1.33,1.18,1.09))`:w.track.grazed?'vec3(.95,.885,.83)':'vec3(1.05,.985,.88)'});
+  if(brown.length&&(w.track.grazed||w.track.land==='septima'))mat.defines.AGED_LINE=w.track.grazed?'vec3(.84,.72,1.35)':'vec3(.78,.77,1.3)';
   const patched=w.track.land==='septima'?w.trackMaterials.patched():-1;
   if(patched>=0)mat.defines.PATCHED=patched.toFixed(1);
   if(loose.length)mat.defines.LOOSE=loose.map(n=>'slice=='+n.toFixed(1)).join('||');

@@ -145,6 +145,7 @@ export function trackMaterials(w){
     const strips=name==='a'&&w.survey.cover?turfs.filter(n=>n!=='tierra').map(n=>slot('a',n)).filter(at=>at>=0):[]
     const mown=name==='a'&&!w.survey.cover?['pasto','prado'].map(n=>slot('a',n)).filter(at=>at>=0):[]
     const worn=name==='a'&&w.track.land==='septima'?slot('a','anden'):-1
+    const bare=name==='a'&&w.track.land==='septima'?slot('a','grava'):-1
     mat.onBeforeCompile=shader=>{
       receiveLamps(shader,w)
       shadeCanopy(shader,w)
@@ -188,6 +189,9 @@ export function trackMaterials(w){
             texel.rgb*=mix(vec3(1.),vec3(1.5,1.5,1.72),1.-smoothstep(.45,.7,(texel.r-texel.b)/max(.01,texel.r)));
             // The orange line of the bus lane has faded to salmon.
             if(texel.r>.6&&texel.g<.35*texel.r)texel.rgb=vec3(.85,.3,.15);`:''}
+          ${bare>=0?`
+            // Dirt bays of the Séptima: damp brown earth trodden by trucks, not pale sand.
+            if(slice==${bare.toFixed(1)})texel.rgb=mix(texel.rgb,vec3(dot(texel.rgb,vec3(.3,.59,.11))),.3)*vec3(.46,.42,.39);`:''}
           diffuseColor*=texel;
           ${cutout?`
             // Coverage shrinks with every mip level. Keep thin bars solid.
@@ -210,7 +214,7 @@ export function trackMaterials(w){
       if(strips.length&&!w.track.settled){
         const among=names=>'('+(names.map(n=>slot('a',n)).filter(at=>at>=0).map(n=>'slice=='+n.toFixed(1)).join('||')||'false')+')'
         shadeCuttings(shader,w,among(['tierra','roca','roca_clara']),among(['pasto','prado','bosque','monte','paramo','hojarasca']))
-      }
+      }else if(strips.length&&w.track.land==='septima')shadeCuttings(shader,w,'slice=='+slot('a','roca').toFixed(1),'false')
     }
     mat.customProgramCacheKey=()=>(mown.length&&w.climate.street?'mown-night-':mown.length?'mown-':'')+'bogota-track-'+(w.track.scrub?'scrub-':w.track.grazed?'grazed-':w.track.settled?(w.track.land==='septima'?'septima-':'settled-'):'')+(worn>=0?'worn-':'')+(laid?'mark-':'')+name+tier+(w.survey.horizon?'wide':'')+(name==='a'?turf:needles)+(kinds||'')+(kinds&&w.climate.street?'night':'')+(strips.length?'land'+strips+(w.track.settled?'':'cut'):'')
     mat.addEventListener('dispose',()=>{map.dispose();w.facadeRelief?.dispose()})
@@ -296,6 +300,8 @@ export function trackMaterials(w){
     asphalt:()=>sheet('a'),
     paved:()=>w.survey.cover?[]:['asfalto_uni','asfalto_dual','asfalto_doble','asfalto_lat'].map(n=>slot('a',n)).filter(at=>at>=0),
     // One descent keeps the look it is liked for.
+    // The old two-lane road beyond the Calle 170, with its painted lines.
+    country:()=>slot('a','asfalto_choachi'),
     hillPaved:()=>!w.survey.cover||keepsLook(w)?[]:['asfalto_choachi','asfalto_liso','asfalto_gris','losa_calera'].map(n=>slot('a',n)).filter(at=>at>=0),
     patched:()=>slot('a','asfalto_gris'),
     loose:()=>['destapado','destapado_pasto','grava','roca_via'].map(n=>slot('a',n)).filter(at=>at>=0),

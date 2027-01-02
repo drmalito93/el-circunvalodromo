@@ -195,6 +195,8 @@ export function shadeCuttings(shader,w,earth,turf){
         rock=mix(rock,vec3(grey(rock)),.58)*mix(vec3(1.02,1.,.93),vec3(1.32,1.27,1.14),speck(along*.07));
         ${w.track.scrub?`// Dark wet sandstone, with moss and ferns hanging over it.
         rock=mix(vec3(grey(rock))*vec3(1.55,1.52,1.4),vec3(.045,.06,.02)*(.5+3.*grey(texture2D(blades,along*.4).rgb)),.9*smoothstep(.42,.62,.6*speck(along*vec2(.33,.14)+31.)+.4*speck(along*.8)));`:''}
+        ${w.track.land==='septima'?`// Blasted brown rock, dry and dusty.
+        rock*=vec3(1.75,1.62,1.42);`:''}
         if(dug)diffuseColor.rgb=mix(vec3(.074,.066,.028),vec3(.118,.1,.05),speck(at.xz*.4))*${groundGain.toFixed(2)}
           *(.35+3.4*grey(texture2D(blades,along*.4).rgb));
         diffuseColor.rgb=mix(diffuseColor.rgb,rock,shown);

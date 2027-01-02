@@ -55,6 +55,7 @@ python3 $N/septima_muros.py vias.json          # muros de piedra, grafitis, terr
 python3 $N/../pasarelas.py vias.json septima    # los nueve puentes peatonales, con escaleras y rampas
 python3 $N/septima_116_134.py                  # los edificios entre las calles 116 y 134 y los dos moteles
 python3 $N/septima_chico.py                    # cerca de piedra y portones del parque del Museo del Chicó
+python3 $N/septima_rural.py vias.json         # de la 170 a La Caro: muros, monte, tierra y roca según 50 fotos
 python3 $N/../dorso.py vias.json septima arregla   # el otro lado de lo que se vería transparente
 ```
 
