@@ -505,4 +505,6 @@ Esta vía vive en `pista/`, que `cortes.bin` cita por número: nada se borra, lo
 
 Para revisar las caras por detrás desde esta vía, `dorso.py` se corre con un `vias.json` cuya `S` es `PNA`; con el normal solo mira desde la avenida. Después, `cercas.mjs`.
 
-Dibuja 4 a 13 % menos triángulos en el Quest. Falta: escalera del metro 1436, muro alto del 840 al 884, malla verde de la Carrera 5 y el texto DESPACIO del 1920.
+Dibuja 4 a 13 % menos triángulos en el Quest.
+
+`norte/parque_detalles.py` va después: baja a 95 cm el muro de la esquina del puente peatonal (836 a 906) con su talud, pone la malla con choque y los pinos del costado derecho de la Carrera 5, la escalera de piedra del metro 1434 y el DESPACIO del 1926, hecho de trazos sobre la lámina de pintura. Pesa lo mismo.

@@ -174,4 +174,4 @@ Las orillas de la vía a Choachí usan las mismas funciones (`choachi_orillas.py
 
 La vía de El Verjón va después de las dos de Choachí y antes de `dorso.py`: `verjon_orillas.py vias.json`, `verjon_orillas.py vias.json entrada` y `verjon_casas.py vias.json` (una sola vez cada uno). Si se cambian cercas o barandas en `cerros`, al final se repite `cercas.mjs`.
 
-Las vías del Parque Nacional van después: `parque_orillas.py vias.json`, una sola vez; `dorso.py` con `PNA` puesta como `S` en un vias.json aparte, y `cercas.mjs`.
+Las vías del Parque Nacional van después: `parque_orillas.py vias.json` y `parque_detalles.py vias.json`, una sola vez cada uno; `dorso.py` con `PNA` puesta como `S` en un vias.json aparte, y `cercas.mjs`.
