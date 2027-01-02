@@ -127,7 +127,7 @@ export const hillDefinitions=[
 // grass of the valleys further north short, as cattle and the road crews do.
 ].map(def=>({andes:true,hills:true,recordsId:def.id+'-r1',rails:[],views:[],settled:def.land==='septima',grazed:['calera','norte','yerbabuena','tocancipa'].includes(def.land),scrub:/^(guasca-cuchilla|cuchilla-guasca)$/.test(def.id),
   // The road to Choachí past Las Monas, compared with photographs of 2024.
-  wild:/^choachi-[2-5]$/.test(def.id),...def}))
+  wild:/^(choachi-[2-5]|virgen-lasmonas)$/.test(def.id),...def}))
 
 const fields=['x','y','z','slope','bank','heading','curvature','left','right']
 function around(path,side){

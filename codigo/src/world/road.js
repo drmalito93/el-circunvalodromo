@@ -279,6 +279,15 @@ const pavement = /* glsl */ `
             }
           #endif
           laid*=HILL_TONE;
+          #ifdef OLD_ROAD
+            // El Verjón: old asphalt without lines, its tar worn off the stones, patched, with earth over the ragged edges.
+            if(slice==OLD_ROAD){
+              float edge=min(vPave.x,1.-vPave.x)*6.3,bald=smoothstep(.42,.66,broad.r*.6+fine.b*.4);
+              laid*=mix(vec3(1.12,1.06,.97),vec3(1.5,1.36,1.16),bald)*(.86+.32*fine.r);
+              laid*=1.-.34*smoothstep(.62,.66,broad.g+.12*(fine.g-.5));
+              laid=mix(laid,vec3(.105,.078,.05)*(.7+.6*fine.g),smoothstep(.75,.3,edge+.7*(fine.b-.5)+.5*(broad.b-.5)));
+            }
+          #endif
           #ifdef PATCHED
             // Years of repairs: straight-edged patches, a lane or two wide, most of them darker.
             if(slice==PATCHED&&abs(vPave.x-2.)<1.3){
@@ -335,6 +344,10 @@ const pavement = /* glsl */ `
           float relief=dot(stones,vec3(.29,.57,.14))/.13;
           float close=1.-smoothstep(10.,60.,length(vViewPosition));
           substrate=laid*mix(1.,.3+.7*relief,.8*close)*1.12;
+          #ifdef OLD_ROAD
+            // The dirt stretch of El Verjón is brown and packed, not pale.
+            substrate=mix(vec3(dot(substrate,vec3(.3,.59,.11))),substrate,.6)*vec3(.62,.56,.5);
+          #endif
           #ifdef RAIN
             substrate*=1.-.45*wet;
           #endif
@@ -595,7 +608,7 @@ function roadFinish(w, reflection) {
     // The Séptima is paler, worn by the buses, and more so on the old road from the Calle 170 to La Caro.
     HILL_TONE:w.track.land==='septima'?`(slice==${w.trackMaterials.country().toFixed(1)}?vec3(1.8,1.62,1.58):vec3(1.33,1.18,1.09))`:w.track.land==='tocancipa'?'vec3(1.06,.96,.88)':w.track.grazed?'vec3(.95,.885,.83)':w.track.wild?'vec3(1.2,1.12,1.06)':'vec3(1.05,.985,.88)'});
   const single=w.track.wild?w.trackMaterials.country():-1;
-  if(single>=0)mat.defines.SINGLE_LINE=single.toFixed(1);
+  if(single>=0)Object.assign(mat.defines,{SINGLE_LINE:single.toFixed(1),OLD_ROAD:w.trackMaterials.patched().toFixed(1)});
   if(brown.length&&(w.track.grazed||w.track.land==='septima'))mat.defines.AGED_LINE=w.track.grazed?'vec3(.84,.72,1.35)':'vec3(.78,.77,1.3)';
   if(w.track.land==='tocancipa')mat.defines.SHOULDER=w.trackMaterials.patched().toFixed(1);
   const patched=w.track.land==='septima'?w.trackMaterials.patched():-1;

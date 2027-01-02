@@ -171,3 +171,5 @@ qué metros hay matorral contra la vía. Si se repite `filo.py`, hay que repetir
 hojas de `main` y corralo una vez: cada pasada comprime de nuevo.
 
 Las orillas de la vía a Choachí usan las mismas funciones (`choachi_orillas.py vias.json`, zona `cerros`, antes de `dorso.py vias.json arregla cerros`): ver REALISMO.md.
+
+La vía de El Verjón va después de las dos de Choachí y antes de `dorso.py`: `verjon_orillas.py vias.json` (una sola vez). Si se cambian cercas o barandas en `cerros`, al final se repite `cercas.mjs`.

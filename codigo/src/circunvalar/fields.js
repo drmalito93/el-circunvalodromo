@@ -340,24 +340,24 @@ function clearing(w){
 }
 
 function sward(w,free){
-  const {cover}=w.survey,r=random(90417)
+  const {cover}=w.survey,r=random(90417),eaten=w.track.grazed||w.track.wild
   const blades=plantBatch(w,clump(),vergeMaterial(w),118,40)
   const fresh=color(0xc3dc7a),rank=color(0x97bd5c),straw=color(0xfff3b8,1.75),gold=color(0xf6dc8a,1.6)
   eachSquare(w,78,(x,z)=>{
-    const code=cover(x,z),moor=code===land.moor,city=w.track.land==='septima',lawn=code===land.lawn||(city||w.track.grazed)&&code===land.pasture
+    const code=cover(x,z),moor=code===land.moor,city=w.track.land==='septima',lawn=code===land.lawn||(city||eaten)&&code===land.pasture
     if(code>1&&!moor&&!lawn)return
     const count=moor?5:lawn?3:code?1:5
     for(let i=0;i<count;i++){
       const px=x+4*r()-2,pz=z+4*r()-2,thick=noise(px*.11,pz*.11),old=noise(px*.031+9,pz*.031)
       // Cattle leave the ranker clumps, and nothing of the rest stands up.
-      if(w.track.grazed&&!moor&&thick<.7)continue
+      if(eaten&&!moor&&thick<.7)continue
       // The city mows its medians and verges.
       if(city&&thick<.86)continue
       if(r()>(moor?.62+.5*thick:.12+.95*thick)||!free(px,pz,3.2))continue
-      const h=moor?.42+.42*r()*thick+.2*thick:(.14+.34*thick*thick+.12*r())*(lawn?.55:1)*(w.track.grazed&&!moor?.8:1)
-      const width=moor?.55+.5*r():(.5+.55*r())*(w.track.grazed?.4:1)
+      const h=moor?.42+.42*r()*thick+.2*thick:(.14+.34*thick*thick+.12*r())*(lawn?.55:1)*(eaten&&!moor?.8:1)
+      const width=moor?.55+.5*r():(.5+.55*r())*(eaten?.4:1)
       const tint=moor?straw.clone().lerp(gold,r()):fresh.clone().lerp(rank,thick).lerp(straw,.2*smooth(.55,.9,old))
-      if(w.track.grazed&&!moor)tint.lerp(straw,.3)
+      if(eaten&&!moor)tint.lerp(straw,.3)
       blades.add(px,w.ground(px,pz)-.06*h,pz,0,r()*TAU,0,width,h,width,tint.multiplyScalar(.72+.5*r()),1)
     }
   })
@@ -368,7 +368,7 @@ function sward(w,free){
 
 // Where the photographs show a hedge or a thicket against the road, and on what
 // share of both sides. The páramo in between stays open.
-const hedged={CAL:[[0,6568,.5]],VER:[[0,10831,.85]],CHO:[[0,9000,.5],[9000,14900,.8],[14900,18600,.6],[18600,37342,.75]],
+const hedged={CAL:[[0,6568,.5]],VER:[[3130,3430,.2],[3540,3740,.25],[4600,4740,.5],[4930,5160,.15],[9230,9340,.3],[9450,9660,.3],[0,10831,.85]],CHO:[[0,9000,.5],[9000,14900,.8],[14900,18600,.6],[18600,37342,.75]],
   LCG:[[600,2400,.3],[2400,8900,.55],[11000,29000,.4],[29000,35000,.65]],
   NOR:[[2500,18500,.4],[18500,31000,.5],[31000,39280,.4],[39280,43400,.9]]}
 function thickets(w,plant){

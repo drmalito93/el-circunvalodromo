@@ -475,3 +475,13 @@ Las tablas dicen de qué metro a qué metro va cada cosa: `BOSQUES`, `CUNETA`, `
 - **Lotes** (`LOTES`): empareja el terreno del costado del valle, quita las casas genéricas, alambrados y árboles de cada uno y le pone piso. Los postes de luz, cables y señales se quedan.
 - **Colores** (`CAMPO`): cuatro pinturas de pared en la columna 15 de `pintura_vieja` (`cerros/b2.webp`), que estaba vacía: no agrega memoria. Si se corre `negocios.py pinturas`, hay que repetir `choachi_casas.py pinturas`.
 - **Orden**: `choachi_casas.py pinturas`, `choachi_casas.py vias.json` (una sola vez, después de `choachi_orillas.py`) y `dorso.py`.
+
+## Vía de El Verjón, de La Virgen a Las Monas
+
+`norte/verjon_orillas.py` cambia `VER` del metro 2720 al 10380 según 97 fotos de 2024, una cada 110 m. Desde el 10380 no toca nada: ahí empieza lo que se ve en "Las Monas - Bogotá".
+
+- **Asfalto** (`VIEJO`, `SIN_RAYA`): sin rayas pintadas, gastado y con tierra en los bordes (`OLD_ROAD` en `road.js`, solo en las etapas con `wild`). Del metro 5215 al 7310 las fotos sí muestran rayas blancas y sardinel, y se quedan.
+- **Cunetas y sardineles** de concreto del asfalto viejo: la cuneta pasa a tierra con pasto (`destapado_pasto`, que sigue contando como vía) y el sardinel a pasto, sin mover un punto de la malla, así que no dejan huecos.
+- **Barandas metálicas**: las fotos no muestran ninguna. En su lugar va una cerca de estacones y alambre, con su choque; donde ya había una detrás, basta esa.
+- **Potreros** (`POTREROS`): `cobertura.bin` pasa a pasto corto, se quitan árboles y matas (`orillas.js`) y se cierra con cerca. En las etapas con `wild` el pasto de los potreros va cortado (`meadow.js`, `fields.js`, `flora.js`).
+- **Orden**: una sola vez, después de `choachi_casas.py` y antes de `dorso.py`. Al final, `VITE_STAGE=circunvalar node tools/circunvalar/cercas.mjs`.
