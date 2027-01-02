@@ -5,7 +5,7 @@ import {screenFrame} from './screenFrame.js'
 import {onScreen} from './linkage.js'
 import { glazing } from './exposure.js'
 import {doorOptics} from './mirrorMount.js'
-import {weatherGlass} from './mirrorGlass.js'
+import {overScenery,weatherGlass} from './mirrorGlass.js'
 import { batch, block, canvasMap, group, mesh, seeded, surface, tube } from './cabParts.js'
 
 function bonnet(shell, m, entry) {
@@ -149,7 +149,13 @@ export function rearview(root, m, family) {
   }
   return {
     mirror,outside,updateMirror:weatherGlass(sideGlass,outside,lens),
-    setMirror(centre,door) {
+    // `rear` has what each glass needs to find the scenery behind the car.
+    setMirror(centre,door,rear) {
+      if(rear&&!glass.userData.rear){
+        glass.userData.rear=rear.centre.rear
+        sideGlass.userData.rear=rear.door.rear
+        overScenery(glass)
+      }
       bind(glass,centre,0xe2e7e5)
       bind(sideGlass,door,0xc3cdd0)
     },

@@ -141,6 +141,7 @@ function drawTrack(w){
       if(flat)o.renderOrder=1
       if(mesh.tier!=='detail'&&mesh.tier!=='mark')o.layers.enable(reflectionLayer)
       if(!mesh.sheet.startsWith('fondo')&&shorter[mesh.tier])o.userData.visor=Math.min(shorter[mesh.tier],range)
+      if(mesh.tier==='far'&&!mesh.sheet.startsWith('fondo'))o.userData.distant=1500
       w.put(o,range,mesh.tier!=='detail'&&mesh.tier!=='mark',mesh.tier==='near'?500:Infinity,mesh.tier==='near')
     }
   }

@@ -91,3 +91,9 @@ Rock Wall 13 https://polyhaven.com/a/rock_wall_13
 Rock Wall https://polyhaven.com/a/rock_wall
 Rustic Stone Wall https://polyhaven.com/a/rustic_stone_wall
 Concrete Layers 02 https://polyhaven.com/a/concrete_layers_02
+
+Leafy branches of the trees of the sabana (ground/hojas.webp), arranged with
+tools/circunvalar/hojas.py from single leaves of these Poly Haven CC0 plants.
+Eucalyptus leaves, Shrub 02 https://polyhaven.com/a/shrub_02
+Acacia fronds, Jacaranda Tree https://polyhaven.com/a/jacaranda_tree
+Ash and oak leaves, Island Tree 01 https://polyhaven.com/a/island_tree_01

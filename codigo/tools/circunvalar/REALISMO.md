@@ -369,13 +369,16 @@ python3 tools/circunvalar/estaciones.py dibujos    # solo las texturas
 
 ## Árboles, orillas y pasto
 
-Todo esto se dibuja al cargar: no agrega archivos al mapa.
+Todo esto se dibuja al cargar. El único archivo es la lámina de hojas.
 
-- `src/circunvalar/arboles.js`: eucalipto (dos), acacia (dos), urapán y roble, con tronco, ramas y copas abiertas. Una sola lámina de hojas de 2048 × 1024
-  (1024 × 512 en celular). Ocupan los puestos 4, 6, 8, 10, 11 y 12 de la colección de árboles. `looks()` decide qué se ve en cada sitio: los altos y
+- `src/circunvalar/arboles.js`: eucalipto (dos), acacia (dos), urapán y roble, con tronco, ramas y copas abiertas. Una sola lámina de hojas de 2048 × 1024,
+  `public/ground/hojas.webp`, armada por `hojas.py` con hojas fotografiadas de Poly Haven (CC0). El celular dibuja la suya, de 1024 × 512, y no la baja. Ocupan los puestos 4, 6, 8, 10, 11 y 12 de la colección de árboles. `looks()` decide qué se ve en cada sitio: los altos y
   apartados son eucaliptos por grupos, y parte de los pinos son cipreses. El sitio, el choque y la sombra de cada árbol siguen saliendo de su clase de siempre.
 - `fields.js`: la textura de cobertura lleva en su segundo canal la distancia al asfalto. Con ella se pinta la franja que se corta junto a la vía, el
   borde seco y la tierra con hojas debajo de los árboles, igual en las tiras de la vía y en la ortofoto, para que no se vea la unión.
+- `world/woodland.js`, solo donde `w.native`: cada árbol alto tiene ramas de verdad hasta 70 m en gráficos altos (antes 52) y cada arbusto hasta unos 31;
+  de ahí en adelante es una tarjeta, con hojas finas encima (`leafClutter()`). Al acercarse, las ramas se llenan detrás de la tarjeta y esta pierde las
+  hojas por puñados, sin trama de puntos. Los arbustos lejanos llegan a 250 m en alto (antes 128).
 - `keepsLook(w)`: el descenso de Las Monas a Bogotá conserva lo que tenía. Comprobar que siga idéntico, píxel por píxel, después de tocar esto.
 
 ## Cercas vivas, bosque y cables

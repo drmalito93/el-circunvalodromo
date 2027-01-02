@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {bendAngles,doorOptics} from './mirrorMount.js'
+import {rearLookup} from '../../rearview.js'
 
 // Anchor the water to the physical size of the glass,
 // including when the mirror or driver moves. Large drops grow and drain,
@@ -48,7 +49,7 @@ const surface=`
     return vec4(amount*delta*.167,amount*edge*(.037+.23*n),amount*edge*.93);
   }
 `
-const sample=`
+const sample=rear=>`
   #ifdef USE_MAP
     vec4 flaw=vec4(0.);
     if(mirrorState.x>.001){
@@ -57,21 +58,36 @@ const sample=`
     }
     if(mirrorState.z>.39)flaw+=brokenSilver(vMapUv,mirrorState.z);
     vec2 lookup=clamp(vMapUv+flaw.xy,vec2(.0001),vec2(.9999));
-    vec4 reflected=texture2D(map,lookup);
+    vec4 reflected=${rear?'rearView(map,lookup)':'texture2D(map,lookup)'};
     reflected.rgb=reflected.rgb*max(.03,1.-flaw.w*.78)+flaw.z*vec3(.68,.76,.81);
     diffuseColor*=reflected;
   #endif
 `
 
+/** The plain glass in the middle: its own view of the car over the shared scenery. */
+export function overScenery(material){
+  material.customProgramCacheKey=()=>'silvered-centre-glass'
+  material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,material.userData.rear)
+    shader.fragmentShader=rearLookup+shader.fragmentShader.replace('#include <map_fragment>',`
+      #ifdef USE_MAP
+        diffuseColor*=rearView(map,vMapUv);
+      #endif
+    `)
+  }
+}
+
 export function weatherGlass(material,outside,glass=doorOptics(false)){
   const size={value:new T.Vector2(glass.width,glass.height)}
   const u={value:new T.Vector3()}
   material.name='Door mirror glass'
-  material.customProgramCacheKey=()=>'silvered-door-glass'
+  material.customProgramCacheKey=()=>'silvered-door-glass'+!!material.userData.rear
   material.onBeforeCompile=shader=>{
     shader.uniforms.mirrorState=u
     shader.uniforms.silverSize=size
-    shader.fragmentShader=surface+shader.fragmentShader.replace('#include <map_fragment>',sample)
+    const {rear}=material.userData
+    Object.assign(shader.uniforms,rear)
+    shader.fragmentShader=surface+(rear?rearLookup:'')+shader.fragmentShader.replace('#include <map_fragment>',sample(rear))
   }
   // The near cockpit is perspective corrected. Rotate about the lower
   // end of its bent stem, using the same joint angles as the outer body.

@@ -5,8 +5,7 @@
 //
 // Each crown is a set of leafy tufts at the end of real boughs. The light
 // that reaches every tuft is baked in its vertices: bright on top, dark
-// underneath and towards the stem. The leaves are drawn once at load on one
-// small sheet, so nothing else has to be downloaded.
+// underneath and towards the stem. All the leaves share one small sheet.
 import * as T from 'three'
 import {canvas,clamp,geometry,mix,random,TAU} from '../world/core.js'
 import {pocket} from '../phone.js'
@@ -77,8 +76,11 @@ function spray(c,r,kind){
 }
 
 let sheet
-/** Four columns by two rows. Column: eucalyptus, acacia, urapan, oak. */
-export function leafSheet(){
+/** Four columns by two rows. Column: eucalyptus, acacia, urapan, oak.
+ * Photographed leaves (tools/circunvalar/hojas.py); a phone draws a smaller
+ * sheet of its own, which takes a quarter of the memory and no download. */
+export function leafSheet(w){
+  if(!pocket)return w.texture('/ground/hojas.webp')
   if(!sheet){
     const r=random(40417),scale=pocket?.5:1
     sheet=canvas(4*N*scale,2*N*scale,c=>{
@@ -92,6 +94,33 @@ export function leafSheet(){
   const map=new T.CanvasTexture(sheet)
   map.colorSpace=T.SRGBColorSpace
   return map
+}
+
+/** Leaves with gaps between them that repeat in every direction: red is how
+ * covered a place is, green how bright its leaf. Both average one half, so the
+ * pattern fades out by itself with distance. */
+let clutter
+export function leafClutter(){
+  if(clutter)return clutter
+  const n=pocket?128:256,r=random(70411),cover=new Float32Array(n*n),light=new Float32Array(n*n).fill(.3)
+  for(let i=0;i<620;i++){
+    const x=r()*n,y=r()*n,a=r()*TAU,long=n*(.022+.022*r()),wide=long*(.34+.2*r()),depth=i/620,tone=.25+.5*depth+.3*(r()-.5)
+    const c=Math.cos(a),s=Math.sin(a),m=Math.ceil(long)
+    for(let v=-m;v<=m;v++)for(let u=-m;u<=m;u++){
+      const d=((u*c+v*s)/long)**2+((v*c-u*s)/wide)**2
+      if(d>1)continue
+      const k=(Math.floor(y+v)+n)%n*n+(Math.floor(x+u)+n)%n
+      cover[k]=1;light[k]=tone*(1-.25*d)
+    }
+  }
+  const mean=a=>a.reduce((s,v)=>s+v,0)/a.length,half=[mean(cover),mean(light)]
+  const data=new Uint8Array(n*n*4)
+  for(let k=0;k<n*n;k++)data.set([cover[k]-half[0],light[k]-half[1],0,.5].map(v=>255*clamp(v+.5,0,1)),4*k)
+  clutter=new T.DataTexture(data,n,n)
+  clutter.wrapS=clutter.wrapT=T.RepeatWrapping
+  clutter.minFilter=T.LinearMipmapLinearFilter;clutter.magFilter=T.LinearFilter
+  clutter.generateMipmaps=true;clutter.needsUpdate=true
+  return clutter
 }
 
 // --- Shapes -----------------------------------------------------------------

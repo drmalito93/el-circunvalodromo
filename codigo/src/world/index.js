@@ -21,6 +21,12 @@ import {waterLayer} from './wetMirror.js'
 import {MirrorDetail} from './mirrorDetail.js'
 import {weld} from './weld.js'
 import {detailOf,sceneReach,blockReach} from '../detail.js'
+// What a driving mirror is too small to show: a mesh that looks tiny, or one of
+// the distant ones that are made of tiny things. `distant` gives their reach.
+export function speck({mesh,center,radius},eye){
+  const gap=eye.distanceTo(center)-radius,{distant=Infinity}=mesh.userData
+  return gap>distant||gap>0&&radius<.006*gap
+}
 export function createWorld(scene,track,climate=localWeather(track),{survey,stones,wood,trees,yards,faces,textures='full',weld:joined=false}={}) {
   const group=new THREE.Group();let chunks=[],welds=[];
   group.name='Stage '+track.name;
@@ -71,6 +77,7 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
   if(joined)({rest:chunks,welds}=weld(group,chunks));
   loader.itemEnd('stage');
   let blocked
+  const unseen=[],eye=new THREE.Vector3()
   return {
     ready,
     receiveLamps:(shader,amount)=>receiveLamps(shader,w,amount),
@@ -92,6 +99,19 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
       w.captureTrees?.(enabled)
       if(enabled)w.mirrorDetail.enter()
       else w.mirrorDetail.leave()
+      if(joined)return
+      if(!enabled){
+        for(const mesh of unseen)mesh.visible=true
+        unseen.length=0
+        return
+      }
+      // The glass is some 120 pixels tall. Whatever covers less than half a
+      // dozen of them behind the car costs as much to draw as a tree by the road.
+      for(const q of chunks){
+        if(!q.mesh.visible||!speck(q,eye))continue
+        q.mesh.visible=false
+        unseen.push(q.mesh)
+      }
     },
     paths:w.paths,
     // Tyre marks belong to one car. A split screen shows each driver's own.
@@ -116,6 +136,7 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
       w.updateWoodland?.(dt,camera,quality,view.rainClock,
         mode===2&&(view.excursion||view.field)?camera.position.distanceTo(car.position)-1.12:0);
       w.shallows?.reset();
+      eye.copy(camera.position);
       const plants=setPlantView(w,camera,quality),{distance:far,cut=1}=detailOf(quality);
       const lod=sceneReach[far]*cut,block=blockReach[far]*cut;
       if(w.edge)w.edge.value=block;

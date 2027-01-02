@@ -17,7 +17,7 @@ import {trackTrees} from '../circunvalar/scene.js'
 import {naturalGreens,roundShrub} from '../circunvalar/greens.js'
 import {alpinePine,treeline} from './krummholz.js'
 import {keepsLook} from '../circunvalar/fields.js'
-import {CYPRESS,EUCALYPTUS,GUM,andeanTrees,leafSheet,looks} from '../circunvalar/arboles.js'
+import {CYPRESS,EUCALYPTUS,GUM,andeanTrees,leafClutter,leafSheet,looks} from '../circunvalar/arboles.js'
 
 const V=T.Vector3
 const storageCell=48
@@ -28,9 +28,13 @@ const cells=(x,z)=>Math.floor(x/storageCell)*65536+Math.floor(z/storageCell)
 // Always have the next detailed specimen available before its fade begins.
 export const batchTravel=.8
 const slope=.064,offset=.32,minReach=.59
-export const detailReach=height=>clamp(height*slope+offset,minReach,1)
-const reachGLSL=`clamp(h*${slope}+${offset},${minReach},1.)`
+export const detailReach=(height,least=minReach)=>clamp(height*slope+offset,least,1)
+// Where every tree has its own limbs up to 80 m, scrub still turns into a card at 35.
+const leastReach=w=>w.native?.38:minReach
+const reachGLSL=w=>`clamp(h*${slope}+${offset},${leastReach(w)},1.)`
+// Low scrub is small, but on a bare hillside it is all there is to see.
 export const shrubRange=128
+const shrubReach={minimum:128,low:128,medium:180,high:250,ultra:340}
 
 // A small library of trees is baked into a mipmapped atlas at load. Only
 // trees near the camera use individual limbs. Both levels share dimensions,
@@ -74,6 +78,10 @@ function bake(renderer,models,target,bark,foliage,needles){
 
 function treeMaterials(w,atlas,twigs,bark,needles,env){
   const solid=!!w.andes
+  // Close to where the limbs take over, a card covers more pixels than it has
+  // of its own. Its leaves come from a small pattern laid over it in metres.
+  const leafy=!!w.native
+  if(leafy)env.clutter={value:leafClutter()}
   const crown=new T.MeshLambertMaterial({
     map:twigs,side:T.DoubleSide,vertexColors:true,transparent:true,forceSinglePass:true
   })
@@ -97,20 +105,20 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
     shader.vertexShader=`
       uniform int overlapCount;
       uniform vec3 eye;
-      uniform float threshold,forestRange;
+      uniform float threshold,forestRange,shrubRange;
       varying float strength;
     `+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       float reach=distance(instanceMatrix[3].xz,eye.xz);
       float h=instanceMatrix[1].y;
-      float zone=threshold*${reachGLSL};
+      float zone=threshold*${reachGLSL(w)};
       // Solid cards have already written their own depth.
       if(${solid}||gl_InstanceID>=overlapCount||reach<.69*zone){
         gl_Position=vec4(0.,0.,2.,1.);
         return;
       }
       int species=int(cell.y)*2+(int(cell.x)/4);
-      float limit=(species==7||species>=14)?${shrubRange.toFixed(1)}:forestRange;
+      float limit=(species==7||species>=14)?shrubRange:forestRange;
       strength=smoothstep(.57*zone,.9226*zone,reach)*(1.-smoothstep(.79*limit,limit,reach));
     `)
     shader.fragmentShader='varying float strength;\n'+shader.fragmentShader
@@ -123,13 +131,15 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
     const skip=outer?'gl_InstanceID<overlapCount':distant?'lod<=0.':'lod>=1.'
     if(distant){
       orient(shader)
-      shader.vertexShader='varying vec4 support;\n'+shader.vertexShader
+      shader.vertexShader=(leafy?'varying vec4 leafAt;\n':'')+'varying vec4 support;\n'+shader.vertexShader
         .replace('vMapUv=(vec2(card.x',`
           // The stem is often narrower than the last mip's coverage.
           float scaleX=instanceMatrix[0].x;
           support.xyz=vec3(card.x*scaleX,card.y,instanceMatrix[1].y);
+          ${leafy?`leafAt=vec4(support.x+fract(instanceMatrix[3].x*.37)*9.,card.y*support.z+fract(instanceMatrix[3].z*.41)*9.,
+            dot(canopySun,right),canopySun.y);`:''}
           vMapUv=(vec2(card.x`)
-      shader.fragmentShader='varying vec4 support;\n'+shader.fragmentShader
+      shader.fragmentShader=(leafy?'varying vec4 leafAt;uniform sampler2D clutter;uniform float sunStrength;\n':'')+'varying vec4 support;\n'+shader.fragmentShader
     }
     Object.assign(shader.uniforms,env)
     const prelude=`
@@ -137,7 +147,7 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
       ${outer?'uniform int overlapCount;':''}
       uniform vec3 eye;
       uniform float threshold;
-      uniform float forestRange;
+      uniform float forestRange,shrubRange;
       uniform float windTime;
       uniform vec3 skyFill;
       uniform vec3 canopySun;
@@ -179,7 +189,7 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
         vec3 rootToEye=instanceMatrix[3].xyz-eye;
         float reach=length(rootToEye.xz);
         float h=${distant?'instanceMatrix[1].y':'length(instanceMatrix[1].xyz)'};
-        float zone=threshold*${reachGLSL};
+        float zone=threshold*${reachGLSL(w)};
         lod=clamp((reach/zone-.57)/.43,0.,1.);
         // A tree's whole batch entry shares a root and height. Collapse
         // the unused representation before rasterising it. A zero-weight
@@ -191,7 +201,7 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
         }
         ${distant?`
           int species=int(cell.y)*2+(int(cell.x)/4);
-          float limit=(species==7||species>=14)?${shrubRange.toFixed(1)}:forestRange;
+          float limit=(species==7||species>=14)?shrubRange:forestRange;
           // Keep the coverage independent from the near/detail transition.
           support.w=1.-smoothstep(limit*.79,limit,reach);
           ${solid?`
@@ -212,6 +222,18 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
         // Blend the fringe, retaining depth writes for the rest. A fixed
         // screen-door pattern shimmers as the car passes each tree line.
         ${distant?'diffuseColor.rgb/=max(.19,diffuseColor.a);':''}
+        ${distant&&leafy?`
+          vec2 leaf=texture2D(clutter,leafAt.xy*.27).rg-.5;
+          vec2 tuft=texture2D(clutter,leafAt.yx*vec2(.083,.071)).rg-.5;
+          float crown=smoothstep(.16,.34,support.y);
+          // Lit from the side of the sun: brighter than what stands towards it.
+          vec2 toSun=leafAt.zw*vec2(.0042,.0042*${(atlas.width/(4*atlas.height)*8/1.42).toFixed(4)});
+          vec4 ahead=texture2D(map,vMapUv+toSun);
+          float relief=clamp(1.-ahead.a*(.55+.9*dot(ahead.rgb,vec3(.34))/max(.19,ahead.a)),-.4,.6);
+          // What shows is mostly the bright part of the pattern: take that back.
+          diffuseColor.rgb*=1.+crown*(1.2*leaf.g+.7*tuft.g+sunStrength*.4*relief-.24);
+          diffuseColor.a+=crown*(1.*leaf.r+.45*tuft.r-.06)*smoothstep(.07,.42,diffuseColor.a);
+        `:''}
         float foliage=smoothstep(${distant?'.116,.697':'.194,.71'},diffuseColor.a);
         float contribution=${distant?'smoothstep(.0,.82,lod)*support.w':'1.-smoothstep(.18,1.,lod)'};
         ${distant?`
@@ -236,7 +258,11 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
           // complementary pixels. Temporal antialiasing smooths the pattern.
           float pattern=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
           float swap=smoothstep(.45,.95,lod);
-          if(foliage<${distant?'.42':'.5'}||${distant?'pattern>=swap':'pattern<swap'})discard;
+          ${!leafy?`if(foliage<${distant?'.42':'.5'}||${distant?'pattern>=swap':'pattern<swap'})discard;`
+            // The limbs fill in behind a whole card, which then loses its
+            // leaves by the handful. No pattern of dots against the sky.
+            :distant?`if(foliage<.42||.5+.5*leaf.r+.9*tuft.r<mix(1.25,-.25,smoothstep(.7,.88,lod)))discard;`
+            :`if(foliage<mix(.5,1.01,smoothstep(.84,.99,lod)))discard;`}
           foliage=1.;contribution=1.;
         `:''}
         diffuseColor.a=foliage*contribution;
@@ -278,10 +304,10 @@ function treeMaterials(w,atlas,twigs,bark,needles,env){
   const outer=far.clone()
   outer.depthWrite=true
   outer.onBeforeCompile=s=>surface(s,true,false,true)
-  outer.customProgramCacheKey=()=>'canopy-depth-colour-'+solid+atlas.height
+  outer.customProgramCacheKey=()=>'canopy-depth-colour-'+solid+leafy+atlas.height
   trunk.customProgramCacheKey=()=>'conifer-wood'+solid
   crown.customProgramCacheKey=()=>'canopy-sway'+solid
-  far.customProgramCacheKey=()=>'canopy-distance-'+solid+atlas.height
+  far.customProgramCacheKey=()=>'canopy-distance-'+solid+leafy+atlas.height
   depth.customProgramCacheKey=()=>'canopy-shadow-'+atlas.height
   silhouette.customProgramCacheKey=()=>'canopy-depth-'+solid+atlas.height
   return {crown,layers,trunk,far,outer,depth,silhouette}
@@ -713,7 +739,7 @@ export function makeWoodland(w){
   const needles=[]
   if(w.trees)needles.push(w.texture('/ground/canopy.webp'))
   if(w.trees?.length>6)needles.push(w.texture('/ground/stand.webp'))
-  if(w.native)needles.push(leafSheet())
+  if(w.native)needles.push(leafSheet(w))
   for(const map of needles)map.anisotropy=1
   const twigs=branchAtlas()
   const tile=w.alpine?160:pocket?128:256
@@ -722,7 +748,7 @@ export function makeWoodland(w){
     colorSpace:T.SRGBColorSpace,depthBuffer:true
   })
   if(w.native)atlas.models=models
-  const env={overlapCount:{value:0},clearDepth:{value:0},eye:{value:new V()},threshold:{value:40},windTime:{value:0},forestRange:{value:1270},
+  const env={overlapCount:{value:0},clearDepth:{value:0},eye:{value:new V()},threshold:{value:40},windTime:{value:0},forestRange:{value:1270},shrubRange:{value:shrubRange},
     skyFill:{value:new T.Color(1,1,1).multiplyScalar(w.climate.leaf)},
     canopySun:{value:new V(...sunVector(w.track)).normalize()},
     sunStrength:{value:Math.min(1,w.climate.sun*.24)}}
@@ -752,7 +778,7 @@ export function makeWoodland(w){
   }
   const detailed=models.map((shape,i)=>{
     if(!shape)return
-    const n=w.andes?480:i===7||i===14?283:228
+    const n=w.native?900:w.andes?480:i===7||i===14?283:228
     const trunk=batch(shape.wood,mats.trunk,n)
     trunk.receiveShadow=true
     const crown=batch(shape.crown,shape.layered?mats.layers[shape.atlas]:mats.crown,n)
@@ -841,7 +867,7 @@ export function makeWoodland(w){
       if(!list)continue
       for(const t of list){
         const dist=(t.x-pos.x)**2+(t.z-pos.z)**2
-        if(dist>range*range||(t.kind===7||t.kind>=14)&&dist>(shrubRange+batchTravel)**2)continue
+        if(dist>range*range||(t.kind===7||t.kind>=14)&&dist>(env.shrubRange.value+batchTravel)**2)continue
         const band=Math.floor(Math.sqrt(dist)*density)
         t.next=bands[band]
         bands[band]=t
@@ -849,7 +875,7 @@ export function makeWoodland(w){
     }
     function write(distance){
       for(let t=bands[distance];t;t=t.next){
-        const zone=threshold*detailReach(t.h)+batchTravel
+        const zone=threshold*detailReach(t.h,leastReach(w))+batchTravel
         if(distance<=zone*density){
           const {trunk,crown}=detailed[t.look]
           if(trunk.count<trunk.instanceMatrix.count){
@@ -902,8 +928,9 @@ export function makeWoodland(w){
     const high=plants==='high'||plants==='ultra'
     env.eye.value.copy(camera.position)
     const span=(w.forest?(w.track.layby?212:344):w.alpine?442:w.gorge?865:plateau?1270:415)*({minimum:.6,low:.76,ultra:w.andes?1.35:1}[plants]||1)
+    if(w.native)env.shrubRange.value=shrubReach[plants]
     if(stands)for(const {o,shrub} of stands){
-      const reach=(shrub?shrubRange:span)+o.boundingSphere.radius
+      const reach=(shrub?env.shrubRange.value:span)+o.boundingSphere.radius
       const distance=camera.position.distanceToSquared(o.boundingSphere.center)
       o.visible=distance<reach*reach
       // Nearer trees first: they hide most of the forest behind them.
@@ -911,6 +938,6 @@ export function makeWoodland(w){
     }
     if(lastQuality===plants&&lastUpload.distanceToSquared(camera.position)<batchTravel**2)return
     lastQuality=plants
-    fill(camera,span,w.andes?{minimum:15,low:27,medium:40,high:52,ultra:72}[plants]:low?21:w.track.layby?60:high?44:32)
+    fill(camera,span,w.native?{minimum:15,low:30,medium:52,high:70,ultra:105}[plants]:w.andes?{minimum:15,low:27,medium:40,high:52,ultra:72}[plants]:low?21:w.track.layby?60:high?44:32)
   }
 }

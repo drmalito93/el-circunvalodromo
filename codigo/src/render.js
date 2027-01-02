@@ -163,7 +163,7 @@ export class RallyRenderer {
     this.cam=new T.PerspectiveCamera(63,1,.13,1500)
     this.cam.layers.enable(ghostLayer)
     this.steady=new SteadyEye()
-    this.mirrors=new DrivingMirrors(r.extensions.has('EXT_color_buffer_float'))
+    this.mirrors=new DrivingMirrors(r.extensions.has('EXT_color_buffer_float'),pocket?0:4)
     const pm=new T.PMREMGenerator(r), room=new RoomEnvironment()
     this.studio=studio(pm.fromScene(room,.032).texture)
     this.wall=backdrop()
@@ -281,7 +281,7 @@ export class RallyRenderer {
     this.cockpit.scene.environment=this.env
     this.cockpit.scene.environmentIntensity=.48
     this.cockpit.resize(this.aspect)
-    this.cockpit.setMirror(this.mirrors.centre.target.texture,this.mirrors.door.target.texture)
+    this.cockpit.setMirror(this.mirrors.centre.target.texture,this.mirrors.door.target.texture,this.mirrors)
   }
   // The other car of a live race. Pass nothing to take it off the road.
   async setRival(car=null){
@@ -891,7 +891,7 @@ export class RallyRenderer {
     if(!mode){
       // Draw the two small views after the road has updated the sun's
       // shadow map. This also covers a single paused frame after seeking.
-      if(rearPass&&!alone)this.mirrors.capture(r,this.scene,this.world,this.ext,rearPass,this.mirrorFar)
+      if(rearPass&&!alone)this.mirrors.capture(r,this.scene,this.world,this.ext,rearPass,this.mirrorFar,true)
       if(this.cockpit.lightCabin){
         const forest=track.id==='santa',climate=daylight
         const light=this.sunVector.clone().applyQuaternion(car.quaternion.clone().invert())

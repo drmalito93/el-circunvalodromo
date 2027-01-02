@@ -145,6 +145,7 @@ function skyline(w,{towers}){
     g.boundingSphere.radius+=200
     const o=new T.Mesh(g,mat)
     o.name='Horizon • towers';o.renderOrder=-20
+    o.userData.distant=-Infinity
     return o
   })
 }

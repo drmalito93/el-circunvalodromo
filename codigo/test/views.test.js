@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {DirectionalLight, Object3D, PerspectiveCamera, BufferAttribute, Vector2, Vector3} from 'three'
+import {Scene,DirectionalLight, Object3D, PerspectiveCamera, BufferAttribute, Vector2, Vector3} from 'three'
 import {Controls} from '../src/controls.js'
 import {lookBack} from '../src/lookBack.js'
 import {Course} from '../src/scenery.js'
@@ -163,11 +163,13 @@ test('cockpit, hood, chase and shoulder cameras move between distinct positions 
   vehicle.recover(180)
   const body = new Object3D(), seen = [], reflected = [], captures = []
   const mirrors=new DrivingMirrors(false)
+  const scene=new Scene()
+  scene.add(body)
   const optics={frame:body,centre:{point:[0,1.25,-.17],down:.078,fov:12.5},
     door:{point:[-.836,1.045,-.605],down:.12,out:.198,fov:18.5}}
   const cam = new PerspectiveCamera(60,16/9,.13,1500)
   const renderer = Object.assign(Object.create(RallyRenderer.prototype),{
-    car, cam, mirrors, frame:0, quality:'high',
+    car, cam, mirrors, scene, frame:0, quality:'high',
     ext:{root:body,mirrors:optics,update(){}}, marker:new Object3D(),
     world:{update(){},reflect(r,c,s){reflected.push([c===cam,s])},rearView(active){captures.push(active)}},
     cockpit:{update(view){seen.push(view)}},
