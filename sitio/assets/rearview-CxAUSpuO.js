@@ -1,4 +1,4 @@
-import{C as R,bv as W,bh as E,H as P,l as V,bD as j,V as v,ds as T,d as w,au as N,a2 as q,u as B,dn as I,a1 as L}from"./index-t5ENgyaZ.js";const A=548,D=1.5,Q=[-1,-.5,0,.5,1].flatMap(h=>[-1,-.5,0,.5,1].map(e=>[h,e]));function G(h,e,t,o=new w){const r=Math.max(0,-h.y)/Math.max(.3,t),s=Math.max(.05,h.z+e.z*r);return o.set((h.x+e.x*r)/s,(h.y+e.y*r)/s)}const X=`
+import{C as R,bv as W,bh as E,H as P,l as V,bD as j,V as v,ds as T,d as w,au as N,a2 as q,u as B,dn as I,a1 as L}from"./index-yoXt-B0J.js";const A=548,D=1.5,Q=[-1,-.5,0,.5,1].flatMap(h=>[-1,-.5,0,.5,1].map(e=>[h,e]));function G(h,e,t,o=new w){const r=Math.max(0,-h.y)/Math.max(.3,t),s=Math.max(.05,h.z+e.z*r);return o.set((h.x+e.x*r)/s,(h.y+e.y*r)/s)}const X=`
   uniform sampler2D scenery;
   uniform mat3 rearRay;
   uniform vec3 rearAside;

@@ -143,9 +143,14 @@ export function createWorld(scene,track,climate=localWeather(track),{survey,ston
       const reach=q=>(q.block?Math.min(q.range,block):q.range*(q.cuts?cut:1)*(q.always?1:q.rooted?plants:lod))+q.radius;
       for(const {mesh,parts} of welds){
         mesh.visible=false;
+        // The cells of a block follow each other and share its reach.
+        let q,near;
         for(const part of parts){
-          part.near=camera.position.distanceToSquared(part.q.center)<reach(part.q)**2;
-          if(part.near)mesh.visible=true;
+          if(part.q!==q){
+            q=part.q;near=camera.position.distanceToSquared(q.center)<reach(q)**2;
+            if(near)mesh.visible=true;
+          }
+          part.near=near;
         }
       }
       for(const q of chunks){

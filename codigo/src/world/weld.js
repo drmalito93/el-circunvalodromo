@@ -1,4 +1,4 @@
-import {Box3,BufferAttribute,BufferGeometry,Frustum,Matrix4,Mesh,Sphere} from 'three'
+import {Box3,BufferAttribute,BufferGeometry,Frustum,Matrix4,Mesh,Sphere,Vector3} from 'three'
 
 // A headset draws the stage twice per picture, and its processor feels every
 // call. The blocks of a stage that share a material go in one shape, and the
@@ -19,6 +19,28 @@ function kindOf(mesh){
 }
 const still=new Matrix4()
 
+// What lies beside or behind the camera costs as much as what is in front of
+// it, unless a block is sorted into cells that can be left out one by one.
+// Only the order of its triangles changes.
+const fewest=480
+export function cells(p,index,size){
+  const bins=new Map()
+  for(let i=0;i<index.length;i+=3){
+    const a=3*index[i],b=3*index[i+1],c=3*index[i+2]
+    const x=Math.floor((p[a]+p[b]+p[c])/(3*size)),z=Math.floor((p[a+2]+p[b+2]+p[c+2])/(3*size))
+    // Row by row, there and back, so that cells in a row are neighbours.
+    const key=(x+4096)*8192+(x&1?4096-z:z+4096)
+    if(!bins.has(key))bins.set(key,[])
+    bins.get(key).push(index[i],index[i+1],index[i+2])
+  }
+  const box=new Box3(),at=new Vector3()
+  return [...bins].sort((a,b)=>a[0]-b[0]).map(([,list])=>{
+    box.makeEmpty()
+    for(const v of list)box.expandByPoint(at.fromArray(p,3*v))
+    return {index:list,ball:box.getBoundingSphere(new Sphere())}
+  })
+}
+
 export function join(meshes){
   const first=meshes[0].geometry,g=new BufferGeometry(),parts=[]
   let points=0,corners=0
@@ -31,10 +53,15 @@ export function join(meshes){
   }
   const index=points>65535?new Uint32Array(corners):new Uint16Array(corners)
   let base=0,start=0
-  for(const {geometry:{attributes:{position},index:{array}}} of meshes){
-    for(let i=0;i<array.length;i++)index[start+i]=array[i]+base
-    parts.push({start,count:array.length})
-    base+=position.count;start+=array.length
+  for(const mesh of meshes){
+    const {position}=mesh.geometry.attributes
+    const {array}=mesh.geometry.index,ball=mesh.geometry.boundingSphere
+    for(const cell of array.length<3*fewest?[{index:array,ball}]:cells(position.array,array,ball.radius>400?384:96)){
+      for(let i=0;i<cell.index.length;i++)index[start+i]=cell.index[i]+base
+      parts.push({start,count:cell.index.length,ball:cell.ball,mesh})
+      start+=cell.index.length
+    }
+    base+=position.count
   }
   g.setIndex(new BufferAttribute(index,1))
   return {geometry:g,parts}
@@ -82,14 +109,14 @@ export function weld(group,chunks){
     if(list.length<2){rest.push(...list);continue}
     const {geometry,parts}=join(list.map(q=>q.mesh)),[{mesh:model}]=list
     const mesh=new Mesh(geometry,model.material),box=new Box3()
-    list.forEach((q,i)=>{
-      parts[i].ball=q.mesh.geometry.boundingSphere
-      box.union(parts[i].ball.getBoundingBox(new Box3()))
-      parts[i].q=q
+    const of=new Map(list.map(q=>[q.mesh,q]))
+    for(const part of parts){part.q=of.get(part.mesh);delete part.mesh}
+    for(const q of list){
+      box.union(q.mesh.geometry.boundingSphere.getBoundingBox(new Box3()))
       mesh.layers.mask|=q.mesh.layers.mask
       group.remove(q.mesh)
       q.mesh=null
-    })
+    }
     geometry.boundingSphere=box.getBoundingSphere(new Sphere())
     Object.assign(mesh,{name:model.name,renderOrder:model.renderOrder,castShadow:model.castShadow,
       receiveShadow:model.receiveShadow,frustumCulled:false,matrixAutoUpdate:false})

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {BoxGeometry,Group,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,PerspectiveCamera} from 'three'
-import {join,runs,weld} from '../src/world/weld.js'
+import {cells,join,runs,weld} from '../src/world/weld.js'
 
 const block=(material,x,z)=>{
   const g=new BoxGeometry(4,4,4).translate(x,0,z)
@@ -14,9 +14,25 @@ const chunk=mesh=>({mesh,range:100,radius:4,center:mesh.geometry.boundingSphere.
 test('joined blocks keep every corner in its place', () => {
   const m=new MeshBasicMaterial(),a=block(m,0,0),b=block(m,50,-9)
   const {geometry:g,parts}=join([a,b])
-  assert.deepEqual(parts,[{start:0,count:36},{start:36,count:36}])
+  assert.deepEqual(parts.map(({start,count,mesh})=>[start,count,mesh]),[[0,36,a],[36,36,b]])
   for(const [mesh,from] of [[a,0],[b,36]])for(let i=0;i<36;i++)for(const axis of ['getX','getY','getZ'])
     assert.equal(g.attributes.position[axis](g.index.getX(from+i)),mesh.geometry.attributes.position[axis](mesh.geometry.index.getX(i)))
+})
+
+test('a large block keeps its triangles, sorted into cells', () => {
+  const position=[],index=[]
+  for(let i=0;i<600;i++){
+    const x=i*71%1000,z=i*37%500
+    position.push(x,0,z,x+2,0,z,x,1,z)
+    index.push(3*i,3*i+1,3*i+2)
+  }
+  const list=cells(position,index,96),faces=a=>Array.from({length:a.length/3},(_,i)=>a.slice(3*i,3*i+3).join()).sort()
+  assert.ok(list.length>40)
+  assert.deepEqual(faces(list.flatMap(c=>c.index)),faces(index))
+  for(const {index,ball} of list){
+    assert.ok(ball.radius<75)
+    for(const v of index)assert.ok(Math.hypot(position[3*v]-ball.center.x,position[3*v+1]-ball.center.y,position[3*v+2]-ball.center.z)<=ball.radius+1e-6)
+  }
 })
 
 test('only the blocks in reach and in sight are drawn, neighbours together', () => {

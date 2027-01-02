@@ -422,6 +422,9 @@ Todo esto se dibuja al cargar. El único archivo es la lámina de hojas.
   triángulos, la Circunvalar (N 7000) de 2.134 a 1.974 mil, con la imagen igual salvo 3 píxeles.
 - `frailejones.js`: una mata de 36 triángulos en vez de 162 para todo el páramo, y las hojas completas solo a menos de 30 m. Al norte de Guasca baja de 771 a 228 mil.
 - "Las Monas - Bogotá" no usa ninguna de las dos cosas (`keepsLook`) y queda idéntica.
+- `src/world/weld.js`, solo en el visor: cada bloque unido se ordena en celdas de 96 m (384 m la ciudad lejana) y se saltan las que quedan fuera de la vista.
+  En calidad de visor, N 7000 baja de 1.324 a 899 mil triángulos, SET 4000 de 500 a 416, CAL 2600 de 713 a 659 y CHO 16800 de 248 a 230, con las mismas llamadas.
+  En celular y computador no se usa: partir ahí la ciudad lejana quita 10 % de triángulos pero sube 29 % las llamadas.
 - Unir en los archivos los sardineles partidos en pedazos de 2,4 m se probó y se descartó: La Séptima bajaba 5 % y los cerros subían 3 %.
 
 ## Separador de la 170 y loma de la 116
