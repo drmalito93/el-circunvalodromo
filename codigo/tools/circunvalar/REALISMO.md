@@ -446,3 +446,13 @@ Después pone muros con grafitis propios, tapias de piedra, monte al pie del cer
 - **Tierra y roca**: en La Séptima, `grava` es tierra parda y húmeda (`materials.js`) y `roca` es piedra parda (`shadeCuttings` en `fields.js`).
 - **Peso**: el tramo queda con 0 a 5 % más triángulos que antes.
 - **Orden**: después de `septima_separador.py` y antes de `dorso.py`. De lo que reescribe `dorso.py` se dejan solo las losas que el script tocó (z--1_0 a z--1_7).
+
+## Autopista Norte de La Caro a Sesquilé
+
+`norte/autopista_rural.py` llena las orillas de `TCN` y `TCS` y el separador según 320 fotos de 2024 y 2025, una cada 170 a 300 m. Las tablas `NORTE`, `SEPARADOR` y `SUR` dicen de qué metro a qué metro va cada bosque; `SETOS`, `TAPIAS` y `TALUDES`, lo demás. Los metros son aproximados a unos 80 m.
+
+- **Berma y grietas**: `road.js` (`SHOULDER`) aclara la berma con polvo y dibuja grietas y juntas selladas con alquitrán, sin texturas ni triángulos nuevos. La distancia al borde la calcula `verges` en `scene.js` al cargar.
+- **Ciruelos rojos**: la clase 125 de `arboles.bin` es el arbusto de hoja roja del separador.
+- **Polisombra**: las paredes blancas de tres cultivos pasan a la malla negra de las fotos (`CULTIVOS`).
+- **Pasto**: el separador y las orillas de esta vía son más verdes que los de la vía a Guasca (`green` en `fields.js`).
+- **Orden**: después de `estaciones.py` y antes de `dorso.py`. Se corre una sola vez.

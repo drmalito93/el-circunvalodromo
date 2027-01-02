@@ -51,6 +51,7 @@ MOJON = {'blanco': 0, 'amarillo': 2, 'oscuro': 4, 'gris': 5, 'verde': 8, 'metal'
 
 class Via:
     def __init__(self, vias, nombre='CAL', hasta=1e9):
+        self.nombre = nombre
         V = np.array(json.load(open(vias))[nombre])
         V = V[V[:, 0] <= hasta]
         self.s, self.x, self.y, self.z, self.h = V[:, 0], V[:, 1], V[:, 2], V[:, 3], np.unwrap(V[:, 4])

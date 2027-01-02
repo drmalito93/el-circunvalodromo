@@ -59,6 +59,21 @@ uniform float halfWidth,weatherWetness;
   uniform sampler2DArray layers;
   varying vec3 vPave;
 #endif
+#ifdef SHOULDER
+  varying float vVerge;
+  // How far a point is from the nearest crack of a slab broken in blocks, in metres.
+  float crackDistance(vec2 at){
+    vec2 home=floor(at),f=at-home;
+    float a=8.,b=8.;
+    for(int i=0;i<9;i++){
+      vec2 o=vec2(float(i%3)-1.,float(i/3)-1.),c=home+o;
+      vec2 r=o+.12+.76*fract(sin(vec2(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3))))*437.585)-f;
+      float d=dot(r,r);
+      if(d<a){b=a;a=d;}else b=min(b,d);
+    }
+    return sqrt(b)-sqrt(a);
+  }
+#endif
 uniform mat4 axleFrame;
 uniform vec3 shadowDims,spotWeights;
 uniform vec4 contactDims;
@@ -273,6 +288,33 @@ const pavement = /* glsl */ `
             // The yellow line of these roads has aged to ochre.
             laid*=mix(vec3(1.),AGED_LINE,smoothstep(.3,.6,1.-laid.b/max(laid.r,.001)));
           #endif
+        }
+      #endif
+      #ifdef SHOULDER
+        // The Autopista Norte: pale dusty shoulders outside the edge lines, and cracks sealed with tar.
+        if(slice==SHOULDER&&vVerge<50.){
+          float side=(vPave.x-2.)*7.,wide=side<0.?1.:2.5;
+          float dust=smoothstep(wide+.1,wide-.15,vVerge+.16*(fine.g-.5));
+          laid*=mix(vec3(1.),vec3(1.75,1.6,1.44),dust*(.62+.55*broad.g));
+          laid*=mix(vec3(1.),vec3(1.1,.98,.8),1.-smoothstep(.1,.55,vVerge+.4*(fine.b-.5)));
+          float lane=floor((vVerge-wide)/3.65),block=floor(ground.y/38.+lane*.37);
+          vec2 lot=fract(sin(vec2(block*12.99+lane*78.2,block*39.3+lane*11.1))*vec2(437.585,271.31));
+          float far=length(vViewPosition);
+          if(dust<1.&&far<90.){
+            float px=max(fwidth(side),fwidth(ground.y)*.35),tar=0.;
+            vec2 bend=.5*(broad.rg-.5)+.16*(fine.rg-.5);
+            if(lot.x<.13){
+              float inside=smoothstep(.1,.3,fract(ground.y/38.+lane*.37))*smoothstep(1.,.75,fract(ground.y/38.+lane*.37));
+              float d=crackDistance(vec2(side,ground.y*.62)*.85+bend*1.6);
+              tar=(1.-smoothstep(.016,.03+px,d))*step(.5-.25*inside,broad.b+.25*(lot.y-.5))*step(.05,inside);
+            }
+            // The joint between two lanes, sealed in a wandering line.
+            if(lot.y>.66&&lane>=0.){
+              float d=abs(mod(vVerge-wide+.22+.3*(broad.g-.5)+.1*(fine.g-.5)+1.8,3.65)-1.8);
+              tar=max(tar,(1.-smoothstep(.018,.034+px,d))*step(1.,lane+step(1.,vVerge-wide)));
+            }
+            laid*=1.-.52*tar*(1.-smoothstep(45.,90.,far))*(1.-dust);
+          }
         }
       #endif
       float mottle=mix(1.,.5+.5*grain/.105,.85*(1.-smoothstep(6.,38.,length(vViewPosition))));
@@ -541,8 +583,9 @@ function roadFinish(w, reflection) {
   const brown=w.andes?w.trackMaterials.hillPaved():[];
   if(brown.length)Object.assign(mat.defines,{HILL_PAVED:brown.map(n=>'slice=='+n.toFixed(1)).join('||'),
     // The Séptima is paler, worn by the buses, and more so on the old road from the Calle 170 to La Caro.
-    HILL_TONE:w.track.land==='septima'?`(slice==${w.trackMaterials.country().toFixed(1)}?vec3(1.8,1.62,1.58):vec3(1.33,1.18,1.09))`:w.track.grazed?'vec3(.95,.885,.83)':'vec3(1.05,.985,.88)'});
+    HILL_TONE:w.track.land==='septima'?`(slice==${w.trackMaterials.country().toFixed(1)}?vec3(1.8,1.62,1.58):vec3(1.33,1.18,1.09))`:w.track.land==='tocancipa'?'vec3(1.06,.96,.88)':w.track.grazed?'vec3(.95,.885,.83)':'vec3(1.05,.985,.88)'});
   if(brown.length&&(w.track.grazed||w.track.land==='septima'))mat.defines.AGED_LINE=w.track.grazed?'vec3(.84,.72,1.35)':'vec3(.78,.77,1.3)';
+  if(w.track.land==='tocancipa')mat.defines.SHOULDER=w.trackMaterials.patched().toFixed(1);
   const patched=w.track.land==='septima'?w.trackMaterials.patched():-1;
   if(patched>=0)mat.defines.PATCHED=patched.toFixed(1);
   if(loose.length)mat.defines.LOOSE=loose.map(n=>'slice=='+n.toFixed(1)).join('||');
@@ -570,6 +613,8 @@ function roadFinish(w, reflection) {
       shader.uniforms.layers={value:w.trackMaterials.asphalt()};
       shader.vertexShader='varying vec3 vPave;\nattribute vec3 pave;\n'+shader.vertexShader
         .replace('#include <project_vertex>','#include <project_vertex>\n vPave=pave;');
+      if(mat.defines.SHOULDER)shader.vertexShader='varying float vVerge;\nattribute float verge;\n'+shader.vertexShader
+        .replace('#include <project_vertex>','#include <project_vertex>\n vVerge=verge;');
     }
     if(ponds)shader.uniforms.ponds={value:ponds};
     shader.fragmentShader=projectorsFor(w)+declarations+(ponds?pondGLSL:'')+(wheelPaths?traces:'')+shader.fragmentShader

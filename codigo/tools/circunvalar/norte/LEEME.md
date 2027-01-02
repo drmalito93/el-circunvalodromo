@@ -131,6 +131,7 @@ REGION=tocancipa python3 .../norte/autopista.py            # 4 minutos
 VITE_STAGE=circunvalar node tools/circunvalar/vias.mjs vias.json tocancipa
 python3 tools/circunvalar/pasarelas.py vias.json tocancipa # doce puentes peatonales
 python3 tools/circunvalar/estaciones.py tocancipa          # nueve estaciones
+python3 tools/circunvalar/norte/autopista_rural.py vias.json   # bosques, taludes, setos y separador según 320 fotos
 python3 tools/circunvalar/dorso.py vias.json arregla tocancipa
 VITE_STAGE=circunvalar node tools/circunvalar/luminarias.mjs
 ```

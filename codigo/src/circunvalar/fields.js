@@ -74,6 +74,8 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
   const photograph=where==='near'||where==='remote'
   // The roads compared with photographs since: their pasture is a yellowish
   // green, of long and short patches. The sky already lends it enough blue.
+  // The crews of the Autopista Norte keep its median and verges green.
+  const green=w.track.land==='tocancipa'
   const fresh=!w.track.settled&&!w.track.grazed
   const city=w.track.land==='septima'
   const own=w.landTextures??={...coverTexture(w),grain:speckle()}
@@ -117,7 +119,7 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     float dry=mix(mix(1.,strawFar,.6*middle),straw,near*.75);
     // Grazed meadow: short, with ranker clumps where the cattle leave it.
     vec3 meadow=mix(vec3(.052,.083,.017),vec3(.098,.112,.03),clamp(1.5*broad+.5*patches-.55,0.,1.));
-    ${w.track.grazed?'meadow*=mix(vec3(1.2,1.,.42),vec3(1.3,1.,1.5),smoothstep(.35,.75,speck(spot*.03+3.)));':''}
+    ${w.track.grazed?'meadow*=mix('+(green?'vec3(.95,.95,.5),vec3(1.12,1.,1.3)':'vec3(1.2,1.,.42),vec3(1.3,1.,1.5)')+',smoothstep(.35,.75,speck(spot*.03+3.)));':''}
     ${fresh?'meadow*=mix(vec3(.82,.77,.24),vec3(.62,.69,.2),smoothstep(.3,.7,.65*speck(spot*.033+3.)+.35*speck(spot*.19)));':''}
     meadow*=grass*(.82+.36*patches)*(1.-.3*middle*smoothstep(.62,.86,tuft));
     ${keepsLook(w)?'':`
@@ -126,9 +128,10 @@ export function shadeLand(shader,w,where,anchor='#include <map_fragment>'){
     margin-=1.;
     float cut=1.-smoothstep(4.5,8.5,margin+5.*(speck(spot*.13+21.)-.5));
     vec3 mowed=mix(${city?'vec3(.07,.096,.023),vec3(.103,.122,.032)':'vec3(.088,.097,.022),vec3(.128,.122,.034)'},smoothstep(.3,.75,.6*speck(spot*.11+60.)+.4*tuft));
-    mowed=mix(mowed,vec3(.142,.112,.046),smoothstep(.55,.75,1.05-margin*.3+.7*(tuft-.5)+.55*(patches-.5))*${city?'.35':'.85'});
-    ${w.track.grazed?'mowed=mix(mowed,vec3(.168,.128,.058),.62*smoothstep(.3,.6,.5*patches+.3*tuft+.35-margin*.05));':''}
-    mowed=mix(mowed,vec3(.137,.116,.042),${city?'.3':'.7'}*smoothstep(.62,.84,.6*patches+.4*speck(spot*.27+11.)));
+    mowed=mix(mowed,vec3(.142,.112,.046),smoothstep(.55,.75,1.05-margin*.3+.7*(tuft-.5)+.55*(patches-.5))*${city?'.35':green?'.45':'.85'});
+    ${green?'mowed*=vec3(.74,.76,.8);':''}
+    ${w.track.grazed?'mowed=mix(mowed,vec3(.168,.128,.058),'+(green?.2:.62)+'*smoothstep(.3,.6,.5*patches+.3*tuft+.35-margin*.05));':''}
+    mowed=mix(mowed,vec3(.137,.116,.042),${city?'.3':green?'.35':'.7'}*smoothstep(.62,.84,.6*patches+.4*speck(spot*.27+11.)));
     mowed*=${city?'1.55':'1.12'};
     ${city?'moor*=1.-cut;wood*=1.-.85*cut;':''}
     meadow=mix(meadow,mowed*(.35+.65*grass)*(.85+.3*fine),cut);

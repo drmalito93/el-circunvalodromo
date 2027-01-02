@@ -156,6 +156,17 @@ function drawTrack(w){
   w.survey.meshes=null
 }
 
+// Metres to the edge of the carriageway. Its strips go from edge to edge through a middle row
+// at u=2, 7 m to the unit. Side roads have no such row and get a large number.
+function verges(pave,index){
+  const out=new Float32Array(pave.length/3).fill(99),off=v=>Math.abs(pave[3*v]-2)*7
+  for(let f=0;f<index.length;f+=3){
+    const t=[index[f],index[f+1],index[f+2]],d=t.map(off),half=Math.max(...d)
+    if(Math.min(...d)<.02&&half>4)t.forEach((v,i)=>{out[v]=half-d[i]})
+  }
+  return out
+}
+
 // Each piece of road in the format of the generated strips.
 export function trackRoads(w,material,reflection){
   const white=color(0xffffff,.95)
@@ -167,6 +178,7 @@ export function trackRoads(w,material,reflection){
     attribute('color',new Float32Array(count*3).map((_,i)=>[white.r,white.g,white.b][i%3]),3)
     attribute('bed',new Float32Array(count*3).map((_,i)=>[0,.43,9][i%3]),3)
     attribute('damage',new Float32Array(count*3),3)
+    if(w.track.land==='tocancipa')attribute('verge',verges(pave,index),1)
     if(reflection)attribute('grade',Array.from({length:count*2},(_,i)=>-normal[3*(i>>1)+(i&1?2:0)]),2)
     g.setIndex(index)
     g.computeBoundingSphere()
@@ -199,15 +211,16 @@ export function trackWalls(w){
 // Trees at the places the track has them. Acacia, urapán, eucalyptus and
 // roble stand among smaller groups of pine and cypress.
 // From 64 on, rows added later: the same classes plus 64, drawn by lots of their
-// own so that no other tree changes. 127 is a row of cypress grown as a fence and
-// 126 a eucalyptus, which elsewhere is only drawn by chance and away from the lanes.
+// own so that no other tree changes. 127 is a row of cypress grown as a fence,
+// 126 a eucalyptus, which elsewhere is only drawn by chance and away from the lanes,
+// and 125 a purple-leaved plum of the median of the Autopista Norte.
 export function trackTrees(w,plant,lots,noise){
   const {trees,route,hills,cover}=w.survey
   const [xs,zs,,hs,widths,kinds]=trees
   for(let i=0;i<xs.length;i++){
     // Zero or below: taken out where a floor, wall or footbridge now stands.
     // It is still drawn by lot, so that no other tree changes shape.
-    const x=xs[i]*.1,z=zs[i]*.1,h=Math.abs(hs[i])*.05,late=kinds[i]>=64,screen=kinds[i]===127,gum=kinds[i]===126,type=gum?4:late?kinds[i]-64:kinds[i]
+    const x=xs[i]*.1,z=zs[i]*.1,h=Math.abs(hs[i])*.05,late=kinds[i]>=64,screen=kinds[i]===127,gum=kinds[i]===126,plum=kinds[i]===125,type=plum?32:gum?4:late?kinds[i]-64:kinds[i]
     if(route.distance(x,z)>(type>31&&!screen?42:260))continue
     if(hills&&inTheWay(hills,x,z,w.ground(x,z)+h))continue
     // No tree of an earlier survey stands among the crops.
@@ -217,7 +230,7 @@ export function trackTrees(w,plant,lots,noise){
     const pine=row===2
     const kind=screen?0:gum?12:type>31?(pick<.5?14:7):pine?(column<2?0:column<3?1:2):row===3?11:[4,6,12,4][(column+row)%4]
     const tone=.6*noise(x*.031,z*.037)+.4*r()
-    const tint=screen?0x5b7150:pine?0x4a5d45:type>31?(tone>.6?0x6f8038:0x5a7033):tone>.68?0x717e47:tone>.5?0x5b6d3d:tone>.33?0x495e37:0x53674a
+    const tint=plum?0x80574c:screen?0x5b7150:pine?0x4a5d45:type>31?(tone>.6?0x6f8038:0x5a7033):tone>.68?0x717e47:tone>.5?0x5b6d3d:tone>.33?0x495e37:0x53674a
     plant({x,z,surveyed:type<32||screen,screen,gum,r:late?r:null,gone:hs[i]<=0},kind,h,widths[i]*.05*(.9+.2*r()),color(tint,.72+.56*r()))
   }
   if(!cover)return
